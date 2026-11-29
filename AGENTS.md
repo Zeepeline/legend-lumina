@@ -7,6 +7,10 @@ Pemilik berbahasa Indonesia: balas & tulis semua teks game dalam **Bahasa Indone
 Proyek kini berjalan sepenuhnya di **Godot 4.7.2** (`godot/project.godot`, renderer `GL Compatibility`, resolusi dasar `480×270`, jendela `1280×720`, filter teksture Nearest + pixel snap) menargetkan **PC/Mac dan Android**.
 
 ## Aturan Teknis Wajib Godot 4.7.2
+0. **ATURAN UTAMA: WAJIB SELF-REVIEW SEBELUM MEMBERI HASIL KE PEMILIK (SELF-REVIEW GATE):**
+   - AI DILARANG KERAS langsung melempar hasil kerja/gambar/animasi/aset ke pemilik sebelum melakukan *self-review visual & teknis* secara kritis dan mandiri.
+   - Periksa secara objektif: Apakah anatomi menyambung mulus? Apakah ada bagian yang terpotong/melayang? Apakah gerakan patah (*jitter/glitch*)? Apakah ukuran pedang/tangan konsisten?
+   - Jika hasil terlihat aneh, cacat, atau canggung, PERBAIKI DULU sendiri sampai benar-benar layak dan bersih sebelum menunjukkannya ke pemilik. Capek pemilik mereview hasil yang aneh-aneh!
 1. **Referensi Autoload lewat `*.ref`:** Gunakan `EventsBus.ref`, `GameStateStore.ref`, `AudioService.ref`, `SaveService.ref`, `SceneService.ref` — JANGAN memakai nama autoload telanjang (`Events`, `GameState`, dll.) agar pemeriksaan `--check-only --script` selalu lolos.
 2. **Static Typing 100%:** Wajib deklarasikan tipe eksplisit (`: Type` atau `:=`), jangan pernah menulis `var x = ...` tanpa tipe.
 3. **Tanpa `print(` mentah:** Gunakan `print_rich(...)` atau `print_verbose(...)`.

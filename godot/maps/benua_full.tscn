@@ -15,7 +15,7 @@
 [ext_resource type="PackedScene" path="res://maps/kbawah.tscn" id="13_tl0cn"]
 [ext_resource type="PackedScene" path="res://maps/kpermukiman.tscn" id="14_t2q6a"]
 
-[node name="BenuaFull" type="Node2D" unique_id=427672658]
+[node name="BenuaFull" type="Node2D" unique_id=502062972]
 
 [node name="Region_village" type="Node2D" parent="." unique_id=2105966083 instance=ExtResource("1_jseqj")]
 y_sort_enabled = true

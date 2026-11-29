@@ -35,10 +35,14 @@ func enter(_msg: Dictionary) -> void:
 	var lunge_spd: float = 165.0 if is_finisher else 110.0
 	p.velocity = p.facing * lunge_spd
 	p.play_directional_anim("atk%d" % p.combo_step, false)
+	if p.combat_anim != null and p.combat_anim.has_animation(StringName("atk%d" % p.combo_step)):
+		p.combat_anim.play(StringName("atk%d" % p.combo_step))
 
 
 func exit() -> void:
 	var p: Player = actor as Player
+	if p.combat_anim != null and p.combat_anim.is_playing():
+		p.combat_anim.stop()
 	p.deactivate_melee_hitbox()
 	p.combo_window = 0.55
 	p.velocity = Vector2.ZERO
@@ -53,16 +57,17 @@ func physics_update(delta: float) -> void:
 	if Input.is_action_just_pressed(&"attack") and _elapsed >= _duration * 0.45:
 		p.attack_buffered = true
 
-	if _elapsed >= _hit_start and not _vfx_spawned:
-		_vfx_spawned = true
-		p.spawn_slash_fx(p.combo_step)
+	if p.combat_anim == null:
+		if _elapsed >= _hit_start and not _vfx_spawned:
+			_vfx_spawned = true
+			p.spawn_slash_fx(p.combo_step)
 
-	if _elapsed >= _hit_start and _elapsed <= _hit_end and not _hitbox_on:
-		_hitbox_on = true
-		p.activate_melee_hitbox(p.combo_step)
-	elif _elapsed > _hit_end and _hitbox_on:
-		_hitbox_on = false
-		p.deactivate_melee_hitbox()
+		if _elapsed >= _hit_start and _elapsed <= _hit_end and not _hitbox_on:
+			_hitbox_on = true
+			p.activate_melee_hitbox(p.combo_step)
+		elif _elapsed > _hit_end and _hitbox_on:
+			_hitbox_on = false
+			p.deactivate_melee_hitbox()
 
 	if _elapsed > 0.09:
 		p.velocity = p.velocity.move_toward(Vector2.ZERO, 650.0 * delta)

@@ -109,111 +109,112 @@ def main():
         sheet[0:T, (12 + v) * T:(13 + v) * T] = water_tiles[v]
         sheet[T:T * 2, (0 + v) * T:(1 + v) * T] = cobble_tiles[v]
 
-    # Sesuaikan warna pinggiran rumput bergerigi (Baris 4) agar menyatu 100% dengan warna rumput baru
-    g_mean = grass_tiles[0][..., :3].mean(axis=(0, 1))
-    g_hi = np.clip(g_mean * 1.08, 0, 255).astype(np.uint8)
-    g_base = g_mean.astype(np.uint8)
-    g_sh = np.clip(g_mean * 0.62, 0, 255).astype(np.uint8)
-    jag = [3, 2, 4, 3, 2, 3, 4, 2, 3, 4, 3, 2, 3, 4, 2, 3]
-    for m in range(16):
-        tile = np.zeros((T, T, 4), dtype=np.uint8)
+    # Baris 4-6: Tepian organik halus bergumpal 2-3px + sudut lengkung (ala Slynyrd Pixelblog 20)
+    lobe_n = [2, 2, 3, 3, 3, 3, 2, 2, 2, 2, 3, 3, 3, 2, 2, 2]
+    lobe_s = [2, 2, 2, 3, 3, 3, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2]
+    lobe_w = [2, 2, 3, 3, 3, 2, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2]
+    lobe_e = [2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 3, 3, 3, 2, 2, 2]
+
+    def build_smooth_mask(m):
+        solid = np.zeros((T, T), dtype=bool)
         if m & 1:
             for x in range(T):
-                d = jag[x]
-                for y in range(d):
-                    tile[y, x, :3] = g_hi if (y == 0 and x % 2 == 0) else g_base
-                    tile[y, x, 3] = 255
-                tile[d, x, :3] = g_sh; tile[d, x, 3] = 255
+                solid[0:lobe_n[x], x] = True
         if m & 4:
             for x in range(T):
-                d = jag[(x + 5) % T]
-                for y in range(T - d, T):
-                    tile[y, x, :3] = g_base; tile[y, x, 3] = 255
-                tile[T - d - 1, x, :3] = g_sh; tile[T - d - 1, x, 3] = 255
+                solid[T - lobe_s[x]:T, x] = True
         if m & 8:
             for y in range(T):
-                d = jag[(y + 3) % T]
-                for x in range(d):
-                    tile[y, x, :3] = g_base; tile[y, x, 3] = 255
-                if tile[y, d, 3] == 0:
-                    tile[y, d, :3] = g_sh; tile[y, d, 3] = 255
+                solid[y, 0:lobe_w[y]] = True
         if m & 2:
             for y in range(T):
-                d = jag[(y + 9) % T]
-                for x in range(T - d, T):
-                    tile[y, x, :3] = g_base; tile[y, x, 3] = 255
-                if tile[y, T - d - 1, 3] == 0:
-                    tile[y, T - d - 1, :3] = g_sh; tile[y, T - d - 1, 3] = 255
+                solid[y, T - lobe_e[y]:T] = True
+        c, r2 = 6, 18
+        if (m & 1) and (m & 8):
+            for y in range(c):
+                for x in range(c):
+                    if (x - c) ** 2 + (y - c) ** 2 >= r2:
+                        solid[y, x] = True
+        if (m & 1) and (m & 2):
+            for y in range(c):
+                for x in range(T - c, T):
+                    if ((T - 1 - x) - c) ** 2 + (y - c) ** 2 >= r2:
+                        solid[y, x] = True
+        if (m & 4) and (m & 8):
+            for y in range(T - c, T):
+                for x in range(c):
+                    if (x - c) ** 2 + ((T - 1 - y) - c) ** 2 >= r2:
+                        solid[y, x] = True
+        if (m & 4) and (m & 2):
+            for y in range(T - c, T):
+                for x in range(T - c, T):
+                    if ((T - 1 - x) - c) ** 2 + ((T - 1 - y) - c) ** 2 >= r2:
+                        solid[y, x] = True
+        return solid
+
+    def find_rim(solid):
+        rim = np.zeros((T, T), dtype=bool)
+        for y in range(T):
+            for x in range(T):
+                if not solid[y, x]:
+                    continue
+                for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    ny, nx = y + dy, x + dx
+                    if 0 <= ny < T and 0 <= nx < T and not solid[ny, nx]:
+                        rim[y, x] = True
+                        break
+        return rim
+
+    # Baris 4: Tepian rumput halus menyatu dengan tekstur grass_tiles[0] + garis transisi zaitun lembut
+    g_mean = grass_tiles[0][..., :3].mean(axis=(0, 1))
+    g_rim_n = np.clip(g_mean * np.array([0.74, 0.78, 0.72]), 0, 255).astype(np.uint8)
+    g_rim_s = np.clip(g_mean * np.array([0.80, 0.84, 0.76]), 0, 255).astype(np.uint8)
+    for m in range(16):
+        tile = np.zeros((T, T, 4), dtype=np.uint8)
+        solid = build_smooth_mask(m)
+        rim = find_rim(solid)
+        for y in range(T):
+            for x in range(T):
+                if not solid[y, x]:
+                    continue
+                if rim[y, x]:
+                    col = g_rim_n if (y + 1 < T and not solid[y + 1, x]) else g_rim_s
+                    tile[y, x] = [col[0], col[1], col[2], 238]
+                else:
+                    tile[y, x] = grass_tiles[0][y, x]
         sheet[T * 4:T * 5, m * T:(m + 1) * T] = tile
 
-    # Baris 5: 16 ubin tepian pantai pasir basah + buih air putih-biru muda (bitmask N=1, E=2, S=4, W=8)
+    # Baris 5: Tepian pantai pasir basah + buih air lembut (bitmask N=1, E=2, S=4, W=8)
     s_mean = sand_tiles[0][..., :3].mean(axis=(0, 1))
-    s_wet = np.clip(s_mean * 0.84, 0, 255).astype(np.uint8)
-    foam = np.array([218, 244, 246], dtype=np.uint8)
-    wave = [2, 3, 2, 1, 2, 3, 3, 2, 1, 2, 3, 2, 2, 3, 1, 2]
+    s_wet_tile = sand_tiles[0].copy()
+    s_wet_tile[..., :3] = np.clip(sand_tiles[0][..., :3].astype(float) * 0.88, 0, 255).astype(np.uint8)
+    foam = np.array([218, 244, 246, 205], dtype=np.uint8)
     for m in range(16):
         tile = np.zeros((T, T, 4), dtype=np.uint8)
-        if m & 1:  # N ada pasir/daratan
+        solid = build_smooth_mask(m)
+        rim = find_rim(solid)
+        for y in range(T):
             for x in range(T):
-                d = wave[x]
-                for y in range(d):
-                    tile[y, x, :3] = s_wet; tile[y, x, 3] = 255
-                tile[d, x, :3] = foam; tile[d, x, 3] = 215
-        if m & 4:  # S
-            for x in range(T):
-                d = wave[(x + 6) % T]
-                for y in range(T - d, T):
-                    tile[y, x, :3] = s_wet; tile[y, x, 3] = 255
-                tile[T - d - 1, x, :3] = foam; tile[T - d - 1, x, 3] = 215
-        if m & 8:  # W
-            for y in range(T):
-                d = wave[(y + 4) % T]
-                for x in range(d):
-                    tile[y, x, :3] = s_wet; tile[y, x, 3] = 255
-                if tile[y, d, 3] == 0:
-                    tile[y, d, :3] = foam; tile[y, d, 3] = 215
-        if m & 2:  # E
-            for y in range(T):
-                d = wave[(y + 10) % T]
-                for x in range(T - d, T):
-                    tile[y, x, :3] = s_wet; tile[y, x, 3] = 255
-                if tile[y, T - d - 1, 3] == 0:
-                    tile[y, T - d - 1, :3] = foam; tile[y, T - d - 1, 3] = 215
+                if not solid[y, x]:
+                    continue
+                tile[y, x] = foam if rim[y, x] else s_wet_tile[y, x]
         sheet[T * 5:T * 6, m * T:(m + 1) * T] = tile
 
-    # Baris 6: 16 ubin transisi lembut jalan tanah -> pasir (bitmask N=1, E=2, S=4, W=8)
+    # Baris 6: Transisi lembut jalan tanah -> pasir (bitmask N=1, E=2, S=4, W=8)
     d_mean = dirt_tiles[0][..., :3].mean(axis=(0, 1))
-    d_base = d_mean.astype(np.uint8)
-    d_blend = np.clip(d_mean * 0.65 + s_mean * 0.35, 0, 255).astype(np.uint8)
-    dw = [2, 3, 2, 1, 3, 2, 2, 1, 2, 3, 2, 2, 1, 2, 3, 2]
+    d_rim = np.clip(d_mean * 0.65 + s_mean * 0.35, 0, 255).astype(np.uint8)
     for m in range(16):
         tile = np.zeros((T, T, 4), dtype=np.uint8)
-        if m & 1:  # N ada jalan tanah
+        solid = build_smooth_mask(m)
+        rim = find_rim(solid)
+        for y in range(T):
             for x in range(T):
-                d = dw[x]
-                for y in range(d):
-                    tile[y, x, :3] = d_base; tile[y, x, 3] = 255
-                tile[d, x, :3] = d_blend; tile[d, x, 3] = 200
-        if m & 4:  # S
-            for x in range(T):
-                d = dw[(x + 5) % T]
-                for y in range(T - d, T):
-                    tile[y, x, :3] = d_base; tile[y, x, 3] = 255
-                tile[T - d - 1, x, :3] = d_blend; tile[T - d - 1, x, 3] = 200
-        if m & 8:  # W
-            for y in range(T):
-                d = dw[(y + 3) % T]
-                for x in range(d):
-                    tile[y, x, :3] = d_base; tile[y, x, 3] = 255
-                if tile[y, d, 3] == 0:
-                    tile[y, d, :3] = d_blend; tile[y, d, 3] = 200
-        if m & 2:  # E
-            for y in range(T):
-                d = dw[(y + 9) % T]
-                for x in range(T - d, T):
-                    tile[y, x, :3] = d_base; tile[y, x, 3] = 255
-                if tile[y, T - d - 1, 3] == 0:
-                    tile[y, T - d - 1, :3] = d_blend; tile[y, T - d - 1, 3] = 200
+                if not solid[y, x]:
+                    continue
+                if rim[y, x]:
+                    tile[y, x] = [d_rim[0], d_rim[1], d_rim[2], 210]
+                else:
+                    tile[y, x] = dirt_tiles[0][y, x]
         sheet[T * 6:T * 7, m * T:(m + 1) * T] = tile
 
     # Baris 7: 16 ubin dekorasi tanah transparan (GroundDeco)

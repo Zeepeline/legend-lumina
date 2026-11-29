@@ -69,8 +69,10 @@ static func _get_spin_frames() -> SpriteFrames:
 
 
 static func spawn_swing(parent: Node, world_pos: Vector2, dir: Vector2, combo_step: int) -> void:
-	if parent == null:
+	if parent == null or combo_step < 3:
+		# Pukulan 1 & 2 memakai smear bersih bawaan sprite karakter agar tidak tumpang tindih
 		return
+	# Pukulan penutup (combo_step >= 3): tambah kilau emas & gelombang kejut ringan yang melengkapi sprite
 	var vfx: SlashVfx = SlashVfx.new()
 	vfx.sprite_frames = _get_swing_frames()
 	vfx.position = world_pos
@@ -78,15 +80,11 @@ static func spawn_swing(parent: Node, world_pos: Vector2, dir: Vector2, combo_st
 	vfx.flip_v = dir.x < -0.1
 	vfx.offset = Vector2(10.0, 0.0)
 	vfx.z_index = 2
-	var row: int = 4 if combo_step >= 3 else clampi(combo_step - 1, 0, 2)
-	if combo_step >= 3:
-		vfx.scale = Vector2(1.35, 1.35)
-		vfx.modulate = Color(1.0, 0.92, 0.65)
-	else:
-		vfx.scale = Vector2(1.15, 1.15)
+	vfx.scale = Vector2(1.25, 1.25)
+	vfx.modulate = Color(1.0, 0.90, 0.55, 0.72)
 	parent.add_child(vfx)
 	vfx.animation_finished.connect(vfx.queue_free)
-	vfx.play(StringName("swing_%d" % row))
+	vfx.play(&"swing_4")
 
 
 static func spawn_impact(parent: Node, world_pos: Vector2, is_crit: bool) -> void:

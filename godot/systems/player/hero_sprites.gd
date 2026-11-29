@@ -6,6 +6,7 @@ const CELL_H: int = 56
 
 const TEX_SLAVE: Texture2D = preload("res://assets/art/hero/hero_mc2_slave.png")
 const TEX_MC2: Texture2D = preload("res://assets/art/hero/hero_mc2.png")
+const TEX_ATK1_V2: Texture2D = preload("res://assets/art/hero/hero_mc2_v2.png")
 
 static var _cache: Dictionary = {}
 
@@ -79,7 +80,15 @@ static func _build(tex: Texture2D) -> SpriteFrames:
 	_add_8frame_walk(sf, tex, &"walk_up_side", 49, 8, 12.0)
 
 	var atk_weights: Array[float] = [0.55, 0.85, 1.2, 1.0]
-	_add_row_anim(sf, tex, &"atk1_down", 7, 14.0, false, atk_weights)
+	if tex == TEX_MC2:
+		var atk6_w: Array[float] = [0.85, 0.7, 0.7, 0.75, 0.85, 1.0]
+		sf.add_animation(&"atk1_down")
+		sf.set_animation_speed(&"atk1_down", 16.0)
+		sf.set_animation_loop(&"atk1_down", false)
+		for col: int in 6:
+			sf.add_frame(&"atk1_down", _atlas(TEX_ATK1_V2, col, 6), atk6_w[col])
+	else:
+		_add_row_anim(sf, tex, &"atk1_down", 7, 14.0, false, atk_weights)
 	_add_row_anim(sf, tex, &"atk2_down", 8, 14.0, false, atk_weights)
 	_add_row_anim(sf, tex, &"atk3_down", 13, 11.0, false, atk_weights)
 	_add_row_anim(sf, tex, &"atk1_up", 9, 14.0, false, atk_weights)

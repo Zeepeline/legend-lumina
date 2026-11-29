@@ -14,6 +14,7 @@ const PROJECTILE_SCENE: PackedScene = preload("res://systems/combat/projectile.t
 @onready var melee_shape: CollisionShape2D = $MeleeHitbox/CollisionShape2D
 @onready var interact_finder: Area2D = $InteractFinder
 @onready var torch_light: PointLight2D = $TorchLight
+@onready var combat_anim: AnimationPlayer = get_node_or_null("CombatAnim") as AnimationPlayer
 
 var facing: Vector2 = Vector2.DOWN
 var combo_step: int = 0

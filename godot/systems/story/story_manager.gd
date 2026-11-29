@@ -9,8 +9,10 @@ var _name_modal: PanelContainer = null
 var _name_input: LineEdit = null
 var _name_confirmed: bool = false
 var _spring_node: Area2D = null
+var _prolog_nodes: Array[Node] = []
 var _wood_nodes: Array[Area2D] = []
 var _mila_node: Node2D = null
+var _rest_node: Area2D = null
 
 
 func _enter_tree() -> void:
@@ -25,6 +27,7 @@ func _ready() -> void:
 	_build_name_modal()
 	if EventsBus.ref != null:
 		EventsBus.ref.map_changed.connect(_on_map_changed)
+		EventsBus.ref.enemy_defeated.connect(_on_enemy_defeated)
 
 
 func start_prolog() -> void:
@@ -65,12 +68,16 @@ func _on_map_changed(map_path: String, _spawn: StringName) -> void:
 	var rid: StringName = WorldLayout.id_from_path(map_path)
 	if rid == &"river" and gs.story_stage == 1:
 		call_deferred(&"_spawn_reflection_spring")
+	elif rid == &"river" and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) == 1:
+		call_deferred(&"_spawn_prolog_survival_items")
 	elif rid == &"village" and gs.story_stage == 2 and not _busy:
 		call_deferred(&"_play_village_arrival")
 	elif rid == &"village" and gs.story_stage == 4:
 		call_deferred(&"_spawn_ch1a_firewood")
 	elif rid == &"village" and gs.story_stage == 5:
 		call_deferred(&"_spawn_ch1a_mila")
+	elif rid == &"village" and gs.story_stage == 6:
+		call_deferred(&"_spawn_ch1b_rest_spot")
 
 
 func _spawn_reflection_spring() -> void:
@@ -133,23 +140,173 @@ func _on_spring_interacted(_actor: Node) -> void:
 
 	var chosen_name: String = await prompt_player_name()
 	gs.player_name = chosen_name
-	gs.hp = mini(gs.total_max_hp(), gs.hp + 40)
+	gs.hp = mini(gs.total_max_hp(), gs.hp + 25)
 	gs.stamina = gs.max_stamina
 	gs.story_stage = 2
+	gs.flags["prolog_step"] = 1
+	gs.flags["prolog_berry"] = false
+	gs.flags["prolog_branch"] = false
 	if EventsBus.ref != null:
 		EventsBus.ref.player_stats_changed.emit()
 
 	await play_narration([
 		"Ya... namaku %s." % chosen_name,
 		"Aku masih hidup, dan aku tidak akan kembali menjadi budak siapa pun.",
-		"Di kejauhan arah barat tampak kepulan asap cerobong rumah. Mungkin ada desa di sana...",
+		"Perutmu masih perih dan tanganmu kosong. Petik Buah Liar dan ambil Dahan Kayu [E] di dekat sini untuk bertahan hidup.",
 	], chosen_name)
 
 	if _spring_node != null and is_instance_valid(_spring_node):
 		_spring_node.queue_free()
 		_spring_node = null
+	_spawn_prolog_survival_items()
 	if EventsBus.ref != null:
-		EventsBus.ref.notification_requested.emit("Prolog: Menuju Desa Lumina (ke barat melewati Hutan)")
+		EventsBus.ref.notification_requested.emit("Prolog: Petik Buah Liar & ambil Dahan Kayu [E] di tepi sungai")
+	_busy = false
+
+
+func _spawn_prolog_survival_items() -> void:
+	if SceneService.ref == null or GameStateStore.ref == null:
+		return
+	var pl: Node2D = SceneService.ref.get_current_player()
+	if pl == null or not is_instance_valid(pl):
+		return
+	var parent_node: Node = pl.get_parent()
+	if parent_node == null:
+		return
+	for n: Node in _prolog_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_prolog_nodes.clear()
+
+	var gs: GameStateStore = GameStateStore.ref
+	if not bool(gs.flags.get("prolog_berry", false)):
+		var berry: Interactable = Interactable.new()
+		berry.name = "PrologBerry"
+		berry.position = pl.position + Vector2(54.0, 20.0)
+		berry.collision_layer = 64
+		berry.collision_mask = 0
+		berry.prompt_key = "Petik Buah Liar [E]"
+		var cs1: CollisionShape2D = CollisionShape2D.new()
+		var sh1: CircleShape2D = CircleShape2D.new()
+		sh1.radius = 22.0
+		cs1.shape = sh1
+		berry.add_child(cs1)
+		var bush_p: Polygon2D = Polygon2D.new()
+		bush_p.color = Color(0.24, 0.56, 0.22, 1.0)
+		bush_p.polygon = PackedVector2Array([Vector2(-8, 2), Vector2(-6, -6), Vector2(0, -8), Vector2(6, -6), Vector2(8, 2), Vector2(0, 6)])
+		berry.add_child(bush_p)
+		for bp: Vector2 in [Vector2(-3, -2), Vector2(3, -3), Vector2(0, 1)]:
+			var dot: Polygon2D = Polygon2D.new()
+			dot.color = Color(0.92, 0.22, 0.24, 1.0)
+			dot.polygon = PackedVector2Array([bp + Vector2(-2, -2), bp + Vector2(2, -2), bp + Vector2(2, 2), bp + Vector2(-2, 2)])
+			berry.add_child(dot)
+		berry.interacted.connect(func(_a: Node) -> void: _on_prolog_item_taken("prolog_berry", berry))
+		parent_node.add_child(berry)
+		_prolog_nodes.append(berry)
+
+	if not bool(gs.flags.get("prolog_branch", false)):
+		var branch: Interactable = Interactable.new()
+		branch.name = "PrologBranch"
+		branch.position = pl.position + Vector2(-52.0, 18.0)
+		branch.collision_layer = 64
+		branch.collision_mask = 0
+		branch.prompt_key = "Ambil Dahan Kayu [E]"
+		var cs2: CollisionShape2D = CollisionShape2D.new()
+		var sh2: CircleShape2D = CircleShape2D.new()
+		sh2.radius = 22.0
+		cs2.shape = sh2
+		branch.add_child(cs2)
+		var stick: Polygon2D = Polygon2D.new()
+		stick.color = Color(0.54, 0.34, 0.16, 1.0)
+		stick.polygon = PackedVector2Array([Vector2(-11, 2), Vector2(10, -4), Vector2(11, -1), Vector2(-10, 5)])
+		branch.add_child(stick)
+		branch.interacted.connect(func(_a: Node) -> void: _on_prolog_item_taken("prolog_branch", branch))
+		parent_node.add_child(branch)
+		_prolog_nodes.append(branch)
+
+
+func _on_prolog_item_taken(flag_key: String, node: Node) -> void:
+	if _busy or GameStateStore.ref == null:
+		return
+	var gs: GameStateStore = GameStateStore.ref
+	if bool(gs.flags.get(flag_key, false)):
+		return
+	gs.flags[flag_key] = true
+	if is_instance_valid(node):
+		node.queue_free()
+	if flag_key == "prolog_berry":
+		gs.hp = mini(gs.total_max_hp(), gs.hp + 35)
+		gs.stamina = gs.max_stamina
+		if AudioService.ref != null:
+			AudioService.ref.play_sfx_id(&"heal")
+		if EventsBus.ref != null:
+			EventsBus.ref.player_stats_changed.emit()
+			EventsBus.ref.notification_requested.emit("Buah Liar dimakan! HP & Stamina pulih.")
+	else:
+		if AudioService.ref != null:
+			AudioService.ref.play_sfx_id(&"pickup")
+		if EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit("Dahan Kayu diambil sebagai senjata darurat!")
+
+	if bool(gs.flags.get("prolog_berry", false)) and bool(gs.flags.get("prolog_branch", false)):
+		call_deferred(&"_start_prolog_combat_tutorial")
+
+
+func _start_prolog_combat_tutorial() -> void:
+	if _busy or GameStateStore.ref == null or SceneService.ref == null:
+		return
+	_busy = true
+	var gs: GameStateStore = GameStateStore.ref
+	gs.flags["prolog_step"] = 2
+	await play_narration([
+		"Srek... srek... Sesuatu bergerak di semak tepi sungai!",
+		"Gunakan [Klik Kiri / J] untuk menyerang dan [Shift] untuk berguling menghindar!",
+	], "")
+
+	var pl: Node2D = SceneService.ref.get_current_player()
+	if pl != null and is_instance_valid(pl):
+		var enemy_ps: PackedScene = ResourceLoader.load("res://systems/enemies/enemy_base.tscn") as PackedScene
+		var slime_data: EnemyData = ResourceLoader.load("res://data/enemies/slime.tres") as EnemyData
+		if enemy_ps != null and slime_data != null and pl.get_parent() != null:
+			var en: Node2D = enemy_ps.instantiate() as Node2D
+			en.name = "PrologSlime"
+			en.position = pl.position + Vector2(92.0, -8.0)
+			en.set("data", slime_data)
+			pl.get_parent().add_child(en)
+			_prolog_nodes.append(en)
+
+	if EventsBus.ref != null:
+		EventsBus.ref.notification_requested.emit("Latihan Tempur: Kalahkan Slime Tepi Sungai! ([Klik/J] Serang, [Shift] Guling)")
+	_busy = false
+
+
+func _on_enemy_defeated(_enemy_id: StringName, _exp_gain: int, _gold_gain: int) -> void:
+	if _busy or GameStateStore.ref == null:
+		return
+	var gs: GameStateStore = GameStateStore.ref
+	if gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) == 2:
+		call_deferred(&"_finish_prolog_combat_tutorial")
+	elif gs.story_stage == 7:
+		var left: int = int(gs.flags.get("ch1b_slavers_left", 0)) - 1
+		gs.flags["ch1b_slavers_left"] = maxi(0, left)
+		if left <= 0:
+			call_deferred(&"_play_ch1b_aftermath")
+		elif EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit("Pemburu Budak tersisa: %d" % left)
+
+
+func _finish_prolog_combat_tutorial() -> void:
+	if _busy or GameStateStore.ref == null:
+		return
+	_busy = true
+	var gs: GameStateStore = GameStateStore.ref
+	gs.flags["prolog_step"] = 3
+	await play_narration([
+		"Hhh... syukurlah, kau berhasil mengalahkannya!",
+		"Di kejauhan arah barat tampak kepulan asap cerobong rumah. Ikuti jalur ke barat melewati hutan menuju Desa Lumina...",
+	], gs.player_name)
+	if EventsBus.ref != null:
+		EventsBus.ref.notification_requested.emit("Prolog: Ikuti jalan ke barat menuju Desa Lumina!")
 	_busy = false
 
 
@@ -385,7 +542,144 @@ func _on_mila_interacted(_actor: Node) -> void:
 		AudioService.ref.play_sfx_id(&"heal")
 	if EventsBus.ref != null:
 		EventsBus.ref.player_stats_changed.emit()
-		EventsBus.ref.notification_requested.emit("Bab 1A selesai! HP & Stamina pulih penuh berkat roti hangat Mila.")
+		EventsBus.ref.notification_requested.emit("Bab 1A selesai! Istirahat di gubuk desa [E] saat kamu siap lanjut ke Bab 1B.")
+	_spawn_ch1b_rest_spot()
+	_busy = false
+
+
+func _spawn_ch1b_rest_spot() -> void:
+	if SceneService.ref == null:
+		return
+	var pl: Node2D = SceneService.ref.get_current_player()
+	if pl == null or not is_instance_valid(pl) or pl.get_parent() == null:
+		return
+	if _rest_node != null and is_instance_valid(_rest_node):
+		_rest_node.queue_free()
+
+	var rest: Interactable = Interactable.new()
+	rest.name = "Ch1BRestSpot"
+	rest.position = Vector2(540.0, 290.0)
+	rest.collision_layer = 64
+	rest.collision_mask = 0
+	rest.prompt_key = "Istirahat Menuju Malam (Bab 1B) [E]"
+
+	var cs: CollisionShape2D = CollisionShape2D.new()
+	var sh: CircleShape2D = CircleShape2D.new()
+	sh.radius = 24.0
+	cs.shape = sh
+	rest.add_child(cs)
+
+	var glow: Polygon2D = Polygon2D.new()
+	glow.color = Color(1.0, 0.85, 0.42, 0.45)
+	glow.polygon = PackedVector2Array([
+		Vector2(-12, 0), Vector2(-8, -8), Vector2(0, -10), Vector2(8, -8),
+		Vector2(12, 0), Vector2(8, 8), Vector2(0, 10), Vector2(-8, 8),
+	])
+	rest.add_child(glow)
+
+	rest.interacted.connect(_on_ch1b_rest_interacted)
+	pl.get_parent().add_child(rest)
+	_rest_node = rest
+
+
+func _on_ch1b_rest_interacted(_actor: Node) -> void:
+	if _busy or GameStateStore.ref == null:
+		return
+	if GameStateStore.ref.story_stage != 6:
+		return
+	call_deferred(&"_play_ch1b_storm_raid")
+
+
+func _play_ch1b_storm_raid() -> void:
+	if _busy or GameStateStore.ref == null or SceneService.ref == null:
+		return
+	_busy = true
+	var gs: GameStateStore = GameStateStore.ref
+
+	if _rest_node != null and is_instance_valid(_rest_node):
+		_rest_node.queue_free()
+		_rest_node = null
+
+	# Ubah suasana menjadi malam badai
+	gs.world_hour = 22.5
+	if EventsBus.ref != null:
+		EventsBus.ref.time_of_day_changed.emit(gs.world_hour)
+	if AudioService.ref != null:
+		AudioService.ref.play_bgm_id(&"battle")
+
+	await play_narration([
+		"Malam itu hujan badai turun sangat deras. Guntur menggelegar memecah keheningan Desa Lumina...",
+		"Tiba-tiba suara jeritan warga dan derap langkah berat menggema dari arah gerbang desa!",
+		"\"Bakar lumbungnya! Ikat yang masih muda, bunuh siapa saja yang menghalangi!\" — gerombolan Pemburu Budak menyerbu desa!",
+	], "")
+
+	await play_narration([
+		"Kakak %s! Tolong... rumah-rumah dibakar! Aku takut!" % gs.player_name,
+	], "Mila")
+
+	await play_narration([
+		"Mila berlari menerobos hujan ke arahmu. Namun sebelum kau sempat meraih tangannya, seorang Pemburu Budak menerjang dari kegelapan dan menebasnya tanpa ampun...",
+		"Mila roboh di lumpur basah. Kau memeluk tubuh kecilnya yang mulai mendingin di tengah derasnya hujan.",
+		"\"Ka...kak... jangan... tinggalin... desa...\" — senyum kecilnya padam untuk selamanya.",
+		"Rasa takutmu lenyap, berganti amarah yang membakar dada. Kau tidak akan lari lagi!",
+	], "")
+
+	if _mila_node != null and is_instance_valid(_mila_node):
+		_mila_node.queue_free()
+		_mila_node = null
+
+	# Munculkan 2 Pemburu Budak di Desa Lumina untuk pertarungan hidup-mati pertama
+	gs.story_stage = 7
+	gs.flags["ch1b_slavers_left"] = 2
+	var pl: Node2D = SceneService.ref.get_current_player()
+	if pl != null and is_instance_valid(pl) and pl.get_parent() != null:
+		var enemy_ps: PackedScene = ResourceLoader.load("res://systems/enemies/enemy_base.tscn") as PackedScene
+		var slaver_data: EnemyData = ResourceLoader.load("res://data/enemies/bandit.tres") as EnemyData
+		if slaver_data == null:
+			slaver_data = ResourceLoader.load("res://data/enemies/goblin.tres") as EnemyData
+		if enemy_ps != null and slaver_data != null:
+			var offsets: Array[Vector2] = [Vector2(88.0, 24.0), Vector2(-84.0, 36.0)]
+			for i: int in offsets.size():
+				var en: Node2D = enemy_ps.instantiate() as Node2D
+				en.name = "Ch1BSlaver_%d" % i
+				en.position = pl.position + offsets[i]
+				en.set("data", slaver_data)
+				pl.get_parent().add_child(en)
+
+	if EventsBus.ref != null:
+		EventsBus.ref.notification_requested.emit("Bab 1B: Kalahkan 2 Pemburu Budak yang menyerbu Desa Lumina!")
+	_busy = false
+
+
+func _play_ch1b_aftermath() -> void:
+	if _busy or GameStateStore.ref == null:
+		return
+	_busy = true
+	var gs: GameStateStore = GameStateStore.ref
+	gs.story_stage = 8
+	gs.world_hour = 6.5
+	if AudioService.ref != null:
+		AudioService.ref.play_bgm_id(&"village")
+		AudioService.ref.play_sfx_id(&"level_up")
+	if EventsBus.ref != null:
+		EventsBus.ref.time_of_day_changed.emit(gs.world_hour)
+
+	# Rebut Pedang Besi pertama dari jasad pemburu budak
+	if not gs.owned_weapons.has(&"iron_sword"):
+		gs.owned_weapons.append(&"iron_sword")
+	gs.equipped_weapon = &"iron_sword"
+	if EventsBus.ref != null:
+		EventsBus.ref.player_stats_changed.emit()
+		EventsBus.ref.inventory_changed.emit()
+
+	await play_narration([
+		"Pemburu budak terakhir tumbang di lumpur. Sisanya kabur ke arah Hutan Lumina sambil menyeret beberapa warga desa yang dirantai.",
+		"Dengan tangan gemetar, kau mengambil sebilah Pedang Besi dari jasad penyerang itu.",
+		"Fajar menyingsing dingin berselimut kabut dan bau asap. Sebelum mengejar mereka ke hutan, kau harus memakamkan Mila dengan layak...",
+	], gs.player_name)
+
+	if EventsBus.ref != null:
+		EventsBus.ref.notification_requested.emit("Bab 1B selesai! Pedang Besi diperoleh. Lanjut ke Bab 1C: Pemakaman Mila.")
 	_busy = false
 
 

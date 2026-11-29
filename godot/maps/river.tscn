@@ -1350,11 +1350,11 @@ prop_kind = "rock_small"
 [node name="SpawnPoints" type="Node2D" parent="." unique_id=894056852]
 
 [node name="Default" type="Marker2D" parent="SpawnPoints" unique_id=1147514414]
-position = Vector2(120, 530)
+position = Vector2(120, 610)
 script = ExtResource("35_pp0rn")
 
 [node name="FromForest" type="Marker2D" parent="SpawnPoints" unique_id=1162961218]
-position = Vector2(62, 530)
+position = Vector2(80, 610)
 script = ExtResource("35_pp0rn")
 spawn_id = &"from_forest"
 
