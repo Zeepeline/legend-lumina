@@ -17,6 +17,16 @@ const DIR_PIVOTS: Dictionary = {
 }
 
 @export var speed: float = 120.0
+## Lari: tahan tombol "roll" (Shift/K/X, tombol B di controller). Ketuk tetap untuk berguling nanti saat dipasang di game.
+@export var run_multiplier: float = 1.6
+## Jumlah pukulan combo: jab → straight → uppercut.
+const COMBO_STEPS: int = 3
+## Setelah pukulan selesai, pemain masih punya waktu sebentar untuk lanjut ke pukulan berikutnya.
+const COMBO_GRACE: float = 0.25
+## Tekan serang setelah detik ke-N pukulan berjalan → disimpan dan dilanjutkan begitu pukulan selesai.
+const COMBO_BUFFER_FROM: float = 0.10
+## Dorongan maju kecil di tiap pukulan (px/dtk) agar tetap mengejar musuh.
+const PUNCH_LUNGE: Array[float] = [30.0, 45.0, 60.0]
 
 @onready var rig: Node2D = $PixelViewport/Rig
 @onready var anim: AnimationPlayer = $AnimationPlayer
@@ -30,6 +40,11 @@ const DIR_PIVOTS: Dictionary = {
 
 var _current_dir_name: String = ""
 var _is_attacking: bool = false
+var _combo_step: int = 0
+var _combo_queued: bool = false
+var _combo_grace_left: float = 0.0
+var _facing: Vector2 = Vector2.DOWN
+var _dust: CPUParticles2D = null
 
 
 func _ready() -> void:
@@ -37,28 +52,67 @@ func _ready() -> void:
 	anim.animation_finished.connect(_on_animation_finished)
 	if anim.has_animation("idle"):
 		anim.play("idle")
+	_dust = _make_dust()
+	add_child(_dust)
 
 
-func _physics_process(_delta: float) -> void:
+## Kepulan debu kecil di kaki saat lari (piksel 2×2, tanpa skala agar tetap tajam).
+func _make_dust() -> CPUParticles2D:
+	var img: Image = Image.create(2, 2, false, Image.FORMAT_RGBA8)
+	img.fill(Color(1, 1, 1, 1))
+	var p: CPUParticles2D = CPUParticles2D.new()
+	p.texture = ImageTexture.create_from_image(img)
+	p.emitting = false
+	p.amount = 8
+	p.lifetime = 0.35
+	p.position = Vector2(0, -1)
+	p.direction = Vector2(0, -1)
+	p.spread = 70.0
+	p.initial_velocity_min = 8.0
+	p.initial_velocity_max = 16.0
+	p.gravity = Vector2(0, 30)
+	p.color = Color(0.78, 0.69, 0.55, 0.85)
+	var fade: Gradient = Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 1))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	p.color_ramp = fade
+	p.show_behind_parent = true
+	return p
+
+
+func _physics_process(delta: float) -> void:
 	var dir: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if _combo_grace_left > 0.0:
+		_combo_grace_left -= delta
+		if _combo_grace_left <= 0.0:
+			_combo_step = 0
 
-	if Input.is_action_just_pressed("attack") and not _is_attacking:
-		if dir != Vector2.ZERO:
-			_update_direction(dir)
-		_start_punch()
-		return
+	if Input.is_action_just_pressed("attack"):
+		if _is_attacking:
+			if anim.current_animation_position >= COMBO_BUFFER_FROM and _combo_step < COMBO_STEPS - 1:
+				_combo_queued = true
+		else:
+			if dir != Vector2.ZERO:
+				_update_direction(dir)
+			if _combo_grace_left <= 0.0:
+				_combo_step = 0
+			_start_punch()
+			return
 
 	if _is_attacking:
-		velocity = dir * (speed * 0.25)
+		_dust.emitting = false
+		velocity = dir * (speed * 0.25) + _facing * PUNCH_LUNGE[_combo_step] * _lunge_weight()
 		move_and_slide()
 		return
 
-	velocity = dir * speed
+	var running: bool = dir != Vector2.ZERO and Input.is_action_pressed("roll")
+	velocity = dir * speed * (run_multiplier if running else 1.0)
 	move_and_slide()
+	_dust.emitting = running
 
 	if dir != Vector2.ZERO:
 		_update_direction(dir)
-		var target_anim: String = get_walk_anim_for_dir(_current_dir_name)
+		var target_anim: String = get_run_anim_for_dir(_current_dir_name) if running else get_walk_anim_for_dir(_current_dir_name)
 		if anim.current_animation != target_anim and anim.has_animation(target_anim):
 			_reset_limb_scale_and_y()
 			anim.play(target_anim)
@@ -76,24 +130,38 @@ func get_walk_anim_for_dir(dir_name: String) -> String:
 	return "walk"
 
 
-func get_punch_anim_for_dir(dir_name: String) -> String:
+func get_run_anim_for_dir(dir_name: String) -> String:
+	return get_walk_anim_for_dir(dir_name).replace("walk", "run")
+
+
+## step 0 = jab, 1 = straight (tangan satunya), 2 = uppercut (penutup).
+func get_punch_anim_for_dir(dir_name: String, step: int = 0) -> String:
+	var prefix: String = "punch" if step <= 0 else "punch%d" % (step + 1)
 	match dir_name:
 		"south":
-			return "punch_front"
+			return prefix + "_front"
 		"north":
-			return "punch_back"
+			return prefix + "_back"
 		"south_west":
-			return "punch_diag_down"
+			return prefix + "_diag_down"
 		"north_west":
-			return "punch_diag_up"
+			return prefix + "_diag_up"
 		_:
-			return "punch_side"
+			return prefix + "_side"
+
+
+## Dorongan maju hanya di sekitar saat kena (sepertiga awal pukulan), bukan saat menarik tangan.
+func _lunge_weight() -> float:
+	var t: float = anim.current_animation_position
+	return 1.0 if t >= 0.05 and t <= 0.18 else 0.0
 
 
 func _start_punch() -> void:
 	_is_attacking = true
+	_combo_queued = false
+	_combo_grace_left = 0.0
 	_reset_limb_scale_and_y()
-	var punch_anim: String = get_punch_anim_for_dir(_current_dir_name)
+	var punch_anim: String = get_punch_anim_for_dir(_current_dir_name, _combo_step)
 	if anim.has_animation(punch_anim):
 		anim.play(punch_anim)
 	else:
@@ -101,9 +169,19 @@ func _start_punch() -> void:
 
 
 func _on_animation_finished(anim_name: StringName) -> void:
-	if String(anim_name).begins_with("punch"):
-		_is_attacking = false
-		_reset_limb_scale_and_y()
+	if not String(anim_name).begins_with("punch"):
+		return
+	_is_attacking = false
+	_reset_limb_scale_and_y()
+	if _combo_step >= COMBO_STEPS - 1:
+		_combo_step = 0
+		_combo_queued = false
+		return
+	_combo_step += 1
+	if _combo_queued:
+		_start_punch()
+	else:
+		_combo_grace_left = COMBO_GRACE
 
 
 func _reset_limb_scale_and_y() -> void:
@@ -123,6 +201,7 @@ func _reset_limb_scale_and_y() -> void:
 	arm_back.position = Vector2(pv["ax_b"] as float, -5.0)
 	arm_front.show_behind_parent = false
 	arm_back.show_behind_parent = true
+	head.z_index = 0
 
 
 func _update_direction(dir: Vector2) -> void:
@@ -133,6 +212,7 @@ func _update_direction(dir: Vector2) -> void:
 		rig.scale.x = 1.0
 
 	var abs_x: float = absf(dir.x)
+	_facing = dir.normalized()
 
 	# Penukaran region kolom 5 arah utama (S, SW, W, NW, N)
 	if dir.y > 0.5 and abs_x < 0.3:

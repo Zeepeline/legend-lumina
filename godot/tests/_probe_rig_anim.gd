@@ -1,5 +1,5 @@
 extends SceneTree
-## Render rangkaian frame rig prototipe (jalan 8 frame, pukul 7 frame) untuk 5 arah → OUT_DIR (bawaan /tmp/gt/riganim).
+## Render rangkaian frame rig prototipe (jalan 8, pukul 10, pukul2 10, pukul3 12, lari 8 frame) untuk 5 arah → OUT_DIR (bawaan /tmp/gt/riganim).
 
 var OUT_DIR: String = "/tmp/gt/riganim"
 var _player: Node = null
@@ -45,6 +45,15 @@ func _initialize() -> void:
 			_steps.append({"label": "%s_walk_%d" % [item[0], k], "dir": dv, "anim": walk, "t": k * 0.06})
 		for k: int in 10:
 			_steps.append({"label": "%s_punch_%d" % [item[0], k], "dir": dv, "anim": punch, "t": k * 0.04})
+		var punch2: String = String(_player.call("get_punch_anim_for_dir", _dir_name(dv), 1))
+		var punch3: String = String(_player.call("get_punch_anim_for_dir", _dir_name(dv), 2))
+		var run: String = String(_player.call("get_run_anim_for_dir", _dir_name(dv)))
+		for k: int in 10:
+			_steps.append({"label": "%s_punch2_%d" % [item[0], k], "dir": dv, "anim": punch2, "t": k * 0.04})
+		for k: int in 12:
+			_steps.append({"label": "%s_punch3_%d" % [item[0], k], "dir": dv, "anim": punch3, "t": k * 0.04})
+		for k: int in 8:
+			_steps.append({"label": "%s_run_%d" % [item[0], k], "dir": dv, "anim": run, "t": k * 0.045})
 
 
 func _dir_name(d: Vector2) -> String:
