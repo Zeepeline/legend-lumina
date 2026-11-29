@@ -1,0 +1,238 @@
+{
+ "south": {
+  "body_ground": 23,
+  "legs": [
+   {
+    "pos": [
+     4,
+     13
+    ],
+    "joint": [
+     0,
+     5
+    ]
+   },
+   {
+    "pos": [
+     -6,
+     13
+    ],
+    "joint": [
+     2,
+     5
+    ]
+   },
+   null,
+   null
+  ],
+  "head_behind": false,
+  "tail_behind": true,
+  "head": [
+   -1,
+   1
+  ],
+  "tail": null
+ },
+ "south_west": {
+  "body_ground": 23,
+  "legs": [
+   {
+    "pos": [
+     -2,
+     8
+    ],
+    "joint": [
+     1,
+     7
+    ]
+   },
+   {
+    "pos": [
+     -8,
+     8
+    ],
+    "joint": [
+     1,
+     7
+    ]
+   },
+   {
+    "pos": [
+     13,
+     8
+    ],
+    "joint": [
+     0,
+     4
+    ]
+   },
+   {
+    "pos": [
+     6,
+     8
+    ],
+    "joint": [
+     -1,
+     4
+    ]
+   }
+  ],
+  "head_behind": false,
+  "tail_behind": true,
+  "head": [
+   -2,
+   -7
+  ],
+  "tail": [
+   15,
+   -9
+  ]
+ },
+ "west": {
+  "body_ground": 23,
+  "legs": [
+   {
+    "pos": [
+     -8,
+     10
+    ],
+    "joint": [
+     0,
+     6
+    ]
+   },
+   {
+    "pos": [
+     -4,
+     10
+    ],
+    "joint": [
+     0,
+     6
+    ]
+   },
+   {
+    "pos": [
+     16,
+     10
+    ],
+    "joint": [
+     0,
+     5
+    ]
+   },
+   {
+    "pos": [
+     10,
+     10
+    ],
+    "joint": [
+     0,
+     5
+    ]
+   }
+  ],
+  "head_behind": false,
+  "tail_behind": true,
+  "head": [
+   -7,
+   -6
+  ],
+  "tail": [
+   20,
+   -4
+  ]
+ },
+ "north_west": {
+  "body_ground": 23,
+  "legs": [
+   {
+    "pos": [
+     -9,
+     2
+    ],
+    "joint": [
+     1,
+     7
+    ]
+   },
+   {
+    "pos": [
+     -6,
+     2
+    ],
+    "joint": [
+     1,
+     7
+    ]
+   },
+   {
+    "pos": [
+     3,
+     10
+    ],
+    "joint": [
+     1,
+     7
+    ]
+   },
+   {
+    "pos": [
+     14,
+     5
+    ],
+    "joint": [
+     1,
+     9
+    ]
+   }
+  ],
+  "head_behind": false,
+  "tail_behind": false,
+  "head": [
+   -6,
+   -11
+  ],
+  "tail": [
+   9,
+   -2
+  ]
+ },
+ "north": {
+  "body_ground": 23,
+  "legs": [
+   null,
+   null,
+   {
+    "pos": [
+     6,
+     7
+    ],
+    "joint": [
+     -1,
+     6
+    ]
+   },
+   {
+    "pos": [
+     -7,
+     7
+    ],
+    "joint": [
+     1,
+     6
+    ]
+   }
+  ],
+  "head_behind": true,
+  "tail_behind": false,
+  "head": [
+   0,
+   -10
+  ],
+  "tail": [
+   0,
+   -1
+  ]
+ }
+}

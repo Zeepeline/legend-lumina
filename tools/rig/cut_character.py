@@ -41,7 +41,7 @@ def segment(src, mask):
     return strip_outline(seg)
 
 
-def extract(im, box):
+def extract(im, box, srange=(4.1, 4.45)):
     """Sprite → piksel asli (RGBA), dipangkas, tinggi 42."""
     G = (im[..., 1] > 150) & (im[..., 1] - im[..., 0] > 60) & (im[..., 1] - im[..., 2] > 60)
     x0, x1, y0, y1 = box
@@ -49,7 +49,7 @@ def extract(im, box):
     bx0, bx1, by0, by1 = xs.min() + x0, xs.max() + x0, ys.min() + y0, ys.max() + y0
     crop = im[by0 - 6:by1 + 7, bx0 - 6:bx1 + 7]
     best = None
-    for s in np.arange(4.1, 4.45, 0.01):
+    for s in np.arange(srange[0], srange[1], 0.01):
         for ox in np.arange(0, s, 0.25):
             for oy in np.arange(0, s, 0.25):
                 H = int((crop.shape[0] - oy) / s) - 1
@@ -193,7 +193,7 @@ def main(name):
     pivots = {}
     for d, key in enumerate(DIRS):
         c = cfg['dirs'][key]
-        spr = extract(im, c['box'])
+        spr = extract(im, c['box'], cfg.get('pixel_size', [4.1, 4.45]))
         if c.get('mirror'):
             spr = spr[:, ::-1].copy()
         if cfg.get('tidy', 0):
