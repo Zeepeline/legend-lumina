@@ -1,13 +1,15 @@
 class_name RigTrail
 extends Node2D
-## Jejak tebasan senjata rig: pita putih kebiruan antara gagang & ujung bilah dari beberapa sampel terakhir,
-## digambar di PixelViewport (jadi tetap berpiksel, dan ikut diberi garis tepi oleh shader siluet).
-## Sampel hanya diambil saat bilah bergerak cepat (sedang menebas); memudar dalam LIFE detik.
+## Jejak tebasan (smear) senjata rig, gaya SLYNYRD Pixelblog 56: bulan sabit PUTIH PADAT tanpa garis tepi
+## (shader siluet melewati piksel putih murni). Bagian terbaru paling lebar (dari dekat gagang sampai ujung),
+## makin lama makin tipis ke arah ujung bilah, lalu hilang → frame tebas pertama paling tebal, berikutnya menipis.
+## Digambar di PixelViewport (tetap berpiksel). Sampel hanya diambil di fase tebas.
 
-const LIFE: float = 0.07
+const LIFE: float = 0.11
 const MIN_SPEED: float = 2.5   # px per sampel: di bawah ini bilah dianggap diam (tidak meninggalkan jejak)
-const COLOR_HEAD: Color = Color(1.0, 1.0, 1.0, 0.95)
-const COLOR_TAIL: Color = Color(0.78, 0.9, 1.0, 0.55)
+const COLOR: Color = Color(1.0, 1.0, 1.0, 1.0)
+const INNER_NEW: float = 0.25   # sampel terbaru: jejak mulai 25 % panjang bilah dari gagang
+const INNER_OLD: float = 0.85   # sampel tertua: hanya ujung bilah
 
 var _samples: Array[Dictionary] = []   # {tip, grip, age}
 
@@ -44,9 +46,8 @@ func _draw() -> void:
 	for i: int in range(1, _samples.size()):
 		var a: Dictionary = _samples[i - 1]
 		var b: Dictionary = _samples[i]
-		var k: float = float(i) / float(_samples.size() - 1)
-		var col: Color = COLOR_TAIL.lerp(COLOR_HEAD, k)
-		# hanya separuh luar bilah (dekat ujung) yang meninggalkan jejak
-		var a_in: Vector2 = (a["grip"] as Vector2).lerp(a["tip"] as Vector2, 0.55)
-		var b_in: Vector2 = (b["grip"] as Vector2).lerp(b["tip"] as Vector2, 0.55)
-		draw_colored_polygon(PackedVector2Array([a_in, a["tip"], b["tip"], b_in]), col)
+		var fa: float = lerpf(INNER_NEW, INNER_OLD, clampf(float(a["age"]) / LIFE, 0.0, 1.0))
+		var fb: float = lerpf(INNER_NEW, INNER_OLD, clampf(float(b["age"]) / LIFE, 0.0, 1.0))
+		var a_in: Vector2 = (a["grip"] as Vector2).lerp(a["tip"] as Vector2, fa)
+		var b_in: Vector2 = (b["grip"] as Vector2).lerp(b["tip"] as Vector2, fb)
+		draw_colored_polygon(PackedVector2Array([a_in, a["tip"], b["tip"], b_in]), COLOR)

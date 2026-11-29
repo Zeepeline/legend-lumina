@@ -430,10 +430,10 @@ var ANIMS: Dictionary = {
 	# slash3 = tebasan/tusukan berat (lebih lama). Kunci: santai – ancang-ancang – tebas – kena – tahan – kembali.
 	"slash_side": [0.4, false, [
 		["Torso:position:x", TS7, [0, 1, 1, -1, -2, -2, 0]],
-		["Torso:position:y", TS7, [-17, -17.5, -17.5, -16.5, -16, -16, -17]],
-		["Torso/LegFront:position:x", TS7, [-1, -1, -1, -3, -3, -1, -1]],
-		["Torso/LegBack:position:x", TS7, [1, 1, 1, 2, 2, 1, 1]],
-		["Torso/ArmFront:pose_angle", TS7, [0, -2.6, -2.6, -3.9, -5, -5, -6.28]],
+		["Torso:position:y", TS7, [-17, -17.5, -17.5, -16.5, -15, -15, -17]],   # ancang-ancang tegak → menebas sambil merunduk
+		["Torso/LegFront:position:x", TS7, [-1, 0, 0, -3, -4, -4, -1]],
+		["Torso/LegBack:position:x", TS7, [1, 1, 1, 2, 3, 3, 1]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -2.6, -2.6, -3.9, -5.3, -5.3, -6.28]],
 		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 0.4, 0.4, 0.2, 0, 0, 0]],
 		["Torso/ArmBack:pose_angle", TS7, [0, -0.3, -0.3, 0.3, 0.3, 0.3, 0]],
 		["Torso/Head:position:x", TS7, [0, 0, 0, -1, -1, -1, 0]],
@@ -449,13 +449,13 @@ var ANIMS: Dictionary = {
 		["Torso/ArmBack:pose_angle", TS7, [0, 0.3, 0.3, -0.2, -0.3, -0.3, 0]],
 		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [3.64, 3.14, 3.14, 3.14, 3.14, 3.14, 3.64]],
 	]],
-	"slash3_side": [0.55, false, [
+	"slash3_side": [0.55, false, [   # samping: tebasan berat dari atas kepala (tusukan menyapu bawah → jejak bergelombang)
 		["Torso:position:x", TS37, [0, 2, 2, -1, -3, -3, 0]],
-		["Torso:position:y", TS37, [-17, -16.5, -16.5, -16, -16, -16, -17]],
+		["Torso:position:y", TS37, [-17, -18, -18, -16, -14.5, -14.5, -17]],
 		["Torso/LegFront:position:x", TS37, [-1, 0, 0, -3, -4, -4, -1]],
 		["Torso/LegBack:position:x", TS37, [1, 2, 2, 3, 3, 3, 1]],
-		["Torso/ArmFront:pose_angle", TS37, [0, -1.2, -1.2, 0.3, 1.57, 1.57, 0]],
-		["Torso/ArmFront/Forearm:pose_angle", TS37, [0, 0.6, 0.6, 0.2, 0, 0, 0]],
+		["Torso/ArmFront:pose_angle", TS37, [0, -2.9, -2.9, -4.2, -5.4, -5.4, -6.28]],
+		["Torso/ArmFront/Forearm:pose_angle", TS37, [0, 0.5, 0.5, 0.2, 0, 0, 0]],
 		["Torso/ArmBack:pose_angle", TS37, [0, 0.3, 0.3, -0.4, -0.5, -0.5, 0]],
 		["Torso/Head:position:x", TS37, [0, 1, 1, -1, -1, -1, 0]],
 		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS37, [3.64, 3.14, 3.14, 3.14, 3.14, 3.14, 3.64]],
@@ -500,8 +500,8 @@ var ANIMS: Dictionary = {
 	]],
 	"slash_diag_down": [0.4, false, [
 		["Torso:position:x", TS7, [0, 1, 1, -1, -1, -1, 0]],
-		["Torso:position:y", TS7, [-17, -17.5, -17.5, -16.5, -16, -16, -17]],
-		["Torso/ArmFront:pose_angle", TS7, [0, -2.8, -2.8, -3.6, -5.2, -5.2, -6.28]],
+		["Torso:position:y", TS7, [-17, -17.5, -17.5, -16.5, -15, -15, -17]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -2.8, -2.8, -3.6, -5.4, -5.4, -6.28]],
 		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 0.3, 0.3, 0.1, 0, 0, 0]],
 		["Torso/Head:position:x", TS7, [0, 0, 0, -1, -1, -1, 0]],
 		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [3.54, 3.14, 3.14, 3.14, 3.14, 3.14, 3.54]],
