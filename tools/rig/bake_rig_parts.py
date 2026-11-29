@@ -2,8 +2,8 @@
 
 1. char_parts_fill.png — kepala & badan (baris 0–1 char_parts.png) tanpa garis tepi luar (garis tepi siluet
    digambar shader rig_outline); kulit paha di bawah celana badan ditutup warna celana.
-2. char_limbs_rot.png — 8 ruas lengan & kaki dari char_limbs_src.png (digambar tools/rig/draw_base_limbs.py,
-   juga template karakter baru) yang sudah diputar RotSprite tiap STEP derajat, pivot di tengah sel 48×48.
+2. char_limbs_rot.png — 8 ruas lengan & kaki dari char_limbs_src.png (dipotong dari gambar asli oleh
+   tools/rig/cut_base_limbs.py; formatnya juga template karakter baru) yang sudah diputar RotSprite tiap STEP derajat, pivot di tengah sel 48×48.
    Baris = ruas × arah: 0 lengan atas depan, 1 lengan atas belakang, 2 paha depan, 3 paha belakang,
    4 lengan bawah depan, 5 lengan bawah belakang, 6 betis depan, 7 betis belakang; kolom = indeks sudut
    (0°, 15°, …, 345°; searah jarum jam seperti rotasi Godot).
@@ -11,8 +11,9 @@
 
 RotSprite: perbesar 8× dengan Scale2x tiga kali (tepi diagonal tetap tajam), putar tetangga terdekat,
 lalu kecilkan dengan mengambil piksel tengah tiap blok 8×8 → tepi rapi tanpa piksel bolong.
-Jalankan dari akar repo: python3 tools/rig/draw_base_limbs.py && python3 tools/rig/bake_rig_parts.py
+Jalankan dari akar repo: python3 tools/rig/cut_base_limbs.py && python3 tools/rig/bake_rig_parts.py
 """
+import json
 import numpy as np
 from PIL import Image
 
@@ -24,7 +25,7 @@ CELL, RCELL, STEP = 32, 48, 15
 OUT_DATA = 'godot/systems/player/rig_limb_data.gd'
 LIMB_SRC = 'godot/assets/char_limbs_src.png'
 N_PARTS = 8
-UPPER_ARM_LEN, THIGH_LEN = 5, 4   # sama dengan tools/rig/draw_base_limbs.py
+LIMB_JOINTS = 'godot/assets/char_limbs_joints.json'
 N_DIR = 5
 
 
@@ -118,7 +119,7 @@ def main():
     Image.fromarray(fill).save(OUT_FILL)
 
     n_ang = 360 // STEP
-    # Lengan & kaki base model digambar bersih oleh tools/rig/draw_base_limbs.py (char_limbs_src.png):
+    # Ruas lengan & kaki base model dipotong dari gambar asli oleh tools/rig/cut_base_limbs.py (char_limbs_src.png):
     # 8 ruas × 5 arah, pivot (16, 8) di tiap sel 32; sendi bawah ruas atas di (16, 8 + panjang ruas).
     lsrc = np.array(Image.open(LIMB_SRC).convert('RGBA'))
     atlas = np.zeros((N_PARTS * N_DIR * RCELL, n_ang * RCELL, 4), np.uint8)
@@ -135,9 +136,9 @@ def main():
         f.write('class_name RigLimbData\nextends RefCounted\n## Dibuat otomatis oleh tools/rig/bake_rig_parts.py — jangan diedit.\n')
         f.write('## JOINT[ruas atas 0..3][arah 0..4] = vektor pivot→sendi bawah (siku/lutut), ruas menggantung lurus.\n')
         f.write('const JOINT: Array = [\n')
+        joints = json.load(open(LIMB_JOINTS))
         for pi in range(4):
-            ln = UPPER_ARM_LEN if pi < 2 else THIGH_LEN
-            f.write('\t[' + ', '.join('Vector2(0, %d)' % ln for _ in range(N_DIR)) + '],\n')
+            f.write('\t[' + ', '.join('Vector2(%d, %d)' % tuple(joints[pi][d]) for d in range(N_DIR)) + '],\n')
         f.write(']\n')
         f.write('## Anak RigLimb untuk ruas atas: lengan atas → "Forearm", paha → "Shin".\n')
         f.write('const LOWER_OF: Array = [4, 5, 6, 7]\n')
