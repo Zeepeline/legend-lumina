@@ -75,6 +75,34 @@ def clean_limb(cell):
     return a
 
 
+def make_fist(cell):
+    """Ganti tangan terbuka (jari menjuntai) dengan kepalan bulat 4×3 di ujung lengan bawah,
+    agar saat lengan lurus mendatar tangan tidak terlihat terkulai."""
+    a = cell.copy()
+    al = a[..., 3] > 0
+    ys = np.nonzero(al.any(1))[0]
+    if len(ys) == 0:
+        return a
+    bottom = ys.max()
+    wrist = bottom - 3
+    xs = np.nonzero(al[wrist])[0]
+    if len(xs) == 0:
+        return a
+    hand = a[wrist:bottom + 1][al[wrist:bottom + 1]]
+    lum = hand[:, :3].astype(int).sum(1)
+    order = np.argsort(lum)
+    light = hand[order[-1]]; mid = hand[order[len(order) // 2]]; dark = hand[order[max(0, len(order) // 6)]]
+    cx = int(round(xs.mean()))
+    a[wrist + 1:] = 0
+    x0 = cx - 2
+    rows = [[mid, light, light, mid], [dark, mid, light, mid], [None, dark, mid, None]]
+    for i, row in enumerate(rows):
+        for j, col in enumerate(row):
+            if col is not None:
+                a[wrist + 1 + i, x0 + j] = col
+    return a
+
+
 def scale2x(a):
     h, w = a.shape[:2]
     p = np.pad(a, ((1, 1), (1, 1), (0, 0)), mode='edge')
@@ -143,6 +171,7 @@ def main():
             if k >= 2:
                 parts[k][d] = (cell, 16, py)
                 continue
+            cell = make_fist(cell)
             up = cell.copy(); up[ELBOW_Y + 1:] = 0
             lo = cell.copy(); lo[:ELBOW_Y + 1] = 0
             xs = np.nonzero(cell[ELBOW_Y, :, 3] > 0)[0]
