@@ -81,6 +81,7 @@ var ANIMS: Dictionary = {
 		["Torso/ArmBack:pose_angle", TB, [0.0, -0.25, 2.3, 2.3, -0.2, 0.0]],
 		["Torso/ArmBack/Forearm:pose_angle", TB, [0.0, -2.9, 0.0, 0.0, -2.8, 0.0]],
 		["Torso/ArmBack:show_behind_parent", [0.0, 0.05, 0.32], [true, false, true], "diskrit"],
+		["Torso/ArmFront:show_behind_parent", [0.0, 0.34], [true, false], "diskrit"],   # kepalan siaga kanan di depan dada → tertutup badan
 		["Torso/ArmFront:pose_angle", TB, [0.0, 0.25, 0.25, 0.25, 0.25, 0.0]],
 		["Torso/ArmFront/Forearm:pose_angle", TB, [0.0, 2.9, 2.9, 2.9, 2.9, 0.0]],
 	]],
@@ -95,9 +96,9 @@ var ANIMS: Dictionary = {
 	]],
 	"punch_back": [0.36, false, [   # membelakangi: lengan kanan meninju lurus ke atas (menjauhi kamera, di balik kepala)
 		["Torso:position:y", TB, [-17, -16.5, -18.5, -18.5, -17, -17]],
-		["Torso/ArmFront:pose_angle", TB, [0.0, 0.25, -2.45, -2.45, 0.25, 0.0]],
+		["Torso/ArmFront:pose_angle", TB, [0.0, 0.25, 3.83, 3.83, 0.25, 0.0]],   # 3,83 = −2,45 + 2π: lengan naik lewat sisi dalam (tertutup badan), tidak menyapu ke samping
 		["Torso/ArmFront/Forearm:pose_angle", TB, [0.0, 2.9, 0.0, 0.0, 2.8, 0.0]],
-		["Torso/ArmFront:show_behind_parent", [0.0, 0.08, 0.26], [false, true, false], "diskrit"],
+		["Torso/ArmFront:show_behind_parent", [0.0, 0.34], [true, false], "diskrit"],   # membelakangi: kepalan siaga ada di depan dada → tertutup badan
 		["Torso/ArmBack:pose_angle", TB, [0.0, -0.25, -0.25, -0.25, -0.25, 0.0]],
 		["Torso/ArmBack/Forearm:pose_angle", TB, [0.0, -2.9, -2.9, -2.9, -2.9, 0.0]],
 	]],
