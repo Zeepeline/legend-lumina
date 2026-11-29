@@ -22,12 +22,45 @@ from bake_rig_parts import rotsprite  # noqa: E402
 NAMES = ['S', 'SW', 'W', 'NW', 'N']
 LONG = {'S': 'south', 'SW': 'south_west', 'W': 'west', 'NW': 'north_west', 'N': 'north'}
 FACING = {'S': (0, 1), 'SW': (-0.7, 0.7), 'W': (-1, 0), 'NW': (-0.7, -0.7), 'N': (0, -1)}
-CELL_W, CELL_H, ANCHOR_Y = 128, 112, 104
+CELL_W, CELL_H, ANCHOR_Y = 176, 128, 118
+PAD = 48
 # roda tampak samping (barat): (cx, cy, r) di piksel asli, dan baris lantai bak
 CARTS = {
-    'cart_open': {'pixel_size': [5.55, 5.95], 'wheels': [(25, 26, 8), (47, 25, 9)], 'bed': 22, 'spokes': 8},
-    'cart_covered': {'pixel_size': [3.85, 4.25], 'wheels': [(31, 53, 11), (67, 52, 12)], 'bed': 49, 'spokes': 8},
+    'cart_open': {'pixel_size': [5.55, 5.95], 'wheels': [(25, 26, 8), (47, 25, 9)], 'bed': 22, 'spokes': 8,
+                  'shafts': {'W': [(0, 21, -1, 0, 26, True), (1, 15, -1, 0, 26, False)],
+                             'SW': [(9, 43, -2, 1, 9, True), (0, 37, -2, 1, 9, False)],
+                             'NW': [(0, 8, -1, -1, 14, True)]},
+                  'far_copy': {'NW': (11, -6)}},
+    'cart_covered': {'pixel_size': [3.85, 4.25], 'wheels': [(31, 53, 11), (67, 52, 12)], 'bed': 49, 'spokes': 8,
+                     'shafts': {'W': [(0, 48, -1, 0, 26, True), (0, 37, -1, 0, 26, False)],
+                                'SW': [(3, 82, -3, 2, 6, True), (0, 65, -1, 1, 16, False)],
+                                'NW': [(0, 20, -1, -1, 14, True)]},
+                     'far_copy': {'NW': (16, -8)}},
 }
+
+
+def extend_shaft(spr, tx, ty, px, py, n, band=2.6):
+    """Tiang gerobak diperpanjang dengan MENYALIN ujung tiang aslinya sendiri (pola garis tepi & kayunya sama)
+    sebanyak n kali, digeser (px, py) tiap salinan ke arah luar. Tiang asli di gambar terlalu pendek: hanya
+    sampai pantat kuda; tiang sungguhan sampai ke tali pelana di samping badan kuda.
+    Hasil: gambar baru + topeng piksel tambahan."""
+    H, W = spr.shape[:2]
+    L = max(6.0, 2.0 * float(np.hypot(px, py)))
+    dx, dy = px / np.hypot(px, py), py / np.hypot(px, py)
+    yy, xx = np.mgrid[0:H, 0:W]
+    along = (xx - tx) * dx + (yy - ty) * dy
+    perp = (xx - tx) * -dy + (yy - ty) * dx
+    chunk = (spr[..., 3] > 0) & (along >= -L) & (along <= 0.5) & (np.abs(perp) <= band)
+    out = spr.copy()
+    added = np.zeros((H, W), bool)
+    ys, xs = np.nonzero(chunk)
+    for k in range(1, n + 1):
+        y2, x2 = ys + k * py, xs + k * px
+        ok = (y2 >= 0) & (y2 < H) & (x2 >= 0) & (x2 < W)
+        out[y2[ok], x2[ok]] = spr[ys[ok], xs[ok]]
+        added[y2[ok], x2[ok]] = True
+    added &= ~(spr[..., 3] > 0)
+    return out, added
 
 
 def boxes(im):
@@ -78,6 +111,8 @@ def main(name):
     im = np.array(Image.open('tools/rig/chars/%s/ref.jpg' % name).convert('RGB')).astype(float)
     bx = boxes(im)
     sheet = np.zeros((CELL_H, 5 * CELL_W, 4), np.uint8)
+    front_sheet = np.zeros((CELL_H, 5 * CELL_W, 4), np.uint8)
+    back_sheet = np.zeros((CELL_H, 5 * CELL_W, 4), np.uint8)
     data = {}
     wheel_sheet = None
     for d, key in enumerate(NAMES):
@@ -120,13 +155,49 @@ def main(name):
         ty, tx = al[int(np.argmax(dots))]
         info['tip'] = [int(tx - ax), int(ty - ay)]
         info['size'] = [W, H]
-        cc.place(sheet[:, d * CELL_W:(d + 1) * CELL_W], spr, spr[..., 3] > 0, ax, ay, CELL_W // 2, ANCHOR_Y)
+        # tiang diperpanjang sampai tali pelana kuda; bagian tambahan tiang DEKAT juga ditulis ke cart_front.png
+        # (digambar di DEPAN kuda), tiang jauh tetap di balik kuda
+        spr = np.pad(spr, ((PAD, PAD), (PAD, PAD), (0, 0)))
+        front = np.zeros(spr.shape[:2], bool)
+        for tx, ty, px, py, n, is_front in cfg['shafts'].get(key, []):
+            spr, added = extend_shaft(spr, tx + PAD, ty + PAD, px, py, n)
+            if is_front:
+                front |= added
+                info['shaft_end'] = [int(tx + n * px - ax), int(ty + n * py - ay)]
+                near = (tx + PAD, ty + PAD, px, py, n)
+        back = None
+        fc = cfg.get('far_copy', {}).get(key)
+        if fc is not None:
+            # tiang JAUH tidak tampak di gambar asli (tertutup bak): salinan tiang dekat yang digeser selebar
+            # gerobak, digambar di BALIK kuda (cart_back.png) dan hanya di tempat kosong (di balik bak)
+            tx, ty, px, py, n = near
+            H2, W2 = spr.shape[:2]
+            yy, xx = np.mgrid[0:H2, 0:W2]
+            dl = float(np.hypot(px, py)); dx, dy = px / dl, py / dl
+            along = (xx - tx) * dx + (yy - ty) * dy
+            perp = (xx - tx) * -dy + (yy - ty) * dx
+            band = (spr[..., 3] > 0) & (along >= -14) & (along <= n * dl + 0.5) & (np.abs(perp) <= 2.6)
+            back = np.zeros_like(spr)
+            ys, xs = np.nonzero(band)
+            y2, x2 = ys + fc[1], xs + fc[0]
+            ok = (y2 >= 0) & (y2 < H2) & (x2 >= 0) & (x2 < W2)
+            back[y2[ok], x2[ok]] = spr[ys[ok], xs[ok]]
+            back[spr[..., 3] > 0] = 0
+        al = spr[..., 3] > 0
+        cc.place(sheet[:, d * CELL_W:(d + 1) * CELL_W], spr, al, ax + PAD, ay + PAD, CELL_W // 2, ANCHOR_Y)
+        if back is not None:
+            cc.place(back_sheet[:, d * CELL_W:(d + 1) * CELL_W], back, back[..., 3] > 0, ax + PAD, ay + PAD, CELL_W // 2, ANCHOR_Y)
+        if front.any():
+            fimg = spr.copy(); fimg[~front] = 0
+            cc.place(front_sheet[:, d * CELL_W:(d + 1) * CELL_W], fimg, front, ax + PAD, ay + PAD, CELL_W // 2, ANCHOR_Y)
         data[LONG[key]] = info
     Image.fromarray(sheet).save(out + '/cart.png')
+    Image.fromarray(front_sheet).save(out + '/cart_front.png')
+    Image.fromarray(back_sheet).save(out + '/cart_back.png')
     if wheel_sheet is not None:
         Image.fromarray(wheel_sheet).save(out + '/wheel.png')
     json.dump({'cell': [CELL_W, CELL_H], 'anchor_y': ANCHOR_Y, 'dirs': data}, open(out + '/cart.json', 'w'), indent=1)
-    print('ok', name, {k: v['tip'] for k, v in data.items()})
+    print('ok', name, {k: v.get('shaft_end') for k, v in data.items()})
 
 
 if __name__ == '__main__':

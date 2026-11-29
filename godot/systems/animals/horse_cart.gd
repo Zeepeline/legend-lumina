@@ -2,8 +2,9 @@ class_name HorseCart
 extends Node2D
 ## Kuda (QuadRig) yang menarik gerobak. Gambar gerobak = tools/rig/cut_cart.py → godot/assets/rig/<cart>/
 ## (cart.png 5 arah, wheel.png roda samping berputar, cart.json). Gerobak benda kaku: hanya digeser per arah
-## (CART_OFFSET, relatif titik tanah kuda) supaya tiangnya masuk ke badan kuda, lalu diurutkan di belakang kuda
-## (S/SW/W) atau di depannya (N/NW). Saat berjalan roda samping berputar & bak gerobak memantul 1 px.
+## (CART_OFFSET, relatif titik tanah kuda) supaya ujung tiang (sudah diperpanjang oleh cut_cart.py) tepat di tali
+## pelana kuda, lalu diurutkan di belakang kuda (S/SW/W) atau di depannya (N/NW). Perpanjangan tiang DEKAT
+## (cart_front.png) selalu digambar di depan kuda; tiang jauh tambahan (cart_back.png) selalu di belakangnya. Saat berjalan roda samping berputar & bak gerobak memantul 1 px.
 ## Pakai: face(Vector2), play_pose("idle" | "walk" | "eat").
 
 @export var cart: String = "cart_open"
@@ -11,10 +12,10 @@ extends Node2D
 
 ## letak titik tanah-tengah gerobak relatif titik tanah kuda (arah hadap barat / serong / depan / belakang)
 const CART_OFFSET: Dictionary = {
-	"cart_open": {"south": Vector2(0, -12), "south_west": Vector2(38, -10), "west": Vector2(40, 0),
-		"north_west": Vector2(36, 26), "north": Vector2(0, 30)},
-	"cart_covered": {"south": Vector2(0, -12), "south_west": Vector2(46, -14), "west": Vector2(53, 0),
-		"north_west": Vector2(48, 44), "north": Vector2(0, 66)},
+	"cart_open": {"south": Vector2(0, -12), "south_west": Vector2(36, -22), "west": Vector2(55, 0),
+		"north_west": Vector2(34, 30), "north": Vector2(0, 30)},
+	"cart_covered": {"south": Vector2(0, -12), "south_west": Vector2(51, -25), "west": Vector2(68, 0),
+		"north_west": Vector2(47, 50), "north": Vector2(0, 66)},
 }
 const DIR_COL: Dictionary = {"south": 0, "south_west": 1, "west": 2, "north_west": 3, "north": 4}
 const WHEEL_FPS: float = 12.0
@@ -22,6 +23,10 @@ const WHEEL_FPS: float = 12.0
 var horse: QuadRig = null
 var _cart_root: Node2D = null
 var _cart_spr: Sprite2D = null
+var _front_root: Node2D = null
+var _back_root: Node2D = null
+var _back_spr: Sprite2D = null
+var _front_spr: Sprite2D = null
 var _wheels: Array[Sprite2D] = []
 var _wheel_frames: int = 1
 var _wheel_y: Array[float] = []
@@ -69,10 +74,28 @@ func _ready() -> void:
 		w.show_behind_parent = true   # bak gerobak menutupi separuh atas roda
 		_cart_spr.add_child(w)
 		_wheels.append(w)
+	_front_root = Node2D.new()
+	_front_root.name = "CartFront"
+	_front_spr = Sprite2D.new()
+	_front_spr.texture = ResourceLoader.load(base_path + "cart_front.png") as Texture2D
+	_front_spr.region_enabled = true
+	_front_spr.centered = false
+	_front_spr.offset = _cart_spr.offset
+	_front_root.add_child(_front_spr)
+	_back_root = Node2D.new()
+	_back_root.name = "CartBack"   # tiang jauh (selalu di balik kuda)
+	_back_spr = Sprite2D.new()
+	_back_spr.texture = ResourceLoader.load(base_path + "cart_back.png") as Texture2D
+	_back_spr.region_enabled = true
+	_back_spr.centered = false
+	_back_spr.offset = _cart_spr.offset
+	_back_root.add_child(_back_spr)
+	add_child(_back_root)
 	horse = QuadRig.new()
 	horse.name = "Horse"
 	horse.skin = horse_skin
 	add_child(horse)
+	add_child(_front_root)
 	face(Vector2.DOWN)
 
 
@@ -91,7 +114,14 @@ func face(dir: Vector2) -> void:
 	_cart_root.position = Vector2(-off.x if flip else off.x, off.y)
 	_cart_root.scale.x = -1.0 if flip else 1.0
 	# gerobak di belakang kuda bila kuda menghadap ke bawah/samping; di depannya bila kuda menghadap ke atas
-	move_child(_cart_root, 1 if _dir in ["north", "north_west"] else 0)
+	move_child(_back_root, 0)
+	move_child(_cart_root, 2 if _dir in ["north", "north_west"] else 1)
+	_back_root.position = _cart_root.position
+	_back_root.scale = _cart_root.scale
+	_back_spr.region_rect = _cart_spr.region_rect
+	_front_root.position = _cart_root.position
+	_front_root.scale = _cart_root.scale
+	_front_spr.region_rect = _cart_spr.region_rect
 	for w: Sprite2D in _wheels:
 		w.visible = _dir == "west"
 
@@ -116,5 +146,7 @@ func _process(delta: float) -> void:
 	# (hanya tampak samping: di arah lain roda menyatu dengan gambar gerobak, jadi gerobak tidak boleh terangkat)
 	var bob: float = 1.0 if _walking and _dir == "west" and int(_t * 8.0) % 2 == 1 else 0.0
 	_cart_spr.position.y = -bob
+	_front_spr.position.y = -bob
+	_back_spr.position.y = -bob
 	for wi: int in _wheels.size():
 		_wheels[wi].position.y = _wheel_y[wi] + bob
