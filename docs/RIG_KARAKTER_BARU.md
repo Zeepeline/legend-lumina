@@ -56,7 +56,31 @@ Pose berdiri netral, sama di semua arah:
 5. **Tampak samping:** cukup satu lengan dan satu kaki yang terlihat, menempel rapi di sisi badan. Lengan dan
    kaki belakang dibuat otomatis dari salinan yang digelapkan.
 
-## 4. Pakaian dan aksesori
+## 4. Proporsi: mana yang bebas, mana yang terkunci
+
+Animasi menyimpan posisi badan, bahu, dan pinggul dalam angka piksel tetap. Karena itu ada beberapa ukuran
+yang harus sama dengan tokoh utama, sedangkan sisanya bebas.
+
+| Bagian | Status | Keterangan |
+|---|---|---|
+| Ukuran & bentuk kepala/wajah | **Bebas** | Kepala besar (chibi), sanggul, topi tinggi: posisi kepala diukur otomatis. Batasnya ±30 px tinggi kepala. |
+| Lebar badan (kurus/gemuk) | **Bebas** | Posisi bahu dan pinggul kiri-kanan diukur dari gambar. |
+| Tebal lengan/kaki, besar tangan/sepatu | **Bebas** | Tangan besar justru lebih terbaca. |
+| Letak siku & panjang lengan bawah | **Bebas** | Diatur per arah di `config.json`. Lengan sangat panjang bisa menyentuh tanah saat jongkok. |
+| Tinggi pinggul (panjang kaki) | **Terkunci ±11 px** | Kaki lebih pendek akan melayang, kaki lebih panjang akan tenggelam saat jalan/lari. |
+| Tinggi bahu | **Terkunci ±22 px** | Kalau beda, lengan menempel di tempat yang salah (leher atau perut). |
+| Jumlah anggota badan | **2 lengan + 2 kaki** | Hewan, monster berkaki empat, atau makhluk tanpa kaki butuh rig lain. |
+
+Karakter yang **sengaja tidak proporsional** (kepala raksasa, badan gemuk, tangan besar) aman selama tinggi
+pinggul dan bahunya sama. Karakter yang **lebih pendek atau lebih tinggi secara keseluruhan** (anak kecil
+pendek, raksasa, kurcaci) belum bisa memakai template ini apa adanya, kecuali rig dibuat mengikuti tinggi
+pinggul dan bahu per karakter (lihat catatan teknis di bawah).
+
+> Catatan teknis: supaya tinggi pinggul/bahu bisa berbeda per karakter, jalur animasi `Torso/Arm*|Leg*:position`
+> harus diubah jadi selisih terhadap posisi dasar (mis. properti `pose_offset` di `RigLimb`), dan posisi dasar
+> diambil dari `rig.json` per karakter. Animasinya tetap satu set.
+
+## 5. Pakaian dan aksesori
 
 - **Boleh:** rambut sanggul atau kuncir, pita, topi, mantel atau rok **asal ujungnya di atas lutut**, sehingga
   kaki terlihat minimal ±8 piksel.
@@ -68,7 +92,7 @@ Pose berdiri netral, sama di semua arah:
   - bayangan di bawah kaki, efek cahaya, atau tulisan.
 - Detail kecil (kancing, noda, tambalan) tidak masalah karena tetap ikut terpotong apa adanya.
 
-## 5. Prompt siap salin untuk AI gambar
+## 6. Prompt siap salin untuk AI gambar
 
 Ganti bagian `[...]` lalu lampirkan `docs/rig_template_8arah.png` sebagai contoh tata letak:
 
@@ -91,7 +115,7 @@ Match the style and proportions of the attached reference character.
 Kalau hasilnya belum sesuai, cukup minta ulang dengan menyebut aturan yang dilanggar, misalnya:
 *"feet must be flat on the ground"* atau *"left side view must face left"*.
 
-## 6. Supaya konsisten, tanpa mixel, dan garis tepinya rapi
+## 7. Supaya konsisten, tanpa mixel, dan garis tepinya rapi
 
 **Yang perlu dijaga saat generate:**
 
@@ -103,7 +127,7 @@ Kalau hasilnya belum sesuai, cukup minta ulang dengan menyebut aturan yang dilan
    warna, padahal aslinya ±25).
 4. **Jangan diperbesar atau diperkecil** sebelum dikirim. Kirim apa adanya dari AI gambar.
 5. **Kalau hasilnya buram atau berpiksel tidak rata, generate ulang**, jangan diperbaiki dengan filter.
-6. Tambahkan kalimat ini ke prompt di bagian 5:
+6. Tambahkan kalimat ini ke prompt di bagian 6:
 
 ```
 Strict pixel art rules: one consistent pixel size everywhere, no mixels (no smaller or half pixels),
@@ -126,7 +150,7 @@ Yang **tidak bisa** dirapikan otomatis, sehingga tetap harus benar dari AI gamba
 - ukuran yang beda antar kotak;
 - detail wajah yang rusak.
 
-## 7. Daftar cek sebelum dikirim
+## 8. Daftar cek sebelum dikirim
 
 - [ ] Latar hijau polos, tanpa bayangan atau tulisan
 - [ ] Kotak 1–5 sesuai urutan, dan kotak 3 menghadap **kiri**
@@ -137,7 +161,7 @@ Yang **tidak bisa** dirapikan otomatis, sehingga tetap harus benar dari AI gamba
 - [ ] Piksel tajam (bukan buram), garis tepi gelap 1 piksel
 - [ ] Disimpan sebagai PNG, tidak diperbesar atau diperkecil
 
-## 8. Setelah gambar jadi (bagian teknis, dikerjakan AI/developer)
+## 9. Setelah gambar jadi (bagian teknis, dikerjakan AI/developer)
 
 1. Simpan gambar ke `tools/rig/chars/<nama>/ref.png`.
 2. Buat `tools/rig/chars/<nama>/config.json`. Contohnya ada di `tools/rig/chars/girl_red/config.json`.
