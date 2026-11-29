@@ -16,6 +16,11 @@ const DIR_PIVOTS: Dictionary = {
 	"north": {"ax_b": -6.0, "ax_f": 6.0, "lx_b": -4.0, "lx_f": 4.0},
 }
 
+## Karakter yang dipakai rig: "" = tokoh utama; selain itu folder godot/assets/rig/<skin>/ hasil
+## tools/rig/cut_character.py + bake_rig_parts.py --char (parts_fill.png, limbs_rot.png, rig.json).
+@export var skin: String = ""
+## false = tidak membaca masukan pemain (NPC); animasi diputar lewat play_pose()/face().
+@export var controlled: bool = true
 @export var speed: float = 120.0
 ## Lari: tahan tombol "roll" (Shift/K/X, tombol B di controller). Ketuk tetap untuk berguling nanti saat dipasang di game.
 @export var run_multiplier: float = 1.6
@@ -46,6 +51,7 @@ const PUNCH_LUNGE: Array[float] = [30.0, 45.0, 60.0]
 		if is_node_ready():
 			_apply_body_columns()
 
+var _pivots: Dictionary = DIR_PIVOTS
 var _current_dir_name: String = ""
 var _is_attacking: bool = false
 var _combo_step: int = 0
@@ -56,12 +62,55 @@ var _dust: CPUParticles2D = null
 
 
 func _ready() -> void:
+	if skin != "":
+		_apply_skin(skin)
 	_set_part_direction("south")
 	anim.animation_finished.connect(_on_animation_finished)
 	if anim.has_animation("idle"):
 		anim.play("idle")
 	_dust = _make_dust()
 	add_child(_dust)
+
+
+func _apply_skin(skin_name: String) -> void:
+	var base: String = "res://assets/rig/%s/" % skin_name
+	var parts: Texture2D = ResourceLoader.load(base + "parts_fill.png") as Texture2D
+	var limbs: Texture2D = ResourceLoader.load(base + "limbs_rot.png") as Texture2D
+	var f: FileAccess = FileAccess.open(base + "rig.json", FileAccess.READ)
+	if parts == null or limbs == null or f == null:
+		push_warning("skin rig '%s' tidak lengkap" % skin_name)
+		return
+	var data: Dictionary = JSON.parse_string(f.get_as_text()) as Dictionary
+	var joints: Array = []
+	for row: Variant in data["joints"] as Array:
+		var vs: Array = []
+		for j: Variant in row as Array:
+			vs.append(Vector2(float((j as Array)[0]), float((j as Array)[1])))
+		joints.append(vs)
+	_pivots = data["pivots"] as Dictionary
+	torso.texture = parts
+	head.texture = parts
+	head.offset.y = float(data["head_offset_y"])
+	for limb: RigLimb in [arm_front, arm_back, leg_front, leg_back]:
+		limb.apply_skin(limbs, joints)
+
+
+## NPC: hadapkan ke arah dir & putar animasi dasar ("idle", "walk", "run", "hurt", "pickup", ...).
+func face(dir: Vector2) -> void:
+	_update_direction(dir)
+
+
+func play_pose(base: String) -> void:
+	var a: String = base
+	if base == "walk":
+		a = get_walk_anim_for_dir(_current_dir_name)
+	elif base == "run":
+		a = get_run_anim_for_dir(_current_dir_name)
+	else:
+		a = get_base_anim_for_dir(base, _current_dir_name)
+	if anim.has_animation(a) and anim.current_animation != a:
+		_reset_limb_scale_and_y()
+		anim.play(a)
 
 
 ## Kepulan debu kecil di kaki saat lari (piksel 2×2, tanpa skala agar tetap tajam).
@@ -89,6 +138,8 @@ func _make_dust() -> CPUParticles2D:
 
 
 func _physics_process(delta: float) -> void:
+	if not controlled:
+		return
 	var dir: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if _combo_grace_left > 0.0:
 		_combo_grace_left -= delta
@@ -205,7 +256,7 @@ func _reset_limb_scale_and_y() -> void:
 	for low: RigLimb in [arm_front.get_node(^"Forearm") as RigLimb, arm_back.get_node(^"Forearm") as RigLimb,
 			leg_front.get_node(^"Shin") as RigLimb, leg_back.get_node(^"Shin") as RigLimb]:
 		low.pose_angle = 0.0
-	var pv: Dictionary = DIR_PIVOTS.get(_current_dir_name, DIR_PIVOTS["south"]) as Dictionary
+	var pv: Dictionary = _pivots.get(_current_dir_name, _pivots["south"]) as Dictionary
 	leg_front.position = Vector2(pv["lx_f"] as float, 6.0)
 	leg_back.position = Vector2(pv["lx_b"] as float, 6.0)
 	arm_front.position = Vector2(pv["ax_f"] as float, -5.0)
@@ -272,7 +323,7 @@ func _set_part_direction(dir_name: String) -> void:
 	for limb: RigLimb in [arm_front, arm_back, leg_front, leg_back]:
 		limb.set_dir_col(col)
 
-	var pv: Dictionary = DIR_PIVOTS.get(dir_name, DIR_PIVOTS["south"]) as Dictionary
+	var pv: Dictionary = _pivots.get(dir_name, _pivots["south"]) as Dictionary
 	arm_front.position = Vector2(pv["ax_f"] as float, -5.0)
 	arm_back.position = Vector2(pv["ax_b"] as float, -5.0)
 	leg_front.position = Vector2(pv["lx_f"] as float, 6.0)

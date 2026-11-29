@@ -17,6 +17,8 @@ func _initialize() -> void:
 		OUT_DIR = OS.get_environment("RIG_OUT")
 	DirAccess.make_dir_recursive_absolute(OUT_DIR)
 	_player = (ResourceLoader.load("res://systems/player/player_rig.tscn") as PackedScene).instantiate()
+	if OS.get_environment("RIG_SKIN") != "":   # karakter lain (mis. NPC girl_red)
+		_player.set("skin", OS.get_environment("RIG_SKIN"))
 	root.add_child(_player)
 	_player.set_physics_process(false)
 	_vp = _player.get_node("PixelViewport") as SubViewport

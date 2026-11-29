@@ -12,8 +12,10 @@
 RotSprite: perbesar 8× dengan Scale2x tiga kali (tepi diagonal tetap tajam), putar tetangga terdekat,
 lalu kecilkan dengan mengambil piksel tengah tiap blok 8×8 → tepi rapi tanpa piksel bolong.
 Jalankan dari akar repo: python3 tools/rig/cut_base_limbs.py && python3 tools/rig/bake_rig_parts.py
+Karakter lain (NPC): python3 tools/rig/cut_character.py <nama> && python3 tools/rig/bake_rig_parts.py --char <nama>
 """
 import json
+import sys
 import numpy as np
 from PIL import Image
 
@@ -107,6 +109,13 @@ def place(cell, px, py):
 
 
 def main():
+    global SRC, OUT_FILL, LIMB_SRC, OUT_ROT
+    char = None
+    if '--char' in sys.argv:   # karakter lain (NPC) dari tools/rig/cut_character.py
+        char = sys.argv[sys.argv.index('--char') + 1]
+        base = 'godot/assets/rig/%s/' % char
+        SRC, OUT_FILL = base + 'parts.png', base + 'parts_fill.png'
+        LIMB_SRC, OUT_ROT = base + 'limbs_src.png', base + 'limbs_rot.png'
     src = np.array(Image.open(SRC).convert('RGBA'))
     fill = src.copy()
     for r in range(src.shape[0] // CELL):
@@ -132,6 +141,9 @@ def main():
                 y0, x0 = (pi * N_DIR + d) * RCELL, k * RCELL
                 atlas[y0:y0 + RCELL, x0:x0 + RCELL] = out
     Image.fromarray(atlas).save(OUT_ROT)
+    if char is not None:   # sendi & pivot karakter lain ada di rig.json-nya sendiri
+        print('ok', OUT_FILL, OUT_ROT, atlas.shape)
+        return
     with open(OUT_DATA, 'w') as f:
         f.write('class_name RigLimbData\nextends RefCounted\n## Dibuat otomatis oleh tools/rig/bake_rig_parts.py — jangan diedit.\n')
         f.write('## JOINT[ruas atas 0..3][arah 0..4] = vektor pivot→sendi bawah (siku/lutut), ruas menggantung lurus.\n')

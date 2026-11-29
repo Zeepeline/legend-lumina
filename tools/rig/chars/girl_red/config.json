@@ -1,0 +1,211 @@
+{
+ "_catatan": "NPC gadis bermantel merah. Gambar 8 arah dari pemilik (ref.jpg). Koordinat CUT = piksel asli sprite setelah dipangkas (dan dicerminkan bila mirror=true). Baris dihitung dari atas sprite; tanah = baris terakhir. 'drop' = piksel yang dibuang (mis. potongan kaki belakang yang hanya terlihat sebagian; diganti salinan kaki depan).",
+ "ref": "tools/rig/chars/girl_red/ref.jpg",
+ "out": "godot/assets/rig/girl_red",
+ "head_center_above_torso": 26,
+ "dirs": {
+  "S": {
+   "box": [
+    0,
+    256,
+    0,
+    286
+   ],
+   "head": 21,
+   "elbow": 34,
+   "arm_b": [
+    [
+     0,
+     8,
+     30,
+     40
+    ]
+   ],
+   "arm_f": [
+    [
+     22,
+     27,
+     30,
+     40
+    ]
+   ],
+   "leg_b": [
+    [
+     0,
+     15,
+     43,
+     53
+    ]
+   ],
+   "leg_f": [
+    [
+     16,
+     27,
+     43,
+     53
+    ]
+   ]
+  },
+  "SW": {
+   "box": [
+    256,
+    512,
+    0,
+    286
+   ],
+   "head": 21,
+   "elbow": 31,
+   "arm_b": [
+    [
+     0,
+     6,
+     28,
+     38
+    ]
+   ],
+   "arm_f": [
+    [
+     18,
+     23,
+     27,
+     40
+    ]
+   ],
+   "leg_b": [
+    [
+     0,
+     11,
+     41,
+     51
+    ]
+   ],
+   "leg_f": [
+    [
+     12,
+     23,
+     41,
+     51
+    ]
+   ]
+  },
+  "W": {
+   "box": [
+    512,
+    768,
+    286,
+    572
+   ],
+   "head": 21,
+   "elbow": 36,
+   "arm_f": [
+    [
+     9,
+     14,
+     29,
+     41
+    ]
+   ],
+   "leg_f": [
+    [
+     5,
+     12,
+     43,
+     53
+    ]
+   ],
+   "mirror_back": true,
+   "drop": [
+    [
+     13,
+     25,
+     43,
+     53
+    ]
+   ]
+  },
+  "NW": {
+   "box": [
+    256,
+    512,
+    286,
+    572
+   ],
+   "head": 20,
+   "elbow": 31,
+   "arm_b": [
+    [
+     0,
+     6,
+     28,
+     38
+    ]
+   ],
+   "arm_f": [
+    [
+     17,
+     21,
+     26,
+     35
+    ]
+   ],
+   "leg_b": [
+    [
+     0,
+     11,
+     40,
+     50
+    ]
+   ],
+   "leg_f": [
+    [
+     12,
+     23,
+     40,
+     50
+    ]
+   ]
+  },
+  "N": {
+   "box": [
+    0,
+    256,
+    286,
+    572
+   ],
+   "head": 18,
+   "elbow": 34,
+   "arm_b": [
+    [
+     0,
+     5,
+     29,
+     39
+    ]
+   ],
+   "arm_f": [
+    [
+     20,
+     25,
+     29,
+     39
+    ]
+   ],
+   "leg_b": [
+    [
+     0,
+     12,
+     43,
+     53
+    ]
+   ],
+   "leg_f": [
+    [
+     13,
+     25,
+     43,
+     53
+    ]
+   ]
+  }
+ }
+}

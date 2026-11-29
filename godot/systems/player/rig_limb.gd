@@ -28,6 +28,8 @@ const N_DIRS: int = 5
 		pose_angle = v
 		_refresh()
 
+## Vektor sendi [ruas atas][arah]; bawaan = tokoh utama, karakter lain (skin) memberi miliknya sendiri.
+var joints: Array = RigLimbData.JOINT
 var _dir_col: int = 0
 ## Sudut mutlak yang sudah dibulatkan ke langkah 15° (radian) — sama dengan gambar yang tampil.
 var quant_angle: float = 0.0
@@ -48,6 +50,17 @@ func _ready() -> void:
 	_refresh()
 
 
+## Ganti gambar & sendi (karakter lain). Ruas bawah (Forearm/Shin) ikut diganti.
+func apply_skin(tex: Texture2D, skin_joints: Array) -> void:
+	texture = tex
+	joints = skin_joints
+	for c: Node in get_children():
+		var low: RigLimb = c as RigLimb
+		if low != null:
+			low.texture = tex
+	_refresh()
+
+
 func set_dir_col(col: int) -> void:
 	_dir_col = clampi(col, 0, N_DIRS - 1)
 	_refresh()
@@ -65,7 +78,7 @@ func _refresh() -> void:
 	if part <= 3:
 		var lower: RigLimb = get_node_or_null(^"Forearm" if part <= 1 else ^"Shin") as RigLimb
 		if lower != null:
-			var joint: Vector2 = RigLimbData.JOINT[part][_dir_col] as Vector2
+			var joint: Vector2 = (joints[part] as Array)[_dir_col] as Vector2
 			lower.position = joint.rotated(quant_angle).round()
 			lower._dir_col = _dir_col
 			lower._refresh()
