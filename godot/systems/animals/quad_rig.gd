@@ -15,6 +15,7 @@ extends Node2D
 
 @export var skin: String = "horse"
 
+const OUTLINE_SHADER: Shader = preload("res://systems/animals/quad_outline.gdshader")
 const VIEW: Vector2i = Vector2i(128, 104)
 const GROUND_Y: float = 97.0
 const BODY_CELL: float = 80.0
@@ -109,6 +110,9 @@ func _build_nodes(body_tex: Texture2D) -> void:
 	_display = Sprite2D.new()
 	_display.name = "DisplaySprite"
 	_display.texture = vp.get_texture()
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = OUTLINE_SHADER   # piksel terluar siluet = hitam garis tepi
+	_display.material = mat
 	_display.position = Vector2(0.0, -(GROUND_Y - VIEW.y / 2.0))
 	add_child(_display)
 	anim = AnimationPlayer.new()

@@ -41,6 +41,22 @@ CARTS = {
 }
 
 
+OUTLINE = (20, 16, 19, 255)   # = warna garis tepi tokoh (rig_outline.gdshader)
+
+
+def outer_edge(solid):
+    """Piksel padat yang bersebelahan (4 arah) dengan ruang kosong di LUAR gambar (lubang tertutup — mis. sela
+    jari-jari roda — tidak dihitung) → diwarnai hitam garis tepi: bagian paling luar tiap benda = piksel hitam."""
+    from scipy import ndimage
+    empty = np.pad(~solid, 1, constant_values=True)
+    lab, _ = ndimage.label(empty)
+    outside = np.isin(lab, np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])))
+    outside &= empty
+    o = outside
+    nb = o[:-2, 1:-1] | o[2:, 1:-1] | o[1:-1, :-2] | o[1:-1, 2:]
+    return solid & nb
+
+
 def extend_shaft(spr, tx, ty, px, py, n, band=2.6):
     """Tiang gerobak diperpanjang dengan MENYALIN ujung tiang aslinya sendiri (pola garis tepi & kayunya sama)
     sebanyak n kali, digeser (px, py) tiap salinan ke arah luar. Tiang asli di gambar terlalu pendek: hanya
@@ -161,7 +177,9 @@ def main(name):
                 seq = [big, r15[:, ::-1]] + ([rotsprite(big, 30)] if nfr == 4 else []) + [r15]
                 for k in range(nfr):
                     rot = seq[k]
-                    wheel_sheet[wi * wsize:(wi + 1) * wsize, k * wsize:(k + 1) * wsize] = rot[o:o + wsize, o:o + wsize]
+                    wf = rot[o:o + wsize, o:o + wsize].copy()
+                    wf[outer_edge(wf[..., 3] > 0)] = OUTLINE   # pelek terluar hitam; sela jari-jari tidak
+                    wheel_sheet[wi * wsize:(wi + 1) * wsize, k * wsize:(k + 1) * wsize] = wf
                 wheels.append({'pos': [cx - ax, cy - ay], 'size': wsize, 'frames': nfr})
             info['wheels'] = wheels
         fx, fy = FACING[key]
@@ -199,6 +217,11 @@ def main(name):
             back[y2[ok], x2[ok]] = spr[ys[ok], xs[ok]]
             back[spr[..., 3] > 0] = 0
         al = spr[..., 3] > 0
+        union = al | (back[..., 3] > 0 if back is not None else False)
+        edge = outer_edge(union)
+        spr[edge & al] = OUTLINE
+        if back is not None:
+            back[edge & (back[..., 3] > 0)] = OUTLINE
         cc.place(sheet[:, d * CELL_W:(d + 1) * CELL_W], spr, al, ax + PAD, ay + PAD, CELL_W // 2, ANCHOR_Y)
         if back is not None:
             cc.place(back_sheet[:, d * CELL_W:(d + 1) * CELL_W], back, back[..., 3] > 0, ax + PAD, ay + PAD, CELL_W // 2, ANCHOR_Y)
