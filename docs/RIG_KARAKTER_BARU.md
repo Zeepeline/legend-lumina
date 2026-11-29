@@ -4,8 +4,8 @@ Panduan ini supaya gambar karakter baru (NPC, musuh, dan lain-lain) bisa langsun
 base model. Karakter jadi langsung bisa memakai semua animasi yang ada (diam, jalan, lari, kena pukul, ambil
 barang, dan seterusnya) tanpa dibuatkan animasi baru.
 
-Contoh tata letak: `docs/rig_template_8arah.png`. Lima kotak pertama berisi tokoh utama sebagai acuan
-ukuran dan pose. Garis berwarnanya hanya panduan dan **tidak boleh ikut** di gambar hasil.
+Contoh tata letak: `docs/rig_template_8arah.png`. Kedelapan kotaknya berisi tokoh utama sebagai acuan
+ukuran dan pose (kotak 6–8 = cermin kotak 2–4). Garis berwarnanya hanya panduan dan **tidak boleh ikut** di gambar hasil.
 
 ---
 
