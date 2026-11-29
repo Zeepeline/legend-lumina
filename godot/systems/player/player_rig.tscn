@@ -408,6 +408,18 @@ tracks/5/keys = {
 "update": 0,
 "values": [0.0, -2.9, -2.9, -2.9, -2.9, 0.0]
 }
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("PixelViewport/Rig/Torso/ArmBack:show_behind_parent")
+tracks/6/interp = 0
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.05, 0.32),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [true, false, true]
+}
 
 [sub_resource type="Animation" id="Animation_mtayl"]
 resource_name = "punch_side"
@@ -901,6 +913,9 @@ texture = ExtResource("2_parts")
 offset = Vector2(0, -8)
 region_enabled = true
 region_rect = Rect2(0, 0, 32, 32)
+
+[node name="LimbBackBuffer" type="BackBufferCopy" parent="PixelViewport/Rig/Torso" unique_id=1022218390]
+copy_mode = 2
 
 [node name="ArmFront" type="Sprite2D" parent="PixelViewport/Rig/Torso" unique_id=622621578]
 position = Vector2(6, -5)
