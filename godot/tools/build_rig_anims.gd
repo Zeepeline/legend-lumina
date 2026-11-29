@@ -178,7 +178,6 @@ var ANIMS: Dictionary = {
 		["Torso/ArmFront:pose_angle", TB, [0.0, -0.3, -0.3, -0.3, -0.2, 0.0]],
 		["Torso/ArmFront/Forearm:pose_angle", TB, [0.0, 2.9, 2.9, 2.9, 2.8, 0.0]],
 		["Torso/Head:position:x", TB, [0, 0, -1, -1, 0, 0]],
-		[".:body_turn", [0.0, 0.08, 0.30], [0, -1, 0], "diskrit"],   # bahu berputar: dada sesaat menghadap kamera saat tangan jauh mendorong
 	]],
 	"punch2_diag_down": [0.36, false, [   # lengan kanan layar menyilang ke kiri-bawah di depan badan
 		["Torso:position:x", TB, [0, 1, -2, -2, 0, 0]],
@@ -190,7 +189,6 @@ var ANIMS: Dictionary = {
 		["Torso/ArmBack/Forearm:pose_angle", TB, [0.0, -2.9, -2.9, -2.9, -2.8, 0.0]],
 		["Torso/ArmBack:show_behind_parent", [0.0, 0.05, 0.32], [true, false, true], "diskrit"],
 		["Torso/Head:position:x", TB, [0, 0, -1, -1, 0, 0]],
-		[".:body_turn", [0.0, 0.08, 0.30], [0, 1, 0], "diskrit"],   # bahu kanan maju → badan sesaat menghadap samping
 	]],
 	"punch2_diag_up": [0.36, false, [   # serong atas: tangan kanan hanya akan menyilang di punggung (tak terlihat),
 		# jadi pukulan ke-2 = jab kedua tangan kiri yang lebih jauh & bertenaga (badan maju lebih jauh, bahu berputar)
@@ -203,7 +201,6 @@ var ANIMS: Dictionary = {
 		["Torso/ArmFront:pose_angle", TB, [0.0, 0.25, 0.25, 0.25, 0.25, 0.0]],
 		["Torso/ArmFront/Forearm:pose_angle", TB, [0.0, 2.9, 2.9, 2.9, 2.8, 0.0]],
 		["Torso/Head:position:x", TB, [0, 0, -1, -1, 0, 0]],
-		[".:body_turn", [0.0, 0.08, 0.30], [0, 1, 0], "diskrit"],   # bahu berputar menjauh: punggung penuh, lengan kiri melesat
 	]],
 	"punch2_front": [0.36, false, [   # kepalan kiri layar turun ke depan tengah badan
 		["Torso:position:y", TB, [-17, -17.5, -15.5, -15.5, -17, -17]],
@@ -235,7 +232,6 @@ var ANIMS: Dictionary = {
 		["Torso/ArmBack:pose_angle", TU, [0.0, 0.1, -0.3, -0.3, 0.1, 0.0]],
 		["Torso/ArmBack/Forearm:pose_angle", TU, [0.0, 2.9, 2.9, 2.9, 2.8, 0.0]],
 		["Torso/Head:position:x", TU, [0, 1, -1, -1, 0, 0]],
-		[".:body_turn", [0.0, 0.05, 0.15], [0, -1, 0], "diskrit"],   # merunduk sambil memutar badan, lalu berputar balik saat meninju
 	]],
 	"punch3_diag_down": [0.44, false, [
 		["Torso:position:x", TU, [0, 1, -1, -1, 0, 0]],
@@ -246,7 +242,6 @@ var ANIMS: Dictionary = {
 		["Torso/ArmFront:pose_angle", TU, [0.0, 0.25, 0.25, 0.25, 0.25, 0.0]],
 		["Torso/ArmFront/Forearm:pose_angle", TU, [0.0, 2.9, 2.9, 2.9, 2.8, 0.0]],
 		["Torso/Head:position:x", TU, [0, 1, -1, -1, 0, 0]],
-		[".:body_turn", [0.0, 0.05, 0.15], [0, -1, 0], "diskrit"],
 	]],
 	"punch3_diag_up": [0.44, false, [
 		["Torso:position:x", TU, [0, 1, -1, -1, 0, 0]],
@@ -258,13 +253,12 @@ var ANIMS: Dictionary = {
 		["Torso/ArmFront:pose_angle", TU, [0.0, 0.25, 0.25, 0.25, 0.25, 0.0]],
 		["Torso/ArmFront/Forearm:pose_angle", TU, [0.0, 2.9, 2.9, 2.9, 2.8, 0.0]],
 		["Torso/Head:position:x", TU, [0, 1, -1, -1, 0, 0]],
-		[".:body_turn", [0.0, 0.05, 0.15], [0, 1, 0], "diskrit"],
 	]],
-	"punch3_front": [0.44, false, [   # kepalan kanan dari bawah naik ke depan dagu
+	"punch3_front": [0.44, false, [   # kepalan kanan dari bawah naik ke samping dagu
 		["Torso:position:y", TU, [-17, -15.5, -19, -19, -17, -17]],
 		["Torso/ArmFront:position:x", TU, [6, 6, 5, 5, 6, 6]],
-		["Torso/ArmFront:pose_angle", TU, [0.0, 0.4, 0.6, 0.6, 0.25, 0.0]],
-		["Torso/ArmFront/Forearm:pose_angle", TU, [0.0, 0.6, 2.4, 2.4, 2.8, 0.0]],
+		["Torso/ArmFront:pose_angle", TU, [0.0, 0.4, 0.2, 0.2, 0.25, 0.0]],
+		["Torso/ArmFront/Forearm:pose_angle", TU, [0.0, 0.6, 2.75, 2.75, 2.8, 0.0]],   # kepalan berhenti di samping dagu, wajah tetap terlihat
 		["Torso/ArmBack:show_behind_parent", [0.0, 0.05, 0.40], [true, false, true], "diskrit"],
 		["Torso/ArmBack:pose_angle", TU, [0.0, -0.25, -0.25, -0.25, -0.25, 0.0]],
 		["Torso/ArmBack/Forearm:pose_angle", TU, [0.0, -2.9, -2.9, -2.9, -2.8, 0.0]],
@@ -279,9 +273,8 @@ var ANIMS: Dictionary = {
 		["Torso/ArmBack/Forearm:pose_angle", TU, [0.0, -2.9, -2.9, -2.9, -2.8, 0.0]],
 	]],
 	# ---- animasi dasar lain --------------------------------------------------------------------------------
-	"idle": [1.2, true, [   # bernapas: bahu & kepala turun 1 px saat buang napas
+	"idle": [1.2, true, [   # bernapas: hanya bahu turun 1 px saat buang napas (kepala ikut turun terlihat seperti mengangguk)
 		["Torso:position:y", [0.0], [-17.0]],
-		["Torso/Head:position:y", TI, [-9, -9, -8, -8, -9]],
 		["Torso/ArmFront:position:y", TI, [-5, -5, -4, -4, -5]],
 		["Torso/ArmBack:position:y", TI, [-5, -5, -4, -4, -5]],
 		["Torso/ArmFront/Forearm:pose_angle", TI, [0.1, 0.1, 0.15, 0.15, 0.1]],
@@ -299,13 +292,13 @@ var ANIMS: Dictionary = {
 		["Torso/ArmBack:pose_angle", TH, [0.0, -0.9, -0.9, 0.0]],
 		["Torso/ArmBack/Forearm:pose_angle", TH, [0.0, 0.6, 0.6, 0.0]],
 	]],
-	"hurt_front": [0.30, false, [   # depan/belakang: tersentak mundur, kedua lengan terbuka
+	"hurt_front": [0.30, false, [   # depan/belakang: tersentak mundur, kedua lengan sedikit terbuka (setengah, bukan huruf T)
 		["Torso:position:y", TH, [-17, -18, -18, -17]],
 		["Torso/Head:position:y", TH, [-9, -9, -9, -9]],   # kepala tidak boleh naik relatif ke badan (leher bercelah)
-		["Torso/ArmFront:pose_angle", TH, [0.0, -0.5, -0.5, 0.0]],
-		["Torso/ArmFront/Forearm:pose_angle", TH, [0.0, -0.6, -0.6, 0.0]],
-		["Torso/ArmBack:pose_angle", TH, [0.0, 0.5, 0.5, 0.0]],
-		["Torso/ArmBack/Forearm:pose_angle", TH, [0.0, 0.6, 0.6, 0.0]],
+		["Torso/ArmFront:pose_angle", TH, [0.0, -0.25, -0.25, 0.0]],
+		["Torso/ArmFront/Forearm:pose_angle", TH, [0.0, -0.3, -0.3, 0.0]],
+		["Torso/ArmBack:pose_angle", TH, [0.0, 0.25, 0.25, 0.0]],
+		["Torso/ArmBack/Forearm:pose_angle", TH, [0.0, 0.3, 0.3, 0.0]],
 		["Torso/LegFront:position:y", TH, [6, 5, 5, 6]],
 	]],
 	"die": [0.8, false, [   # samping/serong: goyah → berlutut → merosot ke depan

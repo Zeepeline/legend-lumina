@@ -461,7 +461,7 @@ tracks/2/keys = {
 "times": PackedFloat32Array(0, 0.05, 0.2, 0.3),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
-"values": [0.0, -0.5, -0.5, 0.0]
+"values": [0.0, -0.25, -0.25, 0.0]
 }
 tracks/3/type = "value"
 tracks/3/imported = false
@@ -473,7 +473,7 @@ tracks/3/keys = {
 "times": PackedFloat32Array(0, 0.05, 0.2, 0.3),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
-"values": [0.0, -0.6, -0.6, 0.0]
+"values": [0.0, -0.3, -0.3, 0.0]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
@@ -485,7 +485,7 @@ tracks/4/keys = {
 "times": PackedFloat32Array(0, 0.05, 0.2, 0.3),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
-"values": [0.0, 0.5, 0.5, 0.0]
+"values": [0.0, 0.25, 0.25, 0.0]
 }
 tracks/5/type = "value"
 tracks/5/imported = false
@@ -497,7 +497,7 @@ tracks/5/keys = {
 "times": PackedFloat32Array(0, 0.05, 0.2, 0.3),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
-"values": [0.0, 0.6, 0.6, 0.0]
+"values": [0.0, 0.3, 0.3, 0.0]
 }
 tracks/6/type = "value"
 tracks/6/imported = false
@@ -531,19 +531,19 @@ tracks/0/keys = {
 tracks/1/type = "value"
 tracks/1/imported = false
 tracks/1/enabled = true
-tracks/1/path = NodePath("PixelViewport/Rig/Torso/Head:position:y")
+tracks/1/path = NodePath("PixelViewport/Rig/Torso/ArmFront:position:y")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
 "times": PackedFloat32Array(0, 0.5, 0.6, 1.1, 1.2),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
-"values": [-9.0, -9.0, -8.0, -8.0, -9.0]
+"values": [-5.0, -5.0, -4.0, -4.0, -5.0]
 }
 tracks/2/type = "value"
 tracks/2/imported = false
 tracks/2/enabled = true
-tracks/2/path = NodePath("PixelViewport/Rig/Torso/ArmFront:position:y")
+tracks/2/path = NodePath("PixelViewport/Rig/Torso/ArmBack:position:y")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
 tracks/2/keys = {
@@ -555,34 +555,22 @@ tracks/2/keys = {
 tracks/3/type = "value"
 tracks/3/imported = false
 tracks/3/enabled = true
-tracks/3/path = NodePath("PixelViewport/Rig/Torso/ArmBack:position:y")
+tracks/3/path = NodePath("PixelViewport/Rig/Torso/ArmFront/Forearm:pose_angle")
 tracks/3/interp = 1
 tracks/3/loop_wrap = true
 tracks/3/keys = {
 "times": PackedFloat32Array(0, 0.5, 0.6, 1.1, 1.2),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
-"values": [-5.0, -5.0, -4.0, -4.0, -5.0]
+"values": [0.1, 0.1, 0.15, 0.15, 0.1]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
 tracks/4/enabled = true
-tracks/4/path = NodePath("PixelViewport/Rig/Torso/ArmFront/Forearm:pose_angle")
+tracks/4/path = NodePath("PixelViewport/Rig/Torso/ArmBack/Forearm:pose_angle")
 tracks/4/interp = 1
 tracks/4/loop_wrap = true
 tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.5, 0.6, 1.1, 1.2),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [0.1, 0.1, 0.15, 0.15, 0.1]
-}
-tracks/5/type = "value"
-tracks/5/imported = false
-tracks/5/enabled = true
-tracks/5/path = NodePath("PixelViewport/Rig/Torso/ArmBack/Forearm:pose_angle")
-tracks/5/interp = 1
-tracks/5/loop_wrap = true
-tracks/5/keys = {
 "times": PackedFloat32Array(0, 0.5, 0.6, 1.1, 1.2),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
@@ -1136,18 +1124,6 @@ tracks/8/keys = {
 "update": 0,
 "values": [0.0, 0.0, -1.0, -1.0, 0.0, 0.0]
 }
-tracks/9/type = "value"
-tracks/9/imported = false
-tracks/9/enabled = true
-tracks/9/path = NodePath(".:body_turn")
-tracks/9/interp = 0
-tracks/9/loop_wrap = true
-tracks/9/keys = {
-"times": PackedFloat32Array(0, 0.08, 0.3),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 1,
-"values": [0.0, 1.0, 0.0]
-}
 
 [sub_resource type="Animation" id="Animation_y2ng7"]
 resource_name = "punch2_diag_up"
@@ -1259,18 +1235,6 @@ tracks/8/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
 "update": 0,
 "values": [0.0, 0.0, -1.0, -1.0, 0.0, 0.0]
-}
-tracks/9/type = "value"
-tracks/9/imported = false
-tracks/9/enabled = true
-tracks/9/path = NodePath(".:body_turn")
-tracks/9/interp = 0
-tracks/9/loop_wrap = true
-tracks/9/keys = {
-"times": PackedFloat32Array(0, 0.08, 0.3),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 1,
-"values": [0.0, 1.0, 0.0]
 }
 
 [sub_resource type="Animation" id="Animation_y3d74"]
@@ -1496,18 +1460,6 @@ tracks/9/keys = {
 "update": 0,
 "values": [0.0, 0.0, -1.0, -1.0, 0.0, 0.0]
 }
-tracks/10/type = "value"
-tracks/10/imported = false
-tracks/10/enabled = true
-tracks/10/path = NodePath(".:body_turn")
-tracks/10/interp = 0
-tracks/10/loop_wrap = true
-tracks/10/keys = {
-"times": PackedFloat32Array(0, 0.08, 0.3),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 1,
-"values": [0.0, -1.0, 0.0]
-}
 
 [sub_resource type="Animation" id="Animation_8k27j"]
 resource_name = "punch3_back"
@@ -1684,18 +1636,6 @@ tracks/7/keys = {
 "update": 0,
 "values": [0.0, 1.0, -1.0, -1.0, 0.0, 0.0]
 }
-tracks/8/type = "value"
-tracks/8/imported = false
-tracks/8/enabled = true
-tracks/8/path = NodePath(".:body_turn")
-tracks/8/interp = 0
-tracks/8/loop_wrap = true
-tracks/8/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.15),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 1,
-"values": [0.0, -1.0, 0.0]
-}
 
 [sub_resource type="Animation" id="Animation_h2gjf"]
 resource_name = "punch3_diag_up"
@@ -1808,18 +1748,6 @@ tracks/8/keys = {
 "update": 0,
 "values": [0.0, 1.0, -1.0, -1.0, 0.0, 0.0]
 }
-tracks/9/type = "value"
-tracks/9/imported = false
-tracks/9/enabled = true
-tracks/9/path = NodePath(".:body_turn")
-tracks/9/interp = 0
-tracks/9/loop_wrap = true
-tracks/9/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.15),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 1,
-"values": [0.0, 1.0, 0.0]
-}
 
 [sub_resource type="Animation" id="Animation_jhbi1"]
 resource_name = "punch3_front"
@@ -1858,7 +1786,7 @@ tracks/2/keys = {
 "times": PackedFloat32Array(0, 0.09, 0.17, 0.27, 0.36, 0.44),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [0.0, 0.4, 0.6, 0.6, 0.25, 0.0]
+"values": [0.0, 0.4, 0.2, 0.2, 0.25, 0.0]
 }
 tracks/3/type = "value"
 tracks/3/imported = false
@@ -1870,7 +1798,7 @@ tracks/3/keys = {
 "times": PackedFloat32Array(0, 0.09, 0.17, 0.27, 0.36, 0.44),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [0.0, 0.6, 2.4, 2.4, 2.8, 0.0]
+"values": [0.0, 0.6, 2.75, 2.75, 2.8, 0.0]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
@@ -2031,18 +1959,6 @@ tracks/8/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
 "update": 0,
 "values": [0.0, 1.0, -1.0, -1.0, 0.0, 0.0]
-}
-tracks/9/type = "value"
-tracks/9/imported = false
-tracks/9/enabled = true
-tracks/9/path = NodePath(".:body_turn")
-tracks/9/interp = 0
-tracks/9/loop_wrap = true
-tracks/9/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.15),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 1,
-"values": [0.0, -1.0, 0.0]
 }
 
 [sub_resource type="Animation" id="Animation_5l0xm"]
