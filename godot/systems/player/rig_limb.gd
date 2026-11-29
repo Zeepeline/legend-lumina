@@ -75,6 +75,12 @@ func _refresh() -> void:
 	var idx: int = posmod(roundi(rad_to_deg(_parent_angle() + pose_angle) / STEP_DEG), N_ANGLES)
 	quant_angle = deg_to_rad(float(idx) * STEP_DEG)
 	region_rect = Rect2(float(idx) * CELL, float(part * N_DIRS + _dir_col) * CELL, CELL, CELL)
+	if part == 4 or part == 5:
+		var wpn: RigWeapon = get_node_or_null(^"Weapon") as RigWeapon
+		if wpn != null:
+			var grip: Vector2 = (RigLimbData.GRIP[part - 4] as Array)[_dir_col] as Vector2
+			wpn.position = grip.rotated(quant_angle).round()
+			wpn.set_base_angle(quant_angle)
 	if part <= 3:
 		var lower: RigLimb = get_node_or_null(^"Forearm" if part <= 1 else ^"Shin") as RigLimb
 		if lower != null:

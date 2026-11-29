@@ -21,6 +21,12 @@ const DIR_PIVOTS: Dictionary = {
 @export var skin: String = ""
 ## false = tidak membaca masukan pemain (NPC); animasi diputar lewat play_pose()/face().
 @export var controlled: bool = true
+## Senjata di tangan: "" = tangan kosong (combo tinju), "sword" = pedang (combo tebas).
+## Gambar: godot/assets/rig/weapons/<senjata>_rot.png (tools/rig/draw_weapons.py).
+@export var weapon: String = ""
+## Sudut senjata saat tidak menyerang (relatif lengan bawah, PI = melanjutkan lengan): pedang diturunkan ke depan.
+const WEAPON_REST: Dictionary = {"south": PI - 0.4, "south_west": PI + 0.4, "west": PI + 0.5,
+	"north_west": PI + 0.4, "north": PI - 0.3}
 @export var speed: float = 120.0
 ## Lari: tahan tombol "roll" (Shift/K/X, tombol B di controller). Ketuk tetap untuk berguling nanti saat dipasang di game.
 @export var run_multiplier: float = 1.6
@@ -59,6 +65,8 @@ var _combo_queued: bool = false
 var _combo_grace_left: float = 0.0
 var _facing: Vector2 = Vector2.DOWN
 var _dust: CPUParticles2D = null
+var _weapon_node: RigWeapon = null
+var _trail: RigTrail = null
 
 
 func _ready() -> void:
@@ -70,6 +78,41 @@ func _ready() -> void:
 		anim.play("idle")
 	_dust = _make_dust()
 	add_child(_dust)
+	if weapon != "":
+		_equip(weapon)
+
+
+func _process(_delta: float) -> void:
+	# senjata di depan kaki (tebasan ke arah kamera), kecuali lengannya sedang di balik badan
+	if _weapon_node != null:
+		_weapon_node.z_index = 0 if arm_front.show_behind_parent else 1
+
+
+## Fase "tebas" (bilah bergerak cepat) tiap animasi tebasan: jejak hanya digambar di sini.
+func is_slash_active(anim_name: String, t: float) -> bool:
+	if not anim_name.begins_with("slash"):
+		return false
+	if anim_name.begins_with("slash3"):
+		return t >= 0.12 and t <= 0.22
+	return t >= 0.08 and t <= 0.17
+
+
+func _equip(weapon_name: String) -> void:
+	var tex: Texture2D = ResourceLoader.load("res://assets/rig/weapons/%s_rot.png" % weapon_name) as Texture2D
+	if tex == null:
+		push_warning("senjata rig '%s' tidak ada" % weapon_name)
+		return
+	_weapon_node = RigWeapon.new()
+	_weapon_node.name = "Weapon"
+	_weapon_node.texture = tex
+	_weapon_node.show_behind_parent = true   # gagang tertutup kepalan
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = RigLimb.OUTLINE_SHADER
+	_weapon_node.material = mat
+	(arm_front.get_node(^"Forearm") as Node).add_child(_weapon_node)
+	_trail = RigTrail.new()
+	rig.add_child(_trail)
+	_reset_limb_scale_and_y()
 
 
 func _apply_skin(skin_name: String) -> void:
@@ -158,6 +201,8 @@ func _physics_process(delta: float) -> void:
 			_start_punch()
 			return
 
+	if _trail != null:
+		_trail.push(_weapon_node, _is_attacking and is_slash_active(String(anim.current_animation), anim.current_animation_position), delta)
 	if _is_attacking:
 		_dust.emitting = false
 		velocity = dir * (speed * 0.25) + _facing * PUNCH_LUNGE[_combo_step] * _lunge_weight()
@@ -196,8 +241,10 @@ func get_run_anim_for_dir(dir_name: String) -> String:
 
 
 ## step 0 = jab, 1 = straight (tangan satunya), 2 = uppercut (penutup).
+## Dengan pedang: step 0 = tebas ke bawah, 1 = tebasan menyapu/naik, 2 = tebasan berat.
 func get_punch_anim_for_dir(dir_name: String, step: int = 0) -> String:
-	var prefix: String = "punch" if step <= 0 else "punch%d" % (step + 1)
+	var base: String = "slash" if weapon != "" else "punch"
+	var prefix: String = base if step <= 0 else "%s%d" % [base, step + 1]
 	match dir_name:
 		"south":
 			return prefix + "_front"
@@ -230,7 +277,7 @@ func _start_punch() -> void:
 
 
 func _on_animation_finished(anim_name: StringName) -> void:
-	if not String(anim_name).begins_with("punch"):
+	if not (String(anim_name).begins_with("punch") or String(anim_name).begins_with("slash")):
 		return
 	_is_attacking = false
 	_reset_limb_scale_and_y()
@@ -265,6 +312,8 @@ func _reset_limb_scale_and_y() -> void:
 	arm_back.show_behind_parent = true
 	head.z_index = 0
 	head.position = Vector2(0.0, -9.0)
+	if _weapon_node != null:
+		_weapon_node.pose_angle = WEAPON_REST.get(_current_dir_name, PI) as float
 	torso.position.y = -17.0
 	for shin: RigLimb in [leg_front.get_node(^"Shin") as RigLimb, leg_back.get_node(^"Shin") as RigLimb]:
 		shin.show_behind_parent = false

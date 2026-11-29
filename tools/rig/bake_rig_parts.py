@@ -152,6 +152,18 @@ def main():
         for pi in range(4):
             f.write('\t[' + ', '.join('Vector2(%d, %d)' % tuple(joints[pi][d]) for d in range(N_DIR)) + '],\n')
         f.write(']\n')
+        f.write('## GRIP[0 lengan bawah depan, 1 belakang][arah] = titik genggam senjata (tengah kepalan) dari pivot siku.\n')
+        f.write('const GRIP: Array = [\n')
+        for pi in (4, 5):
+            vs = []
+            for d in range(N_DIR):
+                cell = lsrc[pi * CELL:(pi + 1) * CELL, d * CELL:(d + 1) * CELL]
+                ys = np.nonzero(cell[..., 3].any(1))[0]
+                bot = ys.max()
+                xs = np.nonzero(cell[bot - 3:bot + 1, :, 3].any(0))[0]
+                vs.append('Vector2(%d, %d)' % (int(round(xs.mean())) - 16, bot - 2 - 8))
+            f.write('\t[' + ', '.join(vs) + '],\n')
+        f.write(']\n')
         f.write('## Anak RigLimb untuk ruas atas: lengan atas → "Forearm", paha → "Shin".\n')
         f.write('const LOWER_OF: Array = [4, 5, 6, 7]\n')
     print('ok', OUT_FILL, OUT_ROT, atlas.shape)

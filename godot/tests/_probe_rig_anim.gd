@@ -19,6 +19,9 @@ func _initialize() -> void:
 	_player = (ResourceLoader.load("res://systems/player/player_rig.tscn") as PackedScene).instantiate()
 	if OS.get_environment("RIG_SKIN") != "":   # karakter lain (mis. NPC girl_red)
 		_player.set("skin", OS.get_environment("RIG_SKIN"))
+	_player.set("controlled", false)   # jangan baca masukan / ubah jejak tebasan di sela pose probe
+	if OS.get_environment("RIG_WEAPON") != "":   # senjata (mis. sword): pukulan → tebasan
+		_player.set("weapon", OS.get_environment("RIG_WEAPON"))
 	root.add_child(_player)
 	_player.set_physics_process(false)
 	_vp = _player.get_node("PixelViewport") as SubViewport
@@ -96,6 +99,18 @@ func _process(_delta: float) -> bool:
 		_player.call("_update_direction", st["dir"])
 		_player.call("_reset_limb_scale_and_y")
 		_apply_pose(StringName(st["anim"]), float(st["t"]))
+		var trail: Node = _player.get("_trail") as Node
+		if trail != null and String(st["label"]).contains("punch"):
+			# jejak tebasan: putar ulang 0,04 dtk terakhir dalam 4 sub-langkah supaya jejaknya seperti di game (60 fps)
+			if String(st["label"]).ends_with("_0"):
+				trail.call("clear")
+			var an: String = String(st["anim"])
+			for sub: int in range(4, -1, -1):
+				var ts: float = maxf(0.0, float(st["t"]) - float(sub) * 0.01)
+				_apply_pose(StringName(an), ts)
+				trail.call("push", _player.get("_weapon_node"), bool(_player.call("is_slash_active", an, ts)), 0.01)
+		elif trail != null:
+			trail.call("clear")
 		_wait = 3
 		return false
 	_wait -= 1
