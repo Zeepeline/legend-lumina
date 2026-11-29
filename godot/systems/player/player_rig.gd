@@ -233,6 +233,9 @@ func get_base_anim_for_dir(base: String, dir_name: String) -> String:
 		return "idle"
 	if base == "roll" and dir_name == "north":
 		return "roll_back"
+	# serong atas: varian yang menyembunyikan tangan kanan di balik badan (kalau ada)
+	if dir_name == "north_west" and (get_node(^"AnimationPlayer") as AnimationPlayer).has_animation(base + "_up"):
+		return base + "_up"
 	return base + "_front" if dir_name in ["south", "north"] else base
 
 

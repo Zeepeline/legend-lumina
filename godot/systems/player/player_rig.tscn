@@ -814,6 +814,142 @@ tracks/7/keys = {
 }
 
 [sub_resource type="Animation" id="Animation_nu0ys"]
+resource_name = "pickup_up"
+length = 0.45
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("PixelViewport/Rig/Torso:position:x")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.3, 0.45),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -1.0, -1.0, 0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("PixelViewport/Rig/Torso:position:y")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.3, 0.45),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [-17.0, -13.0, -13.0, -17.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("PixelViewport/Rig/Torso/Head:position:x")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.3, 0.45),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -1.0, -1.0, 0.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("PixelViewport/Rig/Torso/Head:position:y")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.3, 0.45),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [-9.0, -8.0, -8.0, -9.0]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("PixelViewport/Rig/Torso/LegFront:pose_angle")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.3, 0.45),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 1.2, 1.2, 0.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("PixelViewport/Rig/Torso/LegFront/Shin:pose_angle")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.3, 0.45),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -1.5, -1.5, 0.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("PixelViewport/Rig/Torso/LegBack:pose_angle")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.3, 0.45),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.2, -0.2, 0.0]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("PixelViewport/Rig/Torso/LegBack/Shin:pose_angle")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.3, 0.45),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -1.6, -1.6, 0.0]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("PixelViewport/Rig/Torso/ArmFront:pose_angle")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.3, 0.45),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.7, 0.7, 0.0]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("PixelViewport/Rig/Torso/ArmFront/Forearm:pose_angle")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.3, 0.45),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.2, 0.2, 0.0]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("PixelViewport/Rig/Torso/ArmFront:show_behind_parent")
+tracks/10/interp = 0
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+
+[sub_resource type="Animation" id="Animation_c2akh"]
 resource_name = "punch2_back"
 length = 0.36
 tracks/0/type = "value"
@@ -889,7 +1025,7 @@ tracks/5/keys = {
 "values": [0.0, 2.9, 2.9, 2.9, 2.8, 0.0]
 }
 
-[sub_resource type="Animation" id="Animation_c2akh"]
+[sub_resource type="Animation" id="Animation_ivipc"]
 resource_name = "punch2_diag_down"
 length = 0.36
 tracks/0/type = "value"
@@ -1013,7 +1149,7 @@ tracks/9/keys = {
 "values": [0.0, 1.0, 0.0]
 }
 
-[sub_resource type="Animation" id="Animation_ivipc"]
+[sub_resource type="Animation" id="Animation_y2ng7"]
 resource_name = "punch2_diag_up"
 length = 0.36
 tracks/0/type = "value"
@@ -1071,7 +1207,7 @@ tracks/4/path = NodePath("PixelViewport/Rig/Torso/ArmBack:show_behind_parent")
 tracks/4/interp = 0
 tracks/4/loop_wrap = true
 tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.22),
+"times": PackedFloat32Array(0, 0.1, 0.22),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
 "values": [true, false, true]
@@ -1137,7 +1273,7 @@ tracks/9/keys = {
 "values": [0.0, 1.0, 0.0]
 }
 
-[sub_resource type="Animation" id="Animation_y2ng7"]
+[sub_resource type="Animation" id="Animation_y3d74"]
 resource_name = "punch2_front"
 length = 0.36
 tracks/0/type = "value"
@@ -1237,7 +1373,7 @@ tracks/7/keys = {
 "values": [-9.0, -9.0, -8.0, -8.0, -9.0, -9.0]
 }
 
-[sub_resource type="Animation" id="Animation_y3d74"]
+[sub_resource type="Animation" id="Animation_ih1pd"]
 resource_name = "punch2_side"
 length = 0.36
 tracks/0/type = "value"
@@ -1373,7 +1509,7 @@ tracks/10/keys = {
 "values": [0.0, -1.0, 0.0]
 }
 
-[sub_resource type="Animation" id="Animation_ih1pd"]
+[sub_resource type="Animation" id="Animation_8k27j"]
 resource_name = "punch3_back"
 length = 0.44
 tracks/0/type = "value"
@@ -1449,7 +1585,7 @@ tracks/5/keys = {
 "values": [0.0, -2.9, -2.9, -2.9, -2.8, 0.0]
 }
 
-[sub_resource type="Animation" id="Animation_8k27j"]
+[sub_resource type="Animation" id="Animation_o66fg"]
 resource_name = "punch3_diag_down"
 length = 0.44
 tracks/0/type = "value"
@@ -1561,7 +1697,7 @@ tracks/8/keys = {
 "values": [0.0, -1.0, 0.0]
 }
 
-[sub_resource type="Animation" id="Animation_o66fg"]
+[sub_resource type="Animation" id="Animation_h2gjf"]
 resource_name = "punch3_diag_up"
 length = 0.44
 tracks/0/type = "value"
@@ -1595,7 +1731,7 @@ tracks/2/path = NodePath("PixelViewport/Rig/Torso/ArmBack:show_behind_parent")
 tracks/2/interp = 0
 tracks/2/loop_wrap = true
 tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.4),
+"times": PackedFloat32Array(0, 0.14, 0.33),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
 "values": [true, false, true]
@@ -1685,7 +1821,7 @@ tracks/9/keys = {
 "values": [0.0, 1.0, 0.0]
 }
 
-[sub_resource type="Animation" id="Animation_h2gjf"]
+[sub_resource type="Animation" id="Animation_jhbi1"]
 resource_name = "punch3_front"
 length = 0.44
 tracks/0/type = "value"
@@ -1785,7 +1921,7 @@ tracks/7/keys = {
 "values": [-9.0, -9.0, -8.0, -8.0, -9.0, -9.0]
 }
 
-[sub_resource type="Animation" id="Animation_jhbi1"]
+[sub_resource type="Animation" id="Animation_t5hqm"]
 resource_name = "punch3_side"
 length = 0.44
 tracks/0/type = "value"
@@ -1909,7 +2045,7 @@ tracks/9/keys = {
 "values": [0.0, -1.0, 0.0]
 }
 
-[sub_resource type="Animation" id="Animation_t5hqm"]
+[sub_resource type="Animation" id="Animation_5l0xm"]
 resource_name = "punch_back"
 length = 0.36
 tracks/0/type = "value"
@@ -1985,7 +2121,7 @@ tracks/5/keys = {
 "values": [0.0, -2.9, -2.9, -2.9, -2.9, 0.0]
 }
 
-[sub_resource type="Animation" id="Animation_5l0xm"]
+[sub_resource type="Animation" id="Animation_wwtv6"]
 resource_name = "punch_diag_down"
 length = 0.36
 tracks/0/type = "value"
@@ -2085,7 +2221,7 @@ tracks/7/keys = {
 "values": [0.0, 0.0, -1.0, -1.0, 0.0, 0.0]
 }
 
-[sub_resource type="Animation" id="Animation_wwtv6"]
+[sub_resource type="Animation" id="Animation_rfq31"]
 resource_name = "punch_diag_up"
 length = 0.36
 tracks/0/type = "value"
@@ -2143,7 +2279,7 @@ tracks/4/path = NodePath("PixelViewport/Rig/Torso/ArmBack:show_behind_parent")
 tracks/4/interp = 0
 tracks/4/loop_wrap = true
 tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.22),
+"times": PackedFloat32Array(0, 0.1, 0.22),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
 "values": [true, false, true]
@@ -2197,7 +2333,7 @@ tracks/8/keys = {
 "values": [0.0, 0.0, -1.0, -1.0, 0.0, 0.0]
 }
 
-[sub_resource type="Animation" id="Animation_rfq31"]
+[sub_resource type="Animation" id="Animation_h3joh"]
 resource_name = "punch_front"
 length = 0.36
 tracks/0/type = "value"
@@ -2297,7 +2433,7 @@ tracks/7/keys = {
 "values": [-9.0, -9.0, -8.0, -8.0, -9.0, -9.0]
 }
 
-[sub_resource type="Animation" id="Animation_h3joh"]
+[sub_resource type="Animation" id="Animation_gkyno"]
 resource_name = "punch_side"
 length = 0.36
 tracks/0/type = "value"
@@ -2409,7 +2545,7 @@ tracks/8/keys = {
 "values": [0.0, 0.0, -1.0, -1.0, 0.0, 0.0]
 }
 
-[sub_resource type="Animation" id="Animation_gkyno"]
+[sub_resource type="Animation" id="Animation_1vvhb"]
 resource_name = "roll"
 length = 0.4
 tracks/0/type = "value"
@@ -2557,7 +2693,7 @@ tracks/11/keys = {
 "values": [0.0, 0.8, 1.2, 1.2, 0.0]
 }
 
-[sub_resource type="Animation" id="Animation_1vvhb"]
+[sub_resource type="Animation" id="Animation_uipmn"]
 resource_name = "roll_back"
 length = 0.4
 tracks/0/type = "value"
@@ -2693,7 +2829,7 @@ tracks/10/keys = {
 "values": [true]
 }
 
-[sub_resource type="Animation" id="Animation_uipmn"]
+[sub_resource type="Animation" id="Animation_j1uaq"]
 resource_name = "roll_front"
 length = 0.4
 tracks/0/type = "value"
@@ -2817,7 +2953,167 @@ tracks/9/keys = {
 "values": [0.0, -1.2, -1.6, -1.6, 0.0]
 }
 
-[sub_resource type="Animation" id="Animation_j1uaq"]
+[sub_resource type="Animation" id="Animation_frk62"]
+resource_name = "roll_up"
+length = 0.4
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("PixelViewport/Rig/Torso:position:x")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.14, 0.3, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -1.0, -2.0, -2.0, 0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("PixelViewport/Rig/Torso:position:y")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.14, 0.3, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [-17.0, -14.0, -11.0, -11.0, -17.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("PixelViewport/Rig/Torso/Head:position:x")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.14, 0.3, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -1.0, -2.0, -2.0, 0.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("PixelViewport/Rig/Torso/Head:position:y")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.14, 0.3, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [-9.0, -8.0, -6.0, -6.0, -9.0]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("PixelViewport/Rig/Torso/LegFront:pose_angle")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.14, 0.3, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.7, 1.5, 1.5, 0.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("PixelViewport/Rig/Torso/LegFront/Shin:pose_angle")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.14, 0.3, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -1.2, -2.6, -2.6, 0.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("PixelViewport/Rig/Torso/LegBack:pose_angle")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.14, 0.3, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.4, 1.2, 1.2, 0.0]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("PixelViewport/Rig/Torso/LegBack/Shin:pose_angle")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.14, 0.3, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -1.0, -2.6, -2.6, 0.0]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("PixelViewport/Rig/Torso/ArmFront:pose_angle")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.14, 0.3, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.6, 1.0, 1.0, 0.0]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("PixelViewport/Rig/Torso/ArmFront/Forearm:pose_angle")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.14, 0.3, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 1.0, 1.6, 1.6, 0.0]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("PixelViewport/Rig/Torso/ArmBack:pose_angle")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.14, 0.3, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.2, 0.3, 0.3, 0.0]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("PixelViewport/Rig/Torso/ArmBack/Forearm:pose_angle")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.14, 0.3, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.8, 1.2, 1.2, 0.0]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("PixelViewport/Rig/Torso/ArmFront:show_behind_parent")
+tracks/12/interp = 0
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+
+[sub_resource type="Animation" id="Animation_jfu0u"]
 resource_name = "run"
 length = 0.36
 loop_mode = 1
@@ -2966,7 +3262,7 @@ tracks/11/keys = {
 "values": [1.4]
 }
 
-[sub_resource type="Animation" id="Animation_frk62"]
+[sub_resource type="Animation" id="Animation_uypiw"]
 resource_name = "run_back"
 length = 0.36
 loop_mode = 1
@@ -3091,7 +3387,7 @@ tracks/9/keys = {
 "values": [true]
 }
 
-[sub_resource type="Animation" id="Animation_jfu0u"]
+[sub_resource type="Animation" id="Animation_cbuic"]
 resource_name = "run_diag"
 length = 0.36
 loop_mode = 1
@@ -3216,7 +3512,7 @@ tracks/9/keys = {
 "values": [0.4]
 }
 
-[sub_resource type="Animation" id="Animation_uypiw"]
+[sub_resource type="Animation" id="Animation_3bxgb"]
 resource_name = "run_front"
 length = 0.36
 loop_mode = 1
@@ -3329,7 +3625,7 @@ tracks/8/keys = {
 "values": [-6.0, -5.0, -4.0, -5.0, -6.0]
 }
 
-[sub_resource type="Animation" id="Animation_cbuic"]
+[sub_resource type="Animation" id="Animation_ate8g"]
 resource_name = "walk"
 length = 0.48
 loop_mode = 1
@@ -3442,7 +3738,7 @@ tracks/8/keys = {
 "values": [-0.35, 0.0, 0.35, 0.0, -0.35]
 }
 
-[sub_resource type="Animation" id="Animation_3bxgb"]
+[sub_resource type="Animation" id="Animation_k0tjw"]
 resource_name = "walk_diag"
 length = 0.48
 loop_mode = 1
@@ -3555,7 +3851,7 @@ tracks/8/keys = {
 "values": [-0.1, 0.0, 0.1, 0.0, -0.1]
 }
 
-[sub_resource type="Animation" id="Animation_ate8g"]
+[sub_resource type="Animation" id="Animation_dp0jo"]
 resource_name = "walk_front"
 length = 0.48
 loop_mode = 1
@@ -3677,31 +3973,33 @@ _data = {
 &"idle": SubResource("Animation_mtayl"),
 &"pickup": SubResource("Animation_7capl"),
 &"pickup_front": SubResource("Animation_imee5"),
-&"punch2_back": SubResource("Animation_nu0ys"),
-&"punch2_diag_down": SubResource("Animation_c2akh"),
-&"punch2_diag_up": SubResource("Animation_ivipc"),
-&"punch2_front": SubResource("Animation_y2ng7"),
-&"punch2_side": SubResource("Animation_y3d74"),
-&"punch3_back": SubResource("Animation_ih1pd"),
-&"punch3_diag_down": SubResource("Animation_8k27j"),
-&"punch3_diag_up": SubResource("Animation_o66fg"),
-&"punch3_front": SubResource("Animation_h2gjf"),
-&"punch3_side": SubResource("Animation_jhbi1"),
-&"punch_back": SubResource("Animation_t5hqm"),
-&"punch_diag_down": SubResource("Animation_5l0xm"),
-&"punch_diag_up": SubResource("Animation_wwtv6"),
-&"punch_front": SubResource("Animation_rfq31"),
-&"punch_side": SubResource("Animation_h3joh"),
-&"roll": SubResource("Animation_gkyno"),
-&"roll_back": SubResource("Animation_1vvhb"),
-&"roll_front": SubResource("Animation_uipmn"),
-&"run": SubResource("Animation_j1uaq"),
-&"run_back": SubResource("Animation_frk62"),
-&"run_diag": SubResource("Animation_jfu0u"),
-&"run_front": SubResource("Animation_uypiw"),
-&"walk": SubResource("Animation_cbuic"),
-&"walk_diag": SubResource("Animation_3bxgb"),
-&"walk_front": SubResource("Animation_ate8g")
+&"pickup_up": SubResource("Animation_nu0ys"),
+&"punch2_back": SubResource("Animation_c2akh"),
+&"punch2_diag_down": SubResource("Animation_ivipc"),
+&"punch2_diag_up": SubResource("Animation_y2ng7"),
+&"punch2_front": SubResource("Animation_y3d74"),
+&"punch2_side": SubResource("Animation_ih1pd"),
+&"punch3_back": SubResource("Animation_8k27j"),
+&"punch3_diag_down": SubResource("Animation_o66fg"),
+&"punch3_diag_up": SubResource("Animation_h2gjf"),
+&"punch3_front": SubResource("Animation_jhbi1"),
+&"punch3_side": SubResource("Animation_t5hqm"),
+&"punch_back": SubResource("Animation_5l0xm"),
+&"punch_diag_down": SubResource("Animation_wwtv6"),
+&"punch_diag_up": SubResource("Animation_rfq31"),
+&"punch_front": SubResource("Animation_h3joh"),
+&"punch_side": SubResource("Animation_gkyno"),
+&"roll": SubResource("Animation_1vvhb"),
+&"roll_back": SubResource("Animation_uipmn"),
+&"roll_front": SubResource("Animation_j1uaq"),
+&"roll_up": SubResource("Animation_frk62"),
+&"run": SubResource("Animation_jfu0u"),
+&"run_back": SubResource("Animation_uypiw"),
+&"run_diag": SubResource("Animation_cbuic"),
+&"run_front": SubResource("Animation_3bxgb"),
+&"walk": SubResource("Animation_ate8g"),
+&"walk_diag": SubResource("Animation_k0tjw"),
+&"walk_front": SubResource("Animation_dp0jo")
 }
 
 [node name="Player" type="CharacterBody2D" unique_id=964401224]
