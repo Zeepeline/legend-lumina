@@ -11,8 +11,8 @@ const DIR_COL: Dictionary = {
 const DIR_PIVOTS: Dictionary = {
 	"south": {"ax_b": -7.0, "ax_f": 6.0, "lx_b": -4.0, "lx_f": 3.0},
 	"south_west": {"ax_b": -6.0, "ax_f": 6.0, "lx_b": -3.0, "lx_f": 4.0},
-	"west": {"ax_b": 0.0, "ax_f": 0.0, "lx_b": 0.0, "lx_f": 0.0},
-	"north_west": {"ax_b": -6.0, "ax_f": 7.0, "lx_b": -3.0, "lx_f": 4.0},
+	"west": {"ax_b": 1.0, "ax_f": -1.0, "lx_b": 1.0, "lx_f": -1.0},
+	"north_west": {"ax_b": -4.0, "ax_f": 6.0, "lx_b": -3.0, "lx_f": 4.0},
 	"north": {"ax_b": -6.0, "ax_f": 6.0, "lx_b": -4.0, "lx_f": 4.0},
 }
 
@@ -108,14 +108,22 @@ func _on_animation_finished(anim_name: StringName) -> void:
 
 func _reset_limb_scale_and_y() -> void:
 	torso.rotation = 0.0
+	# rotasi kaki/lengan juga dinolkan: animasi pukul tidak mengunci kaki, jadi tanpa ini kaki tetap miring dari pose jalan
+	leg_front.rotation = 0.0
+	leg_back.rotation = 0.0
+	arm_front.rotation = 0.0
+	arm_back.rotation = 0.0
 	leg_front.scale = Vector2.ONE
 	leg_back.scale = Vector2.ONE
 	arm_front.scale = Vector2.ONE
 	arm_back.scale = Vector2.ONE
-	leg_front.position.y = 6.0
-	leg_back.position.y = 6.0
-	arm_front.position.y = -5.0
-	arm_back.position.y = -5.0
+	var pv: Dictionary = DIR_PIVOTS.get(_current_dir_name, DIR_PIVOTS["south"]) as Dictionary
+	leg_front.position = Vector2(pv["lx_f"] as float, 6.0)
+	leg_back.position = Vector2(pv["lx_b"] as float, 6.0)
+	arm_front.position = Vector2(pv["ax_f"] as float, -5.0)
+	arm_back.position = Vector2(pv["ax_b"] as float, -5.0)
+	arm_front.show_behind_parent = false
+	arm_back.show_behind_parent = true
 
 
 func _update_direction(dir: Vector2) -> void:

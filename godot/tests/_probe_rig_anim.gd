@@ -1,0 +1,79 @@
+extends SceneTree
+## Render rangkaian frame rig prototipe (jalan 8 frame, pukul 7 frame) untuk 5 arah → OUT_DIR (bawaan /tmp/gt/riganim).
+
+var OUT_DIR: String = "/tmp/gt/riganim"
+var _player: Node = null
+var _vp: SubViewport = null
+var _anim: AnimationPlayer = null
+var _steps: Array[Dictionary] = []
+var _idx: int = 0
+var _wait: int = 0
+
+
+func _initialize() -> void:
+	if OS.get_environment("RIG_OUT") != "":
+		OUT_DIR = OS.get_environment("RIG_OUT")
+	DirAccess.make_dir_recursive_absolute(OUT_DIR)
+	_player = (ResourceLoader.load("res://systems/player/player_rig.tscn") as PackedScene).instantiate()
+	root.add_child(_player)
+	_player.set_physics_process(false)
+	_vp = _player.get_node("PixelViewport") as SubViewport
+	_anim = _player.get_node("AnimationPlayer") as AnimationPlayer
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_anim.stop()
+	_anim.active = false
+	var dirs: Array = [["S", Vector2(0, 1)], ["SW", Vector2(-1, 1).normalized()], ["W", Vector2(-1, 0)],
+		["NW", Vector2(-1, -1).normalized()], ["N", Vector2(0, -1)]]
+	for item: Array in dirs:
+		var dv: Vector2 = item[1]
+		var walk: String = String(_player.call("get_walk_anim_for_dir", _dir_name(dv)))
+		var punch: String = String(_player.call("get_punch_anim_for_dir", _dir_name(dv)))
+		for k: int in 8:
+			_steps.append({"label": "%s_walk_%d" % [item[0], k], "dir": dv, "anim": walk, "t": k * 0.06})
+		for k: int in 7:
+			_steps.append({"label": "%s_punch_%d" % [item[0], k], "dir": dv, "anim": punch, "t": k * 0.04})
+
+
+func _dir_name(d: Vector2) -> String:
+	var ax: float = absf(d.x)
+	if d.y > 0.5 and ax < 0.3:
+		return "south"
+	if d.y > 0.3 and ax >= 0.3:
+		return "south_west"
+	if absf(d.y) <= 0.3:
+		return "west"
+	if d.y < -0.3 and ax >= 0.3:
+		return "north_west"
+	return "north"
+
+
+## Terapkan pose animasi pada waktu t langsung dari resource (tanpa memutar AnimationPlayer).
+func _apply_pose(anim_name: StringName, t: float) -> void:
+	var a: Animation = _anim.get_animation(anim_name)
+	var base: Node = _anim.get_node(_anim.root_node)
+	for i: int in a.get_track_count():
+		var np: NodePath = a.track_get_path(i)
+		var node: Node = base.get_node_or_null(NodePath(np.get_concatenated_names()))
+		if node == null:
+			continue
+		var v: Variant = a.value_track_interpolate(i, t)
+		node.set_indexed(NodePath(np.get_concatenated_subnames()), v)
+
+
+func _process(_delta: float) -> bool:
+	if _idx >= _steps.size():
+		return true
+	var st: Dictionary = _steps[_idx]
+	if _wait == 0:
+		_player.call("_update_direction", st["dir"])
+		_player.call("_reset_limb_scale_and_y")
+		_apply_pose(StringName(st["anim"]), float(st["t"]))
+		_wait = 3
+		return false
+	_wait -= 1
+	if _wait == 0:
+		if OS.get_environment("RIG_DEBUG") != "":
+			printerr("%s t=%.2f pos=%.2f armF=%.2f armB=%.2f" % [st["label"], st["t"], float(st["t"]), (_player.get_node("PixelViewport/Rig/Torso/ArmFront") as Node2D).rotation, (_player.get_node("PixelViewport/Rig/Torso/ArmBack") as Node2D).rotation])
+		_vp.get_texture().get_image().save_png("%s/%s.png" % [OUT_DIR, st["label"]])
+		_idx += 1
+	return false
