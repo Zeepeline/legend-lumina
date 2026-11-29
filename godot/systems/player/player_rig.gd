@@ -93,8 +93,8 @@ func is_slash_active(anim_name: String, t: float) -> bool:
 	if not anim_name.begins_with("slash"):
 		return false
 	if anim_name.begins_with("slash3"):
-		return t >= 0.12 and t <= 0.22
-	return t >= 0.08 and t <= 0.17
+		return t >= 0.20 and t <= 0.33
+	return t >= 0.10 and t <= 0.26
 
 
 func _equip(weapon_name: String) -> void:
@@ -261,6 +261,8 @@ func get_punch_anim_for_dir(dir_name: String, step: int = 0) -> String:
 ## Dorongan maju hanya di sekitar saat kena (sepertiga awal pukulan), bukan saat menarik tangan.
 func _lunge_weight() -> float:
 	var t: float = anim.current_animation_position
+	if String(anim.current_animation).begins_with("slash"):
+		return 1.0 if is_slash_active(String(anim.current_animation), t) else 0.0
 	return 1.0 if t >= 0.05 and t <= 0.18 else 0.0
 
 

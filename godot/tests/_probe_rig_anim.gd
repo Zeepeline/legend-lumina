@@ -48,14 +48,14 @@ func _initialize() -> void:
 		var punch: String = String(_player.call("get_punch_anim_for_dir", _dir_name(dv)))
 		for k: int in 8:
 			_steps.append({"label": "%s_walk_%d" % [item[0], k], "dir": dv, "anim": walk, "t": k * 0.06})
-		for k: int in 10:
+		for k: int in _frames(punch, 10):
 			_steps.append({"label": "%s_punch_%d" % [item[0], k], "dir": dv, "anim": punch, "t": k * 0.04})
 		var punch2: String = String(_player.call("get_punch_anim_for_dir", _dir_name(dv), 1))
 		var punch3: String = String(_player.call("get_punch_anim_for_dir", _dir_name(dv), 2))
 		var run: String = String(_player.call("get_run_anim_for_dir", _dir_name(dv)))
-		for k: int in 10:
+		for k: int in _frames(punch2, 10):
 			_steps.append({"label": "%s_punch2_%d" % [item[0], k], "dir": dv, "anim": punch2, "t": k * 0.04})
-		for k: int in 12:
+		for k: int in _frames(punch3, 12):
 			_steps.append({"label": "%s_punch3_%d" % [item[0], k], "dir": dv, "anim": punch3, "t": k * 0.04})
 		for k: int in 8:
 			_steps.append({"label": "%s_run_%d" % [item[0], k], "dir": dv, "anim": run, "t": k * 0.045})
@@ -63,6 +63,13 @@ func _initialize() -> void:
 			var an: String = String(_player.call("get_base_anim_for_dir", spec[0], _dir_name(dv)))
 			for k: int in int(spec[1]):
 				_steps.append({"label": "%s_%s_%d" % [item[0], spec[0], k], "dir": dv, "anim": an, "t": k * float(spec[2])})
+
+
+## Jumlah frame (tiap 0,04 dtk) untuk animasi serang: pukulan memakai bawaan, tebasan mengikuti panjangnya.
+func _frames(anim_name: String, fallback: int) -> int:
+	if not anim_name.begins_with("slash"):
+		return fallback
+	return int(ceil(_anim.get_animation(StringName(anim_name)).length / 0.04)) + 1
 
 
 func _dir_name(d: Vector2) -> String:

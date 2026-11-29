@@ -20,7 +20,12 @@ const TD: Array = [0.0, 0.15, 0.35, 0.6, 0.8]   # mati: goyah – berlutut – m
 const TL: Array = [0.0, 0.06, 0.14, 0.30, 0.40]   # guling: merunduk – menggulung – meluncur – bangkit
 const TP: Array = [0.0, 0.12, 0.30, 0.45]
 const TS: Array = [0.0, 0.08, 0.12, 0.16, 0.26, 0.34]   # tebas: santai – ancang – tebas – kena – tahan – kembali
-const TS3: Array = [0.0, 0.12, 0.17, 0.21, 0.32, 0.42]   # tebasan berat   # ambil barang: jongkok – raih – berdiri
+const TS3: Array = [0.0, 0.12, 0.17, 0.21, 0.32, 0.42]   # tebasan berat
+# Pola serangan senjata (SLYNYRD Pixelblog 56): ancang-ancang DITAHAN → tebas cepat (jejak) → tahan di ujung
+# (follow-through) → kembali cepat. Pedang 400 ms (100/50/50/50/100/50), berat 550 ms. Kunci 7:
+# santai – ancang – ancang (tahan) – tebas tengah – kena – tahan – santai.
+const TS7: Array = [0.0, 0.04, 0.10, 0.175, 0.25, 0.35, 0.40]
+const TS37: Array = [0.0, 0.08, 0.20, 0.26, 0.32, 0.47, 0.55]   # ambil barang: jongkok – raih – berdiri
 
 ## nama: [panjang, berulang, [[jalur, waktu, nilai, (opsional) "diskrit"], ...]]
 var ANIMS: Dictionary = {
@@ -423,119 +428,119 @@ var ANIMS: Dictionary = {
 	# ---- pedang (prototipe): 3 tebasan per arah. Senjata = Torso/ArmFront/Forearm/Weapon (RigWeapon); pose_angle PI =
 	# bilah melanjutkan lengan. slash = tebas ke bawah melewati atas kepala, slash2 = tebasan naik/menyapu,
 	# slash3 = tebasan/tusukan berat (lebih lama). Kunci: santai – ancang-ancang – tebas – kena – tahan – kembali.
-	"slash_side": [0.34, false, [
-		["Torso:position:x", TS, [0, 1, -1, -2, -2, 0]],
-		["Torso:position:y", TS, [-17, -17.5, -16.5, -16, -16, -17]],
-		["Torso/LegFront:position:x", TS, [-1, -1, -3, -3, -1, -1]],
-		["Torso/LegBack:position:x", TS, [1, 1, 2, 2, 1, 1]],
-		["Torso/ArmFront:pose_angle", TS, [0, -2.6, -3.9, -5, -5, -6.28]],
-		["Torso/ArmFront/Forearm:pose_angle", TS, [0, 0.4, 0.2, 0, 0, 0]],
-		["Torso/ArmBack:pose_angle", TS, [0, -0.3, 0.3, 0.3, 0.3, 0]],
-		["Torso/Head:position:x", TS, [0, 0, -1, -1, -1, 0]],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS, [3.64, 3.14, 3.14, 3.14, 3.14, 3.64]],
+	"slash_side": [0.4, false, [
+		["Torso:position:x", TS7, [0, 1, 1, -1, -2, -2, 0]],
+		["Torso:position:y", TS7, [-17, -17.5, -17.5, -16.5, -16, -16, -17]],
+		["Torso/LegFront:position:x", TS7, [-1, -1, -1, -3, -3, -1, -1]],
+		["Torso/LegBack:position:x", TS7, [1, 1, 1, 2, 2, 1, 1]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -2.6, -2.6, -3.9, -5, -5, -6.28]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 0.4, 0.4, 0.2, 0, 0, 0]],
+		["Torso/ArmBack:pose_angle", TS7, [0, -0.3, -0.3, 0.3, 0.3, 0.3, 0]],
+		["Torso/Head:position:x", TS7, [0, 0, 0, -1, -1, -1, 0]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [3.64, 3.14, 3.14, 3.14, 3.14, 3.14, 3.64]],
 	]],
-	"slash2_side": [0.34, false, [
-		["Torso:position:x", TS, [0, 0, -1, -2, -2, 0]],
-		["Torso:position:y", TS, [-17, -16, -17, -18, -18, -17]],
-		["Torso/LegFront:position:x", TS, [-1, -1, -3, -3, -1, -1]],
-		["Torso/LegBack:position:x", TS, [1, 1, 2, 2, 1, 1]],
-		["Torso/ArmFront:pose_angle", TS, [0, 0.5, 1.6, 2.5, 2.5, 0]],
-		["Torso/ArmFront/Forearm:pose_angle", TS, [0, 0, 0, 0.3, 0.3, 0]],
-		["Torso/ArmBack:pose_angle", TS, [0, 0.3, -0.2, -0.3, -0.3, 0]],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS, [3.64, 3.14, 3.14, 3.14, 3.14, 3.64]],
+	"slash2_side": [0.4, false, [
+		["Torso:position:x", TS7, [0, 0, 0, -1, -2, -2, 0]],
+		["Torso:position:y", TS7, [-17, -16, -16, -17, -18, -18, -17]],
+		["Torso/LegFront:position:x", TS7, [-1, -1, -1, -3, -3, -1, -1]],
+		["Torso/LegBack:position:x", TS7, [1, 1, 1, 2, 2, 1, 1]],
+		["Torso/ArmFront:pose_angle", TS7, [0, 0.5, 0.5, 1.6, 2.5, 2.5, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 0, 0, 0, 0.3, 0.3, 0]],
+		["Torso/ArmBack:pose_angle", TS7, [0, 0.3, 0.3, -0.2, -0.3, -0.3, 0]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [3.64, 3.14, 3.14, 3.14, 3.14, 3.14, 3.64]],
 	]],
-	"slash3_side": [0.42, false, [
-		["Torso:position:x", TS3, [0, 2, -1, -3, -3, 0]],
-		["Torso:position:y", TS3, [-17, -16.5, -16, -16, -16, -17]],
-		["Torso/LegFront:position:x", TS3, [-1, 0, -3, -4, -4, -1]],
-		["Torso/LegBack:position:x", TS3, [1, 2, 3, 3, 3, 1]],
-		["Torso/ArmFront:pose_angle", TS3, [0, -1.2, 0.3, 1.57, 1.57, 0]],
-		["Torso/ArmFront/Forearm:pose_angle", TS3, [0, 0.6, 0.2, 0, 0, 0]],
-		["Torso/ArmBack:pose_angle", TS3, [0, 0.3, -0.4, -0.5, -0.5, 0]],
-		["Torso/Head:position:x", TS3, [0, 1, -1, -1, -1, 0]],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS3, [3.64, 3.14, 3.14, 3.14, 3.14, 3.64]],
+	"slash3_side": [0.55, false, [
+		["Torso:position:x", TS37, [0, 2, 2, -1, -3, -3, 0]],
+		["Torso:position:y", TS37, [-17, -16.5, -16.5, -16, -16, -16, -17]],
+		["Torso/LegFront:position:x", TS37, [-1, 0, 0, -3, -4, -4, -1]],
+		["Torso/LegBack:position:x", TS37, [1, 2, 2, 3, 3, 3, 1]],
+		["Torso/ArmFront:pose_angle", TS37, [0, -1.2, -1.2, 0.3, 1.57, 1.57, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS37, [0, 0.6, 0.6, 0.2, 0, 0, 0]],
+		["Torso/ArmBack:pose_angle", TS37, [0, 0.3, 0.3, -0.4, -0.5, -0.5, 0]],
+		["Torso/Head:position:x", TS37, [0, 1, 1, -1, -1, -1, 0]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS37, [3.64, 3.14, 3.14, 3.14, 3.14, 3.14, 3.64]],
 	]],
-	"slash_front": [0.34, false, [
-		["Torso:position:y", TS, [-17, -18, -16.5, -15.5, -15.5, -17]],
-		["Torso/ArmFront:pose_angle", TS, [0, -3, -4.5, -5.9, -5.9, -6.28]],
-		["Torso/ArmFront/Forearm:pose_angle", TS, [0, 0.3, 0, 0, 0, 0]],
-		["Torso/Head:position:y", TS, [-9, -9, -9, -8, -8, -9]],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS, [2.74, 3.14, 3.14, 3.14, 3.14, 2.74]],
+	"slash_front": [0.4, false, [
+		["Torso:position:y", TS7, [-17, -18, -18, -16.5, -15.5, -15.5, -17]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -3, -3, -4.5, -5.9, -5.9, -6.28]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 0.3, 0.3, 0, 0, 0, 0]],
+		["Torso/Head:position:y", TS7, [-9, -9, -9, -9, -8, -8, -9]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [2.74, 3.14, 3.14, 3.14, 3.14, 3.14, 2.74]],
 	]],
-	"slash2_front": [0.34, false, [
-		["Torso:position:y", TS, [-17, -17, -16.5, -16.5, -16.5, -17]],
-		["Torso/ArmFront:pose_angle", TS, [0, -1.3, 0, 1.3, 1.3, 0]],
-		["Torso/ArmFront/Forearm:pose_angle", TS, [0, -0.3, 0, 0.2, 0.2, 0]],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS, [2.74, 3.14, 3.14, 3.14, 3.14, 2.74]],
+	"slash2_front": [0.4, false, [
+		["Torso:position:y", TS7, [-17, -17, -17, -16.5, -16.5, -16.5, -17]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -1.3, -1.3, 0, 1.3, 1.3, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, -0.3, -0.3, 0, 0.2, 0.2, 0]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [2.74, 3.14, 3.14, 3.14, 3.14, 3.14, 2.74]],
 	]],
-	"slash3_front": [0.42, false, [
-		["Torso:position:y", TS3, [-17, -18, -18, -15, -15, -17]],
-		["Torso/ArmFront:pose_angle", TS3, [0, -3, -3, -6.08, -6.08, -6.28]],
-		["Torso/ArmFront/Forearm:pose_angle", TS3, [0, 0.3, 0.3, 0, 0, 0]],
-		["Torso/Head:position:y", TS3, [-9, -9, -9, -8, -8, -9]],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS3, [2.74, 3.14, 3.14, 3.14, 3.14, 2.74]],
+	"slash3_front": [0.55, false, [
+		["Torso:position:y", TS37, [-17, -18, -18, -18, -15, -15, -17]],
+		["Torso/ArmFront:pose_angle", TS37, [0, -3, -3, -3, -6.08, -6.08, -6.28]],
+		["Torso/ArmFront/Forearm:pose_angle", TS37, [0, 0.3, 0.3, 0.3, 0, 0, 0]],
+		["Torso/Head:position:y", TS37, [-9, -9, -9, -9, -8, -8, -9]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS37, [2.74, 3.14, 3.14, 3.14, 3.14, 3.14, 2.74]],
 	]],
-	"slash_back": [0.34, false, [
-		["Torso:position:y", TS, [-17, -18, -17, -16, -16, -17]],
-		["Torso/ArmFront:pose_angle", TS, [0, -2.4, -3.14, -4.4, -4.4, -6.28]],
-		["Torso/ArmFront:show_behind_parent", [0, 0.13, 0.3], [false, true, false], "diskrit"],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS, [2.84, 3.14, 3.14, 3.14, 3.14, 2.84]],
+	"slash_back": [0.4, false, [
+		["Torso:position:y", TS7, [-17, -18, -18, -17, -16, -16, -17]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -2.4, -2.4, -3.14, -4.4, -4.4, -6.28]],
+		["Torso/ArmFront:show_behind_parent", [0.0, 0.194, 0.375], [false, true, false], "diskrit"],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [2.84, 3.14, 3.14, 3.14, 3.14, 3.14, 2.84]],
 	]],
-	"slash2_back": [0.34, false, [
-		["Torso:position:y", TS, [-17, -17, -16.5, -16.5, -16.5, -17]],
-		["Torso/ArmFront:pose_angle", TS, [0, -1.3, 0, 1.3, 1.3, 0]],
-		["Torso/ArmFront:show_behind_parent", [0, 0.1, 0.3], [false, true, false], "diskrit"],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS, [2.84, 3.14, 3.14, 3.14, 3.14, 2.84]],
+	"slash2_back": [0.4, false, [
+		["Torso:position:y", TS7, [-17, -17, -17, -16.5, -16.5, -16.5, -17]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -1.3, -1.3, 0, 1.3, 1.3, 0]],
+		["Torso/ArmFront:show_behind_parent", [0.0, 0.138, 0.375], [false, true, false], "diskrit"],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [2.84, 3.14, 3.14, 3.14, 3.14, 3.14, 2.84]],
 	]],
-	"slash3_back": [0.42, false, [
-		["Torso:position:y", TS3, [-17, -18.5, -18.5, -15.5, -15.5, -17]],
-		["Torso/ArmFront:pose_angle", TS3, [0, -2.6, -3, -4.6, -4.6, -6.28]],
-		["Torso/ArmFront:show_behind_parent", [0, 0.18, 0.38], [false, true, false], "diskrit"],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS3, [2.84, 3.14, 3.14, 3.14, 3.14, 2.84]],
+	"slash3_back": [0.55, false, [
+		["Torso:position:y", TS37, [-17, -18.5, -18.5, -18.5, -15.5, -15.5, -17]],
+		["Torso/ArmFront:pose_angle", TS37, [0, -2.6, -2.6, -3, -4.6, -4.6, -6.28]],
+		["Torso/ArmFront:show_behind_parent", [0.0, 0.275, 0.518], [false, true, false], "diskrit"],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS37, [2.84, 3.14, 3.14, 3.14, 3.14, 3.14, 2.84]],
 	]],
-	"slash_diag_down": [0.34, false, [
-		["Torso:position:x", TS, [0, 1, -1, -1, -1, 0]],
-		["Torso:position:y", TS, [-17, -17.5, -16.5, -16, -16, -17]],
-		["Torso/ArmFront:pose_angle", TS, [0, -2.8, -3.6, -5.2, -5.2, -6.28]],
-		["Torso/ArmFront/Forearm:pose_angle", TS, [0, 0.3, 0.1, 0, 0, 0]],
-		["Torso/Head:position:x", TS, [0, 0, -1, -1, -1, 0]],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS, [3.54, 3.14, 3.14, 3.14, 3.14, 3.54]],
+	"slash_diag_down": [0.4, false, [
+		["Torso:position:x", TS7, [0, 1, 1, -1, -1, -1, 0]],
+		["Torso:position:y", TS7, [-17, -17.5, -17.5, -16.5, -16, -16, -17]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -2.8, -2.8, -3.6, -5.2, -5.2, -6.28]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 0.3, 0.3, 0.1, 0, 0, 0]],
+		["Torso/Head:position:x", TS7, [0, 0, 0, -1, -1, -1, 0]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [3.54, 3.14, 3.14, 3.14, 3.14, 3.14, 3.54]],
 	]],
-	"slash2_diag_down": [0.34, false, [
-		["Torso:position:x", TS, [0, 0, -1, -1, -1, 0]],
-		["Torso:position:y", TS, [-17, -17, -16.5, -16.5, -16.5, -17]],
-		["Torso/ArmFront:pose_angle", TS, [0, -1, 0.3, 1.5, 1.5, 0]],
-		["Torso/ArmFront/Forearm:pose_angle", TS, [0, -0.2, 0, 0.2, 0.2, 0]],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS, [3.54, 3.14, 3.14, 3.14, 3.14, 3.54]],
+	"slash2_diag_down": [0.4, false, [
+		["Torso:position:x", TS7, [0, 0, 0, -1, -1, -1, 0]],
+		["Torso:position:y", TS7, [-17, -17, -17, -16.5, -16.5, -16.5, -17]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -1, -1, 0.3, 1.5, 1.5, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, -0.2, -0.2, 0, 0.2, 0.2, 0]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [3.54, 3.14, 3.14, 3.14, 3.14, 3.14, 3.54]],
 	]],
-	"slash3_diag_down": [0.42, false, [
-		["Torso:position:x", TS3, [0, 1, -1, -2, -2, 0]],
-		["Torso:position:y", TS3, [-17, -16.5, -16, -15.5, -15.5, -17]],
-		["Torso/ArmFront:pose_angle", TS3, [0, -1.4, -1.4, 1.2, 1.2, 0]],
-		["Torso/ArmFront/Forearm:pose_angle", TS3, [0, 0.5, 0.5, 0, 0, 0]],
-		["Torso/Head:position:x", TS3, [0, 1, -1, -1, -1, 0]],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS3, [3.54, 3.14, 3.14, 3.14, 3.14, 3.54]],
+	"slash3_diag_down": [0.55, false, [
+		["Torso:position:x", TS37, [0, 1, 1, -1, -2, -2, 0]],
+		["Torso:position:y", TS37, [-17, -16.5, -16.5, -16, -15.5, -15.5, -17]],
+		["Torso/ArmFront:pose_angle", TS37, [0, -1.4, -1.4, -1.4, 1.2, 1.2, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS37, [0, 0.5, 0.5, 0.5, 0, 0, 0]],
+		["Torso/Head:position:x", TS37, [0, 1, 1, -1, -1, -1, 0]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS37, [3.54, 3.14, 3.14, 3.14, 3.14, 3.14, 3.54]],
 	]],
-	"slash_diag_up": [0.34, false, [
-		["Torso:position:x", TS, [0, 1, -1, -1, -1, 0]],
-		["Torso:position:y", TS, [-17, -18, -17, -16.5, -16.5, -17]],
-		["Torso/ArmFront:pose_angle", TS, [0, -2.6, -3.4, -4.4, -4.4, -6.28]],
-		["Torso/ArmFront:show_behind_parent", [0, 0.13, 0.3], [false, true, false], "diskrit"],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS, [3.54, 3.14, 3.14, 3.14, 3.14, 3.54]],
+	"slash_diag_up": [0.4, false, [
+		["Torso:position:x", TS7, [0, 1, 1, -1, -1, -1, 0]],
+		["Torso:position:y", TS7, [-17, -18, -18, -17, -16.5, -16.5, -17]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -2.6, -2.6, -3.4, -4.4, -4.4, -6.28]],
+		["Torso/ArmFront:show_behind_parent", [0.0, 0.194, 0.375], [false, true, false], "diskrit"],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [3.54, 3.14, 3.14, 3.14, 3.14, 3.14, 3.54]],
 	]],
-	"slash2_diag_up": [0.34, false, [
-		["Torso:position:x", TS, [0, 0, -1, -1, -1, 0]],
-		["Torso:position:y", TS, [-17, -17, -16.5, -16.5, -16.5, -17]],
-		["Torso/ArmFront:pose_angle", TS, [0, -1, 0.6, 1.8, 1.8, 0]],
-		["Torso/ArmFront:show_behind_parent", [0, 0.1, 0.3], [false, true, false], "diskrit"],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS, [3.54, 3.14, 3.14, 3.14, 3.14, 3.54]],
+	"slash2_diag_up": [0.4, false, [
+		["Torso:position:x", TS7, [0, 0, 0, -1, -1, -1, 0]],
+		["Torso:position:y", TS7, [-17, -17, -17, -16.5, -16.5, -16.5, -17]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -1, -1, 0.6, 1.8, 1.8, 0]],
+		["Torso/ArmFront:show_behind_parent", [0.0, 0.138, 0.375], [false, true, false], "diskrit"],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [3.54, 3.14, 3.14, 3.14, 3.14, 3.14, 3.54]],
 	]],
-	"slash3_diag_up": [0.42, false, [
-		["Torso:position:x", TS3, [0, 1, -1, -2, -2, 0]],
-		["Torso:position:y", TS3, [-17, -18.5, -18.5, -16, -16, -17]],
-		["Torso/ArmFront:pose_angle", TS3, [0, -2.6, -3, -4.6, -4.6, -6.28]],
-		["Torso/ArmFront:show_behind_parent", [0, 0.18, 0.38], [false, true, false], "diskrit"],
-		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS3, [3.54, 3.14, 3.14, 3.14, 3.14, 3.54]],
+	"slash3_diag_up": [0.55, false, [
+		["Torso:position:x", TS37, [0, 1, 1, -1, -2, -2, 0]],
+		["Torso:position:y", TS37, [-17, -18.5, -18.5, -18.5, -16, -16, -17]],
+		["Torso/ArmFront:pose_angle", TS37, [0, -2.6, -2.6, -3, -4.6, -4.6, -6.28]],
+		["Torso/ArmFront:show_behind_parent", [0.0, 0.275, 0.518], [false, true, false], "diskrit"],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS37, [3.54, 3.14, 3.14, 3.14, 3.14, 3.14, 3.54]],
 	]],
 }
 
