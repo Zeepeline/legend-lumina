@@ -4,6 +4,8 @@ extends SceneTree
 var OUT_DIR: String = "/tmp/gt/riganim"
 var _player: Node = null
 var _vp: SubViewport = null
+## Viewport tangkapan: menampilkan PixelViewport lewat material DisplaySprite (shader garis tepi) seperti di game.
+var _cap: SubViewport = null
 var _anim: AnimationPlayer = null
 var _steps: Array[Dictionary] = []
 var _idx: int = 0
@@ -22,6 +24,17 @@ func _initialize() -> void:
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_anim.stop()
 	_anim.active = false
+	_cap = SubViewport.new()
+	_cap.size = Vector2i(64, 64)
+	_cap.transparent_bg = true
+	_cap.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	_cap.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var spr: Sprite2D = Sprite2D.new()
+	spr.texture = _vp.get_texture()
+	spr.centered = false
+	spr.material = (_player.get_node("DisplaySprite") as Sprite2D).material
+	_cap.add_child(spr)
+	root.add_child(_cap)
 	var dirs: Array = [["S", Vector2(0, 1)], ["SW", Vector2(-1, 1).normalized()], ["W", Vector2(-1, 0)],
 		["NW", Vector2(-1, -1).normalized()], ["N", Vector2(0, -1)]]
 	for item: Array in dirs:
@@ -74,6 +87,6 @@ func _process(_delta: float) -> bool:
 	if _wait == 0:
 		if OS.get_environment("RIG_DEBUG") != "":
 			printerr("%s t=%.2f pos=%.2f armF=%.2f armB=%.2f" % [st["label"], st["t"], float(st["t"]), (_player.get_node("PixelViewport/Rig/Torso/ArmFront") as Node2D).rotation, (_player.get_node("PixelViewport/Rig/Torso/ArmBack") as Node2D).rotation])
-		_vp.get_texture().get_image().save_png("%s/%s.png" % [OUT_DIR, st["label"]])
+		_cap.get_texture().get_image().save_png("%s/%s.png" % [OUT_DIR, st["label"]])
 		_idx += 1
 	return false

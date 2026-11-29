@@ -3,7 +3,8 @@ extends SceneTree
 ## lalu simpan kembali adegannya. Ubah pose di ANIMS di bawah, bukan di .tscn.
 ## Jalankan: Godot --headless --path godot --script res://tools/build_rig_anims.gd
 ##
-## Aturan pose: kaki jalan digeser/diangkat, TIDAK diputar (memutar piksel memecah garis tepi jadi serpihan);
+## Aturan pose: lengan/kaki dianimasikan lewat `pose_angle` (RigLimb memilih gambar RotSprite yang sudah diputar
+## tiap 15°); jangan pakai `rotation`/`scale` pada potongan karena memecah piksel. Kaki jalan samping digeser;
 ## pukulan memakai lengan di sisi arah hadap dan menyalakan show_behind_parent=false selama pukulan agar lengan
 ## tetap menempel di bahu.
 
@@ -20,10 +21,10 @@ var ANIMS: Dictionary = {
 		["Torso/LegBack:position:x", T5, [-1, 1, 3, 1, -1]],
 		["Torso/LegFront:position:y", T5, [6, 5, 6, 6, 6]],
 		["Torso/LegBack:position:y", T5, [6, 6, 6, 5, 6]],
-		["Torso/LegFront:rotation", [0.0], [0.0]],
-		["Torso/LegBack:rotation", [0.0], [0.0]],
-		["Torso/ArmFront:rotation", T5, [0.35, 0.0, -0.35, 0.0, 0.35]],
-		["Torso/ArmBack:rotation", T5, [-0.35, 0.0, 0.35, 0.0, -0.35]],
+		["Torso/LegFront:pose_angle", [0.0], [0.0]],
+		["Torso/LegBack:pose_angle", [0.0], [0.0]],
+		["Torso/ArmFront:pose_angle", T5, [0.35, 0.0, -0.35, 0.0, 0.35]],
+		["Torso/ArmBack:pose_angle", T5, [-0.35, 0.0, 0.35, 0.0, -0.35]],
 	]],
 	"walk_diag": [0.48, true, [   # serong: pivot dasar kaki x = -3 (belakang) & +4 (depan)
 		["Torso:position:y", T5, [-17, -18, -17, -18, -17]],
@@ -31,56 +32,47 @@ var ANIMS: Dictionary = {
 		["Torso/LegBack:position:x", T5, [-4, -3, -1, -3, -4]],
 		["Torso/LegFront:position:y", T5, [6, 4.5, 6, 6.5, 6]],
 		["Torso/LegBack:position:y", T5, [6, 6.5, 6, 4.5, 6]],
-		["Torso/LegFront:rotation", [0.0], [0.0]],
-		["Torso/LegBack:rotation", [0.0], [0.0]],
-		["Torso/ArmFront:rotation", T5, [0.3, 0.0, -0.3, 0.0, 0.3]],
-		["Torso/ArmBack:rotation", T5, [-0.3, 0.0, 0.3, 0.0, -0.3]],
+		["Torso/LegFront:pose_angle", [0.0], [0.0]],
+		["Torso/LegBack:pose_angle", [0.0], [0.0]],
+		["Torso/ArmFront:pose_angle", T5, [0.3, 0.0, -0.3, 0.0, 0.3]],
+		["Torso/ArmBack:pose_angle", T5, [-0.3, 0.0, 0.3, 0.0, -0.3]],
 	]],
 	"walk_front": [0.48, true, [   # depan/belakang: kaki bergantian terangkat (memendek), lengan berayun
 		["Torso:position:y", T5, [-17, -18, -17, -18, -17]],
 		["Torso/LegFront:position:y", T5, [6, 4, 6, 6, 6]],
-		["Torso/LegFront:scale:y", T5, [1.0, 0.8, 1.0, 1.0, 1.0]],
 		["Torso/LegBack:position:y", T5, [6, 6, 6, 4, 6]],
-		["Torso/LegBack:scale:y", T5, [1.0, 1.0, 1.0, 0.8, 1.0]],
-		["Torso/LegFront:rotation", [0.0], [0.0]],
-		["Torso/LegBack:rotation", [0.0], [0.0]],
-		["Torso/ArmFront:rotation", T5, [0.22, 0.0, -0.22, 0.0, 0.22]],
-		["Torso/ArmBack:rotation", T5, [-0.22, 0.0, 0.22, 0.0, -0.22]],
-		["Torso/ArmFront:scale:y", T5, [1.0, 1.0, 0.9, 1.0, 1.0]],
-		["Torso/ArmBack:scale:y", T5, [0.9, 1.0, 1.0, 1.0, 0.9]],
+		["Torso/LegFront:pose_angle", [0.0], [0.0]],
+		["Torso/LegBack:pose_angle", [0.0], [0.0]],
+		["Torso/ArmFront:pose_angle", T5, [0.22, 0.0, -0.22, 0.0, 0.22]],
+		["Torso/ArmBack:pose_angle", T5, [-0.22, 0.0, 0.22, 0.0, -0.22]],
 	]],
 	"punch_side": [0.26, false, [   # kepalan lurus ke depan
-		["Torso:rotation", TP, [0.0, 0.06, -0.08, -0.06, 0.0]],
 		["Torso:position:y", TP, [-17, -17.5, -16.5, -16.5, -17]],
-		["Torso/ArmFront:rotation", TP, [0.0, -0.5, 1.5, 1.45, 0.0]],
-		["Torso/ArmBack:rotation", TP, [0.0, 0.15, -0.3, -0.25, 0.0]],
+		["Torso/ArmFront:pose_angle", TP, [0.0, -0.5, 1.5, 1.45, 0.0]],
+		["Torso/ArmBack:pose_angle", TP, [0.0, 0.15, -0.3, -0.25, 0.0]],
 	]],
 	"punch_diag_down": [0.26, false, [   # serong bawah: lengan sisi arah hadap ke kiri-bawah, di depan badan
-		["Torso:rotation", TP, [0.0, 0.05, -0.07, -0.05, 0.0]],
 		["Torso:position:y", TP, [-17, -17.5, -16.5, -16.5, -17]],
-		["Torso/ArmBack:rotation", TP, [0.0, -0.3, 0.85, 0.8, 0.0]],
+		["Torso/ArmBack:pose_angle", TP, [0.0, -0.3, 0.85, 0.8, 0.0]],
 		["Torso/ArmBack:show_behind_parent", [0.0, 0.05, 0.22], [true, false, true], "diskrit"],
-		["Torso/ArmFront:rotation", TP, [0.0, 0.15, -0.25, -0.2, 0.0]],
+		["Torso/ArmFront:pose_angle", TP, [0.0, 0.15, -0.25, -0.2, 0.0]],
 	]],
 	"punch_diag_up": [0.26, false, [   # serong atas (membelakangi): lengan kiri terangkat ke kiri-atas
-		["Torso:rotation", TP, [0.0, 0.05, -0.07, -0.05, 0.0]],
 		["Torso:position:y", TP, [-17, -17, -18, -18, -17]],
-		["Torso/ArmBack:rotation", TP, [0.0, -0.3, 2.2, 2.1, 0.0]],
+		["Torso/ArmBack:pose_angle", TP, [0.0, -0.3, 2.2, 2.1, 0.0]],
 		["Torso/ArmBack:show_behind_parent", [0.0, 0.05, 0.22], [true, false, true], "diskrit"],
-		["Torso/ArmFront:rotation", TP, [0.0, 0.15, -0.25, -0.2, 0.0]],
+		["Torso/ArmFront:pose_angle", TP, [0.0, 0.15, -0.25, -0.2, 0.0]],
 	]],
 	"punch_front": [0.26, false, [   # ke arah kamera: kepalan maju ke depan perut, lengan memanjang
 		["Torso:position:y", TP, [-17, -17.5, -16, -16, -17]],
-		["Torso/ArmFront:position:y", TP, [-5, -5.5, -4, -4, -5]],
-		["Torso/ArmFront:scale:y", TP, [1.0, 0.9, 1.2, 1.15, 1.0]],
-		["Torso/ArmFront:rotation", TP, [0.0, -0.2, 0.5, 0.45, 0.0]],
-		["Torso/ArmBack:rotation", TP, [0.0, -0.15, 0.2, 0.15, 0.0]],
+		["Torso/ArmFront:position:y", TP, [-5, -5.5, -3, -3, -5]],
+		["Torso/ArmFront:pose_angle", TP, [0.0, -0.2, 0.5, 0.45, 0.0]],
+		["Torso/ArmBack:pose_angle", TP, [0.0, -0.15, 0.2, 0.15, 0.0]],
 	]],
 	"punch_back": [0.26, false, [   # membelakangi: lengan kanan terangkat lurus ke depan-atas, sedikit memendek
 		["Torso:position:y", TP, [-17, -16.5, -18, -18, -17]],
-		["Torso/ArmFront:rotation", TP, [0.0, 0.25, -2.5, -2.4, 0.0]],
-		["Torso/ArmFront:scale:y", TP, [1.0, 1.0, 0.9, 0.9, 1.0]],
-		["Torso/ArmBack:rotation", TP, [0.0, 0.1, -0.2, -0.15, 0.0]],
+		["Torso/ArmFront:pose_angle", TP, [0.0, 0.25, -2.5, -2.4, 0.0]],
+		["Torso/ArmBack:pose_angle", TP, [0.0, 0.1, -0.2, -0.15, 0.0]],
 	]],
 }
 

@@ -23,10 +23,10 @@ const DIR_PIVOTS: Dictionary = {
 
 @onready var torso: Sprite2D = $PixelViewport/Rig/Torso
 @onready var head: Sprite2D = $PixelViewport/Rig/Torso/Head
-@onready var arm_front: Sprite2D = $PixelViewport/Rig/Torso/ArmFront
-@onready var arm_back: Sprite2D = $PixelViewport/Rig/Torso/ArmBack
-@onready var leg_front: Sprite2D = $PixelViewport/Rig/Torso/LegFront
-@onready var leg_back: Sprite2D = $PixelViewport/Rig/Torso/LegBack
+@onready var arm_front: RigLimb = $PixelViewport/Rig/Torso/ArmFront
+@onready var arm_back: RigLimb = $PixelViewport/Rig/Torso/ArmBack
+@onready var leg_front: RigLimb = $PixelViewport/Rig/Torso/LegFront
+@onready var leg_back: RigLimb = $PixelViewport/Rig/Torso/LegBack
 
 var _current_dir_name: String = ""
 var _is_attacking: bool = false
@@ -109,14 +109,10 @@ func _on_animation_finished(anim_name: StringName) -> void:
 func _reset_limb_scale_and_y() -> void:
 	torso.rotation = 0.0
 	# rotasi kaki/lengan juga dinolkan: animasi pukul tidak mengunci kaki, jadi tanpa ini kaki tetap miring dari pose jalan
-	leg_front.rotation = 0.0
-	leg_back.rotation = 0.0
-	arm_front.rotation = 0.0
-	arm_back.rotation = 0.0
-	leg_front.scale = Vector2.ONE
-	leg_back.scale = Vector2.ONE
-	arm_front.scale = Vector2.ONE
-	arm_back.scale = Vector2.ONE
+	leg_front.pose_angle = 0.0
+	leg_back.pose_angle = 0.0
+	arm_front.pose_angle = 0.0
+	arm_back.pose_angle = 0.0
 	var pv: Dictionary = DIR_PIVOTS.get(_current_dir_name, DIR_PIVOTS["south"]) as Dictionary
 	leg_front.position = Vector2(pv["lx_f"] as float, 6.0)
 	leg_back.position = Vector2(pv["lx_b"] as float, 6.0)
@@ -157,10 +153,8 @@ func _set_part_direction(dir_name: String) -> void:
 	var x: float = float(col) * CELL_SIZE
 	head.region_rect = Rect2(x, 0.0 * CELL_SIZE, CELL_SIZE, CELL_SIZE)
 	torso.region_rect = Rect2(x, 1.0 * CELL_SIZE, CELL_SIZE, CELL_SIZE)
-	arm_front.region_rect = Rect2(x, 2.0 * CELL_SIZE, CELL_SIZE, CELL_SIZE)
-	arm_back.region_rect = Rect2(x, 3.0 * CELL_SIZE, CELL_SIZE, CELL_SIZE)
-	leg_front.region_rect = Rect2(x, 4.0 * CELL_SIZE, CELL_SIZE, CELL_SIZE)
-	leg_back.region_rect = Rect2(x, 5.0 * CELL_SIZE, CELL_SIZE, CELL_SIZE)
+	for limb: RigLimb in [arm_front, arm_back, leg_front, leg_back]:
+		limb.set_dir_col(col)
 
 	var pv: Dictionary = DIR_PIVOTS.get(dir_name, DIR_PIVOTS["south"]) as Dictionary
 	arm_front.position = Vector2(pv["ax_f"] as float, -5.0)
