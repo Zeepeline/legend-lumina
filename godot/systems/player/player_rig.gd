@@ -139,6 +139,8 @@ func get_walk_anim_for_dir(dir_name: String) -> String:
 
 
 func get_run_anim_for_dir(dir_name: String) -> String:
+	if dir_name == "north":
+		return "run_back"
 	return get_walk_anim_for_dir(dir_name).replace("walk", "run")
 
 
@@ -229,6 +231,8 @@ func _apply_body_columns() -> void:
 func get_base_anim_for_dir(base: String, dir_name: String) -> String:
 	if base == "idle":
 		return "idle"
+	if base == "roll" and dir_name == "north":
+		return "roll_back"
 	return base + "_front" if dir_name in ["south", "north"] else base
 
 

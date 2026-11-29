@@ -89,7 +89,7 @@ var ANIMS: Dictionary = {
 		["Torso:position:y", TB, [-17, -16.5, -18, -18, -17, -17]],
 		["Torso/ArmBack:pose_angle", TB, [0.0, -0.25, 2.3, 2.3, -0.2, 0.0]],
 		["Torso/ArmBack/Forearm:pose_angle", TB, [0.0, -2.9, 0.0, 0.0, -2.8, 0.0]],
-		["Torso/ArmBack:show_behind_parent", [0.0, 0.05, 0.32], [true, false, true], "diskrit"],
+		["Torso/ArmBack:show_behind_parent", [0.0, 0.05, 0.22], [true, false, true], "diskrit"],   # saat ditarik kembali ke siaga, kepalan tertutup badan
 		["Torso/ArmFront:show_behind_parent", [0.0, 0.34], [true, false], "diskrit"],   # kepalan siaga kanan di depan dada → tertutup badan
 		["Torso/ArmFront:pose_angle", TB, [0.0, 0.25, 0.25, 0.25, 0.25, 0.0]],
 		["Torso/ArmFront/Forearm:pose_angle", TB, [0.0, 2.9, 2.9, 2.9, 2.9, 0.0]],
@@ -153,6 +153,18 @@ var ANIMS: Dictionary = {
 		["Torso/ArmFront:position:y", TR, [-4, -5, -6, -5, -4]],
 		["Torso/ArmBack:position:y", TR, [-6, -5, -4, -5, -6]],
 	]],
+	"run_back": [0.36, true, [   # membelakangi (salinan run_front, lengan kanan di balik badan): kaki terangkat tinggi bergantian, kepalan naik-turun di depan pinggang
+		["Torso:position:y", TR, [-17, -19, -17, -19, -17]],
+		["Torso/LegFront:position:y", TR, [6, 3, 6, 6, 6]],
+		["Torso/LegBack:position:y", TR, [6, 6, 6, 3, 6]],
+		["Torso/ArmFront:pose_angle", [0.0], [0.0]],
+		["Torso/ArmBack:pose_angle", [0.0], [0.0]],
+		["Torso/ArmFront/Forearm:pose_angle", [0.0], [1.0]],
+		["Torso/ArmBack/Forearm:pose_angle", [0.0], [-1.0]],
+		["Torso/ArmFront:position:y", TR, [-4, -5, -6, -5, -4]],
+		["Torso/ArmBack:position:y", TR, [-6, -5, -4, -5, -6]],
+		["Torso/ArmFront:show_behind_parent", [0.0], [true], "diskrit"],   # membelakangi: kepalan di depan badan → tertutup
+	]],
 	# ---- combo pukulan ke-2 (straight/cross): tangan yang tadi menjaga ganti meninju, badan maju lebih jauh,
 	# tangan jab kembali menjaga dagu.
 	"punch2_side": [0.36, false, [   # lengan jauh meninju lurus ke kiri, keluar dari depan badan
@@ -180,18 +192,18 @@ var ANIMS: Dictionary = {
 		["Torso/Head:position:x", TB, [0, 0, -1, -1, 0, 0]],
 		[".:body_turn", [0.0, 0.08, 0.30], [0, 1, 0], "diskrit"],   # bahu kanan maju → badan sesaat menghadap samping
 	]],
-	"punch2_diag_up": [0.36, false, [   # lengan kanan layar meninju ke kiri-atas lewat balik badan
+	"punch2_diag_up": [0.36, false, [   # serong atas: tangan kanan hanya akan menyilang di punggung (tak terlihat),
+		# jadi pukulan ke-2 = jab kedua tangan kiri yang lebih jauh & bertenaga (badan maju lebih jauh, bahu berputar)
 		["Torso:position:x", TB, [0, 1, -2, -2, 0, 0]],
 		["Torso:position:y", TB, [-17, -16.5, -18, -18, -17, -17]],
-		# kepalan siaga tertutup badan; saat meninju lengan menyilang ke kiri-atas di depan badan, di bawah kepala
-		["Torso/ArmFront:show_behind_parent", [0.0, 0.10, 0.22, 0.34], [true, false, true, false], "diskrit"],
-		["Torso/Head:z_index", [0.0, 0.34], [1, 0], "diskrit"],   # kepala di atas lengan yang menyilang
-		["Torso/ArmFront:pose_angle", TB, [0.0, 0.25, 2.0, 2.0, 0.25, 0.0]],
-		["Torso/ArmFront/Forearm:pose_angle", TB, [0.0, 2.9, 0.0, 0.0, 2.8, 0.0]],
-		["Torso/ArmBack:pose_angle", TB, [0.0, -0.25, -0.25, -0.25, -0.25, 0.0]],
-		["Torso/ArmBack/Forearm:pose_angle", TB, [0.0, -2.9, -2.9, -2.9, -2.8, 0.0]],
+		["Torso/ArmBack:pose_angle", TB, [0.0, -0.25, 2.5, 2.5, -0.2, 0.0]],
+		["Torso/ArmBack/Forearm:pose_angle", TB, [0.0, -2.9, 0.0, 0.0, -2.8, 0.0]],
+		["Torso/ArmBack:show_behind_parent", [0.0, 0.05, 0.22], [true, false, true], "diskrit"],
+		["Torso/ArmFront:show_behind_parent", [0.0, 0.34], [true, false], "diskrit"],
+		["Torso/ArmFront:pose_angle", TB, [0.0, 0.25, 0.25, 0.25, 0.25, 0.0]],
+		["Torso/ArmFront/Forearm:pose_angle", TB, [0.0, 2.9, 2.9, 2.9, 2.8, 0.0]],
 		["Torso/Head:position:x", TB, [0, 0, -1, -1, 0, 0]],
-		[".:body_turn", [0.0, 0.08, 0.30], [0, 1, 0], "diskrit"],
+		[".:body_turn", [0.0, 0.08, 0.30], [0, 1, 0], "diskrit"],   # bahu berputar menjauh: punggung penuh, lengan kiri melesat
 	]],
 	"punch2_front": [0.36, false, [   # kepalan kiri layar turun ke depan tengah badan
 		["Torso:position:y", TB, [-17, -17.5, -15.5, -15.5, -17, -17]],
@@ -349,6 +361,19 @@ var ANIMS: Dictionary = {
 		["Torso/ArmBack:position:y", TL, [-5, -4, -3, -3, -5]],
 		["Torso/ArmFront/Forearm:pose_angle", TL, [0.0, 1.2, 1.6, 1.6, 0.0]],
 		["Torso/ArmBack/Forearm:pose_angle", TL, [0.0, -1.2, -1.6, -1.6, 0.0]],
+	]],
+	"roll_back": [0.40, false, [   # membelakangi (salinan roll_front, lengan kanan di balik badan): jongkok rendah (betis terlipat), lengan memeluk lutut
+		["Torso:position:y", TL, [-17, -14, -11, -11, -17]],
+		["Torso/Head:position:y", TL, [-9, -8, -7, -7, -9]],
+		["Torso/LegFront/Shin:pose_angle", TL, [0.0, 1.6, 3.14, 3.14, 0.0]],
+		["Torso/LegBack/Shin:pose_angle", TL, [0.0, -1.6, -3.14, -3.14, 0.0]],
+		["Torso/LegFront/Shin:show_behind_parent", [0.0, 0.08, 0.34], [false, true, false], "diskrit"],
+		["Torso/LegBack/Shin:show_behind_parent", [0.0, 0.08, 0.34], [false, true, false], "diskrit"],
+		["Torso/ArmFront:position:y", TL, [-5, -4, -3, -3, -5]],
+		["Torso/ArmBack:position:y", TL, [-5, -4, -3, -3, -5]],
+		["Torso/ArmFront/Forearm:pose_angle", TL, [0.0, 1.2, 1.6, 1.6, 0.0]],
+		["Torso/ArmBack/Forearm:pose_angle", TL, [0.0, -1.2, -1.6, -1.6, 0.0]],
+		["Torso/ArmFront:show_behind_parent", [0.0], [true], "diskrit"],   # membelakangi: kepalan di depan badan → tertutup
 	]],
 	"pickup": [0.45, false, [   # samping/serong: jongkok satu lutut, tangan depan meraih tanah, berdiri lagi
 		["Torso:position:x", TP, [0, -1, -1, 0]],
