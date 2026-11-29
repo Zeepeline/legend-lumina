@@ -11,7 +11,7 @@ extends SceneTree
 const SCENE_PATH: String = "res://systems/player/player_rig.tscn"
 const R: String = "PixelViewport/Rig/"
 const T5: Array = [0.0, 0.12, 0.24, 0.36, 0.48]   # jalan: kontak – lewat – kontak – lewat – kontak
-const TP: Array = [0.0, 0.05, 0.10, 0.18, 0.26]   # pukul: siap – ancang – kena – tahan – kembali
+const TB: Array = [0.0, 0.06, 0.12, 0.20, 0.28, 0.36]   # pukul: santai – siaga – kena – tahan – tarik – santai
 
 ## nama: [panjang, berulang, [[jalur, waktu, nilai, (opsional) "diskrit"], ...]]
 var ANIMS: Dictionary = {
@@ -46,33 +46,54 @@ var ANIMS: Dictionary = {
 		["Torso/ArmFront:pose_angle", T5, [0.22, 0.0, -0.22, 0.0, 0.22]],
 		["Torso/ArmBack:pose_angle", T5, [-0.22, 0.0, 0.22, 0.0, -0.22]],
 	]],
-	"punch_side": [0.26, false, [   # kepalan lurus ke depan
-		["Torso:position:y", TP, [-17, -17.5, -16.5, -16.5, -17]],
-		["Torso/ArmFront:pose_angle", TP, [0.0, -0.5, 1.5, 1.45, 0.0]],
-		["Torso/ArmBack:pose_angle", TP, [0.0, 0.15, -0.3, -0.25, 0.0]],
+	# ---- pukulan gaya petinju: siaga (kepalan naik di depan dagu) → lengan lurus + badan maju + kaki melangkah →
+	# tahan sesaat (titik kena) → tarik kembali ke siaga → santai. Lengan lain tetap menjaga dagu.
+	# Lengan bawah ("Forearm") bersudut RELATIF terhadap lengan atas; tekuk ke arah wajah = siaga.
+	# Siaga: lengan atas sedikit ke dalam, lengan bawah terlipat hampir tegak (±2,9 rad) → kepalan di depan dagu.
+	# Lengan sisi kanan layar menekuk searah jarum jam (+), sisi kiri berlawanan (−).
+	"punch_side": [0.36, false, [   # samping (barat): lengan dekat kamera meninju lurus ke kiri
+		["Torso:position:x", TB, [0, 1, -2, -2, 0, 0]],
+		["Torso:position:y", TB, [-17, -17, -16, -16, -17, -17]],
+		["Torso/LegFront:position:x", TB, [-1, -1, -3, -3, -1, -1]],
+		["Torso/LegBack:position:x", TB, [1, 1, 2, 2, 1, 1]],
+		["Torso/ArmFront:pose_angle", TB, [0.0, -0.3, 1.57, 1.57, -0.2, 0.0]],
+		["Torso/ArmFront/Forearm:pose_angle", TB, [0.0, 2.9, 0.0, 0.0, 2.8, 0.0]],
+		["Torso/ArmBack:pose_angle", TB, [0.0, 0.1, -0.3, -0.3, 0.1, 0.0]],
+		["Torso/ArmBack/Forearm:pose_angle", TB, [0.0, 2.9, 2.9, 2.9, 2.9, 0.0]],
 	]],
-	"punch_diag_down": [0.26, false, [   # serong bawah: lengan sisi arah hadap ke kiri-bawah, di depan badan
-		["Torso:position:y", TP, [-17, -17.5, -16.5, -16.5, -17]],
-		["Torso/ArmBack:pose_angle", TP, [0.0, -0.3, 0.85, 0.8, 0.0]],
-		["Torso/ArmBack:show_behind_parent", [0.0, 0.05, 0.22], [true, false, true], "diskrit"],
-		["Torso/ArmFront:pose_angle", TP, [0.0, 0.15, -0.25, -0.2, 0.0]],
+	"punch_diag_down": [0.36, false, [   # serong bawah: lengan kiri layar meninju ke kiri-bawah, kanan menjaga dagu
+		["Torso:position:x", TB, [0, 1, -1, -1, 0, 0]],
+		["Torso:position:y", TB, [-17, -17.5, -16, -16, -17, -17]],
+		["Torso/ArmBack:pose_angle", TB, [0.0, -0.25, 0.95, 0.95, -0.2, 0.0]],
+		["Torso/ArmBack/Forearm:pose_angle", TB, [0.0, -2.9, 0.25, 0.25, -2.8, 0.0]],
+		["Torso/ArmBack:show_behind_parent", [0.0, 0.05, 0.32], [true, false, true], "diskrit"],
+		["Torso/ArmFront:pose_angle", TB, [0.0, 0.25, 0.25, 0.25, 0.25, 0.0]],
+		["Torso/ArmFront/Forearm:pose_angle", TB, [0.0, 2.9, 2.9, 2.9, 2.9, 0.0]],
 	]],
-	"punch_diag_up": [0.26, false, [   # serong atas (membelakangi): lengan kiri terangkat ke kiri-atas
-		["Torso:position:y", TP, [-17, -17, -18, -18, -17]],
-		["Torso/ArmBack:pose_angle", TP, [0.0, -0.3, 2.2, 2.1, 0.0]],
-		["Torso/ArmBack:show_behind_parent", [0.0, 0.05, 0.22], [true, false, true], "diskrit"],
-		["Torso/ArmFront:pose_angle", TP, [0.0, 0.15, -0.25, -0.2, 0.0]],
+	"punch_diag_up": [0.36, false, [   # serong atas (membelakangi): lengan kiri meninju ke kiri-atas
+		["Torso:position:x", TB, [0, 1, -1, -1, 0, 0]],
+		["Torso:position:y", TB, [-17, -16.5, -18, -18, -17, -17]],
+		["Torso/ArmBack:pose_angle", TB, [0.0, -0.25, 2.3, 2.3, -0.2, 0.0]],
+		["Torso/ArmBack/Forearm:pose_angle", TB, [0.0, -2.9, 0.0, 0.0, -2.8, 0.0]],
+		["Torso/ArmBack:show_behind_parent", [0.0, 0.05, 0.32], [true, false, true], "diskrit"],
+		["Torso/ArmFront:pose_angle", TB, [0.0, 0.25, 0.25, 0.25, 0.25, 0.0]],
+		["Torso/ArmFront/Forearm:pose_angle", TB, [0.0, 2.9, 2.9, 2.9, 2.9, 0.0]],
 	]],
-	"punch_front": [0.26, false, [   # ke arah kamera: kepalan maju ke depan perut, lengan memanjang
-		["Torso:position:y", TP, [-17, -17.5, -16, -16, -17]],
-		["Torso/ArmFront:position:y", TP, [-5, -5.5, -3, -3, -5]],
-		["Torso/ArmFront:pose_angle", TP, [0.0, -0.2, 0.5, 0.45, 0.0]],
-		["Torso/ArmBack:pose_angle", TP, [0.0, -0.15, 0.2, 0.15, 0.0]],
+	"punch_front": [0.36, false, [   # ke arah kamera: kepalan kanan turun lurus ke depan tengah badan, kiri menjaga dagu
+		["Torso:position:y", TB, [-17, -17.5, -15.5, -15.5, -17, -17]],
+		["Torso/ArmFront:position:x", TB, [6, 6, 4, 4, 6, 6]],
+		["Torso/ArmFront:pose_angle", TB, [0.0, 0.25, 0.8, 0.8, 0.25, 0.0]],
+		["Torso/ArmFront/Forearm:pose_angle", TB, [0.0, 2.9, 0.0, 0.0, 2.8, 0.0]],
+		["Torso/ArmBack:pose_angle", TB, [0.0, -0.25, -0.25, -0.25, -0.25, 0.0]],
+		["Torso/ArmBack/Forearm:pose_angle", TB, [0.0, -2.9, -2.9, -2.9, -2.9, 0.0]],
 	]],
-	"punch_back": [0.26, false, [   # membelakangi: lengan kanan terangkat lurus ke depan-atas, sedikit memendek
-		["Torso:position:y", TP, [-17, -16.5, -18, -18, -17]],
-		["Torso/ArmFront:pose_angle", TP, [0.0, 0.25, -2.5, -2.4, 0.0]],
-		["Torso/ArmBack:pose_angle", TP, [0.0, 0.1, -0.2, -0.15, 0.0]],
+	"punch_back": [0.36, false, [   # membelakangi: lengan kanan meninju lurus ke atas (menjauhi kamera, di balik kepala)
+		["Torso:position:y", TB, [-17, -16.5, -18.5, -18.5, -17, -17]],
+		["Torso/ArmFront:pose_angle", TB, [0.0, 0.25, -2.45, -2.45, 0.25, 0.0]],
+		["Torso/ArmFront/Forearm:pose_angle", TB, [0.0, 2.9, 0.0, 0.0, 2.8, 0.0]],
+		["Torso/ArmFront:show_behind_parent", [0.0, 0.08, 0.26], [false, true, false], "diskrit"],
+		["Torso/ArmBack:pose_angle", TB, [0.0, -0.25, -0.25, -0.25, -0.25, 0.0]],
+		["Torso/ArmBack/Forearm:pose_angle", TB, [0.0, -2.9, -2.9, -2.9, -2.9, 0.0]],
 	]],
 }
 

@@ -2,8 +2,11 @@
 
 1. char_parts_fill.png — semua potongan tanpa garis tepi luar (garis tepi siluet digambar shader rig_outline).
 2. char_limbs_rot.png — lengan & kaki (tanpa garis tepi) yang sudah diputar dengan RotSprite tiap STEP derajat,
-   pivot (bahu/pinggul) tepat di tengah sel 48×48. Baris = bagian × arah (armF, armB, legF, legB × 5 arah),
-   kolom = indeks sudut (0°, 15°, …, 345°; searah jarum jam seperti rotasi Godot).
+   pivot tepat di tengah sel 48×48. Lengan dipotong di siku jadi lengan atas + lengan bawah (kepalan) agar bisa
+   menekuk seperti petinju. Baris = bagian × arah, urutan bagian: 0 lengan atas depan, 1 lengan atas belakang,
+   2 kaki depan, 3 kaki belakang, 4 lengan bawah depan, 5 lengan bawah belakang; kolom = indeks sudut
+   (0°, 15°, …, 345°; searah jarum jam seperti rotasi Godot).
+3. godot/systems/player/rig_limb_data.gd — vektor bahu→siku per arah (dibaca RigLimb untuk menempelkan lengan bawah).
 
 RotSprite: perbesar 8× dengan Scale2x tiga kali (tepi diagonal tetap tajam), putar tetangga terdekat,
 lalu kecilkan dengan mengambil piksel tengah tiap blok 8×8 → tepi rapi tanpa piksel bolong.
@@ -18,6 +21,8 @@ OUT_ROT = 'godot/assets/char_limbs_rot.png'
 OUTLINE = np.array((20, 16, 19))
 CELL, RCELL, STEP = 32, 48, 15
 LIMB_ROWS = [(2, 12), (3, 12), (4, 11), (5, 11)]   # (baris di char_parts, y pivot dalam sel 32): lengan & kaki
+ELBOW_Y = 17                                        # baris siku dalam sel 32: lengan atas = y ≤ 17, bawah = y ≥ 18
+OUT_DATA = 'godot/systems/player/rig_limb_data.gd'
 N_DIR = 5
 
 
@@ -30,6 +35,43 @@ def strip_outline(cell):
         p = np.pad(~al, 1, constant_values=True)
         edge = p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
         a[dark & edge] = 0
+    return a
+
+
+def clean_limb(cell):
+    """Rapikan potongan anggota badan tanpa garis tepi: sisa garis dalam diganti warna tetangga tergelap,
+    gumpalan kecil terlepas (≤3 px, sisa garis jari/ibu jari) dibuang."""
+    a = cell.copy()
+    for _ in range(3):
+        al = a[..., 3] > 0
+        dark = al & (np.abs(a[..., :3].astype(int) - OUTLINE).sum(-1) < 40)
+        if not dark.any():
+            break
+        for y, x in zip(*np.nonzero(dark)):
+            best = None
+            for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                yy, xx = y + dy, x + dx
+                if 0 <= yy < a.shape[0] and 0 <= xx < a.shape[1] and al[yy, xx] and not dark[yy, xx]:
+                    c = a[yy, xx]
+                    if best is None or int(c[:3].astype(int).sum()) < int(best[:3].astype(int).sum()):
+                        best = c
+            if best is not None:
+                a[y, x] = best
+    al = a[..., 3] > 0
+    lab = np.zeros(al.shape, int); n = 0; sizes = {}
+    for sy, sx in zip(*np.nonzero(al)):
+        if lab[sy, sx]:
+            continue
+        n += 1; st = [(sy, sx)]; lab[sy, sx] = n; cnt = 0
+        while st:
+            y, x = st.pop(); cnt += 1
+            for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1), (y + 1, x + 1), (y - 1, x - 1), (y + 1, x - 1), (y - 1, x + 1)):
+                if 0 <= yy < al.shape[0] and 0 <= xx < al.shape[1] and al[yy, xx] and not lab[yy, xx]:
+                    lab[yy, xx] = n; st.append((yy, xx))
+        sizes[n] = cnt
+    for k, v in sizes.items():
+        if v <= 3:
+            a[lab == k] = 0
     return a
 
 
@@ -71,28 +113,61 @@ def rotsprite(img, deg):
     return small
 
 
+def place(cell, px, py):
+    canvas = np.zeros((RCELL, RCELL, 4), np.uint8)
+    ox, oy = RCELL // 2 - px, RCELL // 2 - py
+    canvas[oy:oy + CELL, ox:ox + CELL] = cell
+    return canvas
+
+
 def main():
     src = np.array(Image.open(SRC).convert('RGBA'))
     fill = src.copy()
     for r in range(src.shape[0] // CELL):
         for c in range(src.shape[1] // CELL):
             ys, xs = r * CELL, c * CELL
-            fill[ys:ys + CELL, xs:xs + CELL] = strip_outline(src[ys:ys + CELL, xs:xs + CELL])
+            cell = strip_outline(src[ys:ys + CELL, xs:xs + CELL])
+            if r >= 2:
+                cell = clean_limb(cell)
+            fill[ys:ys + CELL, xs:xs + CELL] = cell
     Image.fromarray(fill).save(OUT_FILL)
 
     n_ang = 360 // STEP
-    atlas = np.zeros((len(LIMB_ROWS) * N_DIR * RCELL, n_ang * RCELL, 4), np.uint8)
-    for pi, (row, py) in enumerate(LIMB_ROWS):
-        for d in range(N_DIR):
+    # potongan: (gambar 32×32, pivot x, pivot y) untuk tiap bagian × arah
+    parts = [[None] * N_DIR for _ in range(6)]
+    elbows = []
+    for d in range(N_DIR):
+        row_el = []
+        for k, (row, py) in enumerate(LIMB_ROWS):
             cell = fill[row * CELL:(row + 1) * CELL, d * CELL:(d + 1) * CELL]
-            canvas = np.zeros((RCELL, RCELL, 4), np.uint8)
-            ox, oy = RCELL // 2 - 16, RCELL // 2 - py      # pivot (16, py) → tengah sel
-            canvas[oy:oy + CELL, ox:ox + CELL] = cell
+            if k >= 2:
+                parts[k][d] = (cell, 16, py)
+                continue
+            up = cell.copy(); up[ELBOW_Y + 1:] = 0
+            lo = cell.copy(); lo[:ELBOW_Y + 1] = 0
+            xs = np.nonzero(cell[ELBOW_Y, :, 3] > 0)[0]
+            ex = int(round(xs.mean())) if len(xs) else 16
+            parts[k][d] = (up, 16, py)
+            parts[4 + k][d] = (lo, ex, ELBOW_Y)
+            row_el.append((ex - 16, ELBOW_Y - py))
+        elbows.append(row_el)
+    atlas = np.zeros((6 * N_DIR * RCELL, n_ang * RCELL, 4), np.uint8)
+    for pi in range(6):
+        for d in range(N_DIR):
+            cell, px, py = parts[pi][d]
+            canvas = place(cell, px, py)
             for k in range(n_ang):
                 out = canvas if k == 0 else rotsprite(canvas, k * STEP)
                 y0, x0 = (pi * N_DIR + d) * RCELL, k * RCELL
                 atlas[y0:y0 + RCELL, x0:x0 + RCELL] = out
     Image.fromarray(atlas).save(OUT_ROT)
+    with open(OUT_DATA, 'w') as f:
+        f.write('class_name RigLimbData\nextends RefCounted\n## Dibuat otomatis oleh tools/rig/bake_rig_parts.py — jangan diedit.\n')
+        f.write('## ELBOW[bagian lengan 0=depan,1=belakang][arah 0..4] = vektor bahu→siku (piksel, lengan tegak ke bawah).\n')
+        f.write('const ELBOW: Array = [\n')
+        for k in range(2):
+            f.write('\t[' + ', '.join('Vector2(%d, %d)' % elbows[d][k] for d in range(N_DIR)) + '],\n')
+        f.write(']\n')
     print('ok', OUT_FILL, OUT_ROT, atlas.shape)
 
 

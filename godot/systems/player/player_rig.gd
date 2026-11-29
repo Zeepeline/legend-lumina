@@ -109,10 +109,13 @@ func _on_animation_finished(anim_name: StringName) -> void:
 func _reset_limb_scale_and_y() -> void:
 	torso.rotation = 0.0
 	# rotasi kaki/lengan juga dinolkan: animasi pukul tidak mengunci kaki, jadi tanpa ini kaki tetap miring dari pose jalan
+	torso.position.x = 0.0
 	leg_front.pose_angle = 0.0
 	leg_back.pose_angle = 0.0
 	arm_front.pose_angle = 0.0
 	arm_back.pose_angle = 0.0
+	for fa: RigLimb in [arm_front.get_node(^"Forearm") as RigLimb, arm_back.get_node(^"Forearm") as RigLimb]:
+		fa.pose_angle = 0.0
 	var pv: Dictionary = DIR_PIVOTS.get(_current_dir_name, DIR_PIVOTS["south"]) as Dictionary
 	leg_front.position = Vector2(pv["lx_f"] as float, 6.0)
 	leg_back.position = Vector2(pv["lx_b"] as float, 6.0)

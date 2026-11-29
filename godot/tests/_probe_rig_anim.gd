@@ -43,7 +43,7 @@ func _initialize() -> void:
 		var punch: String = String(_player.call("get_punch_anim_for_dir", _dir_name(dv)))
 		for k: int in 8:
 			_steps.append({"label": "%s_walk_%d" % [item[0], k], "dir": dv, "anim": walk, "t": k * 0.06})
-		for k: int in 7:
+		for k: int in 10:
 			_steps.append({"label": "%s_punch_%d" % [item[0], k], "dir": dv, "anim": punch, "t": k * 0.04})
 
 
