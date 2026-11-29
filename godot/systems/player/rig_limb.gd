@@ -30,6 +30,8 @@ const N_DIRS: int = 5
 
 ## Vektor sendi [ruas atas][arah]; bawaan = tokoh utama, karakter lain (skin) memberi miliknya sendiri.
 var joints: Array = RigLimbData.JOINT
+## Ukuran sel atlas RotSprite (tokoh 48; hewan besar memakai sel lebih besar).
+var cell: float = CELL
 var _dir_col: int = 0
 ## Sudut mutlak yang sudah dibulatkan ke langkah 15° (radian) — sama dengan gambar yang tampil.
 var quant_angle: float = 0.0
@@ -74,7 +76,7 @@ func _parent_angle() -> float:
 func _refresh() -> void:
 	var idx: int = posmod(roundi(rad_to_deg(_parent_angle() + pose_angle) / STEP_DEG), N_ANGLES)
 	quant_angle = deg_to_rad(float(idx) * STEP_DEG)
-	region_rect = Rect2(float(idx) * CELL, float(part * N_DIRS + _dir_col) * CELL, CELL, CELL)
+	region_rect = Rect2(float(idx) * cell, float(part * N_DIRS + _dir_col) * cell, cell, cell)
 	if part == 4 or part == 5:
 		var wpn: RigWeapon = get_node_or_null(^"Weapon") as RigWeapon
 		if wpn != null:

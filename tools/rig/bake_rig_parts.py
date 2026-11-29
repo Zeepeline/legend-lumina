@@ -78,6 +78,22 @@ def scale2x(a):
     return out
 
 
+def upscale(img, f):
+    """Perbesar gambar piksel f× (boleh pecahan, mis. 1,25) ala RotSprite: Scale2x tiga kali (8×) lalu ambil
+    piksel terdekat → garis miring tetap mulus & tidak ada warna baru (lebih rapi daripada nearest biasa)."""
+    big = scale2x(scale2x(scale2x(img)))
+    H, W = img.shape[:2]
+    h2, w2 = int(round(H * f)), int(round(W * f))
+    ys = np.clip(((np.arange(h2) + 0.5) / f * 8).astype(int), 0, H * 8 - 1)
+    xs = np.clip(((np.arange(w2) + 0.5) / f * 8).astype(int), 0, W * 8 - 1)
+    return big[ys][:, xs]
+
+
+def sc(v, f):
+    """Koordinat piksel asli → koordinat gambar yang diperbesar f× (pusat piksel ke pusat piksel)."""
+    return int(round((v + 0.5) * f - 0.5))
+
+
 def rotsprite(img, deg):
     """img: RGBA RCELL×RCELL dengan pivot di tengah. Putar searah jarum jam `deg` derajat."""
     big = scale2x(scale2x(scale2x(img)))

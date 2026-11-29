@@ -6,8 +6,8 @@ Potongan: badan (diam), kepala+leher (diputar di pangkal leher), ekor (diputar d
 jauh di tampak samping) = salinan kaki dekat yang digelapkan; kaki yang tertutup badan (kaki belakang di tampak
 depan, kaki depan di tampak belakang) dikosongkan.
 Ruas: 0 depan-dekat, 1 depan-jauh, 2 belakang-dekat, 3 belakang-jauh (atas), 4–7 bawahnya, 8 kepala, 9 ekor.
-Hasil godot/assets/rig/<nama>/: body.png (5 sel 64×64, pusat sel = node Body), limbs_src.png (10 ruas × 5 arah,
-sel 48, pivot (24,12) — kepala & ekor pivot (24,24)), rig.json (posisi pivot relatif Body, sendi, urutan gambar).
+Hasil godot/assets/rig/<nama>/: body.png (5 sel 80×80, pusat sel = node Body), limbs_src.png (10 ruas × 5 arah,
+sel 64, pivot (32,16) — kepala & ekor pivot (32,32)), rig.json (posisi pivot relatif Body, sendi, urutan gambar).
 Lalu: python3 tools/rig/bake_quad.py <nama>
 Batas potong per arah ada di DIRS di bawah (koordinat piksel asli sprite, baris 0 = atas, tanah = baris terakhir).
 Jalankan dari akar repo: python3 tools/rig/cut_quad.py horse
@@ -19,11 +19,14 @@ import importlib.util
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(__file__))
+from bake_rig_parts import upscale, sc  # noqa: E402
+
 _spec = importlib.util.spec_from_file_location('cc', os.path.join(os.path.dirname(__file__), 'cut_character.py'))
 cc = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(cc)
 
-BODY_CELL, CELL = 64, 48
+BODY_CELL, CELL = 80, 64
 NAMES = ['S', 'SW', 'W', 'NW', 'N']
 LONG = {'S': 'south', 'SW': 'south_west', 'W': 'west', 'NW': 'north_west', 'N': 'north'}
 
@@ -31,6 +34,7 @@ LONG = {'S': 'south', 'SW': 'south_west', 'W': 'west', 'NW': 'north_west', 'N': 
 # baris sendi) atau 'copy:<ruas>' (salinan digelapkan, geser dx) atau None (tertutup badan); pivot kepala/ekor.
 HORSE = {
     'pixel_size': [5.55, 5.95], 'tidy': 45,
+    'scale': 1.25,   # diperbesar (keputusan pemilik 2026-11-29: kuda & gerobak terlalu kecil dibanding orang)
     'dirs': {
         'W':  {'box': 2, 'head': lambda x, y: y <= 24 and x < 22 - (y - 10) * 0.92, 'head_pivot': (19, 14),
                'tail': lambda x, y: x >= 46 and y >= 13, 'tail_pivot': (46, 16), 'tail_behind': True,
@@ -58,6 +62,30 @@ def seg(src, mask):
     out = src.copy()
     out[~mask] = 0
     return out
+
+
+def scaled_dir(c, f):
+    """Batas potong per arah (koordinat piksel asli) → koordinat gambar yang diperbesar f×."""
+    if f == 1:
+        return c
+    o = dict(c)
+    for k in ('head', 'tail'):
+        fn = c.get(k)
+        if fn is not None:
+            o[k] = (lambda g: (lambda x, y: g((x + 0.5) / f - 0.5, (y + 0.5) / f - 0.5)))(fn)
+    for k in ('head_pivot', 'tail_pivot'):
+        o[k] = (sc(c[k][0], f), sc(c[k][1], f))
+    legs = []
+    for spec in c['legs']:
+        if spec is None:
+            legs.append(None)
+        elif isinstance(spec[0], str):
+            legs.append((spec[0], spec[1], int(round(spec[2] * f))))
+        else:
+            c0, c1, r0, r1, rj = spec
+            legs.append((sc(c0 - 0.5, f) + 1, sc(c1 + 0.5, f), sc(r0 - 0.5, f) + 1, sc(r1 + 0.5, f), sc(rj + 0.5, f)))
+    o['legs'] = legs
+    return o
 
 
 def keep_big(m, small=6):
@@ -125,6 +153,10 @@ def main(name):
                     break
         os.makedirs('tools/rig/chars/%s/native' % name, exist_ok=True)
         Image.fromarray(spr).save('tools/rig/chars/%s/native/%s.png' % (name, key))
+        f = cfg.get('scale', 1)
+        if f != 1:
+            spr = upscale(spr, f)
+            c = scaled_dir(c, f)
         H, W = spr.shape[:2]
         solid = spr[..., 3] > 0
         head = fn_mask(spr.shape, c['head']) & solid
@@ -163,7 +195,7 @@ def main(name):
             if len(comp) <= 4:
                 for y, x in comp:
                     body[y, x] = False
-        bcx, bcy = W // 2, H - 24      # node Body = piksel ini; tanah = baris H-1 → y +23 dari Body
+        bcx, bcy = W // 2, H - int(round(24 * cfg.get('scale', 1)))   # node Body = piksel ini (tanah = baris H-1)
         body_img = spr.copy()
         if c.get('fill_under_head'):
             # tampak depan/belakang: bagian badan di balik kepala diisi warna badan di sebelahnya (leher),
@@ -176,7 +208,7 @@ def main(name):
             body_img[~(body | hole)] = 0
             body_img = cc.inpaint_rows(body_img, hole)
             body = body | hole
-        cc.place(body_sheet[:, d * BODY_CELL:(d + 1) * BODY_CELL], body_img, body, bcx, bcy, 32, 32)
+        cc.place(body_sheet[:, d * BODY_CELL:(d + 1) * BODY_CELL], body_img, body, bcx, bcy, BODY_CELL // 2, BODY_CELL // 2)
         info = {'body_ground': H - 1 - bcy, 'legs': [], 'head_behind': bool(c.get('head_behind', False)),
                 'tail_behind': bool(c.get('tail_behind', True))}
         for k, spec in enumerate(legs):
@@ -195,8 +227,8 @@ def main(name):
             up = m.copy(); up[rj + 1:] = False
             lo = m.copy(); lo[:rj + 1] = False
             up, lo = keep_big(up, 12), keep_big(lo, 12)
-            cc.place(limbs[k * CELL:(k + 1) * CELL, d * CELL:(d + 1) * CELL], seg(spr, up), up, px, r_piv, 24, 12)
-            cc.place(limbs[(k + 4) * CELL:(k + 5) * CELL, d * CELL:(d + 1) * CELL], seg(spr, lo), lo, jx, rj, 24, 12)
+            cc.place(limbs[k * CELL:(k + 1) * CELL, d * CELL:(d + 1) * CELL], seg(spr, up), up, px, r_piv, CELL // 2, CELL // 4)
+            cc.place(limbs[(k + 4) * CELL:(k + 5) * CELL, d * CELL:(d + 1) * CELL], seg(spr, lo), lo, jx, rj, CELL // 2, CELL // 4)
             info['legs'].append({'pos': [px - bcx, r_piv - bcy], 'joint': [jx - px, rj - r_piv]})
         # salinan kaki (digelapkan) untuk kaki yang tak terlihat
         for k, li in enumerate(info['legs']):
@@ -211,7 +243,7 @@ def main(name):
         for part, mask, pv in ((8, head, c['head_pivot']), (9, tail, c['tail_pivot'])):
             if mask.any():
                 cc.place(limbs[part * CELL:(part + 1) * CELL, d * CELL:(d + 1) * CELL], seg(spr, mask), mask,
-                         pv[0], pv[1], 24, 24)
+                         pv[0], pv[1], CELL // 2, CELL // 2)
             info['head' if part == 8 else 'tail'] = [pv[0] - bcx, pv[1] - bcy] if mask.any() else None
         data[LONG[key]] = info
     Image.fromarray(body_sheet).save(out + '/body.png')

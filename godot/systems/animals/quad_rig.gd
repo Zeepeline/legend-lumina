@@ -15,8 +15,10 @@ extends Node2D
 
 @export var skin: String = "horse"
 
-const VIEW: Vector2i = Vector2i(96, 80)
-const GROUND_Y: float = 74.0
+const VIEW: Vector2i = Vector2i(128, 104)
+const GROUND_Y: float = 97.0
+const BODY_CELL: float = 80.0
+const LIMB_CELL: float = 64.0
 const DIR_COL: Dictionary = {"south": 0, "south_west": 1, "west": 2, "north_west": 3, "north": 4}
 const LEG_NAMES: Array[String] = ["LegFN", "LegFF", "LegHN", "LegHF"]
 
@@ -98,10 +100,12 @@ func _build_nodes(body_tex: Texture2D) -> void:
 		var limb: RigLimb = _limbs[nm] as RigLimb
 		limb.apply_skin(_limb_tex, joints)
 		limb.material = null   # garis tepi asli dipertahankan
+		limb.cell = LIMB_CELL
 		limb.region_filter_clip_enabled = true   # posisi pecahan saat badan memantul: jangan ambil piksel sel tetangga
 		if _lowers.has(nm):
 			(_lowers[nm] as RigLimb).material = null
 			(_lowers[nm] as RigLimb).region_filter_clip_enabled = true
+			(_lowers[nm] as RigLimb).cell = LIMB_CELL
 	_display = Sprite2D.new()
 	_display.name = "DisplaySprite"
 	_display.texture = vp.get_texture()
@@ -127,7 +131,7 @@ func face(dir: Vector2) -> void:
 func _apply_dir() -> void:
 	var info: Dictionary = _data[_dir] as Dictionary
 	var col: int = DIR_COL[_dir] as int
-	_body.region_rect = Rect2(float(col) * 64.0, 0.0, 64.0, 64.0)
+	_body.region_rect = Rect2(float(col) * BODY_CELL, 0.0, BODY_CELL, BODY_CELL)
 	_body.position = Vector2(0.0, -float(info["body_ground"]) - 1.0)
 	var legs: Array = info["legs"] as Array
 	for k: int in 4:

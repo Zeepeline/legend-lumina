@@ -1,25 +1,25 @@
 {
  "south": {
-  "body_ground": 23,
+  "body_ground": 29,
   "legs": [
    {
     "pos": [
-     4,
-     13
+     6,
+     17
     ],
     "joint": [
-     0,
-     5
+     -1,
+     7
     ]
    },
    {
     "pos": [
      -6,
-     13
+     17
     ],
     "joint": [
-     2,
-     5
+     1,
+     7
     ]
    },
    null,
@@ -29,86 +29,31 @@
   "tail_behind": true,
   "head": [
    -1,
-   1
+   2
   ],
   "tail": null
  },
  "south_west": {
-  "body_ground": 23,
+  "body_ground": 29,
   "legs": [
    {
     "pos": [
      -2,
-     8
+     10
     ],
     "joint": [
      1,
-     7
+     9
     ]
    },
    {
     "pos": [
-     -8,
-     8
-    ],
-    "joint": [
-     1,
-     7
-    ]
-   },
-   {
-    "pos": [
-     13,
-     8
-    ],
-    "joint": [
-     0,
-     4
-    ]
-   },
-   {
-    "pos": [
-     6,
-     8
-    ],
-    "joint": [
-     -1,
-     4
-    ]
-   }
-  ],
-  "head_behind": false,
-  "tail_behind": true,
-  "head": [
-   -2,
-   -7
-  ],
-  "tail": [
-   15,
-   -9
-  ]
- },
- "west": {
-  "body_ground": 23,
-  "legs": [
-   {
-    "pos": [
-     -8,
+     -10,
      10
     ],
     "joint": [
      0,
-     6
-    ]
-   },
-   {
-    "pos": [
-     -4,
-     10
-    ],
-    "joint": [
-     0,
-     6
+     9
     ]
    },
    {
@@ -118,120 +63,175 @@
     ],
     "joint": [
      0,
-     5
+     6
     ]
    },
    {
     "pos": [
-     10,
+     8,
      10
     ],
     "joint": [
-     0,
-     5
+     -2,
+     6
     ]
    }
   ],
   "head_behind": false,
   "tail_behind": true,
   "head": [
-   -7,
-   -6
+   -3,
+   -9
   ],
   "tail": [
-   20,
-   -4
+   19,
+   -11
   ]
  },
- "north_west": {
-  "body_ground": 23,
+ "west": {
+  "body_ground": 29,
   "legs": [
    {
     "pos": [
-     -9,
-     2
+     -10,
+     13
     ],
     "joint": [
-     1,
-     7
+     0,
+     8
     ]
    },
    {
     "pos": [
-     -6,
-     2
+     -5,
+     13
     ],
     "joint": [
-     1,
-     7
+     0,
+     8
     ]
    },
    {
     "pos": [
-     3,
-     10
+     20,
+     13
     ],
     "joint": [
-     1,
-     7
+     2,
+     6
     ]
    },
    {
     "pos": [
      14,
-     5
+     13
     ],
     "joint": [
-     1,
+     -1,
+     6
+    ]
+   }
+  ],
+  "head_behind": false,
+  "tail_behind": true,
+  "head": [
+   -8,
+   -7
+  ],
+  "tail": [
+   26,
+   -5
+  ]
+ },
+ "north_west": {
+  "body_ground": 29,
+  "legs": [
+   {
+    "pos": [
+     -10,
+     3
+    ],
+    "joint": [
+     0,
      9
+    ]
+   },
+   {
+    "pos": [
+     -6,
+     3
+    ],
+    "joint": [
+     0,
+     9
+    ]
+   },
+   {
+    "pos": [
+     4,
+     13
+    ],
+    "joint": [
+     2,
+     9
+    ]
+   },
+   {
+    "pos": [
+     18,
+     7
+    ],
+    "joint": [
+     0,
+     12
     ]
    }
   ],
   "head_behind": false,
   "tail_behind": false,
   "head": [
-   -6,
-   -11
+   -7,
+   -13
   ],
   "tail": [
-   9,
+   12,
    -2
   ]
  },
  "north": {
-  "body_ground": 23,
+  "body_ground": 29,
   "legs": [
    null,
    null,
    {
     "pos": [
      6,
-     7
+     9
     ],
     "joint": [
-     -1,
-     6
+     0,
+     8
     ]
    },
    {
     "pos": [
-     -7,
-     7
+     -8,
+     9
     ],
     "joint": [
-     1,
-     6
+     0,
+     8
     ]
    }
   ],
   "head_behind": true,
   "tail_behind": false,
   "head": [
-   0,
-   -10
+   -1,
+   -12
   ],
   "tail": [
-   0,
+   -1,
    -1
   ]
  }

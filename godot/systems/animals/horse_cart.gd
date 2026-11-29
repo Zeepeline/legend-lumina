@@ -13,21 +13,22 @@ extends Node2D
 ## Kusir = player_rig biasa (bukan pemain) dengan pose "sit"; jadi semua karakter rig — termasuk MC — bisa duduk.
 @export var driver: String = ""
 
-## letak titik tanah-tengah gerobak relatif titik tanah kuda (arah hadap barat / serong / depan / belakang)
+## Arah samping/serong: gerobak digeser supaya ujung tiang DEKAT (cart.json "shaft_end", sudah diperpanjang oleh
+## cut_cart.py) tepat di tali pelana kuda HITCH (relatif titik tanah kuda); tampak samping tanah gerobak = tanah kuda.
+## Depan/belakang (tiang tertutup): letak gerobak langsung (CART_OFFSET).
+const HITCH: Dictionary = {"south_west": Vector2(0, -18), "west": Vector2(1, 0), "north_west": Vector2(-8, -28)}
 const CART_OFFSET: Dictionary = {
-	"cart_open": {"south": Vector2(0, -12), "south_west": Vector2(36, -22), "west": Vector2(55, 0),
-		"north_west": Vector2(34, 30), "north": Vector2(0, 30)},
-	"cart_covered": {"south": Vector2(0, -12), "south_west": Vector2(51, -25), "west": Vector2(68, 0),
-		"north_west": Vector2(47, 50), "north": Vector2(0, 66)},
+	"cart_open": {"south": Vector2(0, -15), "north": Vector2(0, 48)},
+	"cart_covered": {"south": Vector2(0, -15), "north": Vector2(0, 86)},
 }
 ## Titik PINGGUL kusir (bangku) relatif titik tanah-tengah gerobak, arah hadap barat/serong/depan/belakang.
 ## Kusir digambar di depan gerobak (S/SW/W: duduk di tepi depan, kaki menggantung di depan papan) atau di
 ## belakangnya (N/NW: papan depan & atap menutupi badan bawahnya), selalu di balik kuda pada S/SW/W.
 const SEAT: Dictionary = {
-	"cart_open": {"south": Vector2(0, -15), "south_west": Vector2(-12, -23), "west": Vector2(-6, -28),
-		"north_west": Vector2(-5, -33), "north": Vector2(0, -39)},
-	"cart_covered": {"south": Vector2(0, -42), "south_west": Vector2(-16, -31), "west": Vector2(-27, -25),
-		"north_west": Vector2(-21, -48), "north": Vector2(0, -45)},
+	"cart_open": {"south": Vector2(0, -22), "south_west": Vector2(-18, -35), "west": Vector2(-5, -42),
+		"north_west": Vector2(-8, -50), "north": Vector2(0, -58)},
+	"cart_covered": {"south": Vector2(0, -55), "south_west": Vector2(-21, -40), "west": Vector2(-35, -33),
+		"north_west": Vector2(-27, -62), "north": Vector2(0, -59)},
 }
 const HIP_Y: float = -6.0   # pinggul pose duduk relatif titik tanah rig
 const DIR_COL: Dictionary = {"south": 0, "south_west": 1, "west": 2, "north_west": 3, "north": 4}
@@ -135,7 +136,15 @@ func face(dir: Vector2) -> void:
 	var col: int = DIR_COL[_dir] as int
 	var cell: Array = _info["cell"] as Array
 	_cart_spr.region_rect = Rect2(float(col) * float(cell[0]), 0.0, float(cell[0]), float(cell[1]))
-	var off: Vector2 = (CART_OFFSET[cart] as Dictionary)[_dir] as Vector2
+	var off: Vector2 = Vector2.ZERO
+	var dinfo: Dictionary = (_info["dirs"] as Dictionary)[_dir] as Dictionary
+	if HITCH.has(_dir) and dinfo.has("shaft_end"):
+		var se: Array = dinfo["shaft_end"] as Array
+		off = (HITCH[_dir] as Vector2) - Vector2(float(se[0]), float(se[1]))
+		if _dir == "west":
+			off.y = 0.0
+	else:
+		off = (CART_OFFSET[cart] as Dictionary)[_dir] as Vector2
 	_cart_root.position = Vector2(-off.x if flip else off.x, off.y)
 	_cart_root.scale.x = -1.0 if flip else 1.0
 	# gerobak di belakang kuda bila kuda menghadap ke bawah/samping; di depannya bila kuda menghadap ke atas

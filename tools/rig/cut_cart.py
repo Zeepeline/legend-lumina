@@ -17,24 +17,26 @@ _spec = importlib.util.spec_from_file_location('cc', os.path.join(os.path.dirnam
 cc = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(cc)
 sys.path.insert(0, os.path.dirname(__file__))
-from bake_rig_parts import rotsprite  # noqa: E402
+from bake_rig_parts import rotsprite, upscale, sc  # noqa: E402
 
 NAMES = ['S', 'SW', 'W', 'NW', 'N']
 LONG = {'S': 'south', 'SW': 'south_west', 'W': 'west', 'NW': 'north_west', 'N': 'north'}
 FACING = {'S': (0, 1), 'SW': (-0.7, 0.7), 'W': (-1, 0), 'NW': (-0.7, -0.7), 'N': (0, -1)}
-CELL_W, CELL_H, ANCHOR_Y = 176, 128, 118
+CELL_W, CELL_H, ANCHOR_Y = 224, 160, 150
 PAD = 48
 # roda tampak samping (barat): (cx, cy, r) di piksel asli, dan baris lantai bak
 CARTS = {
-    'cart_open': {'pixel_size': [5.55, 5.95], 'wheels': [(25, 26, 8), (47, 25, 9)], 'bed': 22, 'spokes': 8,
-                  'shafts': {'W': [(0, 21, -1, 0, 26, True), (1, 15, -1, 0, 26, False)],
-                             'SW': [(9, 43, -2, 1, 9, True), (0, 37, -2, 1, 9, False)],
-                             'NW': [(0, 8, -1, -1, 14, True)]},
+    # scale: diperbesar (keputusan pemilik 2026-11-29: kuda & gerobak terlalu kecil dibanding orang); koordinat di
+    # bawah tetap piksel gambar ASLI (tools/rig/chars/<nama>/native/), dikonversi otomatis.
+    'cart_open': {'pixel_size': [5.55, 5.95], 'scale': 1.5, 'wheels': [(25, 26, 8), (47, 25, 9)], 'bed': 22, 'spokes': 8,
+                  'shafts': {'W': [(0, 21, -1, 0, 21, True), (1, 15, -1, 0, 21, False)],
+                             'SW': [(9, 43, -2, 1, 7, True), (0, 37, -2, 1, 7, False)],
+                             'NW': [(0, 8, -1, -1, 12, True)]},
                   'far_copy': {'NW': (11, -6)}},
-    'cart_covered': {'pixel_size': [3.85, 4.25], 'wheels': [(31, 53, 11), (67, 52, 12)], 'bed': 49, 'spokes': 8,
-                     'shafts': {'W': [(0, 48, -1, 0, 26, True), (0, 37, -1, 0, 26, False)],
-                                'SW': [(3, 82, -3, 2, 6, True), (0, 65, -1, 1, 16, False)],
-                                'NW': [(0, 20, -1, -1, 14, True)]},
+    'cart_covered': {'pixel_size': [3.85, 4.25], 'scale': 1.3, 'wheels': [(31, 53, 11), (67, 52, 12)], 'bed': 49, 'spokes': 8,
+                     'shafts': {'W': [(0, 48, -1, 0, 25, True), (0, 37, -1, 0, 25, False)],
+                                'SW': [(3, 82, -3, 2, 6, True), (0, 65, -1, 1, 15, False)],
+                                'NW': [(0, 20, -1, -1, 13, True)]},
                      'far_copy': {'NW': (16, -8)}},
 }
 
@@ -104,8 +106,19 @@ def clean(spr):
     return s[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
+def scaled_cfg(cfg):
+    f = cfg.get('scale', 1)
+    o = dict(cfg)
+    o['wheels'] = [(sc(cx, f), sc(cy, f), int(round(r * f))) for cx, cy, r in cfg['wheels']]
+    o['bed'] = sc(cfg['bed'], f)
+    o['shafts'] = {k: [(sc(tx, f), sc(ty, f), px, py, int(round(n * f)), fr) for tx, ty, px, py, n, fr in v]
+                   for k, v in cfg['shafts'].items()}
+    o['far_copy'] = {k: (int(round(v[0] * f)), int(round(v[1] * f))) for k, v in cfg.get('far_copy', {}).items()}
+    return o
+
+
 def main(name):
-    cfg = CARTS[name]
+    cfg = scaled_cfg(CARTS[name])
     out = 'godot/assets/rig/%s' % name
     os.makedirs(out, exist_ok=True)
     im = np.array(Image.open('tools/rig/chars/%s/ref.jpg' % name).convert('RGB')).astype(float)
@@ -119,6 +132,8 @@ def main(name):
         spr = clean(cc.tidy(cc.extract(im, bx[d], cfg['pixel_size']), 45))
         os.makedirs('tools/rig/chars/%s/native' % name, exist_ok=True)
         Image.fromarray(spr).save('tools/rig/chars/%s/native/%s.png' % (name, key))
+        if cfg.get('scale', 1) != 1:
+            spr = upscale(spr, cfg['scale'])
         H, W = spr.shape[:2]
         ax, ay = W // 2, H - 1
         info = {}

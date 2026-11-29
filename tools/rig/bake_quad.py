@@ -1,6 +1,6 @@
 """RotSprite ruas hewan berkaki empat (hasil tools/rig/cut_quad.py) tiap 15° → godot/assets/rig/<nama>/limbs_rot.png
-(baris = ruas × 5 arah, kolom = 24 sudut, sel 48×48, pivot = tengah sel). Kaki pivot (24,12) di sel sumber 48,
-kepala & ekor (24,24). Jalankan dari akar repo: python3 tools/rig/bake_quad.py horse
+(baris = ruas × 5 arah, kolom = 24 sudut, sel 64×64, pivot = tengah sel). Kaki pivot (32,16) di sel sumber 64,
+kepala & ekor (32,32). Jalankan dari akar repo: python3 tools/rig/bake_quad.py horse
 """
 import os
 import sys
@@ -10,7 +10,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 from bake_rig_parts import rotsprite  # noqa: E402
 
-CELL, RCELL, N_PARTS, N_DIR, STEP = 48, 48, 10, 5, 15
+CELL, RCELL, N_PARTS, N_DIR, STEP = 64, 64, 10, 5, 15
 
 
 def main(name):
@@ -22,11 +22,11 @@ def main(name):
             cell = src[pi * CELL:(pi + 1) * CELL, d * CELL:(d + 1) * CELL]
             if not cell[..., 3].any():
                 continue
-            canvas = np.zeros_like(cell)   # pivot → tengah sel: kaki (24,12) digeser turun 12, kepala/ekor sudah di tengah
+            canvas = np.zeros_like(cell)   # pivot → tengah sel: kaki (32,16) digeser turun 16, kepala/ekor sudah di tengah
             if pi >= 8:
                 canvas = cell.copy()
             else:
-                canvas[12:] = cell[:-12]
+                canvas[16:] = cell[:-16]
             for k in range(24):
                 out = canvas if k == 0 else rotsprite(canvas, k * STEP)
                 y0 = (pi * N_DIR + d) * RCELL

@@ -15,13 +15,13 @@ func _initialize() -> void:
 		_out = OS.get_environment("CART_OUT")
 	DirAccess.make_dir_recursive_absolute(_out)
 	_vp = SubViewport.new()
-	_vp.size = Vector2i(240, 190)
+	_vp.size = Vector2i(300, 270)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	root.add_child(_vp)
 	var bg: ColorRect = ColorRect.new()
 	bg.color = Color8(120, 165, 95)
-	bg.size = Vector2(240, 190)
+	bg.size = Vector2(300, 270)
 	_vp.add_child(bg)
 	for cart: String in ["cart_open", "cart_covered"]:
 		for item: Array in [["S", Vector2.DOWN], ["SW", Vector2(-1, 1)], ["W", Vector2.LEFT], ["NW", Vector2(-1, -1)],
@@ -58,7 +58,7 @@ func _process(_d: float) -> bool:
 		_hc = (ResourceLoader.load("res://systems/animals/horse_cart.gd") as GDScript).new() as Node2D
 		_hc.set("cart", st["cart"])
 		_hc.set("driver", OS.get_environment("CART_DRIVER"))
-		_hc.position = Vector2(120, 135)
+		_hc.position = Vector2(140, 165)
 		_vp.add_child(_hc)
 		_hc.set_process(false)
 		_cur_cart = st["cart"]
