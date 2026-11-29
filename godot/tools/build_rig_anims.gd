@@ -428,6 +428,41 @@ var ANIMS: Dictionary = {
 	# ---- pedang (prototipe): 3 tebasan per arah. Senjata = Torso/ArmFront/Forearm/Weapon (RigWeapon); pose_angle PI =
 	# bilah melanjutkan lengan. slash = tebas ke bawah melewati atas kepala, slash2 = tebasan naik/menyapu,
 	# slash3 = tebasan/tusukan berat (lebih lama). Kunci: santai – ancang-ancang – tebas – kena – tahan – kembali.
+	# ---- duduk (kusir gerobak / bangku): pinggul turun 5 px (titik tanah rig tetap = 6 px di bawah pinggul,
+	# HorseCart menaruh pinggul di bangku), paha mendatar ke depan, betis menggantung, kedua tangan memegang tali
+	# kekang di depan perut. Tampak depan/belakang: betis dilipat di balik paha (paha menghadap kamera tak bisa
+	# diputar); serong atas: tangan di depan badan → tertutup badan (lengan kanan di balik badan).
+	"sit": [1.2, true, [
+		["Torso:position:y", [0.0], [-12]],
+		["Torso/LegFront:pose_angle", [0.0], [1.45]],
+		["Torso/LegFront/Shin:pose_angle", [0.0], [-1.45]],
+		["Torso/LegBack:pose_angle", [0.0], [1.45]],
+		["Torso/LegBack/Shin:pose_angle", [0.0], [-1.45]],
+		["Torso/ArmFront:pose_angle", [0.0], [0.2]],
+		["Torso/ArmFront/Forearm:pose_angle", [0.0], [1.3]],
+		["Torso/ArmBack:pose_angle", [0.0], [0.15]],
+		["Torso/ArmBack/Forearm:pose_angle", [0.0], [1.3]],
+	]],
+	"sit_up": [1.2, true, [
+		["Torso:position:y", [0.0], [-12]],
+		["Torso/LegFront:pose_angle", [0.0], [1.45]],
+		["Torso/LegFront/Shin:pose_angle", [0.0], [-1.45]],
+		["Torso/LegBack:pose_angle", [0.0], [1.45]],
+		["Torso/LegBack/Shin:pose_angle", [0.0], [-1.45]],
+		["Torso/ArmFront:pose_angle", [0.0], [0.45]],
+		["Torso/ArmFront/Forearm:pose_angle", [0.0], [0.6]],
+		["Torso/ArmBack:pose_angle", [0.0], [0.3]],
+		["Torso/ArmBack:show_behind_parent", [0.0], [true], "diskrit"],
+	]],
+	"sit_front": [1.2, true, [
+		["Torso:position:y", [0.0], [-12]],
+		["Torso/LegFront/Shin:pose_angle", [0.0], [3.14]],
+		["Torso/LegBack/Shin:pose_angle", [0.0], [3.14]],
+		["Torso/LegFront/Shin:show_behind_parent", [0.0], [true], "diskrit"],
+		["Torso/LegBack/Shin:show_behind_parent", [0.0], [true], "diskrit"],
+		["Torso/ArmFront:position:y", [0.0], [-6]],
+		["Torso/ArmBack:position:y", [0.0], [-6]],
+	]],
 	"slash_side": [0.4, false, [
 		["Torso:position:x", TS7, [0, 1, 1, -1, -2, -2, 0]],
 		["Torso:position:y", TS7, [-17, -17.5, -17.5, -16.5, -15, -15, -17]],   # ancang-ancang tegak → menebas sambil merunduk

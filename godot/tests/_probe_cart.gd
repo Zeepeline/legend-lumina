@@ -15,13 +15,13 @@ func _initialize() -> void:
 		_out = OS.get_environment("CART_OUT")
 	DirAccess.make_dir_recursive_absolute(_out)
 	_vp = SubViewport.new()
-	_vp.size = Vector2i(200, 150)
+	_vp.size = Vector2i(240, 190)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	root.add_child(_vp)
 	var bg: ColorRect = ColorRect.new()
 	bg.color = Color8(120, 165, 95)
-	bg.size = Vector2(200, 150)
+	bg.size = Vector2(240, 190)
 	_vp.add_child(bg)
 	for cart: String in ["cart_open", "cart_covered"]:
 		for item: Array in [["S", Vector2.DOWN], ["SW", Vector2(-1, 1)], ["W", Vector2.LEFT], ["NW", Vector2(-1, -1)],
@@ -32,7 +32,7 @@ func _initialize() -> void:
 
 
 func _apply(q: Node, an_name: String, t: float) -> void:
-	var ap: AnimationPlayer = q.get("anim") as AnimationPlayer
+	var ap: AnimationPlayer = q.get_node("AnimationPlayer") as AnimationPlayer
 	ap.stop()
 	var an: Animation = ap.get_animation(StringName(an_name))
 	for ti: int in an.get_track_count():
@@ -57,7 +57,8 @@ func _process(_d: float) -> bool:
 			_hc.queue_free()
 		_hc = (ResourceLoader.load("res://systems/animals/horse_cart.gd") as GDScript).new() as Node2D
 		_hc.set("cart", st["cart"])
-		_hc.position = Vector2(100, 100)
+		_hc.set("driver", OS.get_environment("CART_DRIVER"))
+		_hc.position = Vector2(120, 135)
 		_vp.add_child(_hc)
 		_hc.set_process(false)
 		_cur_cart = st["cart"]
@@ -70,5 +71,11 @@ func _process(_d: float) -> bool:
 	_apply(q, String((q.get("anim") as AnimationPlayer).current_animation), float(st["t"]))
 	_hc.set("_t", float(st["t"]))
 	_hc.call("_process", 0.0)
+	var dr: Node = _hc.get("driver_rig") as Node
+	if dr != null:
+		var dap: AnimationPlayer = dr.get_node("AnimationPlayer") as AnimationPlayer
+		var sit: String = String(dr.call("get_base_anim_for_dir", "sit", String(dr.get("_current_dir_name"))))
+		dap.stop()
+		_apply(dr, sit, 0.0)
 	_wait = 3
 	return false

@@ -9,6 +9,9 @@ extends Node2D
 
 @export var cart: String = "cart_open"
 @export var horse_skin: String = "horse"
+## Kusir: "" = tanpa kusir, "mc" = base model tokoh utama, selain itu nama skin rig NPC (mis. "girl_red").
+## Kusir = player_rig biasa (bukan pemain) dengan pose "sit"; jadi semua karakter rig — termasuk MC — bisa duduk.
+@export var driver: String = ""
 
 ## letak titik tanah-tengah gerobak relatif titik tanah kuda (arah hadap barat / serong / depan / belakang)
 const CART_OFFSET: Dictionary = {
@@ -17,10 +20,21 @@ const CART_OFFSET: Dictionary = {
 	"cart_covered": {"south": Vector2(0, -12), "south_west": Vector2(51, -25), "west": Vector2(68, 0),
 		"north_west": Vector2(47, 50), "north": Vector2(0, 66)},
 }
+## Titik PINGGUL kusir (bangku) relatif titik tanah-tengah gerobak, arah hadap barat/serong/depan/belakang.
+## Kusir digambar di depan gerobak (S/SW/W: duduk di tepi depan, kaki menggantung di depan papan) atau di
+## belakangnya (N/NW: papan depan & atap menutupi badan bawahnya), selalu di balik kuda pada S/SW/W.
+const SEAT: Dictionary = {
+	"cart_open": {"south": Vector2(0, -15), "south_west": Vector2(-12, -23), "west": Vector2(-6, -28),
+		"north_west": Vector2(-5, -33), "north": Vector2(0, -39)},
+	"cart_covered": {"south": Vector2(0, -42), "south_west": Vector2(-16, -31), "west": Vector2(-27, -25),
+		"north_west": Vector2(-21, -48), "north": Vector2(0, -45)},
+}
+const HIP_Y: float = -6.0   # pinggul pose duduk relatif titik tanah rig
 const DIR_COL: Dictionary = {"south": 0, "south_west": 1, "west": 2, "north_west": 3, "north": 4}
 const WHEEL_FPS: float = 12.0
 
 var horse: QuadRig = null
+var driver_rig: Node2D = null
 var _cart_root: Node2D = null
 var _cart_spr: Sprite2D = null
 var _front_root: Node2D = null
@@ -95,6 +109,17 @@ func _ready() -> void:
 	horse.name = "Horse"
 	horse.skin = horse_skin
 	add_child(horse)
+	if driver != "":
+		driver_rig = (ResourceLoader.load("res://systems/player/player_rig.tscn") as PackedScene).instantiate() as Node2D
+		driver_rig.name = "Driver"
+		driver_rig.set("skin", "" if driver == "mc" else driver)
+		driver_rig.set("controlled", false)
+		(driver_rig as CollisionObject2D).collision_layer = 0
+		(driver_rig as CollisionObject2D).collision_mask = 0
+		for cam: Node in driver_rig.find_children("*", "Camera2D", true, false):
+			(cam as Camera2D).enabled = false   # kamera pemain di adegan rig jangan merebut kamera game
+		add_child(driver_rig)
+		driver_rig.set_physics_process(false)
 	add_child(_front_root)
 	face(Vector2.DOWN)
 
@@ -114,8 +139,19 @@ func face(dir: Vector2) -> void:
 	_cart_root.position = Vector2(-off.x if flip else off.x, off.y)
 	_cart_root.scale.x = -1.0 if flip else 1.0
 	# gerobak di belakang kuda bila kuda menghadap ke bawah/samping; di depannya bila kuda menghadap ke atas
-	move_child(_back_root, 0)
-	move_child(_cart_root, 2 if _dir in ["north", "north_west"] else 1)
+	# urutan: tiang jauh → (gerobak, kusir, kuda) atau (kuda, kusir, gerobak) → perpanjangan tiang dekat
+	var behind_cart: bool = _dir in ["north", "north_west"]
+	var order: Array[Node] = [_back_root]
+	if behind_cart:
+		order.append_array([horse, driver_rig, _cart_root])
+	else:
+		order.append_array([_cart_root, driver_rig, horse])
+	order.append(_front_root)
+	var at: int = 0
+	for n: Node in order:
+		if n != null:
+			move_child(n, at)
+			at += 1
 	_back_root.position = _cart_root.position
 	_back_root.scale = _cart_root.scale
 	_back_spr.region_rect = _cart_spr.region_rect
@@ -124,10 +160,23 @@ func face(dir: Vector2) -> void:
 	_front_spr.region_rect = _cart_spr.region_rect
 	for w: Sprite2D in _wheels:
 		w.visible = _dir == "west"
+	if driver_rig != null:
+		driver_rig.call("face", dir)
+		driver_rig.call("play_pose", "sit")
+		_place_driver(0.0)
+
+
+func _place_driver(bob: float) -> void:
+	if driver_rig == null:
+		return
+	var seat: Vector2 = (SEAT[cart] as Dictionary)[_dir] as Vector2
+	driver_rig.position = _cart_root.position + Vector2(seat.x * _cart_root.scale.x, seat.y - HIP_Y - bob)
 
 
 func play_pose(base: String, restart: bool = false) -> void:
 	_walking = base == "walk"
+	if driver_rig != null:
+		driver_rig.call("play_pose", "sit")
 	if horse != null:
 		horse.play_pose(base, restart)
 
@@ -148,5 +197,6 @@ func _process(delta: float) -> void:
 	_cart_spr.position.y = -bob
 	_front_spr.position.y = -bob
 	_back_spr.position.y = -bob
+	_place_driver(bob)
 	for wi: int in _wheels.size():
 		_wheels[wi].position.y = _wheel_y[wi] + bob

@@ -44,6 +44,11 @@ func _initialize() -> void:
 		["NW", Vector2(-1, -1).normalized()], ["N", Vector2(0, -1)]]
 	for item: Array in dirs:
 		var dv: Vector2 = item[1]
+		if OS.get_environment("RIG_ONLY") != "":   # hanya animasi dasar tertentu, mis. RIG_ONLY=sit
+			for base: String in OS.get_environment("RIG_ONLY").split(","):
+				var ab: String = String(_player.call("get_base_anim_for_dir", base, _dir_name(dv)))
+				_steps.append({"label": "%s_%s_0" % [item[0], base], "dir": dv, "anim": ab, "t": 0.0})
+			continue
 		var walk: String = String(_player.call("get_walk_anim_for_dir", _dir_name(dv)))
 		var punch: String = String(_player.call("get_punch_anim_for_dir", _dir_name(dv)))
 		for k: int in 8:
