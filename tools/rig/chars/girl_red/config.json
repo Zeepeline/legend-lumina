@@ -1,5 +1,5 @@
 {
- "_catatan": "NPC gadis bermantel merah. Gambar 8 arah dari pemilik (ref.jpg). Koordinat CUT = piksel asli sprite setelah dipangkas (dan dicerminkan bila mirror=true). Baris dihitung dari atas sprite; tanah = baris terakhir. 'drop' = piksel yang dibuang (mis. potongan kaki belakang yang hanya terlihat sebagian; diganti salinan kaki depan).",
+ "_catatan": "NPC gadis bermantel merah. Gambar 8 arah dari pemilik (ref.jpg). Koordinat CUT = piksel asli sprite setelah dipangkas (dan dicerminkan bila mirror=true). Baris dihitung dari atas sprite; tanah = baris terakhir. 'drop' = piksel yang dibuang (mis. potongan kaki belakang yang hanya terlihat sebagian; diganti salinan kaki depan). 'tidy' = rapikan warna & mixel hasil AI/JPEG (warna dengan selisih RGB total < nilai ini digabung; 45 baik untuk JPEG).",
  "ref": "tools/rig/chars/girl_red/ref.jpg",
  "out": "godot/assets/rig/girl_red",
  "head_center_above_torso": 26,
@@ -207,5 +207,6 @@
     ]
    ]
   }
- }
+ },
+ "tidy": 45
 }

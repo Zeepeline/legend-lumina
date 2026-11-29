@@ -91,6 +91,41 @@ def strip_outline(img):
     return a
 
 
+def tidy(spr, tol):
+    """Rapikan hasil AI/JPEG: (1) warna yang mirip (selisih RGB total < tol) digabung ke warna
+    dominan terdekat milik karakter itu sendiri → noda JPEG & gradasi halus hilang, warna kecil (mata) tetap; (2) mixel: piksel tunggal yang beda dari ke-4 tetangganya
+    yang sewarna → ikut tetangga (piksel gelap kecil seperti mata/kancing dipertahankan); (3) piksel yatim dibuang.
+    Garis tepi luar tidak perlu dirapikan: dibuang lalu digambar ulang seragam 1 px oleh shader rig."""
+    al = spr[..., 3] > 0
+    px = spr[al][:, :3].astype(int)
+    cols, cnt = np.unique(px, axis=0, return_counts=True)
+    pal = []   # warna dominan dulu; warna mirip (jarak < tol) digabung → noda JPEG hilang, warna kecil (mata) tetap
+    for i in np.argsort(-cnt):
+        c = cols[i]
+        if not pal or min(np.abs(np.array(pal) - c).sum(1)) >= tol:
+            pal.append(c)
+    pal = np.array(pal)
+    out = spr.copy()
+    d = np.abs(spr[..., :3].astype(int)[:, :, None, :] - pal[None, None]).sum(-1)
+    out[..., :3] = pal[d.argmin(-1)].astype(np.uint8)
+    out[~al] = 0
+    lum = lambda c: .3 * int(c[0]) + .59 * int(c[1]) + .11 * int(c[2])
+    b = out.copy()
+    H, W = out.shape[:2]
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            if not out[y, x, 3]:
+                continue
+            n = [tuple(out[y - 1, x]), tuple(out[y + 1, x]), tuple(out[y, x - 1]), tuple(out[y, x + 1])]
+            if n[0][3] and len(set(n)) == 1 and n[0] != tuple(out[y, x]) and lum(out[y, x]) >= lum(n[0]):
+                b[y, x] = out[y - 1, x]
+    m = b[..., 3] > 0
+    p = np.pad(m, 1)
+    n8 = sum(p[1 + dy:1 + dy + H, 1 + dx:1 + dx + W] for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
+    b[m & (n8 <= 1)] = 0
+    return b
+
+
 def segment(src, mask):
     seg = src.copy()
     seg[~mask] = 0
@@ -161,6 +196,8 @@ def main(name):
         spr = extract(im, c['box'])
         if c.get('mirror'):
             spr = spr[:, ::-1].copy()
+        if cfg.get('tidy', 0):
+            spr = tidy(spr, int(cfg['tidy']))
         sh = spr.shape
         r_torso = sh[0] - 17
         r_sh, r_hip = r_torso - 5, r_torso + 6

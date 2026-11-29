@@ -91,7 +91,42 @@ Match the style and proportions of the attached reference character.
 Kalau hasilnya belum sesuai, cukup minta ulang dengan menyebut aturan yang dilanggar, misalnya:
 *"feet must be flat on the ground"* atau *"left side view must face left"*.
 
-## 6. Daftar cek sebelum dikirim
+## 6. Supaya konsisten, tanpa mixel, dan garis tepinya rapi
+
+**Yang perlu dijaga saat generate:**
+
+1. **Satu karakter = satu lembar.** Kedelapan arah harus lahir dalam satu gambar yang sama, jangan digabung
+   dari beberapa gambar. Kalau digabung, ukuran, warna, dan proporsinya hampir pasti meleset.
+2. **Selalu lampirkan dua gambar:** `docs/rig_template_8arah.png` (tata letak & ukuran) dan satu karakter
+   yang sudah ada di game (gaya). Minta *"match the pixel size, outline and shading style of the reference"*.
+3. **Simpan sebagai PNG, bukan JPG.** Kompresi JPG menambah ratusan warna noda (gambar gadis merah tadi ±870
+   warna, padahal aslinya ±25).
+4. **Jangan diperbesar atau diperkecil** sebelum dikirim. Kirim apa adanya dari AI gambar.
+5. **Kalau hasilnya buram atau berpiksel tidak rata, generate ulang**, jangan diperbaiki dengan filter.
+6. Tambahkan kalimat ini ke prompt di bagian 5:
+
+```
+Strict pixel art rules: one consistent pixel size everywhere, no mixels (no smaller or half pixels),
+no anti-aliasing, no blur, no dithering, no gradients; flat colors with at most 3 shades per material
+(light, base, shadow); light comes from the top-left; a clean 1-pixel dark outline around the whole
+silhouette with no gaps and no double lines; limited palette of about 16-24 colors.
+```
+
+**Yang dirapikan otomatis oleh alat potong** (`tools/rig/cut_character.py`), jadi tidak perlu diedit manual:
+- grid piksel dicari otomatis, dan tiap piksel diambil dari tengahnya, jadi tepi lembut dan anti-aliasing hilang;
+- `"tidy": 45` di `config.json`: warna yang hampir sama digabung (noda JPEG dan gradasi halus hilang, warna
+  kecil seperti mata tetap ada), mixel atau bintik tunggal diratakan, dan piksel yatim dibuang;
+- **garis tepi luar dibuang lalu digambar ulang oleh shader rig:** 1 piksel dengan warna seragam di semua
+  karakter dan semua pose. Jadi garis tepi luar dari AI tidak perlu sempurna. Yang penting siluetnya rapi
+  dan bagian dalamnya (wajah, kancing, lipatan) jelas.
+
+Yang **tidak bisa** dirapikan otomatis, sehingga tetap harus benar dari AI gambar:
+- pose (kaki terangkat, lengan menempel ke badan);
+- arah yang tertukar;
+- ukuran yang beda antar kotak;
+- detail wajah yang rusak.
+
+## 7. Daftar cek sebelum dikirim
 
 - [ ] Latar hijau polos, tanpa bayangan atau tulisan
 - [ ] Kotak 1–5 sesuai urutan, dan kotak 3 menghadap **kiri**
@@ -100,8 +135,9 @@ Kalau hasilnya belum sesuai, cukup minta ulang dengan menyebut aturan yang dilan
 - [ ] Lengan menggantung dengan celah dari badan, dan tangan terlihat
 - [ ] Ujung baju di atas lutut, tidak ada yang menutupi lengan
 - [ ] Piksel tajam (bukan buram), garis tepi gelap 1 piksel
+- [ ] Disimpan sebagai PNG, tidak diperbesar atau diperkecil
 
-## 7. Setelah gambar jadi (bagian teknis, dikerjakan AI/developer)
+## 8. Setelah gambar jadi (bagian teknis, dikerjakan AI/developer)
 
 1. Simpan gambar ke `tools/rig/chars/<nama>/ref.png`.
 2. Buat `tools/rig/chars/<nama>/config.json`. Contohnya ada di `tools/rig/chars/girl_red/config.json`.
