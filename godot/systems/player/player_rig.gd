@@ -8,13 +8,8 @@ const DIR_COL: Dictionary = {
 	"north_west": 3,
 	"north": 4,
 }
-const DIR_PIVOTS: Dictionary = {
-	"south": {"ax_b": -7.0, "ax_f": 6.0, "lx_b": -4.0, "lx_f": 3.0},
-	"south_west": {"ax_b": -6.0, "ax_f": 6.0, "lx_b": -3.0, "lx_f": 4.0},
-	"west": {"ax_b": 1.0, "ax_f": -1.0, "lx_b": 1.0, "lx_f": -1.0},
-	"north_west": {"ax_b": -5.0, "ax_f": 6.0, "lx_b": -3.0, "lx_f": 4.0},
-	"north": {"ax_b": -6.0, "ax_f": 6.0, "lx_b": -4.0, "lx_f": 4.0},
-}
+## Posisi bahu & pinggul per arah diukur dari gambar referensi (tools/rig/cut_from_ref.py → RigLimbData.PIVOT).
+var DIR_PIVOTS: Dictionary = RigLimbData.PIVOT
 
 @export var speed: float = 120.0
 ## Lari: tahan tombol "roll" (Shift/K/X, tombol B di controller). Ketuk tetap untuk berguling nanti saat dipasang di game.
