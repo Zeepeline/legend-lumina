@@ -36,6 +36,7 @@ Proyek kini berjalan sepenuhnya di **Godot 4.7.2** (`godot/project.godot`, rende
 - Desain game & pilar tempur: `docs/GAME_DESIGN.md` (`docs/SPOILER_ENDING.md` **rahasia**, jangan dibahas)
 - Dunia, wilayah, & geografi: `docs/BENUA_LUMINA.md`, `docs/DUNIA_FANTASI.md`, `docs/GEOGRAFI.md`, `docs/PLACEMENT_RULES.md`
 - Gaya visual, NPC, & cerita: `docs/ART_BIBLE.md`, `docs/NPC_ROSTER.md`, `docs/STORY_JOURNAL.md`
+- Gambar karakter baru untuk rig (aturan lembar 8 arah, pose, prompt AI gambar): `docs/RIG_KARAKTER_BARU.md` + `docs/rig_template_8arah.png`
 
 ## Status Proyek Saat Ini
 - **24 Peta & Interior:** Desa Lumina, Arena Latihan, Hutan Lumina, Hutan Dalam, Jalur Sungai Senja, Padang Angin, Gua Batu, Rawa Senja, Puncak Beku, Danau Cermin, Jalan Raya Lama, 5 distrik Kota Lumina (`kgate`, `kpasar`, `kpermukiman`, `kakademi`, `kbawah`), serta 8 interior/gelanggang (`home`, `inn`, `elderhome`, `linahome`, `temple`, `kinn`, `arsip`, `arena`).
