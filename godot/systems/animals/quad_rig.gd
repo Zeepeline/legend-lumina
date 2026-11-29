@@ -155,6 +155,24 @@ func _apply_dir() -> void:
 	_display.flip_h = _flip
 
 
+## Titik kekang (mulut kuda) relatif node QuadRig — ikut ayunan/anggukan kepala (dipakai tali kekang kusir).
+## [0] = sisi dekat, [1] = sisi jauh.
+func bit_points() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var info: Dictionary = _data.get(_dir, {}) as Dictionary
+	if not info.has("bit") or not _limbs.has("Head"):
+		return out
+	var head: RigLimb = _limbs["Head"] as RigLimb
+	var base: Vector2 = Vector2(VIEW.x / 2.0, GROUND_Y)
+	for b: Variant in info["bit"] as Array:
+		var off: Vector2 = Vector2(float((b as Array)[0]), float((b as Array)[1]))
+		var p: Vector2 = head.global_position + off.rotated(head.quant_angle) - base
+		if _flip:
+			p.x = -p.x
+		out.append(p + _display.position + Vector2(0.0, GROUND_Y - VIEW.y / 2.0))
+	return out
+
+
 func play_pose(base: String, restart: bool = false) -> void:
 	_base = base
 	var suffix: String = "_front" if _dir in ["south", "north"] else "_side"

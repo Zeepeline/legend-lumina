@@ -28,6 +28,7 @@ _spec.loader.exec_module(cc)
 
 BODY_CELL, CELL = 80, 64
 NAMES = ['S', 'SW', 'W', 'NW', 'N']
+FACING = {'S': (0, 1), 'SW': (-0.7, 0.7), 'W': (-1, 0), 'NW': (-0.7, -0.7), 'N': (0, -1)}
 LONG = {'S': 'south', 'SW': 'south_west', 'W': 'west', 'NW': 'north_west', 'N': 'north'}
 
 # Tiap arah: box (kotak di gambar, urutan panduan), head(x,y)/tail(x,y) → bool, kaki: (kotak kol0,kol1,brs0,brs1,
@@ -245,6 +246,26 @@ def main(name):
                 cc.place(limbs[part * CELL:(part + 1) * CELL, d * CELL:(d + 1) * CELL], seg(spr, mask), mask,
                          pv[0], pv[1], CELL // 2, CELL // 2)
             info['head' if part == 8 else 'tail'] = [pv[0] - bcx, pv[1] - bcy] if mask.any() else None
+        # titik kekang (mulut) relatif pivot kepala, untuk tali kekang kusir (HorseCart): sedikit di belakang
+        # ujung moncong; tampak depan = dua sisi moncong; tampak belakang = di balik kepala (tertutup)
+        f = cfg.get('scale', 1)
+        if head.any():
+            hv = c['head_pivot']
+            fx, fy = FACING[key]
+            pts = np.argwhere(head)
+            tip = pts[int(np.argmax(pts[:, 1] * fx + pts[:, 0] * fy))]
+            tx, ty = float(tip[1]), float(tip[0])
+            if key == 'S':
+                tx = float(pts[pts[:, 0] >= ty - 1][:, 1].mean())   # tengah moncong (baris terbawah kepala)
+                bits = [(tx - 4 * f, ty - 3 * f), (tx + 4 * f, ty - 3 * f)]
+            elif key == 'N':
+                bits = [(hv[0] - 3 * f, hv[1] - 6 * f), (hv[0] + 3 * f, hv[1] - 6 * f)]
+            else:
+                kx, ky = tx - fx * 3 * f, ty - fy * 3 * f - 1
+                if key == 'NW':   # ujung terjauh = telinga; mulut lebih rendah
+                    ky += 5 * f
+                bits = [(kx, ky), (kx + 1, ky - 1)]
+            info['bit'] = [[int(round(x - hv[0])), int(round(y - hv[1]))] for x, y in bits]
         data[LONG[key]] = info
     Image.fromarray(body_sheet).save(out + '/body.png')
     Image.fromarray(limbs).save(out + '/limbs_src.png')

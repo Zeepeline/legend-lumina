@@ -77,5 +77,8 @@ func _process(_d: float) -> bool:
 		var sit: String = String(dr.call("get_base_anim_for_dir", "sit", String(dr.get("_current_dir_name"))))
 		dap.stop()
 		_apply(dr, sit, 0.0)
+		_hc.call("_update_reins")
+		if OS.get_environment("CART_DEBUG") != "" and String(st["label"]).ends_with("idle_0"):
+			printerr(st["label"], " ", (_hc.get("_reins") as Node2D).get("lines"), " horse_bits=", (_hc.get("horse") as Node).call("bit_points"))
 	_wait = 3
 	return false

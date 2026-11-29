@@ -36,6 +36,30 @@ const WHEEL_FPS: float = 12.0
 
 var horse: QuadRig = null
 var driver_rig: Node2D = null
+var _reins: Reins = null
+const REIN_COLOR: Color = Color8(58, 36, 24)
+
+
+## Tali kekang: dua garis 1 px melengkung (melendut) dari kepalan kusir ke mulut kuda, digambar per piksel.
+class Reins:
+	extends Node2D
+	var lines: Array = []   # [[a: Vector2, b: Vector2], ...]
+	var color: Color = Color.BLACK
+
+	func _draw() -> void:
+		for ln: Array in lines:
+			var a: Vector2 = ln[0] as Vector2
+			var b: Vector2 = ln[1] as Vector2
+			var sag: float = 2.0 + a.distance_to(b) * 0.05
+			var n: int = int(a.distance_to(b) * 2.0) + 2
+			var last: Vector2i = Vector2i(999999, 0)
+			for i: int in n + 1:
+				var t: float = float(i) / float(n)
+				var p: Vector2 = a.lerp(b, t) + Vector2(0.0, sag * 4.0 * t * (1.0 - t))
+				var q: Vector2i = Vector2i(roundi(p.x), roundi(p.y))
+				if q != last:
+					draw_rect(Rect2(Vector2(q), Vector2.ONE), color)
+					last = q
 var _cart_root: Node2D = null
 var _cart_spr: Sprite2D = null
 var _front_root: Node2D = null
@@ -121,6 +145,10 @@ func _ready() -> void:
 			(cam as Camera2D).enabled = false   # kamera pemain di adegan rig jangan merebut kamera game
 		add_child(driver_rig)
 		driver_rig.set_physics_process(false)
+		_reins = Reins.new()
+		_reins.name = "Reins"
+		_reins.color = REIN_COLOR
+		add_child(_reins)
 	add_child(_front_root)
 	face(Vector2.DOWN)
 
@@ -152,9 +180,11 @@ func face(dir: Vector2) -> void:
 	var behind_cart: bool = _dir in ["north", "north_west"]
 	var order: Array[Node] = [_back_root]
 	if behind_cart:
-		order.append_array([horse, driver_rig, _cart_root])
+		order.append_array([horse, driver_rig, _reins, _cart_root])
+	elif _dir == "south":   # tali di balik kuda (kuda menghadap kamera)
+		order.append_array([_cart_root, driver_rig, _reins, horse])
 	else:
-		order.append_array([_cart_root, driver_rig, horse])
+		order.append_array([_cart_root, driver_rig, horse, _reins])
 	order.append(_front_root)
 	var at: int = 0
 	for n: Node in order:
@@ -180,6 +210,35 @@ func _place_driver(bob: float) -> void:
 		return
 	var seat: Vector2 = (SEAT[cart] as Dictionary)[_dir] as Vector2
 	driver_rig.position = _cart_root.position + Vector2(seat.x * _cart_root.scale.x, seat.y - HIP_Y - bob)
+	_update_reins()
+
+
+## Kepalan kusir (titik genggam di lengan bawah) relatif HorseCart: [0] tangan depan, [1] tangan belakang.
+func _hand_points() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var disp: Sprite2D = driver_rig.get_node(^"DisplaySprite") as Sprite2D
+	var vp: SubViewport = driver_rig.get_node(^"PixelViewport") as SubViewport
+	var col: int = DIR_COL[_dir] as int
+	for k: int in 2:
+		var fa: RigLimb = driver_rig.get_node(NodePath("PixelViewport/Rig/Torso/%s/Forearm" % ["ArmFront", "ArmBack"][k])) as RigLimb
+		var grip: Vector2 = (RigLimbData.GRIP[k] as Array)[col] as Vector2
+		var p: Vector2 = fa.global_transform * grip.rotated(fa.quant_angle)
+		out.append(driver_rig.position + disp.position + disp.offset + p - Vector2(vp.size) / 2.0)
+	return out
+
+
+func _update_reins() -> void:
+	if _reins == null or horse == null:
+		return
+	var hands: Array[Vector2] = _hand_points()
+	var bits: Array[Vector2] = horse.bit_points()
+	_reins.lines.clear()
+	if _dir in ["south", "north"]:   # tampak depan/belakang: tangan kiri layar → sisi kiri layar mulut (tidak menyilang)
+		hands.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+		bits.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	for k: int in mini(hands.size(), bits.size()):
+		_reins.lines.append([hands[k], horse.position + bits[k]])
+	_reins.queue_redraw()
 
 
 func play_pose(base: String, restart: bool = false) -> void:
@@ -207,5 +266,6 @@ func _process(delta: float) -> void:
 	_front_spr.position.y = -bob
 	_back_spr.position.y = -bob
 	_place_driver(bob)
+	_update_reins()
 	for wi: int in _wheels.size():
 		_wheels[wi].position.y = _wheel_y[wi] + bob
