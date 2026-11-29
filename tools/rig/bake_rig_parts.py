@@ -75,6 +75,46 @@ def clean_limb(cell):
     return a
 
 
+def bare_arm(cell):
+    """Lengan (kaos tanpa lengan) harus kulit semua: sisa piksel kaos abu-abu/ungu/gelap yang ikut tergambar di
+    potongan lengan diganti warna kulit terdekat di baris yang sama, supaya lengan tidak bercoreng saat di depan badan."""
+    a = cell.copy()
+    al = a[..., 3] > 0
+    rgb = a[..., :3].astype(int)
+    skin = al & (rgb[..., 0] > 120) & (rgb[..., 0] - rgb[..., 2] > 55)
+    for y, x in zip(*np.nonzero(al & ~skin)):
+        xs = np.nonzero(skin[y])[0]
+        if len(xs) == 0:
+            ys2, xs2 = np.nonzero(skin)
+            if len(ys2) == 0:
+                continue
+            k = int(np.argmin(np.abs(ys2 - y) * 4 + np.abs(xs2 - x)))
+            a[y, x] = cell[ys2[k], xs2[k]]
+        else:
+            a[y, x] = cell[y, xs[np.argmin(np.abs(xs - x))]]
+    return a
+
+
+def cover_thigh_skin(cell):
+    """Badan: piksel kulit (paha) di 2 baris terbawah di bawah celana diganti warna celana, supaya di tampak samping
+    tidak ada garis kulit antara celana pendek dan sepatu (terlihat seperti celana melorot)."""
+    a = cell.copy()
+    al = a[..., 3] > 0
+    ys = np.nonzero(al.any(1))[0]
+    if len(ys) == 0:
+        return a
+    rgb = a[..., :3].astype(int)
+    skin = al & (rgb[..., 0] > 140) & (rgb[..., 0] - rgb[..., 2] > 50)
+    for y in range(ys.max() - 1, ys.max() + 1):
+        row_above = a[y - 2][al[y - 2] & ~skin[y - 2] & (np.abs(rgb[y - 2] - OUTLINE).sum(-1) >= 40)]
+        if len(row_above) == 0:
+            continue
+        cols, cnt = np.unique(row_above.reshape(-1, 4), axis=0, return_counts=True)
+        pants = cols[cnt.argmax()]
+        a[y][skin[y]] = pants
+    return a
+
+
 def despur(cell, iters=2):
     """Buang tonjolan tipis 1 px (piksel yang hanya punya ≤1 tetangga 4-arah), mis. sisa garis lutut
     yang mencuat dari kaki tampak samping dan jadi duri saat diberi garis tepi."""
@@ -184,6 +224,10 @@ def main():
             cell = strip_outline(src[ys:ys + CELL, xs:xs + CELL])
             if r >= 2:
                 cell = clean_limb(cell)
+                if r <= 3:
+                    cell = bare_arm(cell)
+            elif r == 1:
+                cell = cover_thigh_skin(cell)
             fill[ys:ys + CELL, xs:xs + CELL] = cell
     Image.fromarray(fill).save(OUT_FILL)
 

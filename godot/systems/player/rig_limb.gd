@@ -11,6 +11,7 @@ extends Sprite2D
 const ROT_TEX: Texture2D = preload("res://assets/char_limbs_rot.png")
 const OUTLINE_SHADER: Shader = preload("res://systems/player/rig_limb_outline.gdshader")
 static var _outline_mat: ShaderMaterial = null
+static var _outline_mat_leg: ShaderMaterial = null
 const CELL: float = 48.0
 const STEP_DEG: float = 15.0
 const N_ANGLES: int = 24
@@ -35,7 +36,10 @@ func _ready() -> void:
 	if _outline_mat == null:
 		_outline_mat = ShaderMaterial.new()
 		_outline_mat.shader = OUTLINE_SHADER
-	material = _outline_mat
+		_outline_mat_leg = ShaderMaterial.new()
+		_outline_mat_leg.shader = OUTLINE_SHADER
+		_outline_mat_leg.set_shader_parameter(&"skip_top", true)
+	material = _outline_mat_leg if part <= 3 else _outline_mat   # kaki & lengan atas: tanpa garis di pangkal (bahu/pinggul)
 	region_enabled = true
 	offset = Vector2.ZERO
 	rotation = 0.0
