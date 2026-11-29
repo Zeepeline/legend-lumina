@@ -12,7 +12,7 @@ const DIR_PIVOTS: Dictionary = {
 	"south": {"ax_b": -7.0, "ax_f": 6.0, "lx_b": -4.0, "lx_f": 3.0},
 	"south_west": {"ax_b": -6.0, "ax_f": 6.0, "lx_b": -3.0, "lx_f": 4.0},
 	"west": {"ax_b": 1.0, "ax_f": -1.0, "lx_b": 1.0, "lx_f": -1.0},
-	"north_west": {"ax_b": -4.0, "ax_f": 6.0, "lx_b": -3.0, "lx_f": 4.0},
+	"north_west": {"ax_b": -5.0, "ax_f": 6.0, "lx_b": -3.0, "lx_f": 4.0},
 	"north": {"ax_b": -6.0, "ax_f": 6.0, "lx_b": -4.0, "lx_f": 4.0},
 }
 

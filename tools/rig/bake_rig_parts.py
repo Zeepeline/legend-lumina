@@ -75,6 +75,33 @@ def clean_limb(cell):
     return a
 
 
+def despur(cell, iters=2):
+    """Buang tonjolan tipis 1 px (piksel yang hanya punya ≤1 tetangga 4-arah), mis. sisa garis lutut
+    yang mencuat dari kaki tampak samping dan jadi duri saat diberi garis tepi."""
+    a = cell.copy()
+    for _ in range(iters):
+        al = a[..., 3] > 0
+        p = np.pad(al, 1)
+        nb = p[:-2, 1:-1].astype(int) + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]
+        a[al & (nb <= 1)] = 0
+    return a
+
+
+def deskew(lo, ex):
+    """Luruskan lengan bawah: geser tiap baris agar titik tengahnya segaris dengan siku (x = ex).
+    Gambar asli lengan jauh di arah serong miring keluar, sehingga saat berayun terlihat seperti mencuat."""
+    a = np.zeros_like(lo)
+    for y in range(lo.shape[0]):
+        xs = np.nonzero(lo[y, :, 3] > 0)[0]
+        if len(xs) == 0:
+            continue
+        sh = ex - int(round(xs.mean()))
+        for x in xs:
+            if 0 <= x + sh < lo.shape[1]:
+                a[y, x + sh] = lo[y, x]
+    return a
+
+
 def make_fist(cell):
     """Ganti tangan terbuka (jari menjuntai) dengan kepalan bulat 4×3 di ujung lengan bawah,
     agar saat lengan lurus mendatar tangan tidak terlihat terkulai."""
@@ -169,15 +196,14 @@ def main():
         for k, (row, py) in enumerate(LIMB_ROWS):
             cell = fill[row * CELL:(row + 1) * CELL, d * CELL:(d + 1) * CELL]
             if k >= 2:
-                parts[k][d] = (cell, 16, py)
+                parts[k][d] = (despur(cell), 16, py)
                 continue
-            cell = make_fist(cell)
             up = cell.copy(); up[ELBOW_Y + 1:] = 0
             lo = cell.copy(); lo[:ELBOW_Y + 1] = 0
             xs = np.nonzero(cell[ELBOW_Y, :, 3] > 0)[0]
             ex = int(round(xs.mean())) if len(xs) else 16
             parts[k][d] = (up, 16, py)
-            parts[4 + k][d] = (lo, ex, ELBOW_Y)
+            parts[4 + k][d] = (make_fist(deskew(lo, ex)), ex, ELBOW_Y)
             row_el.append((ex - 16, ELBOW_Y - py))
         elbows.append(row_el)
     atlas = np.zeros((6 * N_DIR * RCELL, n_ang * RCELL, 4), np.uint8)

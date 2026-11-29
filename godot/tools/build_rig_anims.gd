@@ -34,8 +34,9 @@ var ANIMS: Dictionary = {
 		["Torso/LegBack:position:y", T5, [6, 6.5, 6, 4.5, 6]],
 		["Torso/LegFront:pose_angle", [0.0], [0.0]],
 		["Torso/LegBack:pose_angle", [0.0], [0.0]],
-		["Torso/ArmFront:pose_angle", T5, [0.3, 0.0, -0.3, 0.0, 0.3]],
-		["Torso/ArmBack:pose_angle", T5, [-0.3, 0.0, 0.3, 0.0, -0.3]],
+		# ayun ke depan (kepalan ke kiri) lebih lebar daripada ke belakang supaya lengan tidak mengangkang keluar
+		["Torso/ArmFront:pose_angle", T5, [0.3, 0.0, -0.1, 0.0, 0.3]],
+		["Torso/ArmBack:pose_angle", T5, [-0.1, 0.0, 0.1, 0.0, -0.1]],   # lengan jauh (di balik badan): nyaris diam
 	]],
 	"walk_front": [0.48, true, [   # depan/belakang: kaki bergantian terangkat (memendek), lengan berayun
 		["Torso:position:y", T5, [-17, -18, -17, -18, -17]],
@@ -43,8 +44,12 @@ var ANIMS: Dictionary = {
 		["Torso/LegBack:position:y", T5, [6, 6, 6, 4, 6]],
 		["Torso/LegFront:pose_angle", [0.0], [0.0]],
 		["Torso/LegBack:pose_angle", [0.0], [0.0]],
-		["Torso/ArmFront:pose_angle", T5, [0.22, 0.0, -0.22, 0.0, 0.22]],
-		["Torso/ArmBack:pose_angle", T5, [-0.22, 0.0, 0.22, 0.0, -0.22]],
+		# tampak depan/belakang: ayunan lengan menuju/menjauhi kamera → cukup naik-turun 1 px bergantian
+		# (memutar lengan ke samping membuat kedua lengan mengangkang keluar).
+		["Torso/ArmFront:pose_angle", [0.0], [0.0]],
+		["Torso/ArmBack:pose_angle", [0.0], [0.0]],
+		["Torso/ArmFront:position:y", T5, [-5, -5, -6, -5, -5]],
+		["Torso/ArmBack:position:y", T5, [-6, -5, -5, -5, -6]],
 	]],
 	# ---- pukulan gaya petinju: siaga (kepalan naik di depan dagu) → lengan lurus + badan maju + kaki melangkah →
 	# tahan sesaat (titik kena) → tarik kembali ke siaga → santai. Lengan lain tetap menjaga dagu.

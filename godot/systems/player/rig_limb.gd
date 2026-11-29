@@ -9,6 +9,8 @@ extends Sprite2D
 ## (RigLimbData.ELBOW diputar sebesar sudut lengan atas yang sudah dibulatkan) — siku tidak bisa lepas.
 
 const ROT_TEX: Texture2D = preload("res://assets/char_limbs_rot.png")
+const OUTLINE_SHADER: Shader = preload("res://systems/player/rig_limb_outline.gdshader")
+static var _outline_mat: ShaderMaterial = null
 const CELL: float = 48.0
 const STEP_DEG: float = 15.0
 const N_ANGLES: int = 24
@@ -30,6 +32,10 @@ var quant_angle: float = 0.0
 
 func _ready() -> void:
 	texture = ROT_TEX
+	if _outline_mat == null:
+		_outline_mat = ShaderMaterial.new()
+		_outline_mat.shader = OUTLINE_SHADER
+	material = _outline_mat
 	region_enabled = true
 	offset = Vector2.ZERO
 	rotation = 0.0
