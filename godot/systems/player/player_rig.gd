@@ -38,6 +38,14 @@ const PUNCH_LUNGE: Array[float] = [30.0, 45.0, 60.0]
 @onready var leg_front: RigLimb = $PixelViewport/Rig/Torso/LegFront
 @onready var leg_back: RigLimb = $PixelViewport/Rig/Torso/LegBack
 
+## Putaran badan sesaat (dianimasikan): badan & kepala memakai kolom arah tetangga (−1 = lebih ke kamera,
+## +1 = lebih membelakangi) sementara lengan/kaki tetap — memberi kesan bahu memutar saat memukul.
+@export var body_turn: int = 0:
+	set(v):
+		body_turn = v
+		if is_node_ready():
+			_apply_body_columns()
+
 var _current_dir_name: String = ""
 var _is_attacking: bool = false
 var _combo_step: int = 0
@@ -192,8 +200,9 @@ func _reset_limb_scale_and_y() -> void:
 	leg_back.pose_angle = 0.0
 	arm_front.pose_angle = 0.0
 	arm_back.pose_angle = 0.0
-	for fa: RigLimb in [arm_front.get_node(^"Forearm") as RigLimb, arm_back.get_node(^"Forearm") as RigLimb]:
-		fa.pose_angle = 0.0
+	for low: RigLimb in [arm_front.get_node(^"Forearm") as RigLimb, arm_back.get_node(^"Forearm") as RigLimb,
+			leg_front.get_node(^"Shin") as RigLimb, leg_back.get_node(^"Shin") as RigLimb]:
+		low.pose_angle = 0.0
 	var pv: Dictionary = DIR_PIVOTS.get(_current_dir_name, DIR_PIVOTS["south"]) as Dictionary
 	leg_front.position = Vector2(pv["lx_f"] as float, 6.0)
 	leg_back.position = Vector2(pv["lx_b"] as float, 6.0)
@@ -202,6 +211,25 @@ func _reset_limb_scale_and_y() -> void:
 	arm_front.show_behind_parent = false
 	arm_back.show_behind_parent = true
 	head.z_index = 0
+	head.position = Vector2(0.0, -9.0)
+	torso.position.y = -17.0
+	for shin: RigLimb in [leg_front.get_node(^"Shin") as RigLimb, leg_back.get_node(^"Shin") as RigLimb]:
+		shin.show_behind_parent = false
+	body_turn = 0
+
+
+func _apply_body_columns() -> void:
+	var col: int = clampi((DIR_COL.get(_current_dir_name, 0) as int) + body_turn, 0, DIR_COL.size() - 1)
+	var x: float = float(col) * CELL_SIZE
+	head.region_rect = Rect2(x, 0.0 * CELL_SIZE, CELL_SIZE, CELL_SIZE)
+	torso.region_rect = Rect2(x, 1.0 * CELL_SIZE, CELL_SIZE, CELL_SIZE)
+
+
+## Animasi dasar lain: "idle", "hurt", "die", "roll", "pickup" → varian samping/serong atau depan/belakang.
+func get_base_anim_for_dir(base: String, dir_name: String) -> String:
+	if base == "idle":
+		return "idle"
+	return base + "_front" if dir_name in ["south", "north"] else base
 
 
 func _update_direction(dir: Vector2) -> void:
@@ -233,9 +261,7 @@ func _set_part_direction(dir_name: String) -> void:
 	_current_dir_name = dir_name
 
 	var col: int = DIR_COL.get(dir_name, 0) as int
-	var x: float = float(col) * CELL_SIZE
-	head.region_rect = Rect2(x, 0.0 * CELL_SIZE, CELL_SIZE, CELL_SIZE)
-	torso.region_rect = Rect2(x, 1.0 * CELL_SIZE, CELL_SIZE, CELL_SIZE)
+	_apply_body_columns()
 	for limb: RigLimb in [arm_front, arm_back, leg_front, leg_back]:
 		limb.set_dir_col(col)
 

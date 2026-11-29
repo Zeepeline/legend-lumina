@@ -54,6 +54,10 @@ func _initialize() -> void:
 			_steps.append({"label": "%s_punch3_%d" % [item[0], k], "dir": dv, "anim": punch3, "t": k * 0.04})
 		for k: int in 8:
 			_steps.append({"label": "%s_run_%d" % [item[0], k], "dir": dv, "anim": run, "t": k * 0.045})
+		for spec: Array in [["idle", 6, 0.2], ["hurt", 4, 0.08], ["die", 6, 0.16], ["roll", 6, 0.08], ["pickup", 5, 0.1]]:
+			var an: String = String(_player.call("get_base_anim_for_dir", spec[0], _dir_name(dv)))
+			for k: int in int(spec[1]):
+				_steps.append({"label": "%s_%s_%d" % [item[0], spec[0], k], "dir": dv, "anim": an, "t": k * float(spec[2])})
 
 
 func _dir_name(d: Vector2) -> String:
