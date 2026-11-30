@@ -41,12 +41,12 @@ size = Vector2(14, 28)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_54foc"]
 size = Vector2(14, 20)
 
-[node name="Home" type="Node2D" unique_id=31760985]
+[node name="Home" type="Node2D" unique_id=28124533]
 metadata/is_indoor = true
 metadata/camera_zoom = 2.0
 metadata/map_bounds = Rect2i(0, 0, 127, 111)
 
-[node name="Backdrop" type="ColorRect" parent="." unique_id=1489547412]
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1302004295]
 z_index = -5
 offset_left = -240.0
 offset_top = -160.0
@@ -54,15 +54,15 @@ offset_right = 367.0
 offset_bottom = 271.0
 color = Color(0.05, 0.03, 0.03, 1)
 
-[node name="RoomBg" type="Sprite2D" parent="." unique_id=1439604487]
+[node name="RoomBg" type="Sprite2D" parent="." unique_id=639487270]
 z_index = -2
 texture = ExtResource("1_ipevh")
 centered = false
 
-[node name="YSorted" type="Node2D" parent="." unique_id=2130020186]
+[node name="YSorted" type="Node2D" parent="." unique_id=1372919317]
 y_sort_enabled = true
 
-[node name="RoomChest" type="StaticBody2D" parent="YSorted" unique_id=2115769805 instance=ExtResource("2_ycqtd")]
+[node name="RoomChest" type="StaticBody2D" parent="YSorted" unique_id=1182886528 instance=ExtResource("2_ycqtd")]
 position = Vector2(24, 52)
 collision_mask = 0
 script = ExtResource("3_lmneb")
@@ -70,65 +70,65 @@ chest_id = &"home_c1"
 reward_item_id = &"bread_mila"
 reward_gold = 15
 
-[node name="BedInteract" type="Area2D" parent="." unique_id=248195091]
+[node name="BedInteract" type="Area2D" parent="." unique_id=273598936]
 position = Vector2(92, 52)
 collision_layer = 64
 collision_mask = 0
 script = ExtResource("4_ni3mq")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="BedInteract" unique_id=1463315513]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BedInteract" unique_id=1518828621]
 shape = SubResource("CircleShape2D_gxldi")
 
-[node name="Borders" type="StaticBody2D" parent="." unique_id=250279981]
+[node name="Borders" type="StaticBody2D" parent="." unique_id=2018846660]
 collision_mask = 0
 
-[node name="Wall_0" type="CollisionShape2D" parent="Borders" unique_id=1001607353]
+[node name="Wall_0" type="CollisionShape2D" parent="Borders" unique_id=463875163]
 position = Vector2(63.5, 21)
 shape = SubResource("RectangleShape2D_fs0mm")
 
-[node name="Wall_1" type="CollisionShape2D" parent="Borders" unique_id=1145499297]
+[node name="Wall_1" type="CollisionShape2D" parent="Borders" unique_id=653498185]
 position = Vector2(5, 55.5)
 shape = SubResource("RectangleShape2D_747ng")
 
-[node name="Wall_2" type="CollisionShape2D" parent="Borders" unique_id=619609518]
+[node name="Wall_2" type="CollisionShape2D" parent="Borders" unique_id=2107903190]
 position = Vector2(122, 55.5)
 shape = SubResource("RectangleShape2D_x8j4k")
 
-[node name="Wall_3" type="CollisionShape2D" parent="Borders" unique_id=327761294]
+[node name="Wall_3" type="CollisionShape2D" parent="Borders" unique_id=1948743609]
 position = Vector2(22, 101.5)
 shape = SubResource("RectangleShape2D_1t7ql")
 
-[node name="Wall_4" type="CollisionShape2D" parent="Borders" unique_id=888842138]
+[node name="Wall_4" type="CollisionShape2D" parent="Borders" unique_id=2125600308]
 position = Vector2(99.5, 101.5)
 shape = SubResource("RectangleShape2D_dx0tw")
 
-[node name="Wall_5" type="CollisionShape2D" parent="Borders" unique_id=1494403260]
+[node name="Wall_5" type="CollisionShape2D" parent="Borders" unique_id=1751370182]
 position = Vector2(105, 49)
 shape = SubResource("RectangleShape2D_ofxer")
 
-[node name="Wall_6" type="CollisionShape2D" parent="Borders" unique_id=2025542782]
+[node name="Wall_6" type="CollisionShape2D" parent="Borders" unique_id=1608295421]
 position = Vector2(106, 61.5)
 shape = SubResource("RectangleShape2D_jt4w1")
 
-[node name="Wall_7" type="CollisionShape2D" parent="Borders" unique_id=168077066]
+[node name="Wall_7" type="CollisionShape2D" parent="Borders" unique_id=1119314387]
 position = Vector2(54, 67)
 shape = SubResource("RectangleShape2D_2hul2")
 
-[node name="Wall_8" type="CollisionShape2D" parent="Borders" unique_id=1519089647]
+[node name="Wall_8" type="CollisionShape2D" parent="Borders" unique_id=466814529]
 position = Vector2(17, 78)
 shape = SubResource("RectangleShape2D_5wmej")
 
-[node name="Wall_9" type="CollisionShape2D" parent="Borders" unique_id=1966365586]
+[node name="Wall_9" type="CollisionShape2D" parent="Borders" unique_id=159814699]
 position = Vector2(110, 82)
 shape = SubResource("RectangleShape2D_54foc")
 
-[node name="SpawnPoints" type="Node2D" parent="." unique_id=1239978313]
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=821133361]
 
-[node name="Default" type="Marker2D" parent="SpawnPoints" unique_id=1740816557]
+[node name="Default" type="Marker2D" parent="SpawnPoints" unique_id=910548276]
 position = Vector2(58, 86)
 script = ExtResource("5_pmw0w")
 
-[node name="ToVillage" type="Area2D" parent="." unique_id=1130213655 instance=ExtResource("6_ohsd1")]
+[node name="ToVillage" type="Area2D" parent="." unique_id=1362623137 instance=ExtResource("6_ohsd1")]
 position = Vector2(58, 102)
 collision_layer = 0
 collision_mask = 2

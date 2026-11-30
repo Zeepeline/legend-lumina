@@ -8,6 +8,18 @@ const OUTDOOR_CAMERA_ZOOM: float = 0.70
 const STREAM_LOAD_DIST: float = 1050.0
 const STREAM_UNLOAD_DIST: float = 1550.0
 const STREAM_CHECK_INTERVAL: float = 0.25
+const CARAVAN_SPAWN_DIST: float = 680.0
+const CARAVAN_DESPAWN_DIST: float = 850.0
+const CARAVAN_SPEED: float = 34.0
+const CARAVAN_ROUTE: Array[Vector2] = [
+	Vector2(3512.0, 3385.0),
+	Vector2(3000.0, 3556.0),
+	Vector2(2412.0, 3556.0),
+	Vector2(2412.0, 3070.0),
+	Vector2(2412.0, 2000.0),
+	Vector2(2412.0, 1056.0),
+	Vector2(2412.0, 880.0),
+]
 
 
 class WildFillerLayer extends Node2D:
@@ -24,6 +36,17 @@ var _active_region: StringName = &""
 var _player: Node2D = null
 var _stream_timer: float = 0.0
 var _initialized: bool = false
+var _caravan_pos: Vector2 = CARAVAN_ROUTE[0]
+var _caravan_dir: Vector2 = Vector2.LEFT
+var _caravan_idx: int = 1
+var _caravan_step: int = 1
+var _caravan_wait: float = 0.0
+var _caravan_node: HorseCart = null
+var _caravan_last_dir: Vector2 = Vector2.ZERO
+var _caravan_was_walking: bool = false
+var _caravan_greet_cd: float = 0.0
+var _caravan_greet_timer: float = 0.0
+var _caravan_greet_label: Label = null
 
 
 func _ready() -> void:
@@ -141,6 +164,97 @@ func _physics_process(delta: float) -> void:
 	if _stream_timer >= STREAM_CHECK_INTERVAL:
 		_stream_timer = 0.0
 		update_streaming_at(world_pos)
+	_update_caravan(delta, world_pos)
+
+
+func get_caravan_position() -> Vector2:
+	return _caravan_pos
+
+
+func get_caravan_greeting() -> String:
+	if _caravan_step >= 0:
+		return "Permisi, karavan menuju kota!"
+	return "Permisi, karavan kembali ke desa!"
+
+
+func _show_caravan_greeting(txt: String) -> void:
+	if DisplayServer.get_name() == "headless" or _caravan_node == null:
+		return
+	if _caravan_greet_label == null or not is_instance_valid(_caravan_greet_label):
+		_caravan_greet_label = Label.new()
+		_caravan_greet_label.position = Vector2(-56.0, -68.0)
+		_caravan_greet_label.custom_minimum_size = Vector2(112.0, 14.0)
+		_caravan_greet_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_caravan_greet_label.add_theme_font_size_override(&"font_size", 10)
+		_caravan_greet_label.add_theme_color_override(&"font_color", Color(1.0, 0.96, 0.85, 1.0))
+		_caravan_greet_label.add_theme_color_override(&"font_shadow_color", Color(0.08, 0.05, 0.03, 0.9))
+		_caravan_greet_label.add_theme_constant_override(&"shadow_offset_x", 1)
+		_caravan_greet_label.add_theme_constant_override(&"shadow_offset_y", 1)
+		_caravan_node.add_child(_caravan_greet_label)
+	_caravan_greet_label.text = txt
+	_caravan_greet_label.visible = true
+	_caravan_greet_timer = 2.2
+
+
+func _update_caravan(delta: float, player_pos: Vector2) -> void:
+	if _caravan_greet_cd > 0.0:
+		_caravan_greet_cd = maxf(0.0, _caravan_greet_cd - delta)
+	if _caravan_greet_timer > 0.0:
+		_caravan_greet_timer -= delta
+		if _caravan_greet_timer <= 0.0 and _caravan_greet_label != null and is_instance_valid(_caravan_greet_label):
+			_caravan_greet_label.visible = false
+	var walking: bool = false
+	var dist: float = _caravan_pos.distance_to(player_pos)
+	if dist <= 52.0:
+		walking = false
+	elif _caravan_wait > 0.0:
+		_caravan_wait -= delta
+	else:
+		var target: Vector2 = CARAVAN_ROUTE[_caravan_idx]
+		var diff: Vector2 = target - _caravan_pos
+		if diff.length() <= 4.0:
+			_caravan_pos = target
+			var next_idx: int = _caravan_idx + _caravan_step
+			if next_idx >= CARAVAN_ROUTE.size() or next_idx < 0:
+				_caravan_step = -_caravan_step
+				_caravan_idx += _caravan_step
+				_caravan_wait = 4.0
+			else:
+				_caravan_idx = next_idx
+		else:
+			_caravan_dir = diff.normalized()
+			_caravan_pos += _caravan_dir * CARAVAN_SPEED * delta
+			walking = true
+
+	dist = _caravan_pos.distance_to(player_pos)
+	if _caravan_node == null and dist <= CARAVAN_SPAWN_DIST and _chunks_root != null:
+		_caravan_node = HorseCart.new()
+		_caravan_node.name = "ContinentCaravan"
+		_caravan_node.cart = "cart_covered"
+		_caravan_node.driver = "bu_sari"
+		_caravan_node.initial_dir = _caravan_dir
+		_caravan_node.initial_pose = "walk" if walking else "idle"
+		_caravan_node.position = _caravan_pos
+		_chunks_root.add_child(_caravan_node)
+		_caravan_last_dir = _caravan_dir
+		_caravan_was_walking = walking
+	elif _caravan_node != null:
+		if dist > CARAVAN_DESPAWN_DIST:
+			_caravan_node.queue_free()
+			_caravan_node = null
+			_caravan_greet_label = null
+			_caravan_greet_timer = 0.0
+			return
+		_caravan_node.position = _caravan_pos
+		if _caravan_last_dir.distance_to(_caravan_dir) > 0.15:
+			_caravan_last_dir = _caravan_dir
+			_caravan_node.face(_caravan_dir)
+		if walking != _caravan_was_walking:
+			_caravan_was_walking = walking
+			_caravan_node.play_pose("walk" if walking else "idle")
+	if dist <= 52.0 and _caravan_greet_cd <= 0.0:
+		_caravan_greet_cd = 16.0
+		_show_caravan_greeting(get_caravan_greeting())
 
 
 func _on_region_crossed(new_rid: StringName) -> void:

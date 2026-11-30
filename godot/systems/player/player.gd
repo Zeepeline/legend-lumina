@@ -2,6 +2,7 @@ class_name Player
 extends CharacterBody2D
 
 const PROJECTILE_SCENE: PackedScene = preload("res://systems/combat/projectile.tscn")
+const RIG_SCENE: PackedScene = preload("res://systems/player/player_rig.tscn")
 
 @export var move_speed: float = 92.0
 @export var roll_speed: float = 195.0
@@ -35,10 +36,12 @@ var _shake_time: float = 0.0
 var _smoothing_restore_frames: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _interactables: Array[Area2D] = []
+var _rig: Node2D = null
 
 
 func _ready() -> void:
 	_rng.randomize()
+	_setup_rig()
 	_apply_skin(GameStateStore.ref.skin_id)
 	_setup_torch_light()
 	_refresh_torch_visibility(GameStateStore.ref.world_hour)
@@ -50,6 +53,8 @@ func _ready() -> void:
 	EventsBus.ref.dialogue_requested.connect(_on_dialogue_requested)
 	EventsBus.ref.dialogue_finished.connect(_on_dialogue_finished)
 	EventsBus.ref.time_of_day_changed.connect(_refresh_torch_visibility)
+	EventsBus.ref.inventory_changed.connect(_sync_rig_weapon)
+	EventsBus.ref.player_stats_changed.connect(_sync_rig_weapon)
 
 
 func _physics_process(delta: float) -> void:
@@ -69,6 +74,9 @@ func _physics_process(delta: float) -> void:
 	if fireball_cooldown > 0.0:
 		fireball_cooldown = maxf(0.0, fireball_cooldown - delta)
 		cast_anim_t = maxf(0.0, cast_anim_t - delta)
+	if torch_light != null and torch_light.enabled:
+		var base_e: float = float(torch_light.get_meta(&"base_energy", 0.85))
+		torch_light.energy = base_e + 0.04 * sin(Time.get_ticks_msec() * 0.008)
 	if stamina_delay > 0.0:
 		stamina_delay = maxf(0.0, stamina_delay - delta)
 	if invuln_timer > 0.0:
@@ -85,6 +93,15 @@ func _physics_process(delta: float) -> void:
 		if _shake_time <= 0.0:
 			camera.offset = Vector2.ZERO
 
+	if _rig != null:
+		_rig.modulate = sprite.modulate
+		var is_atk: bool = state_machine.is_in(&"Attack") or state_machine.is_in(&"Charge")
+		var is_run: bool = state_machine.is_in(&"Roll") or (state_machine.is_in(&"Move") and velocity.length() > move_speed * 1.1)
+		var is_lunge: bool = state_machine.is_in(&"Attack") and velocity.length() > 80.0
+		_rig.call("sync_external", delta, is_atk, is_run, is_lunge)
+		var hold_ratio: float = clampf((attack_hold_time - 0.14) / 0.28, 0.0, 1.0) if attack_hold_time >= 0.14 else 0.0
+		_rig.call("update_charge_hold", hold_ratio)
+
 	if state_machine.is_in(&"Idle") or state_machine.is_in(&"Move") or state_machine.is_in(&"Attack"):
 		if Input.is_action_pressed(&"attack"):
 			attack_hold_time += delta
@@ -99,6 +116,18 @@ func _physics_process(delta: float) -> void:
 
 func current_weapon() -> WeaponData:
 	return ItemDatabase.get_weapon(GameStateStore.ref.equipped_weapon_id)
+
+
+func is_in_combat() -> bool:
+	if state_machine.is_in(&"Attack") or state_machine.is_in(&"Charge"):
+		return true
+	if not is_inside_tree():
+		return false
+	for en: Node in get_tree().get_nodes_in_group(&"enemies"):
+		if en is Node2D and is_instance_valid(en):
+			if (en as Node2D).global_position.distance_to(global_position) <= 130.0:
+				return true
+	return false
 
 
 func get_move_input() -> Vector2:
@@ -151,6 +180,19 @@ func play_directional_anim(prefix: String, use_8_dir: bool = false) -> void:
 				suffix = "up_side"
 				flip = false
 	sprite.flip_h = flip
+	if _rig != null:
+		_rig.call("face", facing)
+		if prefix.begins_with("atk"):
+			var step_idx: int = clampi(combo_step - 1, 0, 2)
+			var spd: float = 1.45 if step_idx >= 2 else 1.54
+			_rig.call("play_attack_step", step_idx, spd)
+		elif prefix == "dead":
+			_rig.call("play_pose", "die")
+		elif prefix.begins_with("cast"):
+			_rig.call("play_pose", "pickup")
+		elif prefix in ["idle", "walk", "run", "roll", "hurt", "talk"]:
+			_rig.call("play_pose", prefix)
+		return
 	var anim_name: StringName = StringName("%s_%s" % [prefix, suffix])
 	if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(anim_name):
 		if sprite.animation != anim_name or not sprite.is_playing():
@@ -342,12 +384,21 @@ func deactivate_melee_hitbox() -> void:
 
 
 func spawn_slash_fx(step: int) -> void:
-	var fx_pos: Vector2 = global_position + Vector2(0.0, -12.0) + facing * 12.0
-	SlashVfx.spawn_swing(get_parent(), fx_pos, facing, step)
+	if _rig == null:
+		var fx_pos: Vector2 = global_position + Vector2(0.0, -12.0) + facing * 12.0
+		SlashVfx.spawn_swing(get_parent(), fx_pos, facing, step)
 	AudioService.ref.play_sfx_id(&"swing")
 	if step >= 3:
 		shake_camera(2.5, 0.10)
 		DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -12.0), tr("msg_combo"), Color(1.0, 0.88, 0.4))
+
+
+func play_charge_spin_fx() -> bool:
+	if _rig == null:
+		return false
+	_rig.call("face", facing)
+	_rig.call("play_charge_spin")
+	return true
 
 
 func set_camera_zoom(z: Vector2) -> void:
@@ -427,9 +478,49 @@ func _refresh_torch_visibility(hour: float) -> void:
 	if torch_light == null:
 		return
 	var gs: GameStateStore = GameStateStore.ref
-	var is_night: bool = hour >= 18.5 or hour < 5.5
-	torch_light.enabled = gs.is_dark_cave or (not gs.is_indoor and is_night)
-	torch_light.energy = 0.85
+	if gs.is_dark_cave:
+		torch_light.enabled = true
+		torch_light.set_meta(&"base_energy", 0.90)
+		torch_light.energy = 0.90
+		return
+	if gs.is_indoor:
+		torch_light.enabled = false
+		return
+	var factor: float = 0.0
+	if hour >= 19.0 or hour < 5.0:
+		factor = 1.0
+	elif hour >= 17.5 and hour < 19.0:
+		factor = (hour - 17.5) / 1.5
+	elif hour >= 5.0 and hour < 6.5:
+		factor = 1.0 - (hour - 5.0) / 1.5
+	torch_light.enabled = factor > 0.02
+	var base_e: float = 0.88 * factor
+	torch_light.set_meta(&"base_energy", base_e)
+	torch_light.energy = base_e
+
+
+func _rig_weapon_for_equipped() -> String:
+	if GameStateStore.ref == null or GameStateStore.ref.equipped_weapon_id == &"":
+		return ""
+	return "sword"
+
+
+func _sync_rig_weapon() -> void:
+	if _rig != null:
+		_rig.call("set_weapon", _rig_weapon_for_equipped())
+
+
+func _setup_rig() -> void:
+	_rig = RIG_SCENE.instantiate() as Node2D
+	if _rig == null:
+		return
+	_rig.set("controlled", false)
+	_rig.set("weapon", _rig_weapon_for_equipped())
+	var col: CollisionShape2D = _rig.get_node_or_null(^"CollisionShape2D") as CollisionShape2D
+	if col != null:
+		col.disabled = true
+	add_child(_rig)
+	sprite.visible = false
 
 
 func _apply_skin(skin_id: StringName) -> void:
@@ -494,8 +585,10 @@ func _on_hurtbox_hurt(hitbox: Hitbox) -> void:
 		state_machine.transition_to(&"Hurt")
 
 
-func _on_dialogue_requested(_data: DialogueData) -> void:
+func _on_dialogue_requested(data: DialogueData) -> void:
 	state_machine.transition_to(&"Locked")
+	if data != null and GameStateStore.ref != null and data.speaker_key == GameStateStore.ref.player_name:
+		play_directional_anim("talk", false)
 
 
 func _on_dialogue_finished(_id: StringName) -> void:

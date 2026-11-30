@@ -9,22 +9,22 @@ size = Vector2(104, 42)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_n3x7f"]
 size = Vector2(116, 66)
 
-[node name="Barak Bayaran" type="StaticBody2D" unique_id=1461953686]
+[node name="Barak Bayaran" type="StaticBody2D" unique_id=1009574165]
 collision_mask = 0
 script = ExtResource("1_jumxj")
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=994991897]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=922460793]
 texture = ExtResource("2_rn5op")
 offset = Vector2(0, -58)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2088584133]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1885750446]
 position = Vector2(0, -23)
 shape = SubResource("RectangleShape2D_eacdk")
 
-[node name="FadeArea" type="Area2D" parent="." unique_id=508055853]
+[node name="FadeArea" type="Area2D" parent="." unique_id=1930133164]
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea" unique_id=1839531083]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea" unique_id=1362017404]
 position = Vector2(0, -79)
 shape = SubResource("RectangleShape2D_n3x7f")

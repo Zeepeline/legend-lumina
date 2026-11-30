@@ -52,7 +52,7 @@ func physics_update(delta: float) -> void:
 	var p: Player = actor as Player
 	_elapsed += delta
 
-	if Input.is_action_just_pressed(&"roll") and p.try_start_roll():
+	if (Input.is_action_just_pressed(&"roll") or Input.is_action_just_pressed(&"sprint")) and p.try_start_roll():
 		return
 	if Input.is_action_just_pressed(&"attack") and _elapsed >= _duration * 0.45:
 		p.attack_buffered = true

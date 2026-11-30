@@ -15,6 +15,15 @@ const TEX_MAP: Dictionary = {
 	"rock_moss": "res://assets/art/nature/rock_moss.png",
 	"rock_snow": "res://assets/art/nature/rock_snow.png",
 	"rock_river": "res://assets/art/nature/rock_river.png",
+	"fallen_leaves": "res://assets/art/nature/clutter_fallen_leaves.png",
+	"branch": "res://assets/art/nature/clutter_branch.png",
+	"mushrooms": "res://assets/art/nature/clutter_mushrooms.png",
+	"mushrooms_glow": "res://assets/art/nature/clutter_mushrooms.png",
+	"thick_grass": "res://assets/art/nature/clutter_thick_grass.png",
+	"thick_grass_dark": "res://assets/art/nature/clutter_thick_grass_dark.png",
+	"thick_grass_dry": "res://assets/art/nature/clutter_thick_grass_dry.png",
+	"clovers": "res://assets/art/nature/clutter_clovers.png",
+	"pebbles": "res://assets/art/nature/clutter_pebbles.png",
 }
 
 @export var prop_kind: String = "bush_green":
@@ -27,6 +36,9 @@ var _sprite: Sprite2D = null
 var _rustle_t: float = 0.0
 var _phase: float = 0.0
 var _is_bush: bool = false
+var _glow_sprite: Sprite2D = null
+var _glow_light: PointLight2D = null
+var _night_strength: float = 0.0
 
 
 func _ready() -> void:
@@ -34,6 +46,14 @@ func _ready() -> void:
 	_rebuild_visual()
 	if Engine.is_editor_hint():
 		set_process(false)
+		return
+	if prop_kind == "mushrooms_glow":
+		_setup_mushroom_glow()
+		if EventsBus.ref != null and not EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
+			EventsBus.ref.time_of_day_changed.connect(_on_time_changed)
+		if GameStateStore.ref != null:
+			_on_time_changed(GameStateStore.ref.world_hour)
+		set_process(true)
 		return
 	if _is_bush:
 		_setup_rustle_area()
@@ -55,8 +75,14 @@ func _rebuild_visual() -> void:
 	_sprite.texture = tex
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if tex != null:
-		# Pivot di pangkal bawah agar YSort & goyangan rustle natural
-		_sprite.offset = Vector2(0.0, -tex.get_height() * 0.42)
+		if prop_kind.begins_with("bush_") or prop_kind.begins_with("rock_"):
+			# Pivot di pangkal bawah agar YSort & goyangan rustle natural.
+			_sprite.offset = Vector2(0.0, -tex.get_height() * 0.42)
+			_sprite.z_index = 0
+		else:
+			# Clutter menempel di tanah dan tidak menutup kaki karakter.
+			_sprite.offset = Vector2.ZERO
+			_sprite.z_index = -2
 
 	# Batu besar solid (collision kecil di pangkal bawah), semak & batu kecil walkable
 	var is_solid: bool = (prop_kind == "rock_big" or prop_kind == "rock_moss" or prop_kind == "rock_snow")
@@ -101,10 +127,52 @@ func _on_body_entered(_body: Node2D) -> void:
 	_rustle_t = 0.45
 
 
+func _setup_mushroom_glow() -> void:
+	_glow_sprite = get_node_or_null("NightGlow") as Sprite2D
+	if _glow_sprite == null:
+		_glow_sprite = Sprite2D.new()
+		_glow_sprite.name = "NightGlow"
+		_glow_sprite.z_index = -1
+		add_child(_glow_sprite)
+	var glow_material: CanvasItemMaterial = CanvasItemMaterial.new()
+	glow_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	glow_material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_glow_sprite.material = glow_material
+	_glow_sprite.texture = _sprite.texture if _sprite != null else null
+	_glow_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_glow_sprite.modulate = Color(0.38, 1.0, 0.62, 0.0)
+
+	# Hanya sebagian rumpun memancarkan cahaya tanah agar Hutan Dalam tidak penuh lampu.
+	var light_seed: int = posmod(int(round(position.x)) * 31 + int(round(position.y)) * 17, 100)
+	if light_seed < 34:
+		_glow_light = get_node_or_null("NightLight") as PointLight2D
+		if _glow_light == null:
+			_glow_light = PointLight2D.new()
+			_glow_light.name = "NightLight"
+			_glow_light.position = Vector2(0.0, -2.0)
+			_glow_light.texture = NightLightFx.radial_light_texture()
+			_glow_light.texture_scale = 0.22
+			_glow_light.color = Color(0.35, 1.0, 0.60)
+			_glow_light.shadow_enabled = false
+			add_child(_glow_light)
+		_glow_light.energy = 0.0
+
+
+func _on_time_changed(hour: float) -> void:
+	_night_strength = NightLightFx.night_factor(hour)
+
+
 func _process(delta: float) -> void:
 	if _sprite == null:
 		return
 	var t: float = float(Time.get_ticks_msec()) * 0.001
+	if prop_kind == "mushrooms_glow":
+		var pulse: float = 0.86 + sin(t * 1.7 + _phase) * 0.14
+		if _glow_sprite != null:
+			_glow_sprite.modulate.a = _night_strength * 0.42 * pulse
+		if _glow_light != null:
+			_glow_light.energy = _night_strength * 0.22 * pulse
+		return
 	var wind: float = sin(t * 1.8 + _phase) * 0.025
 	if _rustle_t > 0.0:
 		_rustle_t = maxf(0.0, _rustle_t - delta)

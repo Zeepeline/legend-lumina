@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_tg6aq"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_cathedral.png" id="2_kevmf"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7jibs"]
+size = Vector2(108, 56)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_obpuq"]
+size = Vector2(120, 126)
+
+[node name="Cathedral" type="StaticBody2D" unique_id=578655125]
+collision_mask = 0
+script = ExtResource("1_tg6aq")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=581340448]
+texture = ExtResource("2_kevmf")
+offset = Vector2(0, -95)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=223196329]
+position = Vector2(0, -30)
+shape = SubResource("RectangleShape2D_7jibs")
+
+[node name="FadeArea" type="Area2D" parent="." unique_id=913337727]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea" unique_id=813865822]
+position = Vector2(0, -123)
+shape = SubResource("RectangleShape2D_obpuq")

@@ -439,11 +439,19 @@ static func clear_water_rect(water: TileMapLayer, c0: int, r0: int, c1: int, r1:
 			water.erase_cell(Vector2i(c, r))
 
 
-static func add_tree(ysorted: Node2D, root: Node, node_name: String, pos: Vector2, variant: String) -> void:
+static func add_tree(
+	ysorted: Node2D,
+	root: Node,
+	node_name: String,
+	pos: Vector2,
+	variant: String,
+	is_young: bool = false
+) -> void:
 	var t_inst: SproutTree = SPROUT_TREE_SCENE.instantiate() as SproutTree
 	t_inst.name = node_name
 	t_inst.position = pos
 	t_inst.variant = variant
+	t_inst.young = is_young
 	ysorted.add_child(t_inst)
 	t_inst.owner = root
 
@@ -487,20 +495,31 @@ static func add_open_tree_border(
 	step: int,
 	variant_a: String,
 	variant_b: String,
-	skip_rects: Array[Rect2] = []
+	skip_rects: Array[Rect2] = [],
+	organic: bool = false
 ) -> void:
+	if organic:
+		var placed: Array[Vector2] = []
+		var idx_organic: int = 0
+		for side: String in ["N", "S", "W", "E"]:
+			idx_organic = _add_organic_border_side(
+				ysorted, root, region_id, w, h, step, variant_a, variant_b,
+				skip_rects, side, placed, idx_organic
+			)
+		return
+
 	var idx: int = 0
 	var x: int = 44
 	while x < w - 36:
 		if not WorldLayout.is_point_on_shared_edge(region_id, "N", float(x), 24.0):
 			var p_n: Vector2 = Vector2(float(x), 46.0 + float((x * 7) % 18))
 			if not _in_any_rect(p_n, skip_rects):
-				add_tree(ysorted, root, "BorderTree_%d" % idx, p_n, variant_a if idx % 2 == 0 else variant_b)
+				add_tree(ysorted, root, "BorderTree_%d" % idx, p_n, variant_a if idx % 2 == 0 else variant_b, _should_be_young(region_id, p_n))
 				idx += 1
 		if not WorldLayout.is_point_on_shared_edge(region_id, "S", float(x), 24.0):
 			var p_s: Vector2 = Vector2(float(x + 12), float(h) - 24.0 - float((x * 5) % 18))
 			if not _in_any_rect(p_s, skip_rects):
-				add_tree(ysorted, root, "BorderTree_%d" % idx, p_s, variant_b if idx % 2 == 0 else variant_a)
+				add_tree(ysorted, root, "BorderTree_%d" % idx, p_s, variant_b if idx % 2 == 0 else variant_a, _should_be_young(region_id, p_s))
 				idx += 1
 		x += step
 
@@ -509,14 +528,69 @@ static func add_open_tree_border(
 		if not WorldLayout.is_point_on_shared_edge(region_id, "W", float(y), 24.0):
 			var p_w: Vector2 = Vector2(36.0 + float((y * 5) % 18), float(y))
 			if not _in_any_rect(p_w, skip_rects):
-				add_tree(ysorted, root, "BorderTree_%d" % idx, p_w, variant_a if idx % 2 == 0 else variant_b)
+				add_tree(ysorted, root, "BorderTree_%d" % idx, p_w, variant_a if idx % 2 == 0 else variant_b, _should_be_young(region_id, p_w))
 				idx += 1
 		if not WorldLayout.is_point_on_shared_edge(region_id, "E", float(y), 24.0):
 			var p_e: Vector2 = Vector2(float(w) - 36.0 - float((y * 7) % 18), float(y + 10))
 			if not _in_any_rect(p_e, skip_rects):
-				add_tree(ysorted, root, "BorderTree_%d" % idx, p_e, variant_b if idx % 2 == 0 else variant_a)
+				add_tree(ysorted, root, "BorderTree_%d" % idx, p_e, variant_b if idx % 2 == 0 else variant_a, _should_be_young(region_id, p_e))
 				idx += 1
 		y += step
+
+
+## Membentuk rumpun asimetris di tepi wilayah liar. Jarak antarrumpun sengaja lebih besar
+## daripada jarak antarbatang di dalam rumpun supaya siluet hutan tidak menjadi pagar lurus.
+static func _add_organic_border_side(
+	ysorted: Node2D,
+	root: Node,
+	region_id: StringName,
+	w: int,
+	h: int,
+	step: int,
+	variant_a: String,
+	variant_b: String,
+	skip_rects: Array[Rect2],
+	side: String,
+	placed: Array[Vector2],
+	start_idx: int
+) -> int:
+	var idx: int = start_idx
+	var side_seed: int = String(region_id).hash() + side.hash()
+	var length: int = w if side == "N" or side == "S" else h
+	var along: int = 46 + (_hash_int(length, step, side_seed) % 31)
+	var cluster_idx: int = 0
+	while along < length - 44:
+		var cluster_hash: int = _hash_int(along, cluster_idx, side_seed)
+		var member_count: int = 2 + (cluster_hash % 3)
+		for member: int in member_count:
+			var member_hash: int = _hash_int(along, member, cluster_hash + 17)
+			var along_offset: float = float((member_hash % 61) - 30)
+			var inward: float = 30.0 + float(_hash_int(member, along, member_hash + 23) % 49)
+			var edge_pos: float = float(along) + along_offset
+			var pos: Vector2
+			match side:
+				"N":
+					pos = Vector2(edge_pos, inward)
+				"S":
+					pos = Vector2(edge_pos, float(h) - inward)
+				"W":
+					pos = Vector2(inward, edge_pos)
+				_:
+					pos = Vector2(float(w) - inward, edge_pos)
+			if pos.x < 28.0 or pos.x > float(w) - 28.0 or pos.y < 28.0 or pos.y > float(h) - 28.0:
+				continue
+			if WorldLayout.is_point_on_shared_edge(region_id, side, edge_pos, 28.0):
+				continue
+			if _in_any_rect(pos, skip_rects) or _too_close(pos, placed, 36.0):
+				continue
+			var variant: String = variant_a if (member_hash % 10) < 6 else variant_b
+			add_tree(ysorted, root, "BorderTree_%d" % idx, pos, variant, _should_be_young(region_id, pos))
+			placed.append(pos)
+			idx += 1
+		cluster_idx += 1
+		var gap_hash: int = _hash_int(along, cluster_idx, side_seed + 31)
+		along += maxi(step, 72) + 38 + (gap_hash % 67)
+	return idx
 
 
 ## Membentuk batas collider tepi peta HANYA di sisi yang mengarah keluar Benua Lumina.
@@ -686,8 +760,11 @@ static func populate_nature_and_deco(
 	var rows: int = int(m["rows"])
 
 	var keep_pts: Array[Vector2] = avoid_pts.duplicate()
+	var placed_trees: Array[Vector2] = []
 	for ch: Node in ysorted.get_children():
-		if ch is Node2D:
+		if ch is SproutTree:
+			placed_trees.append((ch as Node2D).position)
+		elif ch is Node2D:
 			var n2: Node2D = ch as Node2D
 			keep_pts.append(n2.position)
 	var spawns_node: Node = root.get_node_or_null("SpawnPoints")
@@ -698,11 +775,6 @@ static func populate_nature_and_deco(
 	for ch: Node in root.get_children():
 		if ch is Portal:
 			keep_pts.append((ch as Node2D).position)
-
-	var placed_trees: Array[Vector2] = []
-	for ch: Node in ysorted.get_children():
-		if ch is SproutTree:
-			placed_trees.append((ch as Node2D).position)
 
 	var seed_val: int = _hash_int(cols, rows, String(region_id).hash())
 	var step_cells: int = 3
@@ -736,25 +808,74 @@ static func populate_nature_and_deco(
 		max_trees = 14
 
 	var added_trees: int = 0
-	for r: int in range(3, rows - 3, step_cells):
-		for c: int in range(3, cols - 3, step_cells):
-			if added_trees >= max_trees:
-				break
-			if not _is_clear_grass_block(grid, water_grid, cols, rows, c, r, 1):
-				continue
-			var score: int = _hash_int(c, r, seed_val) % 100
-			if score < tree_threshold:
-				continue
-			var ox: float = float((_hash_int(c, r, seed_val + 3) % 18) - 9)
-			var oy: float = float((_hash_int(c, r, seed_val + 7) % 18) - 9)
-			var pos: Vector2 = Vector2(float(c) * 16.0 + 8.0 + ox, float(r) * 16.0 + 8.0 + oy)
-			if _in_any_rect(pos, extra_skips) or _too_close(pos, keep_pts, 64.0) or _too_close(pos, placed_trees, min_tree_dist):
-				continue
-			var variant: String = _pick_biome_tree(biome, _hash_int(c, r, seed_val + 11))
-			add_tree(ysorted, root, "NatTree_%d" % added_trees, pos, variant)
-			placed_trees.append(pos)
-			keep_pts.append(pos)
-			added_trees += 1
+	if biome == &"city":
+		# Kota besar tetap memakai ritme teratur seperti pohon jalan dan taman terencana.
+		for r: int in range(3, rows - 3, step_cells):
+			for c: int in range(3, cols - 3, step_cells):
+				if added_trees >= max_trees:
+					break
+				if not _is_clear_grass_block(grid, water_grid, cols, rows, c, r, 1):
+					continue
+				var score: int = _hash_int(c, r, seed_val) % 100
+				if score < tree_threshold:
+					continue
+				var ox: float = float((_hash_int(c, r, seed_val + 3) % 18) - 9)
+				var oy: float = float((_hash_int(c, r, seed_val + 7) % 18) - 9)
+				var pos: Vector2 = Vector2(float(c) * 16.0 + 8.0 + ox, float(r) * 16.0 + 8.0 + oy)
+				if _in_any_rect(pos, extra_skips) or _tree_canopy_blocks_any(pos, keep_pts) or _too_close(pos, placed_trees, min_tree_dist):
+					continue
+				var variant: String = _pick_biome_tree(biome, _hash_int(c, r, seed_val + 11))
+				add_tree(ysorted, root, "NatTree_%d" % added_trees, pos, variant)
+				placed_trees.append(pos)
+				added_trees += 1
+	else:
+		# Desa dan alam liar memakai rumpun 2-4 pohon dengan ruang kosong lebar antarrumpun.
+		var cluster_step: int = 9 if biome == &"village" else (6 if biome == &"deepwood" else (7 if biome == &"forest" else 8))
+		var cluster_threshold: int = 73 if biome == &"village" else (34 if biome == &"deepwood" else (48 if biome == &"forest" else 58))
+		var cluster_gap: float = 138.0 if biome == &"village" else (94.0 if biome == &"deepwood" else (108.0 if biome == &"forest" else 118.0))
+		var cluster_centers: Array[Vector2] = []
+		for r: int in range(4, rows - 4, cluster_step):
+			for c: int in range(4, cols - 4, cluster_step):
+				if added_trees >= max_trees:
+					break
+				var cluster_hash: int = _hash_int(c, r, seed_val + 83)
+				if (cluster_hash % 100) < cluster_threshold:
+					continue
+				var center: Vector2 = Vector2(
+					float(c) * 16.0 + 8.0 + float((_hash_int(c, r, seed_val + 89) % 31) - 15),
+					float(r) * 16.0 + 8.0 + float((_hash_int(c, r, seed_val + 97) % 31) - 15)
+				)
+				if _in_any_rect(center, extra_skips) or _tree_canopy_blocks_any(center, keep_pts) or _too_close(center, cluster_centers, cluster_gap):
+					continue
+				var member_count: int = 2 + (cluster_hash % 3)
+				var cluster_points: Array[Vector2] = []
+				for member: int in member_count:
+					if added_trees >= max_trees:
+						break
+					var member_hash: int = _hash_int(c + member, r - member, cluster_hash + 101)
+					var angle: float = float(member_hash % 628) / 100.0 + float(member) * 2.399963
+					var radius: float = 8.0 if member == 0 else 38.0 + float(member_hash % 29)
+					var pos: Vector2 = center + Vector2(cos(angle) * radius, sin(angle) * radius * 0.72)
+					var cell: Vector2i = Vector2i(int(pos.x / 16.0), int(pos.y / 16.0))
+					if cell.x < 2 or cell.x >= cols - 2 or cell.y < 2 or cell.y >= rows - 2:
+						continue
+					if not _is_clear_grass_block(grid, water_grid, cols, rows, cell.x, cell.y, 1):
+						continue
+					if _in_any_rect(pos, extra_skips) or _tree_canopy_blocks_any(pos, keep_pts):
+						continue
+					if _too_close(pos, placed_trees, 36.0) or _too_close(pos, cluster_points, 36.0):
+						continue
+					var variant: String = _pick_biome_tree(biome, member_hash + 109)
+					var is_young: bool = biome != &"village" and (member_hash % 100) < 18
+					add_tree(ysorted, root, "NatTree_%d" % added_trees, pos, variant, is_young)
+					placed_trees.append(pos)
+					cluster_points.append(pos)
+					added_trees += 1
+				if not cluster_points.is_empty():
+					cluster_centers.append(center)
+
+	# Dekorasi berikutnya perlu menjaga jarak dari seluruh pohon, termasuk anggota rumpun baru.
+	keep_pts.append_array(placed_trees)
 
 	# Semak, batu, bunga, dan clutter organik di tanah rumput
 	var max_deco: int = 280 if biome == &"deepwood" else (160 if biome == &"forest" else (110 if biome == &"river" else (42 if biome == &"city" else 76)))
@@ -806,112 +927,92 @@ static func _pick_biome_tree(biome: StringName, h: int) -> String:
 	var k: int = h % 10
 	match biome:
 		&"village":
-			if k < 2:
+			if k < 3:
 				return "apple"
-			if k == 2:
+			if k < 5:
 				return "orange"
-			return "big" if k < 7 else "big_dark"
+			return "big"
 		&"meadow":
-			if k == 0:
-				return "apple"
-			if k == 1:
-				return "orange"
-			return "big" if k < 7 else "tall"
+			return "big" if k < 8 else "tall"
 		&"forest":
-			if k < 4:
-				return "tall_dark"
-			return "big_dark" if k < 8 else "tall"
+			return "big_dark" if k < 6 else "tall_dark"
 		&"deepwood":
 			return "giant" if k < 4 else "tall_dark"
+		&"lake", &"river":
+			return "river_big" if k < 7 else "river_tall"
+		&"road":
+			return "dry_big" if k < 7 else "dry_tall"
 		&"snow":
 			return "snow" if k < 7 else "snow_tall"
 		&"swamp":
-			return "swamp" if k < 7 else "big_dark"
+			return "swamp"
 		&"city":
-			return "apple" if k == 0 else ("big" if k < 7 else "tall")
+			return "big" if k < 8 else "tall"
 		_:
 			return "big" if k < 6 else "tall"
 
 
 static func _spawn_biome_deco(ysorted: Node2D, root: Node, biome: StringName, kind: int, idx: int, pos: Vector2) -> void:
-	var tex_path: String = "res://assets/art/ground/deco_tuft.png"
-	var sc: float = 1.2
+	var tex_path: String = "res://assets/art/nature/clutter_thick_grass.png"
+	var sc: float = 1.0
 	var col_sz: Vector2 = Vector2.ZERO
 	var z_off: int = -5
 	if biome == &"snow":
 		if kind < 3:
-			tex_path = "res://assets/art/nature/bushW.png"
-			sc = 0.72
+			tex_path = "res://assets/art/nature/bush_snow.png"
 			col_sz = Vector2(20, 8)
 		elif kind < 6:
-			tex_path = "res://assets/art/nature/gpt_rock.png"
-			sc = 0.80
+			tex_path = "res://assets/art/nature/rock_snow.png"
 			col_sz = Vector2(18, 8)
 		else:
 			tex_path = "res://assets/art/nature/clutter_pebbles.png"
-			sc = 1.0
 	elif biome == &"deepwood":
 		if kind == 0:
-			tex_path = "res://assets/art/nature/bushP.png"
-			sc = 0.72
+			tex_path = "res://assets/art/nature/bush_berry.png"
 			col_sz = Vector2(20, 8)
 		elif kind < 3:
-			tex_path = "res://assets/art/nature/bushG2.png"
-			sc = 0.72
+			tex_path = "res://assets/art/nature/bush_green.png"
 			col_sz = Vector2(22, 8)
 		elif kind < 5:
-			tex_path = "res://assets/art/nature/deepwood_moss_island_1.png"
-			sc = 0.90
+			tex_path = "res://assets/art/nature/clutter_thick_grass_dark.png"
 		elif kind < 7:
-			tex_path = "res://assets/art/nature/dwclutter_fallen_leaves.png"
+			tex_path = "res://assets/art/nature/clutter_fallen_leaves.png"
 		elif kind < 9:
 			tex_path = "res://assets/art/nature/clutter_mushrooms.png"
-			sc = 1.0
 		else:
-			tex_path = "res://assets/art/nature/stumpWoods.png"
-			sc = 0.80
-			col_sz = Vector2(16, 8)
+			tex_path = "res://assets/art/nature/clutter_branch.png"
 	elif biome == &"swamp":
 		if kind < 3:
-			tex_path = "res://assets/art/nature/bushG2.png"
-			sc = 0.72
+			tex_path = "res://assets/art/nature/bush_swamp.png"
 			col_sz = Vector2(22, 8)
 		elif kind < 6:
-			tex_path = "res://assets/art/ground/deco_mushroom.png"
+			tex_path = "res://assets/art/nature/clutter_mushrooms.png"
 		elif kind < 8:
-			tex_path = "res://assets/art/ground/deco_reeds.png"
-			sc = 0.65
+			tex_path = "res://assets/art/nature/clutter_thick_grass_dark.png"
 		else:
-			tex_path = "res://assets/art/nature/gpt_log.png"
-			col_sz = Vector2(20, 8)
+			tex_path = "res://assets/art/nature/clutter_branch.png"
 	else:
 		if kind < 2:
-			tex_path = "res://assets/art/nature/bushG1.png" if biome != &"city" else "res://assets/art/nature/bushP.png"
-			sc = 0.70
+			tex_path = "res://assets/art/nature/bush_green.png"
 			col_sz = Vector2(20, 8)
 		elif kind == 2:
-			tex_path = "res://assets/art/nature/bushP.png"
-			sc = 0.72
+			tex_path = "res://assets/art/nature/bush_berry.png"
 			col_sz = Vector2(18, 8)
 		elif kind == 3:
 			tex_path = "res://assets/art/nature/clutter_clovers.png"
 		elif kind == 4:
-			tex_path = "res://assets/art/ground/deco_fl_y1.png"
-			sc = 1.4
+			tex_path = "res://assets/art/nature/clutter_thick_grass.png"
 		elif kind == 5:
-			tex_path = "res://assets/art/ground/deco_fl_p1.png"
-			sc = 1.4
+			tex_path = "res://assets/art/nature/clutter_fallen_leaves.png"
 		elif kind == 6:
-			tex_path = "res://assets/art/ground/deco_fl_v1.png"
-			sc = 1.4
+			tex_path = "res://assets/art/nature/clutter_branch.png"
 		elif kind == 7:
-			tex_path = "res://assets/art/nature/clutter_wild_cluster.png"
+			tex_path = "res://assets/art/nature/clutter_thick_grass_dry.png" if biome == &"road" else "res://assets/art/nature/clutter_thick_grass.png"
 		elif kind == 8:
-			tex_path = "res://assets/art/nature/gpt_rock.png"
-			sc = 0.78
+			tex_path = "res://assets/art/nature/rock_small.png"
 			col_sz = Vector2(18, 8)
 		else:
-			tex_path = "res://assets/art/nature/gpt_mush.png"
+			tex_path = "res://assets/art/nature/clutter_mushrooms.png"
 	if col_sz != Vector2.ZERO:
 		z_off = 0
 	add_scaled_prop(ysorted, root, "NatDeco_%d" % idx, tex_path, pos, sc, col_sz, z_off)
@@ -956,6 +1057,24 @@ static func _too_close(p: Vector2, pts: Array[Vector2], min_d: float) -> bool:
 		if p.distance_squared_to(q) < min_sq:
 			return true
 	return false
+
+
+## Bentuk konservatif kanopi besar: hanya pohon di depan target yang dapat menutup target lewat YSort.
+static func _tree_canopy_blocks_any(tree_pos: Vector2, protected_pts: Array[Vector2]) -> bool:
+	for point: Vector2 in protected_pts:
+		var delta: Vector2 = tree_pos - point
+		if delta.y > 3.0 and delta.y < 132.0 and absf(delta.x) < 58.0:
+			return true
+	return false
+
+
+static func _should_be_young(region_id: StringName, tree_pos: Vector2) -> bool:
+	var rid: String = String(region_id)
+	if rid == "village" or rid.begins_with("k"):
+		return false
+	var px: int = int(round(tree_pos.x))
+	var py: int = int(round(tree_pos.y))
+	return (_hash_int(px, py, rid.hash() + 431) % 100) < 18
 
 
 static func _hash_int(a: int, b: int, seed_val: int) -> int:

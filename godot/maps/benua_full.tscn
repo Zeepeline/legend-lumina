@@ -15,9 +15,9 @@
 [ext_resource type="PackedScene" path="res://maps/kbawah.tscn" id="13_tl0cn"]
 [ext_resource type="PackedScene" path="res://maps/kpermukiman.tscn" id="14_t2q6a"]
 
-[node name="BenuaFull" type="Node2D" unique_id=502062972]
+[node name="BenuaFull" type="Node2D" unique_id=2123254411]
 
-[node name="Region_village" type="Node2D" parent="." unique_id=2105966083 instance=ExtResource("1_jseqj")]
+[node name="Region_village" type="Node2D" parent="." unique_id=1579524329 instance=ExtResource("1_jseqj")]
 y_sort_enabled = true
 position = Vector2(3000, 3000)
 metadata/is_indoor = false
@@ -80,35 +80,35 @@ metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
 
-[node name="Region_kgate" type="Node2D" parent="." unique_id=78866041 instance=ExtResource("10_lch5s")]
+[node name="Region_kgate" type="Node2D" parent="." unique_id=2090337332 instance=ExtResource("10_lch5s")]
 y_sort_enabled = true
 position = Vector2(1112, 160)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
 
-[node name="Region_kpasar" type="Node2D" parent="." unique_id=1357816453 instance=ExtResource("11_rumsq")]
+[node name="Region_kpasar" type="Node2D" parent="." unique_id=1921204571 instance=ExtResource("11_rumsq")]
 y_sort_enabled = true
 position = Vector2(1612, -1040)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
 
-[node name="Region_kakademi" type="Node2D" parent="." unique_id=737987100 instance=ExtResource("12_jvhns")]
+[node name="Region_kakademi" type="Node2D" parent="." unique_id=1998582513 instance=ExtResource("12_jvhns")]
 y_sort_enabled = true
 position = Vector2(1708, -2032)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
 
-[node name="Region_kbawah" type="Node2D" parent="." unique_id=1255053524 instance=ExtResource("13_tl0cn")]
+[node name="Region_kbawah" type="Node2D" parent="." unique_id=658698945 instance=ExtResource("13_tl0cn")]
 y_sort_enabled = true
 position = Vector2(412, -920)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
 
-[node name="Region_kpermukiman" type="Node2D" parent="." unique_id=252346867 instance=ExtResource("14_t2q6a")]
+[node name="Region_kpermukiman" type="Node2D" parent="." unique_id=1559324045 instance=ExtResource("14_t2q6a")]
 y_sort_enabled = true
 position = Vector2(3212, -920)
 metadata/is_indoor = false

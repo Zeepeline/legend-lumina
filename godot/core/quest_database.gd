@@ -7,7 +7,7 @@ const QUESTS: Array[Dictionary] = [
 		"name_key": "q_forest_bandits",
 		"desc_key": "q_forest_bandits_desc",
 		"kind": "flag_any",
-		"keys": ["mb_goblin", "boss_goblin_king"],
+		"keys": ["boss_gchief", "boss_gking", "boss_slaver_captain"],
 		"reward_gold": 80,
 		"reward_exp": 60,
 	},
@@ -62,7 +62,7 @@ const QUESTS: Array[Dictionary] = [
 		"name_key": "sq_goblin_king",
 		"desc_key": "sq_goblin_king_desc",
 		"kind": "flag_all",
-		"keys": ["boss_goblin_king", "boss_squeen"],
+		"keys": ["boss_gking", "boss_squeen"],
 		"reward_gold": 150,
 		"reward_exp": 120,
 	},
@@ -151,6 +151,14 @@ static func get_quest(id: StringName) -> Dictionary:
 	return {}
 
 
+## Nama penanda sebelum data bos diselaraskan dengan jurnal.
+const LEGACY_BOSS_FLAGS: Dictionary = {"boss_gchief": "mb_goblin", "boss_gking": "boss_goblin_king"}
+
+
+static func _has_flag(flags: Dictionary, key: String) -> bool:
+	return bool(flags.get(key, false)) or (LEGACY_BOSS_FLAGS.has(key) and bool(flags.get(LEGACY_BOSS_FLAGS[key], false)))
+
+
 static func is_completed(entry: Dictionary, snapshot: Dictionary) -> bool:
 	var kind: String = String(entry.get("kind", ""))
 	var flags: Dictionary = snapshot.get("flags", {}) as Dictionary
@@ -161,13 +169,13 @@ static func is_completed(entry: Dictionary, snapshot: Dictionary) -> bool:
 	if kind == "flag_any":
 		var keys: Array = entry.get("keys", []) as Array
 		for k: Variant in keys:
-			if bool(flags.get(str(k), false)):
+			if _has_flag(flags, str(k)):
 				return true
 		return false
 	if kind == "flag_all":
 		var keys: Array = entry.get("keys", []) as Array
 		for k: Variant in keys:
-			if not bool(flags.get(str(k), false)):
+			if not _has_flag(flags, str(k)):
 				return false
 		return true
 	if kind == "visited_any":

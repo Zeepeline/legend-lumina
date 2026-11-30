@@ -12,20 +12,81 @@ const SHEET_MAP: Dictionary = {
 	"orange": preload("res://assets/art/nature/tree_orange_sheet.png"),
 	"tall": preload("res://assets/art/nature/tree_tall_sheet.png"),
 	"tall_dark": preload("res://assets/art/nature/tree_tall_dark_sheet.png"),
+	"river_big": preload("res://assets/art/nature/tree_big_river_sheet.png"),
+	"river_tall": preload("res://assets/art/nature/tree_tall_river_sheet.png"),
+	"dry_big": preload("res://assets/art/nature/tree_big_dry_sheet.png"),
+	"dry_tall": preload("res://assets/art/nature/tree_tall_dry_sheet.png"),
 	"snow_tall": preload("res://assets/art/nature/tree_tall_snow_sheet.png"),
 	"giant": preload("res://assets/art/nature/tree_giant_sheet.png"),
 }
+const SHEET_VARIANTS: Dictionary = {
+	"big": [
+		preload("res://assets/art/nature/tree_big_sheet.png"),
+		preload("res://assets/art/nature/tree_big_v2_sheet.png"),
+		preload("res://assets/art/nature/tree_big_v3_sheet.png"),
+	],
+	"big_dark": [
+		preload("res://assets/art/nature/tree_big_dark_sheet.png"),
+		preload("res://assets/art/nature/tree_big_dark_v2_sheet.png"),
+		preload("res://assets/art/nature/tree_big_dark_v3_sheet.png"),
+	],
+	"river_big": [
+		preload("res://assets/art/nature/tree_big_river_sheet.png"),
+		preload("res://assets/art/nature/tree_big_river_v2_sheet.png"),
+		preload("res://assets/art/nature/tree_big_river_v3_sheet.png"),
+	],
+	"dry_big": [
+		preload("res://assets/art/nature/tree_big_dry_sheet.png"),
+		preload("res://assets/art/nature/tree_big_dry_v2_sheet.png"),
+		preload("res://assets/art/nature/tree_big_dry_v3_sheet.png"),
+	],
+	"snow": [
+		preload("res://assets/art/nature/tree_big_snow_sheet.png"),
+		preload("res://assets/art/nature/tree_big_snow_v2_sheet.png"),
+		preload("res://assets/art/nature/tree_big_snow_v3_sheet.png"),
+	],
+	"apple": [
+		preload("res://assets/art/nature/tree_apple_sheet.png"),
+		preload("res://assets/art/nature/tree_apple_v2_sheet.png"),
+		preload("res://assets/art/nature/tree_apple_v3_sheet.png"),
+	],
+	"orange": [
+		preload("res://assets/art/nature/tree_orange_sheet.png"),
+		preload("res://assets/art/nature/tree_orange_v2_sheet.png"),
+		preload("res://assets/art/nature/tree_orange_v3_sheet.png"),
+	],
+}
+const YOUNG_SHEET_MAP: Dictionary = {
+	"big": preload("res://assets/art/nature/tree_big_young_sheet.png"),
+	"big_dark": preload("res://assets/art/nature/tree_big_dark_young_sheet.png"),
+	"river_big": preload("res://assets/art/nature/tree_big_river_young_sheet.png"),
+	"dry_big": preload("res://assets/art/nature/tree_big_dry_young_sheet.png"),
+	"snow": preload("res://assets/art/nature/tree_big_snow_young_sheet.png"),
+	"swamp": preload("res://assets/art/nature/tree_big_swamp_young_sheet.png"),
+	"tall": preload("res://assets/art/nature/tree_tall_young_sheet.png"),
+	"tall_dark": preload("res://assets/art/nature/tree_tall_dark_young_sheet.png"),
+	"river_tall": preload("res://assets/art/nature/tree_tall_river_young_sheet.png"),
+	"dry_tall": preload("res://assets/art/nature/tree_tall_dry_young_sheet.png"),
+	"snow_tall": preload("res://assets/art/nature/tree_tall_snow_young_sheet.png"),
+	"giant": preload("res://assets/art/nature/tree_giant_young_sheet.png"),
+}
 const SHEET_FRAMES: int = 8
 
-@export_enum("big", "tall", "big_dark", "tall_dark", "apple", "orange", "snow", "snow_tall", "swamp", "giant") var variant: String = "big":
+@export_enum("big", "tall", "big_dark", "tall_dark", "river_big", "river_tall", "dry_big", "dry_tall", "apple", "orange", "snow", "snow_tall", "swamp", "giant") var variant: String = "big":
 	set(v):
 		variant = v
+		if is_inside_tree():
+			_apply_variant()
+@export var young: bool = false:
+	set(value):
+		young = value
 		if is_inside_tree():
 			_apply_variant()
 
 var _canopy_fade_tween: Tween = null
 var _sway_timer: Timer = null
 var _sil_shadow: Sprite2D = null
+var _understory: Sprite2D = null
 
 
 func _ready() -> void:
@@ -44,6 +105,12 @@ func _apply_variant() -> void:
 		return
 	var is_giant: bool = variant == "giant"
 	var tex: Texture2D = SHEET_MAP.get(variant, SHEET_MAP["big"]) as Texture2D
+	var shape_options: Array = SHEET_VARIANTS.get(variant, []) as Array
+	if young and YOUNG_SHEET_MAP.has(variant):
+		tex = YOUNG_SHEET_MAP[variant] as Texture2D
+	elif not shape_options.is_empty():
+		var shape_seed: int = (int(round(position.x)) * 73856093) ^ (int(round(position.y)) * 19349663)
+		tex = shape_options[posmod(shape_seed, shape_options.size())] as Texture2D
 
 	spr.texture = tex
 	spr.hframes = SHEET_FRAMES
@@ -52,6 +119,21 @@ func _apply_variant() -> void:
 	spr.scale = Vector2.ONE
 	spr.offset = Vector2(0.0, -float(tex.get_height()) * 0.5)
 	spr.modulate = Color.WHITE
+
+	var trunk_collision: CollisionShape2D = get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if trunk_collision != null and trunk_collision.shape is RectangleShape2D:
+		var trunk_shape: RectangleShape2D = (trunk_collision.shape as RectangleShape2D).duplicate() as RectangleShape2D
+		trunk_shape.size = Vector2(12.0, 6.0) if young else Vector2(16.0, 8.0)
+		trunk_collision.shape = trunk_shape
+
+	if _understory == null:
+		_understory = get_node_or_null("Understory") as Sprite2D
+	if _understory != null:
+		var uses_green_ground: bool = variant not in ["snow", "snow_tall", "swamp"]
+		_understory.visible = uses_green_ground
+		_understory.flip_h = posmod(int(position.x + position.y), 2) == 1
+		# Setiap objek pohon memengaruhi tepat 8x8 petak tanah (128x128 px).
+		_understory.scale = Vector2.ONE
 
 	if not Engine.is_editor_hint() and _sway_timer == null:
 		_sway_timer = Timer.new()

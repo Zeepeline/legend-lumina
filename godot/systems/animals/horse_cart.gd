@@ -12,6 +12,11 @@ extends Node2D
 ## Kusir: "" = tanpa kusir, "mc" = base model tokoh utama, selain itu nama skin rig NPC (mis. "girl_red").
 ## Kusir = player_rig biasa (bukan pemain) dengan pose "sit"; jadi semua karakter rig — termasuk MC — bisa duduk.
 @export var driver: String = ""
+@export var initial_dir: Vector2 = Vector2.DOWN
+@export var initial_pose: String = "idle"
+@export var route_points: Array[Vector2] = []
+@export var move_speed: float = 26.0
+@export var pause_at_ends: float = 2.5
 
 ## Arah samping/serong: gerobak digeser supaya ujung tiang DEKAT (cart.json "shaft_end", sudah diperpanjang oleh
 ## cut_cart.py) tepat di tali pelana kuda HITCH (relatif titik tanah kuda); tampak samping tanah gerobak = tanah kuda.
@@ -73,6 +78,10 @@ var _info: Dictionary = {}
 var _dir: String = "south"
 var _walking: bool = false
 var _t: float = 0.0
+var _route_idx: int = 0
+var _route_step: int = 1
+var _route_wait: float = 0.0
+var _last_face_dir: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -150,7 +159,9 @@ func _ready() -> void:
 		_reins.color = REIN_COLOR
 		add_child(_reins)
 	add_child(_front_root)
-	face(Vector2.DOWN)
+	face(initial_dir)
+	if initial_pose != "idle":
+		play_pose(initial_pose)
 
 
 func face(dir: Vector2) -> void:
@@ -252,6 +263,8 @@ func play_pose(base: String, restart: bool = false) -> void:
 func _process(delta: float) -> void:
 	if _cart_spr == null:
 		return
+	if route_points.size() >= 2:
+		_process_route(delta)
 	if _walking:
 		_t += delta
 	var fr: int = int(_t * WHEEL_FPS) % maxi(_wheel_frames, 1)
@@ -269,3 +282,31 @@ func _process(delta: float) -> void:
 	_update_reins()
 	for wi: int in _wheels.size():
 		_wheels[wi].position.y = _wheel_y[wi] + bob
+
+
+func _process_route(delta: float) -> void:
+	if _route_wait > 0.0:
+		_route_wait -= delta
+		if _route_wait <= 0.0:
+			play_pose("walk")
+		return
+	var target: Vector2 = route_points[_route_idx]
+	var diff: Vector2 = target - position
+	if diff.length() <= 3.0:
+		position = target
+		var next_idx: int = _route_idx + _route_step
+		if next_idx >= route_points.size() or next_idx < 0:
+			_route_step = -_route_step
+			_route_idx += _route_step
+			_route_wait = pause_at_ends
+			play_pose("idle")
+		else:
+			_route_idx = next_idx
+		return
+	var dir: Vector2 = diff.normalized()
+	if _last_face_dir.distance_to(dir) > 0.15:
+		_last_face_dir = dir
+		face(dir)
+	if not _walking:
+		play_pose("walk")
+	position += dir * move_speed * delta

@@ -193,7 +193,10 @@ def main(name):
     pivots = {}
     for d, key in enumerate(DIRS):
         c = cfg['dirs'][key]
-        spr = extract(im, c['box'], cfg.get('pixel_size', [4.1, 4.45]))
+        if "sprite" in c:
+            spr = np.array(Image.open(c["sprite"]).convert("RGBA"))
+        else:
+            spr = extract(im, c['box'], cfg.get('pixel_size', [4.1, 4.45]))
         if c.get('mirror'):
             spr = spr[:, ::-1].copy()
         if cfg.get('tidy', 0):

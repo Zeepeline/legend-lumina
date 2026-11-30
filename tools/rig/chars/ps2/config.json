@@ -1,0 +1,197 @@
+{
+  "ref": "tools/rig/chars/ps2/ref.png",
+  "out": "godot/assets/rig/ps2",
+  "head_center_above_torso": 21,
+  "dirs": {
+    "S": {
+      "sprite": "tools/rig/chars/ps2/S.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          18,
+          22,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          0,
+          4,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          11,
+          22,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          0,
+          10,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": false
+    },
+    "SW": {
+      "sprite": "tools/rig/chars/ps2/SW.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          17,
+          21,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          0,
+          4,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          11,
+          21,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          0,
+          10,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": false
+    },
+    "W": {
+      "sprite": "tools/rig/chars/ps2/W.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          9,
+          13,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          9,
+          13,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          8,
+          21,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          8,
+          21,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": true
+    },
+    "NW": {
+      "sprite": "tools/rig/chars/ps2/NW.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          17,
+          21,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          0,
+          4,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          11,
+          21,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          0,
+          10,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": false
+    },
+    "N": {
+      "sprite": "tools/rig/chars/ps2/N.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          17,
+          21,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          0,
+          4,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          11,
+          21,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          0,
+          10,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": false
+    }
+  }
+}

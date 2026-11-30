@@ -4,8 +4,8 @@ extends Control
 ## jeda tunggu berupa tirai gelap yang turun, biaya MP di pojok kanan bawah.
 
 const SLOT_COUNT: int = 5
-const SLOT_STEP: float = 27.0
-const SLOT_SIZE: float = 24.0
+const SLOT_STEP: float = 25.0
+const SLOT_SIZE: float = 22.0
 const DIAMOND_R: float = 11.0
 const ICONS: Dictionary = {
 	&"fire": preload("res://assets/art/ui/ic_fire.png"),
@@ -75,8 +75,18 @@ func _on_touch_toggled(enabled: bool) -> void:
 	offset_bottom = -22.0 if enabled else -2.0
 
 
-func _slot_center(idx: int) -> Vector2:
-	var total_w: float = float(SLOT_COUNT - 1) * SLOT_STEP
+func _visible_skills() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for sk: Dictionary in SkillDatabase.SKILLS:
+		if _learned.has(sk["id"] as StringName):
+			out.append(sk)
+			if out.size() >= SLOT_COUNT:
+				break
+	return out
+
+
+func _slot_center(idx: int, total: int = SLOT_COUNT) -> Vector2:
+	var total_w: float = float(maxi(0, total - 1)) * SLOT_STEP
 	var start_x: float = (size.x - total_w) * 0.5
 	return Vector2(floorf(start_x + float(idx) * SLOT_STEP), floorf(size.y * 0.5))
 
@@ -94,19 +104,17 @@ func _gui_input(event: InputEvent) -> void:
 	if tap_pos.x < 0.0:
 		return
 
-	var count: int = mini(SLOT_COUNT, SkillDatabase.SKILLS.size())
-	for i: int in count:
-		var c: Vector2 = _slot_center(i)
+	var vis: Array[Dictionary] = _visible_skills()
+	for i: int in vis.size():
+		var c: Vector2 = _slot_center(i, vis.size())
 		if absf(tap_pos.x - c.x) <= SLOT_SIZE * 0.5 + 1.0 and absf(tap_pos.y - c.y) <= SLOT_SIZE * 0.5 + 1.0:
-			var sk: Dictionary = SkillDatabase.SKILLS[i]
+			var sk: Dictionary = vis[i]
 			var sk_id: StringName = sk["id"]
-			if _learned.has(sk_id) and GameStateStore.ref != null:
+			if GameStateStore.ref != null:
 				GameStateStore.ref.set_active_skill(sk_id)
 				if AudioService.ref != null:
 					AudioService.ref.play_ui_id(&"ui_click")
 				refresh_from_state()
-			elif EventsBus.ref != null:
-				EventsBus.ref.notification_requested.emit(tr("ui_locked"))
 			accept_event()
 			return
 
@@ -123,26 +131,24 @@ func _make_sb(tex: Texture2D) -> StyleBoxTexture:
 
 func _draw() -> void:
 	var font: Font = get_theme_default_font()
-	var count: int = mini(SLOT_COUNT, SkillDatabase.SKILLS.size())
-	for i: int in count:
-		var sk: Dictionary = SkillDatabase.SKILLS[i]
+	var vis: Array[Dictionary] = _visible_skills()
+	for i: int in vis.size():
+		var sk: Dictionary = vis[i]
 		var sk_id: StringName = sk["id"]
-		var is_learned: bool = _learned.has(sk_id)
-		var is_active: bool = is_learned and _active_id == sk_id
+		var is_active: bool = _active_id == sk_id
 		var mp_cost: int = int(sk["mp_cost"])
-		var no_mp: bool = is_learned and _mp_cur < mp_cost
-		var c: Vector2 = _slot_center(i)
+		var no_mp: bool = _mp_cur < mp_cost
+		var c: Vector2 = _slot_center(i, vis.size())
 		var r: Rect2 = Rect2(c - Vector2(SLOT_SIZE, SLOT_SIZE) * 0.5, Vector2(SLOT_SIZE, SLOT_SIZE))
 		draw_style_box(_sb_sel if is_active else _sb, r)
-		var tex: Texture2D = (ICONS.get(sk_id, LOCK_TEX) as Texture2D) if is_learned else LOCK_TEX
+		var tex: Texture2D = ICONS.get(sk_id, LOCK_TEX) as Texture2D
 		var ipos: Vector2 = (c - tex.get_size() * 0.5).floor() - Vector2(0.0, 1.0)
-		var mod: Color = Color(1, 1, 1, 0.45) if no_mp else (Color(1, 1, 1, 1) if is_learned else Color(1, 1, 1, 0.7))
+		var mod: Color = Color(1, 1, 1, 0.45) if no_mp else Color(1, 1, 1, 1)
 		draw_texture(tex, ipos, mod)
 		if is_active and _cooldown_ratio > 0.02:
 			var ch: float = floorf((SLOT_SIZE - 4.0) * _cooldown_ratio)
 			draw_rect(Rect2(r.position.x + 2.0, r.position.y + 2.0, SLOT_SIZE - 4.0, ch), Color(0.024, 0.004, 0.02, 0.55))
-		if is_learned:
-			var cost_text: String = "%d" % mp_cost
-			var col: Color = Color(0.243, 0.471, 0.745, 1.0) if not no_mp else Color(0.639, 0.161, 0.11, 1.0)
-			var tw: float = font.get_string_size(cost_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-			draw_string(font, Vector2(r.end.x - 3.0 - tw, r.end.y - 3.0), cost_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
+		var cost_text: String = "%d" % mp_cost
+		var col: Color = Color(0.243, 0.471, 0.745, 1.0) if not no_mp else Color(0.639, 0.161, 0.11, 1.0)
+		var tw: float = font.get_string_size(cost_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		draw_string(font, Vector2(r.end.x - 2.0 - tw, r.end.y - 2.0), cost_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)

@@ -5,6 +5,7 @@ extends Node2D
 var _glints: Array[Dictionary] = []
 var _ripples: Array[Dictionary] = []
 var _shores: Array[Dictionary] = []
+var _sparkles: Array[Dictionary] = []
 var _time: float = 0.0
 
 
@@ -34,6 +35,7 @@ func _clear_all() -> void:
 	_glints.clear()
 	_ripples.clear()
 	_shores.clear()
+	_sparkles.clear()
 
 
 func _populate_from_cells(cells: Array[Vector2i]) -> void:
@@ -74,6 +76,12 @@ func _populate_from_cells(cells: Array[Vector2i]) -> void:
 				"phase": ph,
 				"speed": 1.4 + float(h % 10) * 0.12,
 			})
+		elif h % 11 == 0:
+			_sparkles.append({
+				"pos": Vector2(floorf(x0 + 3.0 + float(h % 10)), floorf(y0 + 3.0 + float((h / 13) % 10))),
+				"phase": float(h % 314) * 0.02,
+				"speed": 1.6 + float(h % 7) * 0.22,
+			})
 		elif h % 17 == 0:
 			_ripples.append({
 				"pos": Vector2(x0 + 8.0, y0 + 8.0),
@@ -83,7 +91,7 @@ func _populate_from_cells(cells: Array[Vector2i]) -> void:
 
 
 func _process(delta: float) -> void:
-	if _glints.is_empty() and _ripples.is_empty() and _shores.is_empty():
+	if _glints.is_empty() and _ripples.is_empty() and _shores.is_empty() and _sparkles.is_empty():
 		return
 	_time += delta
 	queue_redraw()
@@ -125,22 +133,42 @@ func _draw() -> void:
 					var rx: float = seg_pos.x + n.x * (depth + off2)
 					draw_rect(Rect2(floorf(rx), floorf(seg_pos.y), 1.0, 2.0), r2_col)
 
-	# 2) Kilau ombak horizontal halus
+	# 2) Kilau ombak horizontal pixel-aligned
 	for g: Dictionary in _glints:
 		var p: Vector2 = g["pos"] as Vector2
 		var ph: float = float(g["phase"])
 		var spd: float = float(g["speed"])
 		var wlen: float = float(g["len"])
 		var wave: float = sin(_time * spd + ph)
-		if wave > 0.15:
-			var a: float = (wave - 0.15) * 0.45
-			var drift: float = sin(_time * 0.8 + ph) * 2.5
-			draw_line(
-				p + Vector2(drift - wlen * 0.5, 0.0),
-				p + Vector2(drift + wlen * 0.5, 0.0),
-				Color(0.88, 0.97, 1.0, a),
-				1.0
-			)
+		if wave > 0.20:
+			var a: float = (wave - 0.20) * 0.50
+			var drift: float = floorf(sin(_time * 0.8 + ph) * 2.5)
+			var gx: float = floorf(p.x + drift - wlen * 0.5)
+			var gy: float = floorf(p.y)
+			draw_rect(Rect2(gx, gy, floorf(wlen), 1.0), Color(0.88, 0.97, 1.0, a))
+
+	# 3) Cozy pixel water sparkles (bintang 4-titik berkedip)
+	for sp: Dictionary in _sparkles:
+		var sp_pos: Vector2 = sp["pos"] as Vector2
+		var tw: float = sin(_time * float(sp["speed"]) + float(sp["phase"]))
+		if tw > 0.52:
+			var k: float = clampf((tw - 0.52) / 0.48, 0.0, 1.0)
+			var sx: float = sp_pos.x
+			var sy: float = sp_pos.y
+			var core_col: Color = Color(1.0, 0.99, 0.92, 0.55 + k * 0.45)
+			var arm_col: Color = Color(0.82, 0.96, 1.0, k * 0.72)
+			draw_rect(Rect2(sx, sy, 1.0, 1.0), core_col)
+			if k > 0.35:
+				draw_rect(Rect2(sx - 1.0, sy, 1.0, 1.0), arm_col)
+				draw_rect(Rect2(sx + 1.0, sy, 1.0, 1.0), arm_col)
+				draw_rect(Rect2(sx, sy - 1.0, 1.0, 1.0), arm_col)
+				draw_rect(Rect2(sx, sy + 1.0, 1.0, 1.0), arm_col)
+			if k > 0.78:
+				var tip_col: Color = Color(0.76, 0.93, 1.0, (k - 0.78) * 2.2)
+				draw_rect(Rect2(sx - 2.0, sy, 1.0, 1.0), tip_col)
+				draw_rect(Rect2(sx + 2.0, sy, 1.0, 1.0), tip_col)
+				draw_rect(Rect2(sx, sy - 2.0, 1.0, 1.0), tip_col)
+				draw_rect(Rect2(sx, sy + 2.0, 1.0, 1.0), tip_col)
 
 	# Riak lingkaran air lembut (membesar lalu memudar)
 	for rp: Dictionary in _ripples:

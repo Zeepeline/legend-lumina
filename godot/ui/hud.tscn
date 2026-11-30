@@ -30,42 +30,43 @@ script = ExtResource("1_hud")
 
 [node name="StatsPanel" type="PanelContainer" parent="."]
 layout_mode = 0
-offset_left = 3.0
-offset_top = 3.0
-offset_right = 127.0
-offset_bottom = 49.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 102.0
+offset_bottom = 42.0
 
 [node name="HBox" type="HBoxContainer" parent="StatsPanel"]
 layout_mode = 2
 theme_override_constants/separation = 3
 
 [node name="PortraitFrame" type="PanelContainer" parent="StatsPanel/HBox"]
-custom_minimum_size = Vector2(30, 32)
+custom_minimum_size = Vector2(24, 26)
 layout_mode = 2
 theme_type_variation = &"SlotPanel"
 
 [node name="Portrait" type="TextureRect" parent="StatsPanel/HBox/PortraitFrame"]
 layout_mode = 2
 texture = SubResource("AtlasTexture_face")
-stretch_mode = 3
+expand_mode = 1
+stretch_mode = 5
 
 [node name="VBox" type="VBoxContainer" parent="StatsPanel/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 1
+theme_override_constants/separation = 2
 
 [node name="HpBar" type="Control" parent="StatsPanel/HBox/VBox"]
-custom_minimum_size = Vector2(76, 9)
+custom_minimum_size = Vector2(60, 7)
 layout_mode = 2
 script = ExtResource("3_bar")
 show_ghost = true
 
 [node name="HpLabel" type="Label" parent="StatsPanel/HBox/VBox/HpBar"]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -2.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"LightLabel"
@@ -73,7 +74,7 @@ text = "100/100"
 horizontal_alignment = 1
 
 [node name="StaBar" type="Control" parent="StatsPanel/HBox/VBox"]
-custom_minimum_size = Vector2(76, 3)
+custom_minimum_size = Vector2(60, 3)
 layout_mode = 2
 script = ExtResource("3_bar")
 bg_color = Color(0.29, 0.35, 0.2, 1)
@@ -82,7 +83,7 @@ fill_bottom = Color(0.471, 0.545, 0.31, 1)
 highlight = Color(0.651, 0.671, 0.251, 1)
 
 [node name="MpBar" type="Control" parent="StatsPanel/HBox/VBox"]
-custom_minimum_size = Vector2(76, 9)
+custom_minimum_size = Vector2(60, 6)
 layout_mode = 2
 script = ExtResource("3_bar")
 bg_color = Color(0.188, 0.204, 0.345, 1)
@@ -91,11 +92,11 @@ fill_bottom = Color(0.16, 0.33, 0.56, 1)
 highlight = Color(0.51, 0.745, 0.902, 1)
 
 [node name="MpLabel" type="Label" parent="StatsPanel/HBox/VBox/MpBar"]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -2.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"LightLabel"
@@ -109,10 +110,10 @@ theme_override_constants/separation = 3
 [node name="LevelLabel" type="Label" parent="StatsPanel/HBox/VBox/ExpRow"]
 layout_mode = 2
 theme_type_variation = &"HeadLabel"
-text = "LV 1"
+text = "Lv 1"
 
 [node name="ExpBar" type="Control" parent="StatsPanel/HBox/VBox/ExpRow"]
-custom_minimum_size = Vector2(0, 5)
+custom_minimum_size = Vector2(0, 3)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -128,10 +129,10 @@ mouse_filter = 2
 
 [node name="ClockRow" type="HBoxContainer" parent="."]
 layout_mode = 0
-offset_left = 3.0
-offset_top = 51.0
-offset_right = 127.0
-offset_bottom = 70.0
+offset_left = 4.0
+offset_top = 44.0
+offset_right = 102.0
+offset_bottom = 61.0
 theme_override_constants/separation = 3
 
 [node name="ClockPlank" type="PanelContainer" parent="ClockRow"]
@@ -164,10 +165,10 @@ icon_alignment = 1
 [node name="QuickBar" type="VBoxContainer" parent="."]
 visible = false
 layout_mode = 0
-offset_left = 3.0
-offset_top = 72.0
-offset_right = 83.0
-offset_bottom = 160.0
+offset_left = 4.0
+offset_top = 63.0
+offset_right = 84.0
+offset_bottom = 151.0
 theme_override_constants/separation = 2
 
 [node name="JournalButton" type="Button" parent="QuickBar"]
@@ -215,10 +216,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -200.0
-offset_top = 3.0
-offset_right = -3.0
-offset_bottom = 21.0
+offset_left = -118.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = 20.0
 grow_horizontal = 0
 theme_type_variation = &"PlankPanel"
 
@@ -277,10 +278,12 @@ mouse_filter = 2
 color = Color(0.024, 0.004, 0.02, 1)
 
 [node name="QuestIcon" type="TextureRect" parent="TopRightCapsule/HBox"]
+custom_minimum_size = Vector2(10, 10)
 layout_mode = 2
 mouse_filter = 2
 texture = ExtResource("10_scroll")
-stretch_mode = 3
+expand_mode = 1
+stretch_mode = 5
 
 [node name="QuestNameBtn" type="Button" parent="TopRightCapsule/HBox"]
 layout_mode = 2
@@ -353,16 +356,16 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -90.0
-offset_top = 44.0
-offset_right = 90.0
-offset_bottom = 90.0
+offset_left = -68.0
+offset_top = 42.0
+offset_right = 68.0
+offset_bottom = 70.0
 grow_horizontal = 2
 mouse_filter = 2
 
 [node name="VBox" type="VBoxContainer" parent="RegionBanner"]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 1
 
 [node name="TopGoldLine" type="ColorRect" parent="RegionBanner/VBox"]
 custom_minimum_size = Vector2(0, 1)
@@ -373,13 +376,13 @@ color = Color(0.94, 0.76, 0.443, 1)
 [node name="RegionSubtitleLabel" type="Label" parent="RegionBanner/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.569, 0.376, 0.314, 1)
-text = "WILAYAH"
+text = "Wilayah"
 horizontal_alignment = 1
 
 [node name="RegionTitleLabel" type="Label" parent="RegionBanner/VBox"]
 layout_mode = 2
-theme_type_variation = &"TitleLabel"
-text = "DESA LUMINA"
+theme_type_variation = &"HeadLabel"
+text = "Desa Lumina"
 horizontal_alignment = 1
 
 [node name="BottomGoldLine" type="ColorRect" parent="RegionBanner/VBox"]

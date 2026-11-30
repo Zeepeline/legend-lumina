@@ -89,7 +89,8 @@ pinggul dan bahu per karakter (lihat catatan teknis di bawah).
   - jubah atau syal panjang yang menutupi lengan;
   - rambut panjang yang jatuh menutupi bahu atau lengan;
   - tas, senjata, atau barang di tangan. Barang dipasang terpisah nanti;
-  - bayangan di bawah kaki, efek cahaya, atau tulisan.
+  - bayangan di bawah kaki, efek cahaya, atau tulisan;
+  - **warna hijau neon/lime cerah (`#00FF00` atau mirip)** pada baju, rambut, mata, atau aksesori karena akan ikut terpotong bersama latar hijau (hijau tua/olive gelap masih aman).
 - Detail kecil (kancing, noda, tambalan) tidak masalah karena tetap ikut terpotong apa adanya.
 
 ## 6. Prompt siap salin untuk AI gambar
@@ -99,8 +100,8 @@ Ganti bagian `[...]` lalu lampirkan `docs/rig_template_8arah.png` sebagai contoh
 ```
 Pixel art character turnaround sheet, 8 directions, 2 rows x 4 columns on a 1024x576 canvas,
 flat pure green #00FF00 background, no shadow, no ground, no text, no guide lines.
-Row 1: front view, front-left 3/4 view, left side view (facing left), back-left 3/4 view.
-Row 2: back view, front-right 3/4 view, right side view (facing right), back-right 3/4 view.
+Row 1: front view, front-left 3/4 view (looking toward the LEFT edge of the image), left side view (looking toward the LEFT edge of the image), back-left 3/4 view (looking toward the LEFT edge of the image).
+Row 2: back view, front-right 3/4 view (looking toward the RIGHT edge), right side view (looking toward the RIGHT edge), back-right 3/4 view (looking toward the RIGHT edge).
 Same character in every cell: [deskripsi karakter, mis. "a young girl with a brown hair bun tied with a
 red ribbon, red buttoned coat ending above the knees, dark leggings, brown boots"].
 Chunky top-down RPG pixel art, crisp pixels, each art pixel = 4x4 screen pixels, no anti-aliasing,
@@ -109,6 +110,10 @@ ground line in every cell.
 Neutral standing pose: both feet flat on the ground, legs straight with a small gap between them,
 arms hanging straight down beside the body with a small gap between arms and torso, hands visible at hip
 height. No walking pose, no raised foot, no items in hands, nothing covering the arms or legs.
+Strict pixel art rules: one consistent pixel size everywhere, no mixels (no smaller or half pixels),
+no anti-aliasing, no blur, no dithering, no gradients; flat colors with at most 3 shades per material
+(light, base, shadow); light comes from the top-left; a clean 1-pixel dark outline around the whole
+silhouette with no gaps and no double lines; limited palette of about 16-24 colors.
 Match the style and proportions of the attached reference character.
 ```
 
@@ -170,6 +175,7 @@ Yang **tidak bisa** dirapikan otomatis, sehingga tetap harus benar dari AI gamba
    `N` = `[0,256,288,576]`. Setelah itu tentukan batas potong kepala, lengan, kaki, dan baris siku dari grid
    piksel aslinya.
 3. Jalankan `python3 tools/rig/cut_character.py <nama> && python3 tools/rig/bake_rig_parts.py --char <nama>`.
-4. Pasang di rig dengan `skin = "<nama>"` dan `controlled = false` (NPC).
-5. Cek dengan `RIG_SKIN=<nama> RIG_OUT=/tmp/gt/x xvfb-run ... --script res://tests/_probe_rig_anim.gd`,
-   bandingkan pose diam dengan gambar aslinya, lalu periksa jalan, lari, kena pukul, dan ambil barang.
+4. Pasang di rig dengan `skin = "<nama>"` dan `controlled = false` (NPC). Tambahkan `weapon = "sword"` bila karakter/NPC tersebut memakai kombo pedang & VFX tebasan.
+5. Cek di macOS dengan:
+   `RIG_SKIN=<nama> RIG_OUT=/tmp/gt/x /Applications/Godot.app/Contents/MacOS/Godot --path godot --rendering-driver opengl3 --script res://tests/_probe_rig_anim.gd`
+   *(atau awali dengan `xvfb-run -s "-screen 0 1280x720x24"` di Linux)*, bandingkan pose diam dengan gambar aslinya, lalu periksa jalan, lari, kena pukul, dan ambil barang.

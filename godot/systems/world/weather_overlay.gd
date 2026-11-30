@@ -30,7 +30,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	name = "WeatherOverlay"
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rng.randomize()
 	_init_particles()
@@ -121,6 +122,7 @@ func _spawn_splash(vw: float, vh: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var dt: float = minf(delta, 0.05)
 	var gs: GameStateStore = GameStateStore.ref
 	if gs != null and (gs.is_indoor or gs.is_dark_cave):
 		if visible:
@@ -129,8 +131,8 @@ func _process(delta: float) -> void:
 	if not visible:
 		visible = true
 
-	if auto_weather:
-		_cycle_timer -= delta
+	if auto_weather and not get_tree().paused:
+		_cycle_timer -= dt
 		if _cycle_timer <= 0.0:
 			var rid: StringName = WorldLayout.id_from_path(gs.current_map) if gs != null else &"village"
 			if rid == &"snow":
@@ -153,54 +155,55 @@ func _process(delta: float) -> void:
 	if weather_mode == &"clear":
 		return
 
-	var vw: float = maxf(480.0, size.x)
-	var vh: float = maxf(270.0, size.y)
+	var vp_sz: Vector2 = get_viewport_rect().size
+	var vw: float = maxf(480.0, maxf(size.x, vp_sz.x))
+	var vh: float = maxf(270.0, maxf(size.y, vp_sz.y))
 	if weather_mode == &"rain":
 		# Lapis belakang (lebih pelan)
 		for d: Dictionary in _rain_bg:
 			var spd: float = float(d["speed"])
-			d["x"] = float(d["x"]) - spd * 0.19 * delta
-			d["y"] = float(d["y"]) + spd * delta
+			d["x"] = float(d["x"]) - spd * 0.19 * dt
+			d["y"] = float(d["y"]) + spd * dt
 			if float(d["y"]) > vh + 12.0 or float(d["x"]) < -12.0:
 				d["x"] = _rng.randf_range(0.0, vw + 75.0)
 				d["y"] = _rng.randf_range(-20.0, -4.0)
 		# Lapis depan (lebih cepat & miring)
 		for d: Dictionary in _rain_fg:
 			var spd: float = float(d["speed"])
-			d["x"] = float(d["x"]) - spd * 0.22 * delta
-			d["y"] = float(d["y"]) + spd * delta
+			d["x"] = float(d["x"]) - spd * 0.22 * dt
+			d["y"] = float(d["y"]) + spd * dt
 			if float(d["y"]) > vh + 14.0 or float(d["x"]) < -14.0:
 				d["x"] = _rng.randf_range(0.0, vw + 95.0)
 				d["y"] = _rng.randf_range(-24.0, -4.0)
 
 		# Percikan tanah + butiran air (beads)
-		_splash_acc += delta * 42.0
+		_splash_acc = minf(_splash_acc + dt * 42.0, 4.0)
 		while _splash_acc >= 1.0:
 			_splash_acc -= 1.0
 			if _splashes.size() < MAX_SPLASHES:
 				_spawn_splash(vw, vh)
 		for i: int in range(_splashes.size() - 1, -1, -1):
 			var sp: Dictionary = _splashes[i]
-			var age: float = float(sp["age"]) + delta
+			var age: float = float(sp["age"]) + dt
 			if age >= float(sp["max"]):
 				_splashes.remove_at(i)
 			else:
 				sp["age"] = age
 
 		# Kilat petir 2-kedipan (tiap 11-20 detik)
-		_lt_cd -= delta
+		_lt_cd -= dt
 		if _lt_cd <= 0.0:
 			_lt_cd = _rng.randf_range(11.0, 20.0)
 			_lt_t = 0.45
 		if _lt_t > 0.0:
-			_lt_t = maxf(0.0, _lt_t - delta)
+			_lt_t = maxf(0.0, _lt_t - dt)
 	elif weather_mode == &"snow":
 		for sf: Dictionary in _snow_flakes:
 			var spd: float = float(sf["speed"])
-			var ph: float = float(sf["phase"]) + delta * 1.6
+			var ph: float = float(sf["phase"]) + dt * 1.6
 			sf["phase"] = ph
-			sf["x"] = float(sf["x"]) + (sin(ph) * 14.0 - 8.0) * delta
-			sf["y"] = float(sf["y"]) + spd * delta
+			sf["x"] = float(sf["x"]) + (sin(ph) * 14.0 - 8.0) * dt
+			sf["y"] = float(sf["y"]) + spd * dt
 			if float(sf["y"]) > vh + 6.0:
 				sf["y"] = -4.0
 				sf["x"] = _rng.randf_range(0.0, vw + 20.0)
@@ -214,8 +217,9 @@ func _draw() -> void:
 	if weather_mode == &"clear":
 		return
 	if weather_mode == &"rain":
+		var draw_sz: Vector2 = Vector2(maxf(480.0, size.x), maxf(270.0, size.y))
 		# 1. Kabut mendung biru tipis (#1c3450)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.11, 0.204, 0.314, 0.11))
+		draw_rect(Rect2(Vector2.ZERO, draw_sz), Color(0.11, 0.204, 0.314, 0.11))
 
 		# 2. Lapis hujan belakang (parallax tipis)
 		for d: Dictionary in _rain_bg:
@@ -259,7 +263,7 @@ func _draw() -> void:
 		if _lt_t > 0.0:
 			var el: float = 0.45 - _lt_t
 			var fa: float = 0.82 if el < 0.07 else (0.16 if el < 0.14 else (0.62 if el < 0.23 else maxf(0.0, 0.62 * (1.0 - (el - 0.23) / 0.22))))
-			draw_rect(Rect2(Vector2.ZERO, size), Color(0.816, 0.910, 1.0, fa * 0.44))
+			draw_rect(Rect2(Vector2.ZERO, draw_sz), Color(0.816, 0.910, 1.0, fa * 0.44))
 	elif weather_mode == &"snow":
 		for sf: Dictionary in _snow_flakes:
 			var p: Vector2 = Vector2(float(sf["x"]), float(sf["y"]))

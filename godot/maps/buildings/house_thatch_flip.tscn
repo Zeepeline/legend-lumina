@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_ydeyf"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_house_thatch.png" id="2_uogw0"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_y11db"]
+size = Vector2(102, 44)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_17ef3"]
+size = Vector2(114, 104)
+
+[node name="House Thatch Flip" type="StaticBody2D" unique_id=867402258]
+collision_mask = 0
+script = ExtResource("1_ydeyf")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=164129262]
+texture = ExtResource("2_uogw0")
+offset = Vector2(0, -78)
+flip_h = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=820210647]
+position = Vector2(0, -24)
+shape = SubResource("RectangleShape2D_y11db")
+
+[node name="FadeArea" type="Area2D" parent="." unique_id=824968091]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea" unique_id=1887215395]
+position = Vector2(0, -100)
+shape = SubResource("RectangleShape2D_17ef3")

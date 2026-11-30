@@ -1,0 +1,197 @@
+{
+  "ref": "tools/rig/chars/guard_spear/ref.png",
+  "out": "godot/assets/rig/guard_spear",
+  "head_center_above_torso": 21,
+  "dirs": {
+    "S": {
+      "sprite": "tools/rig/chars/guard_spear/S.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          15,
+          19,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          0,
+          4,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          10,
+          19,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          0,
+          9,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": false
+    },
+    "SW": {
+      "sprite": "tools/rig/chars/guard_spear/SW.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          15,
+          18,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          0,
+          3,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          9,
+          18,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          0,
+          8,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": false
+    },
+    "W": {
+      "sprite": "tools/rig/chars/guard_spear/W.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          7,
+          11,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          7,
+          11,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          6,
+          18,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          6,
+          18,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": true
+    },
+    "NW": {
+      "sprite": "tools/rig/chars/guard_spear/NW.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          15,
+          18,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          0,
+          3,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          9,
+          18,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          0,
+          8,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": false
+    },
+    "N": {
+      "sprite": "tools/rig/chars/guard_spear/N.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          15,
+          19,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          0,
+          4,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          10,
+          19,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          0,
+          9,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": false
+    }
+  }
+}

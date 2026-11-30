@@ -6,7 +6,8 @@ shader_type canvas_item;
 uniform vec4 outline_color : source_color = vec4(0.078, 0.063, 0.075, 1.0);
 
 float solid(vec4 c) {
-	bool smear = c.r > 0.97 && c.g > 0.97 && c.b > 0.97;
+	// Putih inti (#FFFFFF) & ekor biru es (#8CDBFF) = jejak tebasan (RigTrail): tanpa garis tepi.
+	bool smear = c.b > 0.97 && c.g > 0.78;
 	return (c.a > 0.5 && !smear) ? 1.0 : 0.0;
 }
 

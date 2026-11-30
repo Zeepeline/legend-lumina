@@ -1,0 +1,197 @@
+{
+  "ref": "tools/rig/chars/guard/ref.png",
+  "out": "godot/assets/rig/guard",
+  "head_center_above_torso": 21,
+  "dirs": {
+    "S": {
+      "sprite": "tools/rig/chars/guard/S.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          15,
+          19,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          0,
+          4,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          10,
+          19,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          0,
+          9,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": false
+    },
+    "SW": {
+      "sprite": "tools/rig/chars/guard/SW.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          16,
+          20,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          0,
+          4,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          10,
+          20,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          0,
+          9,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": false
+    },
+    "W": {
+      "sprite": "tools/rig/chars/guard/W.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          8,
+          12,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          8,
+          12,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          7,
+          20,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          7,
+          20,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": true
+    },
+    "NW": {
+      "sprite": "tools/rig/chars/guard/NW.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          16,
+          20,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          0,
+          4,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          10,
+          20,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          0,
+          9,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": false
+    },
+    "N": {
+      "sprite": "tools/rig/chars/guard/N.png",
+      "head": 18,
+      "elbow": 26,
+      "arm_f": [
+        [
+          15,
+          19,
+          19,
+          32
+        ]
+      ],
+      "arm_b": [
+        [
+          0,
+          4,
+          19,
+          32
+        ]
+      ],
+      "leg_f": [
+        [
+          10,
+          19,
+          32,
+          41
+        ]
+      ],
+      "leg_b": [
+        [
+          0,
+          9,
+          32,
+          41
+        ]
+      ],
+      "mirror_back": false
+    }
+  }
+}

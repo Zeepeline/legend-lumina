@@ -10,6 +10,7 @@ const BIOME_TINTS: Dictionary = {
 }
 
 var _tint_tween: Tween = null
+var _lamp_lights: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -17,14 +18,91 @@ func _ready() -> void:
 		EventsBus.ref.time_of_day_changed.connect(_on_time_changed)
 		EventsBus.ref.map_changed.connect(_on_map_changed)
 	_apply_tint(GameStateStore.ref.world_hour, false)
+	call_deferred(&"_scan_street_lamps")
+
+
+func _process(_delta: float) -> void:
+	if _lamp_lights.is_empty():
+		return
+	var t: float = float(Time.get_ticks_msec()) * 0.005
+	for entry: Dictionary in _lamp_lights:
+		var lt: PointLight2D = entry["light"] as PointLight2D
+		if lt == null or not is_instance_valid(lt) or not lt.enabled:
+			continue
+		var base_e: float = float(entry["base_e"])
+		var ph: float = float(entry["phase"])
+		lt.energy = base_e + 0.05 * sin(t + ph)
 
 
 func _on_time_changed(hour: float) -> void:
 	_apply_tint(hour, false)
+	_update_street_lamps(hour)
 
 
 func _on_map_changed(_path: String, _spawn: StringName) -> void:
 	_apply_tint(GameStateStore.ref.world_hour, true)
+	call_deferred(&"_scan_street_lamps")
+
+
+func _scan_street_lamps() -> void:
+	_lamp_lights.clear()
+	var wr: Node = get_parent()
+	if wr == null:
+		return
+	var queue: Array[Node] = [wr]
+	while not queue.is_empty():
+		var cur: Node = queue.pop_back()
+		for ch: Node in cur.get_children():
+			queue.append(ch)
+		if cur is Sprite2D:
+			var spr: Sprite2D = cur as Sprite2D
+			if spr.texture != null and spr.texture.resource_path.to_lower().contains("lamp"):
+				if spr.get_node_or_null("NightLampLight") != null:
+					continue
+				var top_y: float = spr.offset.y - float(spr.texture.get_height()) * 0.34
+				var lt: PointLight2D = PointLight2D.new()
+				lt.name = "NightLampLight"
+				lt.position = Vector2(0.0, top_y)
+				lt.color = Color(1.0, 0.80, 0.44, 1.0)
+				lt.texture = NightLightFx.radial_light_texture()
+				lt.texture_scale = 0.95
+				lt.enabled = false
+				spr.add_child(lt)
+
+				var glow: Sprite2D = Sprite2D.new()
+				glow.name = "NightLampGlow"
+				glow.position = Vector2(0.0, top_y)
+				glow.texture = NightLightFx.radial_light_texture()
+				glow.scale = Vector2(0.14, 0.14)
+				glow.material = NightLightFx.unshaded_material()
+				glow.visible = false
+				spr.add_child(glow)
+
+				_lamp_lights.append({
+					"light": lt,
+					"glow": glow,
+					"base_e": 0.0,
+					"phase": fmod(absf(spr.global_position.x * 0.13 + spr.global_position.y * 0.07), TAU),
+				})
+	if GameStateStore.ref != null:
+		_update_street_lamps(GameStateStore.ref.world_hour)
+
+
+func _update_street_lamps(hour: float) -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	var k: float = 0.0 if (gs != null and gs.is_indoor) else NightLightFx.night_factor(hour)
+	var is_on: bool = k > 0.02
+	for entry: Dictionary in _lamp_lights:
+		var lt: PointLight2D = entry["light"] as PointLight2D
+		var glow: Sprite2D = entry["glow"] as Sprite2D
+		if lt != null and is_instance_valid(lt):
+			lt.enabled = is_on
+			var be: float = k * 0.95
+			entry["base_e"] = be
+			lt.energy = be
+		if glow != null and is_instance_valid(glow):
+			glow.visible = is_on
+			glow.modulate = Color(1.0, 0.86, 0.48, k * 0.72)
 
 
 func _apply_tint(hour: float, smooth: bool) -> void:
@@ -47,6 +125,9 @@ func _compute_target_color(hour: float) -> Color:
 	if gs.is_dark_cave:
 		return Color(0.28, 0.26, 0.38, 1.0)
 	var base_c: Color = _color_for_hour(hour)
+	if WeatherOverlay.ref != null and WeatherOverlay.ref.weather_mode == &"rain":
+		var rain_c: Color = Color(0.78, 0.84, 0.94, 1.0)
+		base_c = Color(base_c.r * rain_c.r, base_c.g * rain_c.g, base_c.b * rain_c.b, 1.0)
 	var rid: StringName = WorldLayout.id_from_path(gs.current_map)
 	if BIOME_TINTS.has(rid):
 		var bt: Color = BIOME_TINTS[rid] as Color
@@ -57,7 +138,7 @@ func _compute_target_color(hour: float) -> Color:
 func _color_for_hour(h: float) -> Color:
 	var day_c: Color = Color(1.0, 0.99, 0.96)
 	var dusk_c: Color = Color(1.0, 0.82, 0.65)
-	var night_c: Color = Color(0.42, 0.46, 0.68)
+	var night_c: Color = Color(0.46, 0.50, 0.72)
 	var dawn_c: Color = Color(0.92, 0.80, 0.72)
 	if h >= 7.0 and h < 16.0:
 		return day_c

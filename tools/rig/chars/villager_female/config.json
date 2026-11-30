@@ -1,0 +1,54 @@
+{
+ "_catatan": "NPC perempuan desa (rambut cepol berpita biru, blus terakota, celemek krem). Dihasilkan dari tools/rig/chars/villager_female/ref.png.",
+ "ref": "tools/rig/chars/villager_female/ref.png",
+ "out": "godot/assets/rig/villager_female",
+ "head_center_above_torso": 21,
+ "tidy": 45,
+ "dirs": {
+  "S": {
+   "box": [0, 256, 0, 288],
+   "head": 21,
+   "elbow": 28,
+   "arm_b": [[0, 4, 23, 34]],
+   "arm_f": [[15, 20, 23, 34]],
+   "leg_b": [[3, 9, 36, 45]],
+   "leg_f": [[11, 17, 36, 45]]
+  },
+  "SW": {
+   "box": [256, 512, 0, 288],
+   "head": 19,
+   "elbow": 26,
+   "arm_b": [[0, 5, 21, 31]],
+   "arm_f": [[14, 19, 21, 32]],
+   "leg_b": [[3, 9, 33, 40]],
+   "leg_f": [[11, 17, 33, 42]]
+  },
+  "W": {
+   "box": [512, 768, 0, 288],
+   "head": 18,
+   "elbow": 25,
+   "arm_b": [[7, 12, 20, 31]],
+   "arm_f": [[7, 12, 20, 31]],
+   "leg_b": [[6, 12, 33, 42]],
+   "leg_f": [[6, 12, 33, 42]]
+  },
+  "NW": {
+   "box": [768, 1024, 0, 288],
+   "head": 16,
+   "elbow": 23,
+   "arm_b": [[0, 5, 18, 29]],
+   "arm_f": [[12, 17, 18, 29]],
+   "leg_b": [[3, 9, 30, 39]],
+   "leg_f": [[10, 15, 30, 37]]
+  },
+  "N": {
+   "box": [0, 256, 288, 576],
+   "head": 18,
+   "elbow": 25,
+   "arm_b": [[0, 4, 20, 31]],
+   "arm_f": [[15, 19, 20, 31]],
+   "leg_b": [[3, 9, 32, 41]],
+   "leg_f": [[10, 16, 32, 41]]
+  }
+ }
+}

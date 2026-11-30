@@ -192,6 +192,7 @@ func apply_direct_damage(dmg: int, is_crit_hit: bool, knockback_vec: Vector2) ->
 		notify_boss_hp(hp > 0)
 
 	SlashVfx.spawn_impact(get_parent(), global_position + Vector2(0.0, -10.0), is_crit_hit)
+	_flash_white()
 	var popup_col: Color = Color(1.0, 0.88, 0.35) if is_crit_hit else Color.WHITE
 	DamageNumber.spawn(get_parent(), global_position, str(maxi(1, dmg)), popup_col)
 	AudioService.ref.play_sfx_id(&"crit" if is_crit_hit else &"hit")
@@ -201,3 +202,12 @@ func apply_direct_damage(dmg: int, is_crit_hit: bool, knockback_vec: Vector2) ->
 		state_machine.transition_to(&"Dead")
 	else:
 		state_machine.transition_to(&"Hurt")
+
+
+func _flash_white() -> void:
+	if sprite == null or not is_instance_valid(sprite) or get_tree() == null:
+		return
+	sprite.modulate = Color(4.0, 4.0, 4.0, 1.0)
+	await get_tree().create_timer(0.055, true, false, true).timeout
+	if is_instance_valid(sprite):
+		sprite.modulate = base_tint()

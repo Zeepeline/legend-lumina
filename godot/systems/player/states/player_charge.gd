@@ -11,8 +11,9 @@ func enter(_msg: Dictionary) -> void:
 	_elapsed = 0.0
 	_hit_done = false
 	p.velocity = Vector2.ZERO
-	p.play_directional_anim("atk3", false)
-	SlashVfx.spawn_charge_spin(p.get_parent(), p.global_position + Vector2(0.0, -10.0))
+	if not p.play_charge_spin_fx():
+		p.play_directional_anim("atk3", false)
+		SlashVfx.spawn_charge_spin(p.get_parent(), p.global_position + Vector2(0.0, -10.0))
 	AudioService.ref.play_sfx_id(&"spin")
 	p.shake_camera(3.2, 0.14)
 	DamageNumber.spawn(p.get_parent(), p.global_position + Vector2(0.0, -14.0), tr("msg_spin"), Color(1.0, 0.9, 0.42))

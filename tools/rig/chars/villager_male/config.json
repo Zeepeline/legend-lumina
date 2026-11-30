@@ -1,0 +1,54 @@
+{
+ "_catatan": "NPC orang desa (pengrajin/petani bertopi jerami). Dihasilkan dari tools/rig/chars/villager_male/ref.png.",
+ "ref": "tools/rig/chars/villager_male/ref.png",
+ "out": "godot/assets/rig/villager_male",
+ "head_center_above_torso": 21,
+ "tidy": 45,
+ "dirs": {
+  "S": {
+   "box": [0, 256, 0, 288],
+   "head": 18,
+   "elbow": 25,
+   "arm_b": [[0, 5, 20, 30]],
+   "arm_f": [[16, 21, 20, 30]],
+   "leg_b": [[3, 10, 32, 40]],
+   "leg_f": [[11, 18, 32, 40]]
+  },
+  "SW": {
+   "box": [256, 512, 0, 288],
+   "head": 18,
+   "elbow": 25,
+   "arm_b": [[0, 5, 20, 30]],
+   "arm_f": [[14, 20, 20, 30]],
+   "leg_b": [[2, 9, 31, 38]],
+   "leg_f": [[10, 17, 32, 40]]
+  },
+  "W": {
+   "box": [512, 768, 0, 288],
+   "head": 18,
+   "elbow": 25,
+   "arm_b": [[8, 14, 20, 30]],
+   "arm_f": [[8, 14, 20, 30]],
+   "leg_b": [[7, 14, 31, 41]],
+   "leg_f": [[7, 14, 31, 41]]
+  },
+  "NW": {
+   "box": [768, 1024, 0, 288],
+   "head": 18,
+   "elbow": 25,
+   "arm_b": [[2, 7, 20, 30]],
+   "arm_f": [[15, 20, 20, 30]],
+   "leg_b": [[4, 11, 31, 41]],
+   "leg_f": [[11, 18, 31, 39]]
+  },
+  "N": {
+   "box": [0, 256, 288, 576],
+   "head": 18,
+   "elbow": 25,
+   "arm_b": [[0, 6, 20, 31]],
+   "arm_f": [[17, 23, 20, 31]],
+   "leg_b": [[4, 11, 31, 41]],
+   "leg_f": [[12, 19, 31, 41]]
+  }
+ }
+}

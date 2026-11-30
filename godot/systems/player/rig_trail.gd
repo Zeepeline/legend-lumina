@@ -1,53 +1,192 @@
 class_name RigTrail
 extends Node2D
-## Jejak tebasan (smear) senjata rig, gaya SLYNYRD Pixelblog 56: bulan sabit PUTIH PADAT tanpa garis tepi
-## (shader siluet melewati piksel putih murni). Bagian terbaru paling lebar (dari dekat gagang sampai ujung),
-## makin lama makin tipis ke arah ujung bilah, lalu hilang → frame tebas pertama paling tebal, berikutnya menipis.
-## Digambar di PixelViewport (tetap berpiksel). Sampel hanya diambil di fase tebas.
+## Jejak tebasan (smear) senjata rig, gaya SLYNYRD / Penusbmic: bulan sabit PUTIH PADAT
+## berujung runcing halus (Catmull-Rom spline + taper 100 % di ekor, tanpa sudut patah).
 
-const LIFE: float = 0.11
-const MIN_SPEED: float = 2.5   # px per sampel: di bawah ini bilah dianggap diam (tidak meninggalkan jejak)
-const COLOR: Color = Color(1.0, 1.0, 1.0, 1.0)
-const INNER_NEW: float = 0.25   # sampel terbaru: jejak mulai 25 % panjang bilah dari gagang
-const INNER_OLD: float = 0.85   # sampel tertua: hanya ujung bilah
+const LIFE: float = 0.072
+const DECAY_IDLE_MULT: float = 2.8   # cepat bersih saat fase follow-through
+const MIN_SPEED: float = 1.8
+const CORE_COLOR: Color = Color(1.0, 1.0, 1.0, 1.0)       # putih murni solid (#FFFFFF)
+const TAIL_COLOR: Color = Color(1.0, 1.0, 1.0, 1.0)       # semua smear & partikel putih murni
+const INNER_NEW: float = -0.05  # mulai tepat di belakang kepalan agar menutupi transisi tangan
+const INNER_OLD: float = 1.00   # ekor paling tua: meruncing tepat ke ujung bilah (tajam)
+const OUTER_BOOST: float = 2.0  # sedikit lebih lebar keluar di tepi aktif
+const SUBDIV: int = 4
+const ARC_SNAP_STEP: float = 0.22
+const MOTE_INTERVAL: float = 0.014
+const MOTE_LIFE: float = 0.075
+const DOT_LIFE: float = 0.085
 
 var _samples: Array[Dictionary] = []   # {tip, grip, age}
+var _motes: Array[Dictionary] = []     # {pos, vel, age, life}
+var _dots: Array[Dictionary] = []      # {pos, age}
+var _mote_cd: float = 0.0
+var _glint_pos: Vector2 = Vector2.ZERO
+var _glint_age: float = 99.0
+var _glint_life: float = 0.035
 
 
 func _ready() -> void:
 	z_index = 5
 
 
-## active = bilah sedang menebas (fase "tebas" animasi): ambil sampel; selain itu jejak hanya memudar.
-## Dipanggil tiap frame fisika / tiap sub-pose di probe.
 func push(wpn: RigWeapon, active: bool, dt: float) -> void:
+	var age_step: float = dt if active else dt * DECAY_IDLE_MULT
 	for smp: Dictionary in _samples:
-		smp["age"] = float(smp["age"]) + dt
+		smp["age"] = float(smp["age"]) + age_step
+		if float(smp["age"]) > LIFE and not bool(smp.get("dotted", false)) and _dots.size() < 6:
+			smp["dotted"] = true
+			var tp: Vector2 = smp["tip"] as Vector2
+			var gp: Vector2 = smp["grip"] as Vector2
+			_dots.append({"pos": tp + (tp - gp).normalized(), "age": 0.0})
 	_samples = _samples.filter(func(smp: Dictionary) -> bool: return float(smp["age"]) <= LIFE)
+
+	for d: Dictionary in _dots:
+		d["age"] = float(d["age"]) + dt
+	_dots = _dots.filter(func(d: Dictionary) -> bool: return float(d["age"]) <= DOT_LIFE)
+
+	for m: Dictionary in _motes:
+		m["age"] = float(m["age"]) + dt
+		m["pos"] = (m["pos"] as Vector2) + (m["vel"] as Vector2) * dt
+		m["vel"] = (m["vel"] as Vector2) * maxf(0.0, 1.0 - 4.0 * dt)
+	_motes = _motes.filter(func(m: Dictionary) -> bool: return float(m["age"]) <= float(m["life"]))
+	_mote_cd = maxf(0.0, _mote_cd - dt)
+	_glint_age += dt
+
 	if wpn == null or not active:
 		queue_redraw()
 		return
 	var parent: Node2D = get_parent() as Node2D
 	var tip: Vector2 = parent.to_local(wpn.tip_global())
 	var grip: Vector2 = parent.to_local(wpn.global_position)
-	if _samples.is_empty() or (tip - (_samples[-1]["tip"] as Vector2)).length() >= MIN_SPEED:
+	var was_empty: bool = _samples.is_empty()
+	if was_empty or (tip - (_samples[-1]["tip"] as Vector2)).length() >= MIN_SPEED:
+		if not was_empty and _mote_cd <= 0.0 and _motes.size() < 4:
+			var prev_tip: Vector2 = _samples[-1]["tip"] as Vector2
+			var tang: Vector2 = tip - prev_tip
+			if tang.length() >= 2.2:
+				var rad: Vector2 = (tip - grip).normalized()
+				var dir_m: Vector2 = (tang.normalized() * 0.8 + rad * 0.45).normalized()
+				_motes.append({
+					"pos": tip + rad * 1.5,
+					"vel": dir_m * 55.0,
+					"age": 0.0,
+					"life": MOTE_LIFE,
+				})
+				_mote_cd = MOTE_INTERVAL
+		if was_empty:
+			_glint_pos = tip
+			_glint_age = 0.0
+		else:
+			# Jika key pose melompat (INTERPOLATION_NEAREST), isi busur putar agar sabit tetap melengkung mulus
+			var p_tip: Vector2 = _samples[-1]["tip"] as Vector2
+			var p_grip: Vector2 = _samples[-1]["grip"] as Vector2
+			var v1: Vector2 = p_tip - p_grip
+			var v2: Vector2 = tip - grip
+			var da: float = wrapf(v2.angle() - v1.angle(), -PI, PI)
+			if absf(da) > 0.28 and v1.length() > 1.0 and v2.length() > 1.0:
+				var steps: int = clampi(int(absf(da) / ARC_SNAP_STEP), 2, 6)
+				var a1: float = v1.angle()
+				var l1: float = v1.length()
+				var l2: float = v2.length()
+				for k: int in range(1, steps):
+					var f: float = float(k) / float(steps)
+					var g_mid: Vector2 = p_grip.lerp(grip, f)
+					var t_mid: Vector2 = g_mid + Vector2.RIGHT.rotated(a1 + da * f) * lerpf(l1, l2, f)
+					_samples.append({"tip": t_mid, "grip": g_mid, "age": lerpf(LIFE * 0.22, 0.0, f)})
 		_samples.append({"tip": tip, "grip": grip, "age": 0.0})
 	queue_redraw()
 
 
 func clear() -> void:
 	_samples.clear()
+	_motes.clear()
+	_dots.clear()
+	_mote_cd = 0.0
+	_glint_age = 99.0
 	queue_redraw()
 
 
-func _draw() -> void:
-	if _samples.size() < 2:
+func _catmull(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, t: float) -> Vector2:
+	var t2: float = t * t
+	var t3: float = t2 * t
+	return 0.5 * (
+		(2.0 * p1)
+		+ (-p0 + p2) * t
+		+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+		+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+	)
+
+
+func _draw_crescent(tips: Array[Vector2], inns: Array[Vector2], col: Color) -> void:
+	var n: int = tips.size()
+	if n < 2:
 		return
-	for i: int in range(1, _samples.size()):
-		var a: Dictionary = _samples[i - 1]
-		var b: Dictionary = _samples[i]
-		var fa: float = lerpf(INNER_NEW, INNER_OLD, clampf(float(a["age"]) / LIFE, 0.0, 1.0))
-		var fb: float = lerpf(INNER_NEW, INNER_OLD, clampf(float(b["age"]) / LIFE, 0.0, 1.0))
-		var a_in: Vector2 = (a["grip"] as Vector2).lerp(a["tip"] as Vector2, fa)
-		var b_in: Vector2 = (b["grip"] as Vector2).lerp(b["tip"] as Vector2, fb)
-		draw_colored_polygon(PackedVector2Array([a_in, a["tip"], b["tip"], b_in]), COLOR)
+	var prev_t: Vector2 = tips[0]
+	var prev_i: Vector2 = inns[0]
+	for i: int in range(n - 1):
+		var t0: Vector2 = tips[maxi(0, i - 1)]
+		var t1: Vector2 = tips[i]
+		var t2: Vector2 = tips[i + 1]
+		var t3: Vector2 = tips[mini(n - 1, i + 2)]
+		var i0: Vector2 = inns[maxi(0, i - 1)]
+		var i1: Vector2 = inns[i]
+		var i2: Vector2 = inns[i + 1]
+		var i3: Vector2 = inns[mini(n - 1, i + 2)]
+		for s: int in range(1, SUBDIV + 1):
+			var st: float = float(s) / float(SUBDIV)
+			var cur_t: Vector2 = _catmull(t0, t1, t2, t3, st)
+			var cur_i: Vector2 = _catmull(i0, i1, i2, i3, st)
+			if absf((cur_t - prev_i).cross(prev_t - prev_i)) >= 0.05:
+				draw_colored_polygon(PackedVector2Array([prev_i, prev_t, cur_t]), col)
+			if absf((cur_i - prev_i).cross(cur_t - prev_i)) >= 0.05:
+				draw_colored_polygon(PackedVector2Array([prev_i, cur_t, cur_i]), col)
+			prev_t = cur_t
+			prev_i = cur_i
+
+
+func _draw() -> void:
+	var n: int = _samples.size()
+	if n >= 2:
+		var tail_tips: Array[Vector2] = []
+		var tail_inns: Array[Vector2] = []
+		var core_tips: Array[Vector2] = []
+		var core_inns: Array[Vector2] = []
+		for i: int in n:
+			var smp: Dictionary = _samples[i]
+			var u: float = clampf(float(smp["age"]) / LIFE, 0.0, 1.0)
+			var tip_p: Vector2 = smp["tip"] as Vector2
+			var grip_p: Vector2 = smp["grip"] as Vector2
+			var rad_dir: Vector2 = (tip_p - grip_p).normalized()
+			var outer_p: Vector2 = tip_p + rad_dir * (OUTER_BOOST * (1.0 - u))
+			var f_tail: float = lerpf(INNER_NEW, INNER_OLD, pow(u, 1.85))
+			tail_tips.append(outer_p)
+			tail_inns.append(grip_p.lerp(tip_p, f_tail))
+			# Putih inti (#FFFFFF) lebih ramping & fokus di paruh depan tebasan
+			var u_core: float = clampf(u / 0.62, 0.0, 1.0)
+			var f_core: float = lerpf(maxf(0.12, INNER_NEW + 0.18), INNER_OLD, pow(u_core, 1.35))
+			core_tips.append(tip_p + rad_dir * (1.0 * (1.0 - u_core)))
+			core_inns.append(grip_p.lerp(tip_p, f_core))
+		_draw_crescent(tail_tips, tail_inns, TAIL_COLOR)
+		_draw_crescent(core_tips, core_inns, CORE_COLOR)
+
+	# jejak titik tipis (dotted trace) warna ekor di tepi luar yang mulai pudar
+	for d: Dictionary in _dots:
+		var dp: Vector2 = (d["pos"] as Vector2).round()
+		draw_rect(Rect2(dp, Vector2.ONE), TAIL_COLOR)
+
+	# serpihan angin bilah (mote) 1-2 px di tepi luar busur
+	for m: Dictionary in _motes:
+		var mp: Vector2 = (m["pos"] as Vector2).round()
+		var mv: Vector2 = m["vel"] as Vector2
+		var age_r: float = float(m["age"]) / float(m["life"])
+		draw_rect(Rect2(mp, Vector2.ONE), TAIL_COLOR)
+		if age_r < 0.55 and mv.length() > 12.0:
+			var tail_p: Vector2 = (mp - mv.normalized()).round()
+			draw_rect(Rect2(tail_p, Vector2.ONE), TAIL_COLOR)
+
+	# kilau bintang 4-lengan (+) putih murni di awal ayunan
+	if _glint_age < _glint_life:
+		var gp: Vector2 = _glint_pos.round()
+		draw_rect(Rect2(gp + Vector2(-1.0, 0.0), Vector2(3.0, 1.0)), CORE_COLOR)
+		draw_rect(Rect2(gp + Vector2(0.0, -1.0), Vector2(1.0, 3.0)), CORE_COLOR)

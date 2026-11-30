@@ -80,7 +80,7 @@ func _ready() -> void:
 	menu_toggle.tooltip_text = tr("ui_menu")
 	menu_toggle.pressed.connect(_toggle_quick_menu)
 	dev_button.visible = false
-	quest_title_label.text = tr("ui_quest_card_title").to_upper()
+	quest_title_label.text = tr("ui_quest_card_title")
 
 	if EventsBus.ref != null:
 		EventsBus.ref.player_stats_changed.connect(_refresh_stats)
@@ -202,7 +202,7 @@ func _refresh_stats() -> void:
 	mp_bar.set_ratios(mp_ratio)
 	mp_label.text = "%d/%d" % [gs.mp, gs.max_mp]
 
-	level_label.text = "LV %d" % gs.level
+	level_label.text = "Lv %d" % gs.level
 	var needed_exp: int = maxi(1, CombatMath.exp_to_next_level(gs.level))
 	var exp_ratio: float = clampf(float(gs.exp) / float(needed_exp), 0.0, 1.0)
 	exp_bar.set_ratios(exp_ratio)
@@ -222,6 +222,11 @@ func _refresh_quest_card() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
 		return
+	if gs.story_stage in [1, 2, 3]:
+		quest_title_label.text = tr("ui_quest_card_title")
+		quest_desc_label.text = "Belum ada misi aktif."
+		quest_name_btn.text = "-"
+		return
 	var snap: Dictionary = gs.quest_snapshot()
 	var claimable_entry: Dictionary = {}
 	var active_entry: Dictionary = {}
@@ -237,18 +242,18 @@ func _refresh_quest_card() -> void:
 
 	var chosen: Dictionary = claimable_entry if not claimable_entry.is_empty() else active_entry
 	if chosen.is_empty():
-		quest_title_label.text = tr("ui_quest_card_title").to_upper()
+		quest_title_label.text = tr("ui_quest_card_title")
 		quest_desc_label.text = tr("ui_quest_none")
-		quest_name_btn.text = tr("ui_quest_none")
+		quest_name_btn.text = tr("ui_quest_card_title")
 		return
 
 	var q_name: String = tr(String(chosen["name_key"]))
-	quest_name_btn.text = q_name + ("!" if not claimable_entry.is_empty() else "")
+	quest_name_btn.text = tr("ui_quest_card_title") + ("!" if not claimable_entry.is_empty() else "")
 	if not claimable_entry.is_empty():
-		quest_title_label.text = "%s · %s" % [tr("ui_quest_card_title").to_upper(), tr("ui_quest_ready")]
+		quest_title_label.text = "%s · %s" % [tr("ui_quest_card_title"), tr("ui_quest_ready")]
 		quest_desc_label.text = q_name
 	else:
-		quest_title_label.text = tr("ui_quest_card_title").to_upper()
+		quest_title_label.text = tr("ui_quest_card_title")
 		quest_desc_label.text = "%s: %s" % [q_name, tr(String(chosen["desc_key"]))]
 
 
@@ -333,8 +338,8 @@ func _on_map_changed(map_path: String, _spawn_id: StringName) -> void:
 
 
 func _show_region_banner(title_text: String, sub_text: String) -> void:
-	region_title_label.text = title_text.to_upper()
-	region_subtitle_label.text = sub_text.to_upper()
+	region_title_label.text = title_text
+	region_subtitle_label.text = sub_text
 	region_banner.visible = true
 	region_banner.modulate.a = 1.0
 	if not is_inside_tree():

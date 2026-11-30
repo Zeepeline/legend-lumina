@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_owvna"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_mausoleum.png" id="2_c512q"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_byyb3"]
+size = Vector2(64, 34)
+
+[node name="Mausoleum" type="StaticBody2D" unique_id=1294052759]
+collision_mask = 0
+script = ExtResource("1_owvna")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1238052763]
+texture = ExtResource("2_c512q")
+offset = Vector2(0, -50)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1134184627]
+position = Vector2(0, -19)
+shape = SubResource("RectangleShape2D_byyb3")

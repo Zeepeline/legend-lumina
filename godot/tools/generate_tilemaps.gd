@@ -218,6 +218,19 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 								var cc: int = clampi(cc_mid + dc, 0, cols - 1)
 								kind[rr * cols + cc] = 2
 
+	# 3d) Tanah terbuka kontekstual: aktivitas desa dan kondisi lingkungan alam liar.
+	# Hanya mengganti rumput, sehingga jalan dan air selalu memiliki prioritas lebih tinggi.
+	var bare_ground: Array[bool] = _apply_bare_ground_triggers(
+		root, kind, protected, cols, rows, rid, is_city
+	)
+	var removed_road_trees: int = _remove_trees_on_roads(root, kind, cols, rows, is_city)
+	root.set_meta(&"trees_removed_from_roads", removed_road_trees)
+	var bare_count: int = 0
+	for is_bare: bool in bare_ground:
+		if is_bare:
+			bare_count += 1
+	root.set_meta(&"bare_ground_patch_count", bare_count)
+
 	# 4) Hapus GroundSprite PNG lama & kosongkan GroundWater lama
 	var old_spr: Node = root.get_node_or_null("GroundSprite")
 	if old_spr != null:
@@ -459,7 +472,11 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 					elif mod_v < 11:
 						deco_layer.set_cell(Vector2i(c, r), 0, Vector2i(13 + (h % 3), 7))
 			elif kind[idx] == 1:
-				if is_city:
+				if bare_ground[idx]:
+					# Tanah terbuka berbeda dari jalan: detail jarang, tanpa jejak roda.
+					if (h % 100) < 22:
+						deco_layer.set_cell(Vector2i(c, r), 0, Vector2i(9 + (h % 4), 7))
+				elif is_city:
 					# 5) City Cobble Cracks & Moss (~7% di paving batu kota)
 					if (h % 100) < 7:
 						deco_layer.set_cell(Vector2i(c, r), 0, Vector2i(8 + (h % 3), 8))
@@ -481,6 +498,170 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 		push_error("Gagal menyimpan %s: %d" % [scene_path, save_err])
 	else:
 		print_rich("  [color=cyan]%s.tscn[/color] -> TileMapLayer (%dx%d ubin)" % [rid, cols, rows])
+
+
+## Jalan memiliki prioritas navigasi. Hanya pohon non-kota yang pangkal/collider-nya
+## tepat berada pada sel jalan yang dibuang; kanopi dari sisi jalan tetap boleh menaungi.
+func _remove_trees_on_roads(
+	root: Node2D,
+	kind: Array[int],
+	cols: int,
+	rows: int,
+	is_city: bool
+) -> int:
+	if is_city:
+		return 0
+	var ysorted: Node = root.get_node_or_null("YSorted")
+	if ysorted == null:
+		return 0
+	var remove_list: Array[Node] = []
+	for child: Node in ysorted.get_children():
+		if not (child is SproutTree):
+			continue
+		var pos: Vector2 = (child as Node2D).position
+		var cell: Vector2i = Vector2i(int(floor(pos.x / 16.0)), int(floor(pos.y / 16.0)))
+		if cell.x < 0 or cell.x >= cols or cell.y < 0 or cell.y >= rows:
+			continue
+		if kind[cell.y * cols + cell.x] == 1:
+			remove_list.append(child)
+	for child: Node in remove_list:
+		ysorted.remove_child(child)
+		child.free()
+	return remove_list.size()
+
+
+## Membuat pulau tanah terbuka dari objek pemicu dan dry spot deterministik.
+## Urutan permukaan: air/jalan > tanah terbuka > rumput tebal pohon > rumput biasa.
+func _apply_bare_ground_triggers(
+	root: Node2D,
+	kind: Array[int],
+	protected: Array[bool],
+	cols: int,
+	rows: int,
+	rid: String,
+	is_city: bool
+) -> Array[bool]:
+	var bare: Array[bool] = []
+	bare.resize(cols * rows)
+	bare.fill(false)
+	if is_city or rid == "snow" or rid == "swamp":
+		return bare
+
+	var ysorted: Node = root.get_node_or_null("YSorted")
+	if ysorted != null:
+		for ch: Node in ysorted.get_children():
+			if not (ch is Node2D) or ch is SproutTree:
+				continue
+			var n2: Node2D = ch as Node2D
+			var lower_name: String = String(n2.name).to_lower()
+			if lower_name.begins_with("natdeco") or lower_name.begins_with("border"):
+				continue
+			var center: Vector2i = Vector2i(int(n2.position.x / 16.0), int(n2.position.y / 16.0))
+			var radius: Vector2i = Vector2i.ZERO
+			var offset: Vector2i = Vector2i.ZERO
+
+			# Aktivitas warga: tanah aus di depan bangunan, sumur, pasar, dan kandang.
+			if _name_has_any(lower_name, ["house", "inn", "temple", "shop", "stall", "blacksmith", "smith"]):
+				radius = Vector2i(1, 1)
+				offset = Vector2i(0, 1)
+			elif _name_has_any(lower_name, ["well", "market", "garden", "stable", "pen"]):
+				radius = Vector2i(2, 1)
+			# Pagar panjang tidak boleh mengubah seluruh pekarangan menjadi tanah.
+			# Hanya sebagian tiang mendapat bekas injakan kecil yang stabil.
+			elif lower_name.contains("fence"):
+				var fence_seed: int = _ground_hash(center.x, center.y, String(n2.name).hash())
+				if (fence_seed % 4) == 0:
+					radius = Vector2i(1, 0)
+			# Aktivitas kamp dan area kerja di alam liar.
+			elif _name_has_any(lower_name, ["camp", "tent", "fire", "forge", "cage", "palisade", "wagon", "fortress", "hut"]):
+				radius = Vector2i(2, 2)
+			# Kondisi tanah di sekitar benda berat atau titik yang sering didatangi.
+			elif _name_has_any(lower_name, ["rock", "log", "stump", "chest", "shrine"]):
+				radius = Vector2i(2, 1)
+
+			if radius != Vector2i.ZERO:
+				var object_seed: int = _ground_hash(center.x, center.y, String(n2.name).hash())
+				_paint_bare_patch(kind, bare, cols, rows, center + offset, radius, object_seed)
+
+	# Area terbuka memperoleh sedikit dry spot yang stabil antargenerasi.
+	# Desa mengandalkan aktivitas warga agar pekarangannya tetap terawat.
+	if rid != "village":
+		var region_seed: int = rid.hash()
+		for r: int in range(6, rows - 6, 10):
+			for c: int in range(6, cols - 6, 10):
+				var dry_hash: int = _ground_hash(c, r, region_seed)
+				if (dry_hash % 100) >= 18:
+					continue
+				var center: Vector2i = Vector2i(
+					c + (_ground_hash(c, r, dry_hash + 11) % 7) - 3,
+					r + (_ground_hash(c, r, dry_hash + 17) % 7) - 3
+				)
+				if not _has_open_grass(kind, protected, cols, rows, center, 2):
+					continue
+				var radius: Vector2i = Vector2i(1 + (dry_hash % 2), 1 + (int(dry_hash / 3) % 2))
+				_paint_bare_patch(kind, bare, cols, rows, center, radius, dry_hash)
+
+	return bare
+
+
+func _paint_bare_patch(
+	kind: Array[int],
+	bare: Array[bool],
+	cols: int,
+	rows: int,
+	center: Vector2i,
+	radius: Vector2i,
+	seed_value: int
+) -> void:
+	for dy: int in range(-radius.y, radius.y + 1):
+		for dx: int in range(-radius.x, radius.x + 1):
+			var rr: int = center.y + dy
+			var cc: int = center.x + dx
+			if rr < 1 or rr >= rows - 1 or cc < 1 or cc >= cols - 1:
+				continue
+			var nx: float = float(dx) / maxf(1.0, float(radius.x) + 0.35)
+			var ny: float = float(dy) / maxf(1.0, float(radius.y) + 0.35)
+			var edge_noise: float = float((_ground_hash(cc, rr, seed_value) % 21) - 10) / 100.0
+			if nx * nx + ny * ny > 1.0 + edge_noise:
+				continue
+			var idx: int = rr * cols + cc
+			if kind[idx] != 0:
+				continue
+			kind[idx] = 1
+			bare[idx] = true
+
+
+func _has_open_grass(
+	kind: Array[int],
+	protected: Array[bool],
+	cols: int,
+	rows: int,
+	center: Vector2i,
+	radius: int
+) -> bool:
+	for dy: int in range(-radius, radius + 1):
+		for dx: int in range(-radius, radius + 1):
+			var rr: int = center.y + dy
+			var cc: int = center.x + dx
+			if rr < 1 or rr >= rows - 1 or cc < 1 or cc >= cols - 1:
+				return false
+			var idx: int = rr * cols + cc
+			if kind[idx] != 0 or protected[idx]:
+				return false
+	return true
+
+
+func _name_has_any(lower_name: String, needles: Array[String]) -> bool:
+	for needle: String in needles:
+		if lower_name.contains(needle):
+			return true
+	return false
+
+
+func _ground_hash(a: int, b: int, seed_value: int) -> int:
+	var value: int = (a * 374761393 + b * 668265263 + seed_value * 1274126177) & 0x7fffffff
+	value = ((value ^ (value >> 13)) * 1274126177) & 0x7fffffff
+	return value ^ (value >> 16)
 
 
 func _mark_protected_nodes(root: Node2D, protected: Array[bool], cols: int, rows: int) -> void:

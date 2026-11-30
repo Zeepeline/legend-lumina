@@ -1,7 +1,30 @@
+# OS & Editor
 .DS_Store
+Thumbs.db
+
+# Python
 __pycache__/
+*.pyc
+*.pyo
+
+# Assets referensi lokal
 assets/ref/
+
+# Godot 4 & Android/macOS export
 godot/.godot/
 godot/builds/
+godot/export_credentials.cfg
+*.keystore
+*.jks
+*.apk
+*.aab
+
+# Output tes & log sementara
+godot/tests/tour_shots/
 *.tmp
 *.bak
+*.log
+
+# Cache tool AI lokal
+graphify-out/
+.serena/

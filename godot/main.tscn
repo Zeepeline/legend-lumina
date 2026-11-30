@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://main.gd" id="1_main"]
 [ext_resource type="Script" path="res://systems/world/day_night.gd" id="2_dn"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://ui/debug_menu.gd" id="11_debug"]
 [ext_resource type="Script" path="res://systems/world/weather_overlay.gd" id="12_weather"]
 [ext_resource type="Script" path="res://systems/story/story_manager.gd" id="13_story"]
+[ext_resource type="Script" path="res://systems/world/cloud_shadows.gd" id="14_clouds"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -21,6 +22,9 @@ script = ExtResource("1_main")
 
 [node name="DayNight" type="CanvasModulate" parent="WorldRoot"]
 script = ExtResource("2_dn")
+
+[node name="CloudShadows" type="Node2D" parent="WorldRoot"]
+script = ExtResource("14_clouds")
 
 [node name="WeatherLayer" type="CanvasLayer" parent="."]
 layer = 5

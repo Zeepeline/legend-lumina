@@ -1,5 +1,5 @@
 extends SceneTree
-## Sebar semak (NatBush_*) dan batu (NatRock_*) secara organik (Clustering & Rule of 3)
+## Sebar semak, clutter bawah pohon, dan batu secara organik (Clustering & Rule of 3)
 ## di layer YSorted seluruh 14 peta luar:
 ## - Semak mengelompok di kaki pohon (~35% pohon)
 ## - Batu mengelompok Big-Small di tepi air/sungai/danau & pinggir hutan/padang.
@@ -9,6 +9,8 @@ const REGIONS: Array[String] = [
 	"swamp", "snow", "road", "kgate", "kpasar", "kakademi", "kbawah", "kpermukiman",
 ]
 
+var _total_clutter: int = 0
+
 
 func _init() -> void:
 	var total_bushes: int = 0
@@ -17,7 +19,7 @@ func _init() -> void:
 		var res: Vector2i = _scatter_region(rid)
 		total_bushes += res.x
 		total_rocks += res.y
-	print_rich("[color=green]Selesai! Total %d semak & %d batu organik disebar di 14 peta luar.[/color]" % [total_bushes, total_rocks])
+	print_rich("[color=green]Selesai! Total %d semak, %d clutter bawah pohon, & %d batu organik disebar di 14 peta luar.[/color]" % [total_bushes, _total_clutter, total_rocks])
 	quit(0)
 
 
@@ -33,10 +35,10 @@ func _scatter_region(rid: String) -> Vector2i:
 		root.free()
 		return Vector2i.ZERO
 
-	# Hapus semak/batu lama agar idempotent
+	# Hapus hasil sebar lama agar idempotent.
 	var to_remove: Array[Node] = []
 	for ch: Node in ysorted.get_children():
-		if ch.name.begins_with("NatBush_") or ch.name.begins_with("NatRock_"):
+		if ch.name.begins_with("NatBush_") or ch.name.begins_with("NatRock_") or ch.name.begins_with("NatClutter_"):
 			to_remove.append(ch)
 	for n: Node in to_remove:
 		ysorted.remove_child(n)
@@ -54,8 +56,7 @@ func _scatter_region(rid: String) -> Vector2i:
 		if not (ch is Node2D):
 			continue
 		var n2: Node2D = ch as Node2D
-		var nm: String = n2.name
-		if nm.begins_with("NatTree") or nm.begins_with("BorderTree"):
+		if ch is SproutTree:
 			trees.append(n2.position)
 		else:
 			forbidden.append(n2.position)
@@ -73,6 +74,7 @@ func _scatter_region(rid: String) -> Vector2i:
 
 	var placed: Array[Vector2] = []
 	var bush_count: int = 0
+	var clutter_count: int = 0
 	var rock_count: int = 0
 
 	# 1) Semak mengelompok di kaki pohon (~35% pohon, kecuali kota lebih jarang ~18%)
@@ -91,7 +93,24 @@ func _scatter_region(rid: String) -> Vector2i:
 				placed.append(pos)
 				bush_count += 1
 
-	# 2) Batu tepi sungai/danau (klaster Big/River + Small di daratan tepat di samping air)
+	# 2) Lapisan organik di bawah kanopi: tidak ada di kota yang sengaja tertata.
+	if not is_city:
+		for tpos: Vector2 in trees:
+			if rng.randf() > 0.58:
+				continue
+			var count: int = rng.randi_range(1, 3)
+			for _i: int in count:
+				var ang: float = rng.randf_range(0.0, TAU)
+				var dist: float = rng.randf_range(9.0, 27.0)
+				var pos: Vector2 = tpos + Vector2(cos(ang) * dist, sin(ang) * dist * 0.58 + 2.0)
+				if not _is_safe_land(terrain, pos, forbidden, placed, 7.0):
+					continue
+				var kind: String = _pick_clutter_kind(rid, rng)
+				_spawn_prop(ysorted, root, "NatClutter_%d" % clutter_count, kind, pos)
+				placed.append(pos)
+				clutter_count += 1
+
+	# 3) Batu tepi sungai/danau (klaster Big/River + Small di daratan tepat di samping air)
 	if not is_city:
 		var bank_candidates: Array[Vector2i] = []
 		for r: int in range(used.position.y + 2, used.position.y + rows - 2, 2):
@@ -118,7 +137,7 @@ func _scatter_region(rid: String) -> Vector2i:
 				placed.append(sub_pos)
 				rock_count += 1
 
-	# 3) Klaster batu alam di pinggir hutan / padang / salju (jarang & berkelompok Big + Small)
+	# 4) Klaster batu alam di pinggir hutan / padang / salju (jarang & berkelompok Big + Small)
 	if not is_city:
 		var rock_target: int = maxi(2, int(trees.size() * 0.06))
 		var attempts: int = rock_target * 6
@@ -149,7 +168,8 @@ func _scatter_region(rid: String) -> Vector2i:
 	out_ps.pack(root)
 	ResourceSaver.save(out_ps, path)
 	root.free()
-	print_rich("  [color=cyan]%s.tscn[/color] -> %d semak, %d batu" % [rid, bush_count, rock_count])
+	_total_clutter += clutter_count
+	print_rich("  [color=cyan]%s.tscn[/color] -> %d semak, %d clutter, %d batu" % [rid, bush_count, clutter_count, rock_count])
 	return Vector2i(bush_count, rock_count)
 
 
@@ -178,6 +198,37 @@ func _pick_rock_kind(rid: String, rng: RandomNumberGenerator) -> String:
 	if rid == "forest" or rid == "deepwood" or rid == "swamp":
 		return "rock_moss" if rng.randf() < 0.7 else "rock_big"
 	return "rock_big"
+
+
+func _pick_clutter_kind(rid: String, rng: RandomNumberGenerator) -> String:
+	var roll: float = rng.randf()
+	if rid == "snow":
+		return "branch" if roll < 0.58 else "pebbles"
+	if rid == "swamp":
+		if roll < 0.40:
+			return "thick_grass_dark"
+		return "mushrooms" if roll < 0.76 else "branch"
+	if rid == "deepwood":
+		if roll < 0.34:
+			return "fallen_leaves"
+		if roll < 0.58:
+			return "thick_grass_dark"
+		return "mushrooms_glow" if roll < 0.82 else "branch"
+	if rid == "forest":
+		if roll < 0.34:
+			return "fallen_leaves"
+		if roll < 0.58:
+			return "thick_grass_dark"
+		return "mushrooms" if roll < 0.82 else "branch"
+	if rid == "road":
+		return "thick_grass_dry" if roll < 0.55 else ("branch" if roll < 0.78 else "fallen_leaves")
+	if roll < 0.40:
+		return "thick_grass"
+	if roll < 0.66:
+		return "fallen_leaves"
+	if roll < 0.84:
+		return "clovers"
+	return "mushrooms"
 
 
 func _is_walkable_nature(terrain: TileMapLayer, cell: Vector2i) -> bool:

@@ -1,0 +1,54 @@
+{
+ "_catatan": "NPC Tetua Bram (rambut & janggut perak, tunik marun berhias emas). Dihasilkan dari tools/rig/chars/elder_bram/ref.png.",
+ "ref": "tools/rig/chars/elder_bram/ref.png",
+ "out": "godot/assets/rig/elder_bram",
+ "head_center_above_torso": 21,
+ "tidy": 45,
+ "dirs": {
+  "S": {
+   "box": [0, 256, 0, 288],
+   "head": 16,
+   "elbow": 23,
+   "arm_b": [[0, 5, 18, 29]],
+   "arm_f": [[16, 21, 18, 29]],
+   "leg_b": [[4, 10, 27, 38]],
+   "leg_f": [[11, 17, 27, 38]]
+  },
+  "SW": {
+   "box": [256, 512, 0, 288],
+   "head": 16,
+   "elbow": 23,
+   "arm_b": [[0, 4, 18, 28]],
+   "arm_f": [[13, 18, 18, 29]],
+   "leg_b": [[3, 9, 27, 37]],
+   "leg_f": [[10, 16, 27, 38]]
+  },
+  "W": {
+   "box": [512, 768, 0, 288],
+   "head": 16,
+   "elbow": 23,
+   "arm_b": [[5, 11, 18, 29]],
+   "arm_f": [[5, 11, 18, 29]],
+   "leg_b": [[4, 11, 28, 39]],
+   "leg_f": [[4, 11, 28, 39]]
+  },
+  "NW": {
+   "box": [768, 1024, 0, 288],
+   "head": 15,
+   "elbow": 23,
+   "arm_b": [[1, 5, 17, 29]],
+   "arm_f": [[13, 17, 17, 29]],
+   "leg_b": [[3, 9, 31, 41]],
+   "leg_f": [[10, 15, 31, 39]]
+  },
+  "N": {
+   "box": [0, 256, 288, 576],
+   "head": 15,
+   "elbow": 23,
+   "arm_b": [[0, 5, 17, 30]],
+   "arm_f": [[17, 22, 17, 30]],
+   "leg_b": [[4, 10, 31, 40]],
+   "leg_f": [[12, 18, 31, 40]]
+  }
+ }
+}

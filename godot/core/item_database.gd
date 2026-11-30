@@ -33,11 +33,36 @@ const ITEMS: Array[ItemData] = [
 ]
 
 
+static var _unarmed_cache: WeaponData = null
+
+
+static func _unarmed_weapon() -> WeaponData:
+	if _unarmed_cache == null:
+		var w: WeaponData = WeaponData.new()
+		w.id = &""
+		w.name_key = "Tangan Kosong"
+		w.description_key = "Bertarung dengan kepalan tangan kosong."
+		w.weapon_type = "unarmed"
+		w.damage_bonus = 0
+		w.magic_bonus = 0
+		w.damage_mult = 0.85
+		w.crit_chance = 0.05
+		w.stamina_cost = 6.0
+		w.knockback = 100.0
+		w.cooldown = 0.28
+		w.hitbox_radius = 13.0
+		w.hitbox_reach = 14.0
+		_unarmed_cache = w
+	return _unarmed_cache
+
+
 static func get_weapon(id: StringName) -> WeaponData:
+	if id == &"":
+		return _unarmed_weapon()
 	for w: WeaponData in WEAPONS:
 		if w.id == id:
 			return w
-	return WEAPONS[0]
+	return _unarmed_weapon()
 
 
 static func has_weapon(id: StringName) -> bool:

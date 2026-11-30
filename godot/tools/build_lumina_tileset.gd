@@ -45,6 +45,8 @@ func _build_tileset() -> TileSet:
 		["Alt Batu Pijakan", Color("#9a9286")],
 		["Alt Sungai", Color("#3b88c4")],
 		["Alt Tebing", Color("#8a6848")],
+		["Paving Alun-Alun", Color("#c2baaa")],
+		["Paving Industri", Color("#7b7670")],
 	]
 	for i: int in terrains.size():
 		ts.add_terrain(0, i)
@@ -60,13 +62,15 @@ func _build_tileset() -> TileSet:
 		Vector2(-8, -8), Vector2(8, -8), Vector2(8, 8), Vector2(-8, 8),
 	])
 
-	for y: int in 9:
+	for y: int in 10:
 		for x: int in 16:
+			if y == 9 and x >= 8:
+				continue
 			var coords: Vector2i = Vector2i(x, y)
 			atlas.create_tile(coords)
 			var td: TileData = atlas.get_tile_data(coords, 0)
-			if y < 2:
-				var tid: int = _terrain_for_coord(x, y)
+			if y < 2 or (y == 9 and x < 8):
+				var tid: int = _terrain_for_coord(x, y) if y < 2 else (12 if x < 4 else 13)
 				td.terrain_set = 0
 				td.terrain = tid
 				for peer: int in [
@@ -80,7 +84,7 @@ func _build_tileset() -> TileSet:
 					TileSet.CELL_NEIGHBOR_TOP_RIGHT_CORNER,
 				]:
 					td.set_terrain_peering_bit(peer as TileSet.CellNeighbor, tid)
-				if x >= 12:
+				if y < 2 and x >= 12:
 					td.add_collision_polygon(0)
 					td.set_collision_polygon_points(0, 0, full_poly)
 			elif (y == 2 and x < 8) or (y == 3 and x >= 4 and x < 8):

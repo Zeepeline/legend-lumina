@@ -21,9 +21,9 @@ var gold: int = 40
 var attack: int = 10
 var defense: int = 4
 var magic: int = 8
-var equipped_weapon_id: StringName = &"starter_sword"
+var equipped_weapon_id: StringName = &""
 var equipped_armor_id: StringName = &"cloth_tunic"
-var owned_weapons: Array[StringName] = [&"starter_sword"]
+var owned_weapons: Array[StringName] = []
 var owned_armors: Array[StringName] = [&"cloth_tunic"]
 var skin_id: StringName = &"mc2_slave"
 var player_name: String = "Arka"
@@ -120,9 +120,9 @@ func reset() -> void:
 	attack = 10
 	defense = 4
 	magic = 8
-	equipped_weapon_id = &"starter_sword"
+	equipped_weapon_id = &""
 	equipped_armor_id = &"cloth_tunic"
-	owned_weapons = [&"starter_sword"]
+	owned_weapons = []
 	owned_armors = [&"cloth_tunic"]
 	skin_id = &"mc2_slave"
 	relaxed_mode = false
@@ -231,6 +231,14 @@ func spend_stamina(base_cost: float) -> bool:
 	return true
 
 
+func drain_stamina(amount: float) -> void:
+	if stamina <= 0.0 or amount <= 0.0:
+		return
+	var cost: float = CombatMath.stamina_cost(amount, relaxed_mode)
+	stamina = maxf(0.0, stamina - cost)
+	_emit_stats()
+
+
 func regen_stamina(delta: float, multiplier: float = 1.0) -> void:
 	if stamina >= max_stamina:
 		return
@@ -303,6 +311,11 @@ func use_item(id: StringName) -> bool:
 
 
 func equip_weapon(id: StringName) -> bool:
+	if id == &"":
+		equipped_weapon_id = &""
+		_emit_stats()
+		_emit_inventory()
+		return true
 	if not owned_weapons.has(id) or not ItemDatabase.has_weapon(id):
 		return false
 	equipped_weapon_id = id
@@ -617,19 +630,19 @@ func from_dict(d: Dictionary) -> void:
 	defense = maxi(0, int(d.get("defense", 4)))
 	magic = maxi(1, int(d.get("magic", 8)))
 
-	var eq_w: StringName = StringName(str(d.get("equipped_weapon_id", "starter_sword")))
-	equipped_weapon_id = eq_w if ItemDatabase.has_weapon(eq_w) else &"starter_sword"
+	var eq_w: StringName = StringName(str(d.get("equipped_weapon_id", "")))
+	equipped_weapon_id = eq_w if ItemDatabase.has_weapon(eq_w) else &""
 	var eq_a: StringName = StringName(str(d.get("equipped_armor_id", "cloth_tunic")))
 	equipped_armor_id = eq_a if ItemDatabase.has_armor(eq_a) else &"cloth_tunic"
 
 	owned_weapons = []
-	var ow_var: Variant = d.get("owned_weapons", ["starter_sword"])
+	var ow_var: Variant = d.get("owned_weapons", [])
 	if ow_var is Array:
 		for item_v: Variant in ow_var:
 			var sn: StringName = StringName(str(item_v))
 			if ItemDatabase.has_weapon(sn) and not owned_weapons.has(sn):
 				owned_weapons.append(sn)
-	if not owned_weapons.has(equipped_weapon_id):
+	if equipped_weapon_id != &"" and not owned_weapons.has(equipped_weapon_id):
 		owned_weapons.append(equipped_weapon_id)
 
 	owned_armors = []

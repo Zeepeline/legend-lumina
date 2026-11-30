@@ -20,7 +20,7 @@ func physics_update(delta: float) -> void:
 		p.try_cycle_skill()
 	if Input.is_action_just_pressed(&"skill") and p.try_cast_skill():
 		return
-	if Input.is_action_just_pressed(&"roll") and p.try_start_roll():
+	if (Input.is_action_just_pressed(&"roll") or (Input.is_action_just_pressed(&"sprint") and p.is_in_combat())) and p.try_start_roll():
 		return
 	if Input.is_action_just_pressed(&"attack") and p.try_start_attack():
 		return

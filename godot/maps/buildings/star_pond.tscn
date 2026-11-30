@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_wm4bw"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_star_pond.png" id="2_ogaax"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vqg87"]
+size = Vector2(110, 52)
+
+[node name="Star Pond" type="StaticBody2D" unique_id=1245378987]
+collision_mask = 0
+script = ExtResource("1_wm4bw")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1867930291]
+texture = ExtResource("2_ogaax")
+offset = Vector2(0, -44)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=883209232]
+position = Vector2(0, -28)
+shape = SubResource("RectangleShape2D_vqg87")

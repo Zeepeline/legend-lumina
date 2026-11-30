@@ -162,13 +162,13 @@ func _rebuild() -> void:
 			var wd: WeaponData = ItemDatabase.get_weapon(w_id)
 			var is_eq: bool = gs.equipped_weapon_id == wd.id
 			_entries.append({"id": wd.id, "qty": 0, "name": tr(wd.name_key), "desc": tr(wd.description_key),
-				"action": tr("ui_equipped") if is_eq else tr("ui_equip"), "done": is_eq})
+				"action": "Lepas" if is_eq else tr("ui_equip"), "done": false, "equipped": is_eq})
 	else:
 		for a_id: StringName in gs.owned_armors:
 			var ad: ArmorData = ItemDatabase.get_armor(a_id)
 			var is_eq: bool = gs.equipped_armor_id == ad.id
 			_entries.append({"id": ad.id, "qty": 0, "name": tr(ad.name_key), "desc": tr(ad.description_key),
-				"action": tr("ui_equipped") if is_eq else tr("ui_equip"), "done": is_eq})
+				"action": tr("ui_equipped") if is_eq else tr("ui_equip"), "done": is_eq, "equipped": is_eq})
 	_selected = clampi(_selected, 0, maxi(0, _entries.size() - 1))
 	for i: int in GRID_SLOTS:
 		var b: Button = grid.get_child(i) as Button
@@ -176,7 +176,7 @@ func _rebuild() -> void:
 		if i < _entries.size():
 			var e: Dictionary = _entries[i]
 			b.icon = icon_for(e["id"])
-			qty_lbl.text = str(e["qty"]) if int(e["qty"]) > 1 else ("E" if bool(e["done"]) else "")
+			qty_lbl.text = str(e["qty"]) if int(e["qty"]) > 1 else ("E" if bool(e.get("equipped", false)) else "")
 			b.disabled = false
 		else:
 			b.icon = null
@@ -256,9 +256,14 @@ func _on_use_item(id: StringName) -> void:
 
 
 func _on_equip_weapon(id: StringName) -> void:
-	if GameStateStore.ref.equip_weapon(id):
+	var unequipping: bool = GameStateStore.ref.equipped_weapon_id == id
+	var target_id: StringName = &"" if unequipping else id
+	if GameStateStore.ref.equip_weapon(target_id):
 		AudioService.ref.play_ui_id(&"ui_click")
-		EventsBus.ref.notification_requested.emit(tr("msg_equipped") % ItemDatabase.display_name(id))
+		if unequipping:
+			EventsBus.ref.notification_requested.emit("Senjata dilepas (Tangan Kosong)")
+		else:
+			EventsBus.ref.notification_requested.emit(tr("msg_equipped") % ItemDatabase.display_name(id))
 	_rebuild()
 
 

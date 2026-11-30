@@ -63,7 +63,7 @@ func _initialize() -> void:
 		for k: int in _frames(punch3, 12):
 			_steps.append({"label": "%s_punch3_%d" % [item[0], k], "dir": dv, "anim": punch3, "t": k * 0.04})
 		for k: int in 8:
-			_steps.append({"label": "%s_run_%d" % [item[0], k], "dir": dv, "anim": run, "t": k * 0.045})
+			_steps.append({"label": "%s_run_%d" % [item[0], k], "dir": dv, "anim": run, "t": k * 0.06})
 		for spec: Array in [["idle", 6, 0.2], ["hurt", 4, 0.08], ["die", 6, 0.16], ["roll", 6, 0.08], ["pickup", 5, 0.1]]:
 			var an: String = String(_player.call("get_base_anim_for_dir", spec[0], _dir_name(dv)))
 			for k: int in int(spec[1]):
@@ -117,9 +117,11 @@ func _process(_delta: float) -> bool:
 			if String(st["label"]).ends_with("_0"):
 				trail.call("clear")
 			var an: String = String(st["anim"])
+			var arm_f: Node = _player.get_node("PixelViewport/Rig/Torso/ArmFront")
 			for sub: int in range(4, -1, -1):
 				var ts: float = maxf(0.0, float(st["t"]) - float(sub) * 0.01)
 				_apply_pose(StringName(an), ts)
+				trail.set("z_index", -1 if bool(arm_f.get("show_behind_parent")) else 5)
 				trail.call("push", _player.get("_weapon_node"), bool(_player.call("is_slash_active", an, ts)), 0.01)
 		elif trail != null:
 			trail.call("clear")

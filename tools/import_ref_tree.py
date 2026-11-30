@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Generator terpadu untuk SELURUH 10 varian pohon Legenda Lumina:
+"""Generator terpadu untuk seluruh varian pohon beranimasi Legenda Lumina:
 - Gaya seragam: pixel-art detail skala 2x crisp, 6 tingkat warna daun + 5 tingkat warna batang,
   outline luar 1 piksel gelap berwarna tegas, dan sprite sheet animasi 8 frame (akar diam, daun bergoyang).
 - Varian tinggi (giant, tall_dark, tall, snow_tall) berbasis siluet pohon referensi pemilik.
 - Varian rimbun bulat (big, big_dark, snow, swamp, apple, orange) berbasis siluet tree_big.png
   yang ditingkatkan ke gaya detail 2x + outline + animasi 8 frame yang sama persis.
+- Varian tepian air dan jalan kering memiliki palet daun serta batang habitat sendiri.
 """
 
 from collections import deque
@@ -18,16 +19,28 @@ REF_TALL_PATH = Path(
 REF_BROADLEAF_PATH = Path(
     "/Users/herlambang/.gemini/antigravity/brain/4c73037a-1f44-48ba-94d7-b1f1783f10b0/broadleaf_trees_spritesheet_1795842275335.jpg"
 )
+CLUSTER_BIG_PATH = Path("tools/tree_cluster_ref/tree_big_concept.png")
+CLUSTER_BIG_V2_PATH = Path("tools/tree_cluster_ref/tree_big_v2_concept.png")
+CLUSTER_BIG_V3_PATH = Path("tools/tree_cluster_ref/tree_big_v3_concept.png")
+CLUSTER_TALL_PATH = Path("tools/tree_cluster_ref/tree_tall_concept.png")
 OUT_DIR = Path("godot/assets/art/nature")
 
 # Palet daun 6 tingkat per bioma
 PAL_DARK_FOREST = [
-    (22, 46, 36), (34, 68, 46), (48, 94, 56),
-    (68, 122, 64), (96, 150, 74), (132, 178, 88),
+    (26, 46, 34), (40, 68, 44), (58, 94, 54),
+    (80, 122, 66), (108, 150, 80), (142, 178, 96),
 ]
 PAL_SUNNY_GREEN = [
-    (30, 62, 40), (46, 92, 48), (66, 126, 56),
-    (92, 158, 66), (126, 186, 78), (164, 210, 102),
+    (34, 58, 38), (52, 88, 50), (76, 122, 64),
+    (104, 156, 76), (138, 184, 92), (174, 208, 116),
+]
+PAL_RIPARIAN_GREEN = [
+    (30, 54, 42), (46, 82, 58), (66, 114, 76),
+    (90, 146, 94), (120, 176, 112), (156, 204, 136),
+]
+PAL_DRY_GREEN = [
+    (38, 52, 34), (58, 80, 44), (82, 108, 54),
+    (108, 138, 66), (138, 168, 82), (170, 198, 106),
 ]
 PAL_SNOW = [
     (44, 72, 92), (72, 108, 130), (110, 148, 172),
@@ -40,6 +53,15 @@ PAL_SWAMP = [
 
 BARK_WARM = [
     (48, 28, 20), (74, 44, 30), (102, 62, 40), (130, 82, 52), (156, 102, 66),
+]
+BARK_FOREST = [
+    (38, 28, 22), (58, 44, 34), (80, 62, 46), (104, 82, 60), (128, 104, 78),
+]
+BARK_RIPARIAN = [
+    (42, 38, 34), (66, 60, 52), (90, 82, 70), (116, 106, 88), (142, 130, 106),
+]
+BARK_DRY = [
+    (52, 34, 22), (82, 54, 32), (112, 76, 44), (142, 100, 58), (170, 126, 76),
 ]
 BARK_COLD = [
     (44, 36, 40), (68, 56, 58), (94, 78, 76), (118, 98, 92), (144, 122, 114),
@@ -227,6 +249,95 @@ def build_pixel_sheet(grid: Image.Image, frames: int = 8, max_sway: float = 1.5,
     return sheet
 
 
+def prepare_direct_model(
+    src: Image.Image,
+    frame_w: int,
+    frame_h: int,
+    margin: int = 4,
+    foliage_pal: list[tuple[int, int, int]] | None = None,
+    bark_pal: list[tuple[int, int, int]] | None = None,
+    fruit_color: tuple[int, int, int] | None = None,
+) -> Image.Image:
+    """Turunkan model AI secara langsung tanpa menggambar ulang bentuk kanopinya."""
+    rgba = src.convert("RGBA")
+    bbox = rgba.getbbox()
+    if bbox:
+        rgba = rgba.crop(bbox)
+    iw, ih = rgba.size
+    ratio = min((frame_w - margin * 2) / iw, (frame_h - margin) / ih)
+    nw = max(1, int(round(iw * ratio)))
+    nh = max(1, int(round(ih * ratio)))
+    reduced = rgba.resize((nw, nh), Image.Resampling.LANCZOS)
+
+    # Batasi warna tanpa dithering agar blok piksel tetap bersih, lalu pulihkan alpha tegas.
+    alpha = reduced.getchannel("A").point(lambda value: 255 if value >= 96 else 0)
+    if foliage_pal is None or bark_pal is None:
+        reduced = reduced.quantize(colors=18, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGBA")
+        reduced.putalpha(alpha)
+    else:
+        direct = Image.new("RGBA", (nw, nh), (0, 0, 0, 0))
+        source_px = reduced.load()
+        alpha_px = alpha.load()
+        direct_px = direct.load()
+        leaf_mask = [[False] * nw for _ in range(nh)]
+        for y in range(nh):
+            for x in range(nw):
+                if alpha_px[x, y] == 0:
+                    continue
+                r, g, b, _ = source_px[x, y]
+                lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+                is_leaf = g > b * 1.16 and g >= r * 0.72
+                palette = foliage_pal if is_leaf else bark_pal
+                idx = min(len(palette) - 1, max(0, int(round(lum * (len(palette) - 1)))))
+                direct_px[x, y] = (*palette[idx], 255)
+                leaf_mask[y][x] = is_leaf
+        if fruit_color is not None:
+            fruit_hi = tuple(min(255, value + 54) for value in fruit_color)
+            for sx, sy in ((0.30, 0.28), (0.58, 0.24), (0.73, 0.39), (0.43, 0.47), (0.24, 0.53), (0.62, 0.59)):
+                cx = int(round(nw * sx))
+                cy = int(round(nh * sy))
+                found: tuple[int, int] | None = None
+                for radius in range(6):
+                    for yy in range(max(0, cy - radius), min(nh, cy + radius + 1)):
+                        for xx in range(max(0, cx - radius), min(nw, cx + radius + 1)):
+                            if leaf_mask[yy][xx]:
+                                found = (xx, yy)
+                                break
+                        if found is not None:
+                            break
+                    if found is not None:
+                        break
+                if found is not None:
+                    fx, fy = found
+                    direct_px[fx, fy] = (*fruit_hi, 255)
+                    if fx + 1 < nw and leaf_mask[fy][fx + 1]:
+                        direct_px[fx + 1, fy] = (*fruit_color, 255)
+                    if fy + 1 < nh and leaf_mask[fy + 1][fx]:
+                        direct_px[fx, fy + 1] = (*fruit_color, 255)
+        reduced = direct
+
+    frame = Image.new("RGBA", (frame_w, frame_h), (0, 0, 0, 0))
+    frame.alpha_composite(reduced, ((frame_w - nw) // 2, frame_h - nh))
+    return frame
+
+
+def save_direct_variant(
+    name: str,
+    src: Image.Image,
+    frame_w: int,
+    frame_h: int,
+    max_sway: float,
+    foliage_pal: list[tuple[int, int, int]] | None = None,
+    bark_pal: list[tuple[int, int, int]] | None = None,
+    fruit_color: tuple[int, int, int] | None = None,
+) -> None:
+    base_out = prepare_direct_model(src, frame_w, frame_h, 4, foliage_pal, bark_pal, fruit_color)
+    sheet_out = build_pixel_sheet(base_out, frames=8, max_sway=max_sway, scale=1)
+    base_out.save(OUT_DIR / f"{name}.png")
+    sheet_out.save(OUT_DIR / f"{name}_sheet.png")
+    print(f"Saved direct {name}.png {base_out.size} & {name}_sheet.png {sheet_out.size}")
+
+
 def save_variant(
     name: str,
     src: Image.Image,
@@ -249,6 +360,10 @@ def save_variant(
 
 def main() -> None:
     tall_src = extract_clean_tree(Image.open(REF_TALL_PATH))
+    cluster_tall_src = extract_clean_tree(Image.open(CLUSTER_TALL_PATH))
+    cluster_big_src = extract_clean_tree(Image.open(CLUSTER_BIG_PATH))
+    cluster_big_v2_src = extract_clean_tree(Image.open(CLUSTER_BIG_V2_PATH))
+    cluster_big_v3_src = extract_clean_tree(Image.open(CLUSTER_BIG_V3_PATH))
     bl = Image.open(REF_BROADLEAF_PATH).convert("RGBA")
     bw, bh = bl.size
     oak_src = extract_clean_tree(bl.crop((0, 0, int(bw * 0.26), bh)))
@@ -256,18 +371,58 @@ def main() -> None:
     orange_src = extract_clean_tree(bl.crop((int(bw * 0.50), 0, int(bw * 0.74), bh)))
     swamp_src = extract_clean_tree(bl.crop((int(bw * 0.74), 0, bw, bh)))
 
-    # 3 varian pinus/tinggi berbasis tree_tall (tree_tall dibiarkan utuh sebagai patokan)
-    save_variant("tree_giant", tall_src, 60, 117, PAL_DARK_FOREST, BARK_WARM, OUTLINE_DARK, max_sway=1.7)
-    save_variant("tree_tall_dark", tall_src, 36, 69, PAL_DARK_FOREST, BARK_WARM, OUTLINE_DARK, max_sway=1.3)
-    save_variant("tree_tall_snow", tall_src, 34, 65, PAL_SNOW, BARK_COLD, OUTLINE_SNOW, max_sway=1.1, snow_cap=True)
+    # Prototipe kanopi bergumpal dipakai dahulu hanya untuk pohon tinggi/besar biasa.
+    # Varian habitat tetap memakai siluet lamanya sampai prototipe disetujui di dalam peta.
+    save_direct_variant("tree_giant", cluster_tall_src, 120, 234, max_sway=2.4, foliage_pal=PAL_DARK_FOREST, bark_pal=BARK_FOREST)
+    save_direct_variant("tree_tall", cluster_tall_src, 64, 124, max_sway=1.6)
+    save_direct_variant("tree_tall_dark", cluster_tall_src, 72, 138, max_sway=1.6, foliage_pal=PAL_DARK_FOREST, bark_pal=BARK_FOREST)
+    save_direct_variant("tree_tall_river", cluster_tall_src, 64, 124, max_sway=1.6, foliage_pal=PAL_RIPARIAN_GREEN, bark_pal=BARK_RIPARIAN)
+    save_direct_variant("tree_tall_dry", cluster_tall_src, 64, 124, max_sway=1.4, foliage_pal=PAL_DRY_GREEN, bark_pal=BARK_DRY)
+    save_direct_variant("tree_tall_snow", cluster_tall_src, 68, 130, max_sway=1.4, foliage_pal=PAL_SNOW, bark_pal=BARK_COLD)
 
     # 6 varian pohon daun lebar (Oak, Apel, Jeruk, Rawa) bergaya pixel-art seragam tree_tall + 8 frame animasi
-    save_variant("tree_big", oak_src, 42, 50, PAL_SUNNY_GREEN, BARK_WARM, OUTLINE_SUNNY, max_sway=1.2)
-    save_variant("tree_big_dark", oak_src, 42, 50, PAL_DARK_FOREST, BARK_WARM, OUTLINE_DARK, max_sway=1.2)
-    save_variant("tree_big_snow", oak_src, 42, 50, PAL_SNOW, BARK_COLD, OUTLINE_SNOW, max_sway=1.1, snow_cap=True)
+    # Prototipe hijau 112x132: detail daun/batang lebih terbaca pada canvas 480x270
+    # tanpa memakai scale pecahan yang dapat merusak grid piksel.
+    save_direct_variant("tree_big", cluster_big_src, 112, 132, max_sway=1.8)
+    save_direct_variant("tree_big_dark", cluster_big_src, 88, 104, max_sway=1.6, foliage_pal=PAL_DARK_FOREST, bark_pal=BARK_FOREST)
+    save_direct_variant("tree_big_river", cluster_big_src, 88, 104, max_sway=1.6, foliage_pal=PAL_RIPARIAN_GREEN, bark_pal=BARK_RIPARIAN)
+    save_direct_variant("tree_big_dry", cluster_big_src, 88, 104, max_sway=1.4, foliage_pal=PAL_DRY_GREEN, bark_pal=BARK_DRY)
+    save_direct_variant("tree_big_snow", cluster_big_src, 88, 104, max_sway=1.4, foliage_pal=PAL_SNOW, bark_pal=BARK_COLD)
     save_variant("tree_big_swamp", swamp_src, 44, 52, PAL_SWAMP, BARK_SWAMP, OUTLINE_SWAMP, max_sway=1.1)
-    save_variant("tree_apple", apple_src, 42, 50, PAL_SUNNY_GREEN, BARK_WARM, OUTLINE_SUNNY, max_sway=1.2, fruit_color=(214, 48, 48))
-    save_variant("tree_orange", orange_src, 42, 50, PAL_SUNNY_GREEN, BARK_WARM, OUTLINE_SUNNY, max_sway=1.2, fruit_color=(238, 138, 32))
+    save_direct_variant("tree_apple", cluster_big_src, 88, 104, max_sway=1.6, foliage_pal=PAL_SUNNY_GREEN, bark_pal=BARK_WARM, fruit_color=(214, 48, 48))
+    save_direct_variant("tree_orange", cluster_big_src, 88, 104, max_sway=1.6, foliage_pal=PAL_SUNNY_GREEN, bark_pal=BARK_WARM, fruit_color=(238, 138, 32))
+
+    # Pohon muda memakai raster khusus (bukan scale pecahan di runtime) agar grid piksel
+    # tetap tajam. Bentuk lebih ramping dan kanopi lebih terbuka daripada pohon dewasa.
+    save_direct_variant("tree_big_young", cluster_big_v3_src, 82, 98, max_sway=1.4)
+    save_direct_variant("tree_big_dark_young", cluster_big_v3_src, 68, 80, max_sway=1.3, foliage_pal=PAL_DARK_FOREST, bark_pal=BARK_FOREST)
+    save_direct_variant("tree_big_river_young", cluster_big_v3_src, 68, 80, max_sway=1.3, foliage_pal=PAL_RIPARIAN_GREEN, bark_pal=BARK_RIPARIAN)
+    save_direct_variant("tree_big_dry_young", cluster_big_v3_src, 68, 80, max_sway=1.2, foliage_pal=PAL_DRY_GREEN, bark_pal=BARK_DRY)
+    save_direct_variant("tree_big_snow_young", cluster_big_v3_src, 68, 80, max_sway=1.2, foliage_pal=PAL_SNOW, bark_pal=BARK_COLD)
+    save_direct_variant("tree_tall_young", cluster_tall_src, 48, 92, max_sway=1.3)
+    save_direct_variant("tree_tall_dark_young", cluster_tall_src, 52, 100, max_sway=1.3, foliage_pal=PAL_DARK_FOREST, bark_pal=BARK_FOREST)
+    save_direct_variant("tree_tall_river_young", cluster_tall_src, 48, 92, max_sway=1.3, foliage_pal=PAL_RIPARIAN_GREEN, bark_pal=BARK_RIPARIAN)
+    save_direct_variant("tree_tall_dry_young", cluster_tall_src, 48, 92, max_sway=1.2, foliage_pal=PAL_DRY_GREEN, bark_pal=BARK_DRY)
+    save_direct_variant("tree_tall_snow_young", cluster_tall_src, 50, 96, max_sway=1.2, foliage_pal=PAL_SNOW, bark_pal=BARK_COLD)
+    save_direct_variant("tree_giant_young", cluster_tall_src, 76, 148, max_sway=1.6, foliage_pal=PAL_DARK_FOREST, bark_pal=BARK_FOREST)
+    save_variant("tree_big_swamp_young", swamp_src, 34, 40, PAL_SWAMP, BARK_SWAMP, OUTLINE_SWAMP, max_sway=1.0)
+
+    # Dua anatomi kanopi tambahan memakai palet dan ukuran identik; pemilihan bentuk
+    # dilakukan deterministik per posisi oleh SproutTree agar rumpun tidak berulang.
+    broad_variants = [
+        ("tree_big", None, None, 1.6, None),
+        ("tree_big_dark", PAL_DARK_FOREST, BARK_FOREST, 1.6, None),
+        ("tree_big_river", PAL_RIPARIAN_GREEN, BARK_RIPARIAN, 1.6, None),
+        ("tree_big_dry", PAL_DRY_GREEN, BARK_DRY, 1.4, None),
+        ("tree_big_snow", PAL_SNOW, BARK_COLD, 1.4, None),
+        ("tree_apple", PAL_SUNNY_GREEN, BARK_WARM, 1.6, (214, 48, 48)),
+        ("tree_orange", PAL_SUNNY_GREEN, BARK_WARM, 1.6, (238, 138, 32)),
+    ]
+    for base_name, foliage, bark, sway, fruit in broad_variants:
+        frame_w, frame_h = (112, 132) if base_name == "tree_big" else (88, 104)
+        variant_sway = 1.8 if base_name == "tree_big" else sway
+        save_direct_variant(f"{base_name}_v2", cluster_big_v2_src, frame_w, frame_h, variant_sway, foliage, bark, fruit)
+        save_direct_variant(f"{base_name}_v3", cluster_big_v3_src, frame_w, frame_h, variant_sway, foliage, bark, fruit)
 
 
 if __name__ == "__main__":

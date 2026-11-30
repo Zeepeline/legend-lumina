@@ -115,7 +115,7 @@ static func _build_forest(ts: TileSet) -> void:
 	MapBuilderHelper.add_portal(root, "ToDeepwood", Vector2(14, 730), "res://maps/deepwood.tscn", &"from_forest", Vector2(22, 56))
 	MapBuilderHelper.add_portal(root, "ToRiver", Vector2(1266, 530), "res://maps/river.tscn", &"from_forest", Vector2(22, 56))
 
-	MapBuilderHelper.add_open_tree_border(ysorted, root, &"forest", 1280, 1200, 88, "tall_dark", "big_dark")
+	MapBuilderHelper.add_open_tree_border(ysorted, root, &"forest", 1280, 1200, 88, "tall_dark", "big_dark", [], true)
 	MapBuilderHelper.populate_nature_and_deco(m, &"forest", &"forest", [Vector2(640, 1065)], [Rect2(830, 130, 410, 275)])
 	MapBuilderHelper.add_open_borders(root, &"forest")
 	MapBuilderHelper.save_scene(root, "res://maps/forest.tscn")
@@ -171,7 +171,7 @@ static func _build_meadow(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_animal(ysorted, root, "DuckM", "duck", Vector2(575, 760))
 
 	MapBuilderHelper.add_enemy(ysorted, root, "BossSamurai", "samurai", Vector2(1240, 720))
-	MapBuilderHelper.add_enemy(ysorted, root, "BeeM1", "bee", Vector2(620, 260))
+	MapBuilderHelper.add_enemy(ysorted, root, "BeeM1", "bee", Vector2(752, 260))
 	MapBuilderHelper.add_enemy(ysorted, root, "BoarM1", "boar", Vector2(640, 420))
 	MapBuilderHelper.add_enemy(ysorted, root, "PlantM1", "plant", Vector2(560, 540))
 	MapBuilderHelper.add_enemy(ysorted, root, "BoarM2", "boar", Vector2(1010, 560))
@@ -188,7 +188,7 @@ static func _build_meadow(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_portal(root, "ToSnow", Vector2(600, 14), "res://maps/snow.tscn", &"from_meadow")
 	MapBuilderHelper.add_portal(root, "ToSwamp", Vector2(1000, 1026), "res://maps/swamp.tscn", &"from_meadow")
 
-	MapBuilderHelper.add_open_tree_border(ysorted, root, &"meadow", 1440, 1040, 92, "big", "tall", [Rect2(950, 960, 110, 80)])
+	MapBuilderHelper.add_open_tree_border(ysorted, root, &"meadow", 1440, 1040, 92, "big", "tall", [Rect2(950, 960, 110, 80)], true)
 	MapBuilderHelper.populate_nature_and_deco(m, &"meadow", &"meadow")
 	MapBuilderHelper.add_open_borders(root, &"meadow")
 	MapBuilderHelper.save_scene(root, "res://maps/meadow.tscn")
@@ -230,7 +230,7 @@ static func _build_lake(ts: TileSet, buildings: Dictionary) -> void:
 
 	MapBuilderHelper.add_enemy(ysorted, root, "FrogL1", "frog", Vector2(300, 740))
 	MapBuilderHelper.add_enemy(ysorted, root, "WispL1", "wisp", Vector2(240, 800))
-	MapBuilderHelper.add_enemy(ysorted, root, "WispL2", "wisp", Vector2(900, 240))
+	MapBuilderHelper.add_enemy(ysorted, root, "WispL2", "wisp", Vector2(560, 220))
 	MapBuilderHelper.add_enemy(ysorted, root, "FrogL2", "frog", Vector2(1180, 820))
 
 	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(1120, 500))
@@ -242,7 +242,7 @@ static func _build_lake(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_portal(root, "ToRoad", Vector2(820, 14), "res://maps/road.tscn", &"from_lake")
 	MapBuilderHelper.add_portal(root, "ToTemple", Vector2(945, 500), "res://maps/interiors/temple.tscn", &"default", Vector2(28, 28))
 
-	MapBuilderHelper.add_open_tree_border(ysorted, root, &"lake", 1408, 992, 92, "big", "tall_dark")
+	MapBuilderHelper.add_open_tree_border(ysorted, root, &"lake", 1408, 992, 92, "river_big", "river_tall", [], true)
 	MapBuilderHelper.populate_nature_and_deco(m, &"lake", &"lake")
 	MapBuilderHelper.add_open_borders(root, &"lake")
 	MapBuilderHelper.save_scene(root, "res://maps/lake.tscn")
@@ -341,8 +341,8 @@ static func _build_swamp(ts: TileSet) -> void:
 	)
 
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "SwampLotus", "res://assets/art/ground/deco_water_lotus.png", Vector2(660, 480), 0.65, Vector2.ZERO, -5)
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "SwampReeds1", "res://assets/art/ground/deco_reeds.png", Vector2(465, 360), 0.72, Vector2.ZERO, -2)
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "SwampMush1", "res://assets/art/ground/deco_mushroom.png", Vector2(540, 310), 1.0, Vector2.ZERO, -2)
+	MapBuilderHelper.add_scaled_prop(ysorted, root, "SwampGrass1", "res://assets/art/nature/clutter_thick_grass_dark.png", Vector2(465, 360), 1.0, Vector2.ZERO, -2)
+	MapBuilderHelper.add_scaled_prop(ysorted, root, "SwampMush1", "res://assets/art/nature/clutter_mushrooms.png", Vector2(540, 310), 1.0, Vector2.ZERO, -2)
 	MapBuilderHelper.add_shrine(ysorted, root, Vector2(435, 300))
 	MapBuilderHelper.add_fishing_spot(root, "SwampFish", Vector2(560, 445))
 	MapBuilderHelper.add_npc(ysorted, root, "PertapaSura", "npc_hermit_name", "res://assets/art/npc/npc_hermit.png", "res://data/dialogues/hermit_greet.tres", Vector2(490, 290), "down", 0.0, &"", "", [], &"venom", 0)
@@ -352,7 +352,7 @@ static func _build_swamp(ts: TileSet) -> void:
 
 	MapBuilderHelper.add_enemy(ysorted, root, "BossMorgath", "witch", Vector2(640, 800))
 	MapBuilderHelper.add_enemy(ysorted, root, "FrogSw1", "frog", Vector2(350, 540))
-	MapBuilderHelper.add_enemy(ysorted, root, "WispSw1", "wisp", Vector2(520, 390))
+	MapBuilderHelper.add_enemy(ysorted, root, "WispSw1", "wisp", Vector2(712, 376))
 	MapBuilderHelper.add_enemy(ysorted, root, "ShroomSw1", "shroom", Vector2(820, 480))
 	MapBuilderHelper.add_enemy(ysorted, root, "SnakeSw1", "snake", Vector2(760, 620))
 
@@ -362,7 +362,7 @@ static func _build_swamp(ts: TileSet) -> void:
 	MapBuilderHelper.add_portal(root, "ToMeadow", Vector2(640, 14), "res://maps/meadow.tscn", &"from_swamp")
 	MapBuilderHelper.add_portal(root, "ToRiver", Vector2(14, 480), "res://maps/river.tscn", &"from_swamp", Vector2(22, 56))
 
-	MapBuilderHelper.add_open_tree_border(ysorted, root, &"swamp", 1280, 960, 88, "swamp", "big_dark", [Rect2(580, 0, 120, 70)])
+	MapBuilderHelper.add_open_tree_border(ysorted, root, &"swamp", 1280, 960, 88, "swamp", "swamp", [Rect2(580, 0, 120, 70)], true)
 	MapBuilderHelper.populate_nature_and_deco(m, &"swamp", &"swamp")
 	MapBuilderHelper.add_open_borders(root, &"swamp")
 	MapBuilderHelper.save_scene(root, "res://maps/swamp.tscn")
@@ -398,7 +398,7 @@ static func _build_snow(ts: TileSet) -> void:
 	MapBuilderHelper.add_spawn(spawns, root, "FromMeadow", &"from_meadow", Vector2(640, 1136))
 	MapBuilderHelper.add_portal(root, "ToMeadow", Vector2(640, 1186), "res://maps/meadow.tscn", &"from_snow")
 
-	MapBuilderHelper.add_open_tree_border(ysorted, root, &"snow", 1280, 1200, 92, "snow", "snow_tall")
+	MapBuilderHelper.add_open_tree_border(ysorted, root, &"snow", 1280, 1200, 92, "snow", "snow_tall", [], true)
 	MapBuilderHelper.populate_nature_and_deco(m, &"snow", &"snow")
 	MapBuilderHelper.add_open_borders(root, &"snow")
 	MapBuilderHelper.save_scene(root, "res://maps/snow.tscn")
@@ -430,9 +430,9 @@ static func _build_deepwood(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_prop(ysorted, root, "DwGoblinTower", "res://assets/art/goblin/goblin_tower.png", Vector2(360, 1420), Vector2(30, 18))
 	MapBuilderHelper.add_prop(ysorted, root, "DwGoblinHut", "res://assets/art/goblin/goblin_hut.png", Vector2(640, 1445), Vector2(56, 24))
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwPalisadeBanner", "res://assets/art/props/gpt_palisade_post_banner.png", Vector2(420, 1505), 0.50, Vector2(32, 16))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwMoss1", "res://assets/art/nature/deepwood_moss_island_1.png", Vector2(680, 430), 1.0, Vector2.ZERO, -5)
+	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwMoss1", "res://assets/art/nature/clutter_thick_grass_dark.png", Vector2(680, 430), 1.0, Vector2.ZERO, -5)
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwMoss2", "res://assets/art/nature/deepwood_moss_island_2.png", Vector2(1740, 1280), 1.0, Vector2.ZERO, -5)
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwMoss3", "res://assets/art/nature/deepwood_moss_island_1.png", Vector2(1420, 620), 1.0, Vector2.ZERO, -5)
+	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwMoss3", "res://assets/art/nature/clutter_thick_grass_dark.png", Vector2(1420, 620), 1.0, Vector2.ZERO, -5)
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwMoss4", "res://assets/art/nature/deepwood_moss_island_2.png", Vector2(960, 1040), 1.0, Vector2.ZERO, -5)
 
 	MapBuilderHelper.add_shrine(ysorted, root, Vector2(560, 375))
@@ -440,11 +440,11 @@ static func _build_deepwood(ts: TileSet, buildings: Dictionary) -> void:
 	# Micro-landmark: Perkemahan Penjelajah Sambo (obor, jamur, semak ungu)
 	MapBuilderHelper.add_prop(ysorted, root, "DwCampTorch", "res://assets/art/goblin/goblin_torch.png", Vector2(1272, 798), Vector2(10, 8))
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwCampShroom", "res://assets/art/nature/clutter_mushrooms.png", Vector2(1352, 822), 1.1, Vector2.ZERO, -4)
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwCampBushP", "res://assets/art/nature/bushP.png", Vector2(1258, 836), 0.75, Vector2(18, 8))
+	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwCampBushP", "res://assets/art/nature/bush_berry.png", Vector2(1258, 836), 1.0, Vector2(18, 8))
 	# Lorong rahasia & peti tersembunyi di celah utara (ala Secret Woods)
 	MapBuilderHelper.add_chest(ysorted, root, "DwSecretChest", &"dw_secret", &"hi_potion", 2, 180, Vector2(1460, 215))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwSecretBush1", "res://assets/art/nature/bushP.png", Vector2(1425, 225), 0.72, Vector2(18, 8))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwSecretBush2", "res://assets/art/nature/bushP.png", Vector2(1495, 225), 0.72, Vector2(18, 8))
+	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwSecretBush1", "res://assets/art/nature/bush_berry.png", Vector2(1425, 225), 1.0, Vector2(18, 8))
+	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwSecretBush2", "res://assets/art/nature/bush_berry.png", Vector2(1495, 225), 1.0, Vector2(18, 8))
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwSecretShroom", "res://assets/art/nature/clutter_mushrooms.png", Vector2(1460, 244), 1.2, Vector2.ZERO, -4)
 	MapBuilderHelper.add_chest(ysorted, root, "DwChest1", &"dw_c1", &"crystal_sword", 1, 120, Vector2(560, 420))
 	MapBuilderHelper.add_chest(ysorted, root, "DwChest2", &"dw_c2", &"iron_chainmail", 1, 0, Vector2(1940, 1390))
@@ -482,7 +482,7 @@ static func _build_deepwood(ts: TileSet, buildings: Dictionary) -> void:
 	# Koridor Choke & Release: dinding pohon raksasa mengapit Gerbang Rimba Timur & lorong rahasia utara
 	var choke_trees: Array[Array] = [
 		[Vector2(2280, 305), "giant"], [Vector2(2205, 312), "tall_dark"], [Vector2(2130, 302), "giant"],
-		[Vector2(2285, 502), "giant"], [Vector2(2210, 496), "tall_dark"], [Vector2(2135, 508), "giant"],
+		[Vector2(2210, 496), "tall_dark"], [Vector2(2135, 508), "giant"],
 		[Vector2(1405, 275), "giant"], [Vector2(1515, 275), "giant"], [Vector2(1460, 145), "giant"],
 		[Vector2(1040, 1290), "giant"], [Vector2(1090, 1380), "tall_dark"], [Vector2(1135, 1465), "giant"],
 	]
@@ -495,7 +495,7 @@ static func _build_deepwood(ts: TileSet, buildings: Dictionary) -> void:
 	root.add_child(atmo)
 	atmo.owner = root
 
-	MapBuilderHelper.add_open_tree_border(ysorted, root, &"deepwood", 2400, 1792, 68, "tall_dark", "giant")
+	MapBuilderHelper.add_open_tree_border(ysorted, root, &"deepwood", 2400, 1792, 68, "tall_dark", "giant", [], true)
 	MapBuilderHelper.populate_nature_and_deco(
 		m, &"deepwood", &"deepwood",
 		[Vector2(560, 375), Vector2(1310, 810), Vector2(1460, 215), Vector2(1820, 1340)],
@@ -548,7 +548,7 @@ static func _build_river(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_portal(root, "ToForest", Vector2(14, 530), "res://maps/forest.tscn", &"from_river", Vector2(22, 56))
 	MapBuilderHelper.add_portal(root, "ToSwamp", Vector2(2578, 480), "res://maps/swamp.tscn", &"from_river", Vector2(22, 56))
 
-	MapBuilderHelper.add_open_tree_border(ysorted, root, &"river", 2592, 992, 92, "big", "tall")
+	MapBuilderHelper.add_open_tree_border(ysorted, root, &"river", 2592, 992, 92, "river_big", "river_tall", [], true)
 	MapBuilderHelper.populate_nature_and_deco(m, &"river", &"river", [Vector2(1180, 725)])
 	MapBuilderHelper.add_open_borders(root, &"river")
 	MapBuilderHelper.save_scene(root, "res://maps/river.tscn")
@@ -596,7 +596,7 @@ static func _build_road(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_portal(root, "ToLake", Vector2(448, 1986), "res://maps/lake.tscn", &"from_road")
 	MapBuilderHelper.add_portal(root, "ToKGate", Vector2(448, 14), "res://maps/kgate.tscn", &"from_road")
 
-	MapBuilderHelper.add_open_tree_border(ysorted, root, &"road", 896, 2000, 92, "big", "tall")
+	MapBuilderHelper.add_open_tree_border(ysorted, root, &"road", 896, 2000, 92, "dry_big", "dry_tall", [], true)
 	MapBuilderHelper.populate_nature_and_deco(m, &"road", &"road", [Vector2(448, 1205)])
 	MapBuilderHelper.add_open_borders(root, &"road")
 	MapBuilderHelper.save_scene(root, "res://maps/road.tscn")

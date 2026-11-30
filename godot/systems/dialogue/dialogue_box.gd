@@ -6,13 +6,16 @@ extends Control
 
 ## Lembar sprite NPC yang baru saja memulai dialog; diisi npc.gd sebelum memancarkan dialogue_requested.
 static var pending_sheet: Texture2D = null
+## Aktivitas jadwal NPC saat ini; diisi npc.gd sebelum memancarkan dialogue_requested.
+static var pending_activity: String = ""
 
 const HERO_SHEET: Texture2D = preload("res://assets/art/hero/hero_mc2.png")
 
 @onready var speaker_label: Label = $NamePlate/SpeakerLabel
 @onready var name_plate: PanelContainer = $NamePlate
-@onready var body_label: Label = $Panel/HBox/VBox/BodyLabel
-@onready var hint_label: Label = $Panel/HBox/VBox/HintLabel
+@onready var panel: PanelContainer = $Panel
+@onready var body_label: Label = $Panel/HBox/TextMargin/VBox/BodyLabel
+@onready var hint_label: Label = $Panel/HBox/TextMargin/VBox/HintLabel
 @onready var portrait_frame: PanelContainer = $Panel/HBox/PortraitFrame
 @onready var portrait: TextureRect = $Panel/HBox/PortraitFrame/Portrait
 @onready var arrow: Control = $Arrow
@@ -82,7 +85,9 @@ static func portrait_from_sheet(sheet: Texture2D) -> Texture2D:
 	var at: AtlasTexture = AtlasTexture.new()
 	at.atlas = sheet
 	var sz: Vector2 = sheet.get_size()
-	if int(sz.x) == 512 and int(sz.y) == 224:
+	if int(sz.x) == 160 and int(sz.y) == 64:
+		at.region = Rect2(5, 9, 22, 22)
+	elif int(sz.x) == 512 and int(sz.y) == 224:
 		at.region = Rect2(21, 173, 22, 22)
 	elif sheet == HERO_SHEET:
 		at.region = Rect2(21, 5, 22, 22)
@@ -101,8 +106,18 @@ func _on_dialogue_requested(data: DialogueData) -> void:
 	name_plate.visible = not who.is_empty()
 	var tex: Texture2D = portrait_from_sheet(pending_sheet)
 	pending_sheet = null
+	var act: String = pending_activity
+	pending_activity = ""
+	hint_label.text = act
+	hint_label.visible = not act.is_empty()
 	portrait.texture = tex
 	portrait_frame.visible = tex != null
+	var has_portrait: bool = portrait_frame.visible
+	var panel_top: float = -62.0 if has_portrait else -50.0
+	panel.offset_top = panel_top
+	name_plate.offset_left = 100.0 if has_portrait else 46.0
+	name_plate.offset_bottom = panel_top + 2.0
+	name_plate.offset_top = panel_top - 14.0
 	visible = true
 	set_process(true)
 	_show_line(_line_index)
@@ -127,6 +142,8 @@ func _advance() -> void:
 		return
 	var finished_id: StringName = _current_data.id if _current_data != null else &""
 	_current_data = null
+	hint_label.text = ""
+	hint_label.visible = false
 	visible = false
 	set_process(false)
 	EventsBus.ref.dialogue_finished.emit(finished_id)

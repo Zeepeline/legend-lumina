@@ -20,8 +20,11 @@ func _process(_delta: float) -> bool:
 	_test_all_24_maps()
 	_test_benua_openworld_and_hud()
 	_test_river_and_bridge_connectivity()
+	_test_npc_schedule_database()
+	_test_npc_profession_and_ambient_pool()
+	_test_npc_scene_integration()
 	print_rich("[b]Test Summary: %d sections, %d passed, %d failed[/b]" % [_sections_done, _passed, _failed])
-	var ok: bool = _failed == 0 and _sections_done == 10
+	var ok: bool = _failed == 0 and _sections_done == 13
 	quit(0 if ok else 1)
 	return true
 
@@ -107,6 +110,12 @@ func _test_skills_and_quests() -> void:
 	var q_forest: Dictionary = QuestDatabase.get_quest(&"q_forest_bandits")
 	_assert(not QuestDatabase.is_completed(q_forest, {"flags": {}}), "q_forest_bandits incomplete initially")
 	_assert(QuestDatabase.is_completed(q_forest, {"flags": {"mb_goblin": true}}), "q_forest_bandits complete on mb_goblin")
+	for flag: String in ["boss_gchief", "boss_gking", "boss_slaver_captain"]:
+		_assert(QuestDatabase.is_completed(q_forest, {"flags": {flag: true}}), "Misi hutan mengenali " + flag)
+	var q_king: Dictionary = QuestDatabase.get_quest(&"sq_goblin_king")
+	for king_flag: String in ["boss_gking", "boss_goblin_king"]:
+		_assert(not QuestDatabase.is_completed(q_king, {"flags": {king_flag: true}}), "Misi dua bos menunggu Ratu Laba-laba")
+		_assert(QuestDatabase.is_completed(q_king, {"flags": {king_flag: true, "boss_squeen": true}}), "Misi dua bos mengenali " + king_flag)
 	var q_shrines: Dictionary = QuestDatabase.get_quest(&"sq_shrines")
 	_assert(QuestDatabase.is_completed(q_shrines, {"unlocked_shrines": ["a", "b", "c", "d", "e"]}), "sq_shrines completes at 5 shrines")
 	var ach_city: Dictionary = QuestDatabase.ACHIEVEMENTS[5]
@@ -303,6 +312,18 @@ func _test_all_24_maps() -> void:
 		"res://maps/interiors/arsip.tscn": {"size": Vector2i(20, 16), "indoor": true, "spawns": [&"default"]},
 		"res://maps/interiors/arena.tscn": {"size": Vector2i(28, 22), "indoor": true, "spawns": [&"default"]},
 	}
+	var allowed_tree_species: Dictionary = {
+		"res://maps/village.tscn": ["big", "tall", "apple", "orange"],
+		"res://maps/training_glade.tscn": ["big_dark", "tall_dark"],
+		"res://maps/forest.tscn": ["big_dark", "tall_dark"],
+		"res://maps/meadow.tscn": ["big", "tall"],
+		"res://maps/lake.tscn": ["river_big", "river_tall"],
+		"res://maps/swamp.tscn": ["swamp"],
+		"res://maps/snow.tscn": ["snow", "snow_tall"],
+		"res://maps/deepwood.tscn": ["giant", "tall_dark"],
+		"res://maps/river.tscn": ["river_big", "river_tall"],
+		"res://maps/road.tscn": ["dry_big", "dry_tall"],
+	}
 
 	var instantiated: Dictionary = {}
 	for path: String in maps_info:
@@ -316,6 +337,11 @@ func _test_all_24_maps() -> void:
 		_assert(bool(map_node.get_meta("is_indoor", false)) == bool(spec["indoor"]), "%s is_indoor flag matches" % path)
 		if not bool(spec["indoor"]):
 			_assert(is_equal_approx(float(map_node.get_meta("camera_zoom", 1.0)), 1.25), "%s outdoor camera_zoom == 1.25" % path)
+			var bare_count: int = int(map_node.get_meta("bare_ground_patch_count", 0))
+			if path in ["res://maps/village.tscn", "res://maps/forest.tscn", "res://maps/meadow.tscn"]:
+				_assert(bare_count > 0, "%s has contextual bare-ground patches" % path)
+			elif path in ["res://maps/swamp.tscn", "res://maps/snow.tscn", "res://maps/kgate.tscn"]:
+				_assert(bare_count == 0, "%s excludes bare-ground patches" % path)
 
 		var expected_sz: Vector2i = spec["size"]
 		if expected_sz != Vector2i.ZERO:
@@ -348,6 +374,10 @@ func _test_all_24_maps() -> void:
 		var ysorted: Node = map_node.get_node_or_null("YSorted")
 		if ysorted != null:
 			for ch: Node in ysorted.get_children():
+				if ch is SproutTree and allowed_tree_species.has(path):
+					var allowed_species: Array = allowed_tree_species[path] as Array
+					var tree_variant: String = (ch as SproutTree).variant
+					_assert(tree_variant in allowed_species, "%s tree %s matches its biome" % [path, tree_variant])
 				if ch is NpcActor:
 					var npc_n: NpcActor = ch as NpcActor
 					_assert(npc_n.sprite_sheet != null, "%s NPC %s has sprite_sheet" % [path, npc_n.name])
@@ -487,14 +517,40 @@ func _test_benua_openworld_and_hud() -> void:
 					blocked = true
 			_assert(not blocked, "seam %s <-> %s open at %s" % [a_id, b_id, wpos])
 
-	# Verifikasi 10 varian pohon SproutTree, aset Shrine, & aset baru yang dipulihkan
+	# Verifikasi seluruh varian pohon SproutTree, aset Shrine, & aset baru yang dipulihkan
 	var tree_scene: PackedScene = _load_res("res://systems/world/sprout_tree.tscn") as PackedScene
 	if tree_scene != null:
-		for vname: String in ["big", "tall", "big_dark", "tall_dark", "apple", "orange", "snow", "snow_tall", "swamp", "giant"]:
+		for vname: String in [
+			"big", "tall", "big_dark", "tall_dark", "river_big", "river_tall", "dry_big", "dry_tall",
+			"apple", "orange", "snow", "snow_tall", "swamp", "giant",
+		]:
 			var tr_n: SproutTree = tree_scene.instantiate() as SproutTree
 			tr_n.variant = vname
+			root.add_child(tr_n)
+			var understory: Sprite2D = tr_n.get_node_or_null(^"Understory") as Sprite2D
+			_assert(understory != null and understory.texture != null, "%s tree has understory texture" % vname)
+			_assert(understory != null and understory.texture.get_width() == 128 and understory.texture.get_height() == 128, "%s tree influence covers 8x8 tiles" % vname)
+			_assert(understory != null and understory.material is ShaderMaterial, "%s tree understory filters grass with shader" % vname)
+			var should_show_understory: bool = vname not in ["snow", "snow_tall", "swamp"]
+			_assert(understory != null and understory.visible == should_show_understory, "%s tree uses correct understory visibility" % vname)
+			root.remove_child(tr_n)
 			tr_n.free()
-			_passed += 1
+
+		var understory_tex: Texture2D = _load_res("res://assets/art/ground/gnd_tree_understory.png") as Texture2D
+		if understory_tex != null:
+			var understory_img: Image = understory_tex.get_image()
+			var uses_hard_alpha: bool = true
+			for y: int in understory_img.get_height():
+				for x: int in understory_img.get_width():
+					var alpha: float = understory_img.get_pixel(x, y).a
+					if alpha > 0.01 and alpha < 0.99:
+						uses_hard_alpha = false
+						break
+				if not uses_hard_alpha:
+					break
+			_assert(uses_hard_alpha, "tree understory uses hard pixel-art boundary without soft gradient")
+			_assert(understory_img.get_pixel(64, 64).a > 0.99, "tree understory center is uniformly filled")
+			_assert(understory_img.get_pixel(0, 0).a < 0.01, "tree understory corners are cut organically")
 
 	var shrine_scene: PackedScene = _load_res("res://systems/world/shrine.tscn") as PackedScene
 	if shrine_scene != null:
@@ -506,6 +562,7 @@ func _test_benua_openworld_and_hud() -> void:
 	for rp: String in [
 		"res://assets/art/ground/gnd_sand_sprout.png",
 		"res://assets/art/ground/gnd_grass_dark.png",
+		"res://assets/art/ground/gnd_tree_understory.png",
 		"res://assets/art/ground/lumina_tileset.png",
 		"res://assets/art/props/gpt_palisade_wall_long.png",
 		"res://assets/art/buildings/gpt_orc_gate.png",
@@ -542,6 +599,35 @@ func _test_benua_openworld_and_hud() -> void:
 			mc.focus_player()
 			_assert(mc.world_to_canvas(Vector2(3500.0, 3360.0)) != Vector2.ZERO, "WorldMapCanvas transforms world coordinates")
 		wm.free()
+
+	# Verifikasi BenuaWorld.get_caravan_position() & _update_caravan()
+	var bw_caravan: BenuaWorld = BenuaWorld.new()
+	var chunks: Node2D = Node2D.new()
+	bw_caravan._chunks_root = chunks
+	bw_caravan.add_child(chunks)
+	var c_p0: Vector2 = bw_caravan.get_caravan_position()
+	_assert(c_p0 == BenuaWorld.CARAVAN_ROUTE[0], "BenuaWorld caravan starts at CARAVAN_ROUTE[0]")
+	bw_caravan._update_caravan(1.0, c_p0 + Vector2(5000.0, 5000.0))
+	var c_p1: Vector2 = bw_caravan.get_caravan_position()
+	_assert(c_p1 != c_p0, "BenuaWorld caravan moves along CARAVAN_ROUTE")
+	_assert(chunks.get_node_or_null(^"ContinentCaravan") == null, "ContinentCaravan does not spawn when player far")
+	bw_caravan._update_caravan(0.1, c_p1 + Vector2(32.0, 0.0))
+	var c_node: Node = chunks.get_node_or_null(^"ContinentCaravan")
+	_assert(c_node != null and c_node is HorseCart, "ContinentCaravan spawns HorseCart when player near")
+	var c_paused_pos: Vector2 = bw_caravan.get_caravan_position()
+	bw_caravan._update_caravan(0.5, c_paused_pos + Vector2(32.0, 0.0))
+	_assert(bw_caravan.get_caravan_position() == c_paused_pos, "ContinentCaravan yields and pauses when player within 52 px")
+	_assert(bw_caravan._caravan_greet_cd > 0.0, "ContinentCaravan sets greet cooldown when yielding to player")
+	bw_caravan._caravan_step = 1
+	_assert(bw_caravan.get_caravan_greeting() == "Permisi, karavan menuju kota!", "caravan greeting when heading to city")
+	bw_caravan._caravan_step = -1
+	_assert(bw_caravan.get_caravan_greeting() == "Permisi, karavan kembali ke desa!", "caravan greeting when returning to village")
+	bw_caravan._caravan_step = 1
+	bw_caravan._update_caravan(0.5, c_paused_pos + Vector2(120.0, 0.0))
+	_assert(bw_caravan.get_caravan_position() != c_paused_pos, "ContinentCaravan resumes moving when player steps away")
+	bw_caravan._update_caravan(0.1, c_p1 + Vector2(5000.0, 5000.0))
+	_assert(bw_caravan._caravan_node == null, "ContinentCaravan despawns when player far")
+	bw_caravan.free()
 
 	_sections_done += 1
 
@@ -601,4 +687,612 @@ func _test_river_and_bridge_connectivity() -> void:
 	for req: String in ["forest<->lake", "forest<->river", "meadow<->snow", "meadow<->river", "river<->swamp"]:
 		_assert(linked.has(req), "river border connected: %s" % req)
 
+	_sections_done += 1
+
+
+func _test_npc_schedule_database() -> void:
+	_assert(NpcScheduleDatabase.get_slot_for_hour("UnknownNpc", 9.0).is_empty(), "unknown npc returns empty slot")
+
+	# Pagi (06:00 - 11:00)
+	var darto_morning: Dictionary = NpcScheduleDatabase.get_slot_for_hour("PakDarto", 8.0)
+	_assert(str(darto_morning.get("pose", "")) == "farm", "PakDarto morning pose is farm")
+	var lina_morning: Dictionary = NpcScheduleDatabase.get_slot_for_hour("Lina", 7.5)
+	_assert(str(lina_morning.get("pose", "")) == "water", "Lina morning pose is water")
+	var besi_morning: Dictionary = NpcScheduleDatabase.get_slot_for_hour("PakBesi", 9.0)
+	_assert(str(besi_morning.get("pose", "")) == "forge", "PakBesi morning pose is forge")
+
+	# Siang (11:00 - 14:00)
+	var darto_noon: Dictionary = NpcScheduleDatabase.get_slot_for_hour("PakDarto", 12.5)
+	_assert(str(darto_noon.get("pose", "")) == "idle", "PakDarto noon pose is idle")
+	_assert(str(darto_noon.get("activity", "")).contains("sumur"), "PakDarto noon rests near well")
+	var bram_noon: Dictionary = NpcScheduleDatabase.get_slot_for_hour("TetuaBram", 13.0)
+	_assert(str(bram_noon.get("activity", "")).contains("alun-alun"), "TetuaBram noon monitors plaza")
+
+	# Sore (14:00 - 18:00)
+	var darto_afternoon: Dictionary = NpcScheduleDatabase.get_slot_for_hour("PakDarto", 16.0)
+	_assert(str(darto_afternoon.get("pose", "")) == "farm", "PakDarto afternoon pose is farm")
+	var lina_afternoon: Dictionary = NpcScheduleDatabase.get_slot_for_hour("Lina", 16.5)
+	_assert(str(lina_afternoon.get("pose", "")) == "sit", "Lina afternoon pose is sit")
+
+	# Malam & lintas tengah malam (18:00/20:00 - 06:00)
+	for night_hour: float in [22.0, 0.0, 3.5, 5.9, -2.0, 26.0]:
+		var darto_night: Dictionary = NpcScheduleDatabase.get_slot_for_hour("PakDarto", night_hour)
+		_assert(str(darto_night.get("pose", "")) == "idle", "PakDarto night pose at %.1f" % night_hour)
+		_assert(str(darto_night.get("activity", "")).contains("rumah"), "PakDarto night home at %.1f" % night_hour)
+	var sari_night: Dictionary = NpcScheduleDatabase.get_slot_for_hour("BuSari", 21.5)
+	_assert(str(sari_night.get("activity", "")).contains("Membereskan"), "BuSari closes stall at night")
+	var anggara_midnight: Dictionary = NpcScheduleDatabase.get_slot_for_hour("PrajuritAnggara", 1.5)
+	_assert(str(anggara_midnight.get("activity", "")).contains("Jaga malam"), "PrajuritAnggara night watch past midnight")
+
+	# Jadwal NPC Kota: kpasar & kakademi
+	for city_npc: String in ["PedagangKota", "PandaiBesiKota", "JuruLelangBastian", "WargaPasar", "PenjagaPasar", "GuruTuaAkademi", "MuridAkademi", "PenjagaAkademi"]:
+		_assert(not NpcScheduleDatabase.get_slot_for_hour(city_npc, 9.0).is_empty(), "%s has morning slot" % city_npc)
+		_assert(not NpcScheduleDatabase.get_slot_for_hour(city_npc, 14.0).is_empty(), "%s has afternoon slot" % city_npc)
+		_assert(not NpcScheduleDatabase.get_slot_for_hour(city_npc, 23.0).is_empty(), "%s has night slot" % city_npc)
+	_assert(str(NpcScheduleDatabase.get_slot_for_hour("PedagangKota", 10.0).get("pose", "")) == "sell", "PedagangKota morning pose is sell")
+	_assert(str(NpcScheduleDatabase.get_slot_for_hour("PandaiBesiKota", 10.0).get("pose", "")) == "forge", "PandaiBesiKota morning pose is forge")
+	_assert(str(NpcScheduleDatabase.get_slot_for_hour("PenjagaPasar", 10.0).get("pose", "")) == "patrol", "PenjagaPasar morning pose is patrol")
+	_assert(str(NpcScheduleDatabase.get_slot_for_hour("MuridAkademi", 14.0).get("pose", "")) == "sit", "MuridAkademi afternoon pose is sit")
+	_assert(str(NpcScheduleDatabase.get_slot_for_hour("PenjagaAkademi", 2.0).get("pose", "")) == "idle", "PenjagaAkademi midnight pose is idle")
+
+	# Jadwal NPC Kota: kpermukiman & kbawah
+	for perm_npc: String in ["PetugasDewan", "WargaPermukiman", "PenjagaPerm", "GuruLestari", "PengawasGelanggang", "PedagangMalam", "WargaBawah"]:
+		_assert(not NpcScheduleDatabase.get_slot_for_hour(perm_npc, 9.0).is_empty(), "%s has morning slot" % perm_npc)
+		_assert(not NpcScheduleDatabase.get_slot_for_hour(perm_npc, 15.0).is_empty(), "%s has afternoon slot" % perm_npc)
+		_assert(not NpcScheduleDatabase.get_slot_for_hour(perm_npc, 23.0).is_empty(), "%s has night slot" % perm_npc)
+	_assert(str(NpcScheduleDatabase.get_slot_for_hour("WargaPermukiman", 14.0).get("pose", "")) == "sit", "WargaPermukiman afternoon pose is sit")
+	_assert(str(NpcScheduleDatabase.get_slot_for_hour("PenjagaPerm", 10.0).get("pose", "")) == "patrol", "PenjagaPerm morning pose is patrol")
+	_assert(str(NpcScheduleDatabase.get_slot_for_hour("PedagangMalam", 21.0).get("pose", "")) == "sell", "PedagangMalam night pose is sell")
+	_assert(str(NpcScheduleDatabase.get_slot_for_hour("PengawasGelanggang", 12.0).get("pose", "")) == "patrol", "PengawasGelanggang midday pose is patrol")
+
+	# Jadwal NPC kgate & interior (inn, kinn, arsip)
+	for gate_int_npc: String in ["KaptenBratasena", "PemanahRaka", "PakSardi", "PerekrutBayaran", "PenjagaGerbangL", "PenjagaGerbangR", "BuRina", "BuLaras", "Arsiparis"]:
+		_assert(not NpcScheduleDatabase.get_slot_for_hour(gate_int_npc, 9.0).is_empty(), "%s has morning slot" % gate_int_npc)
+		_assert(not NpcScheduleDatabase.get_slot_for_hour(gate_int_npc, 15.0).is_empty(), "%s has afternoon slot" % gate_int_npc)
+		_assert(not NpcScheduleDatabase.get_slot_for_hour(gate_int_npc, 23.0).is_empty(), "%s has night slot" % gate_int_npc)
+	_assert(str(NpcScheduleDatabase.get_slot_for_hour("PenjagaGerbangL", 10.0).get("pose", "")) == "patrol", "PenjagaGerbangL morning pose is patrol")
+	_assert(str(NpcScheduleDatabase.get_slot_for_hour("BuRina", 14.0).get("pose", "")) == "sell", "BuRina afternoon pose is sell")
+	_assert(str(NpcScheduleDatabase.get_slot_for_hour("BuLaras", 22.0).get("pose", "")) == "idle", "BuLaras night pose is idle")
+
+	# Pastikan semua NPC di NpcScheduleDatabase.SCHEDULES punya slot valid di 00:00, 08:00, 14:00, 22:00
+	# serta seluruh pose & facing memakai nilai yang didukung
+	var valid_poses: Array[String] = ["idle", "farm", "forge", "sell", "water", "sit", "patrol"]
+	var valid_facings: Array[String] = ["up", "down", "left", "right"]
+	for npc_key: Variant in NpcScheduleDatabase.SCHEDULES.keys():
+		var npc_id: String = str(npc_key)
+		for check_h: float in [0.0, 8.0, 14.0, 22.0]:
+			var slot: Dictionary = NpcScheduleDatabase.get_slot_for_hour(npc_id, check_h)
+			_assert(not slot.is_empty(), "%s has valid slot at %.1f" % [npc_id, check_h])
+		var all_slots: Array = NpcScheduleDatabase.SCHEDULES[npc_id] as Array
+		for raw_s: Variant in all_slots:
+			var s: Dictionary = raw_s as Dictionary
+			_assert(valid_poses.has(str(s.get("pose", ""))), "%s slot pose valid: %s" % [npc_id, str(s.get("pose", ""))])
+			_assert(valid_facings.has(str(s.get("facing", ""))), "%s slot facing valid: %s" % [npc_id, str(s.get("facing", ""))])
+
+	# Audit lintas semua scene peta: 14 wilayah WorldLayout.REGIONS + 8 interior
+	var scene_paths: Array[String] = []
+	var region_bounds: Dictionary = {}
+	for rid: Variant in WorldLayout.REGIONS.keys():
+		var reg: Dictionary = WorldLayout.REGIONS[rid]
+		var rpath: String = str(reg.get("path", ""))
+		scene_paths.append(rpath)
+		var rrect: Rect2i = reg["rect"]
+		region_bounds[rpath] = Rect2(Vector2(16.0, 16.0), Vector2(rrect.size) - Vector2(32.0, 32.0))
+	for int_name: String in ["arena", "arsip", "elderhome", "home", "inn", "kinn", "linahome", "temple"]:
+		scene_paths.append("res://maps/interiors/%s.tscn" % int_name)
+	for spath: String in scene_paths:
+		var packed: PackedScene = _load_res(spath) as PackedScene
+		_assert(packed != null, "scene loadable for NPC audit: %s" % spath)
+		if packed == null:
+			continue
+		var root: Node = packed.instantiate()
+		var ysorted: Node = root.get_node_or_null(^"YSorted")
+		if ysorted != null:
+			for ch: Node in ysorted.get_children():
+				if ch is NpcActor:
+					var npc_id: String = String(ch.name)
+					_assert(NpcScheduleDatabase.SCHEDULES.has(npc_id), "NpcActor %s in %s has schedule" % [npc_id, spath])
+					if region_bounds.has(spath) and NpcScheduleDatabase.SCHEDULES.has(npc_id):
+						var safe_bounds: Rect2 = region_bounds[spath] as Rect2
+						var slots: Array = NpcScheduleDatabase.SCHEDULES[npc_id] as Array
+						for raw_slot: Variant in slots:
+							var slot: Dictionary = raw_slot as Dictionary
+							var pos: Vector2 = slot.get("pos", Vector2.ZERO) as Vector2
+							_assert(safe_bounds.has_point(pos), "%s pos %s inside %s bounds" % [npc_id, str(pos), spath])
+							var wps: Array = slot.get("waypoints", []) as Array
+							for raw_wp: Variant in wps:
+								var wp: Vector2 = raw_wp as Vector2
+								_assert(safe_bounds.has_point(wp), "%s waypoint %s inside %s bounds" % [npc_id, str(wp), spath])
+		root.free()
+
+	_sections_done += 1
+
+
+func _test_npc_profession_and_ambient_pool() -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	_assert(gs != null, "GameStateStore active for NPC ambient test")
+	if gs == null:
+		return
+	gs.reset()
+
+	var npc: NpcActor = NpcActor.new()
+	npc.name = "PakDarto"
+	_assert(npc._get_profession_id() == &"farmer", "PakDarto profession is farmer")
+	npc.name = "PakBesi"
+	_assert(npc._get_profession_id() == &"blacksmith", "PakBesi profession is blacksmith")
+	npc.name = "PandaiBesiKota"
+	_assert(npc._get_profession_id() == &"blacksmith", "PandaiBesiKota profession is blacksmith")
+	npc.name = "BuSari"
+	_assert(npc._get_profession_id() == &"merchant", "BuSari profession is merchant")
+	npc.name = "PenjagaGerbang"
+	_assert(npc._get_profession_id() == &"guard", "Penjaga profession is guard")
+	npc.name = "PrajuritAnggara"
+	_assert(npc._get_profession_id() == &"guard", "Prajurit profession is guard")
+	npc.name = "TetuaBram"
+	_assert(npc._get_profession_id() == &"elder", "TetuaBram profession is elder")
+	for scholar_name: String in ["GuruTuaAkademi", "GuruLestari", "MuridAkademi", "Arsiparis", "MasterArena"]:
+		npc.name = scholar_name
+		_assert(npc._get_profession_id() == &"scholar", "%s profession is scholar" % scholar_name)
+	for inn_name: String in ["BuRina", "BuLaras"]:
+		npc.name = inn_name
+		_assert(npc._get_profession_id() == &"innkeeper", "%s profession is innkeeper" % inn_name)
+	npc.name = "BudiKurir"
+	_assert(npc._get_profession_id() == &"courier", "BudiKurir profession is courier")
+	npc.name = "Lina"
+	_assert(npc._get_profession_id() == &"villager", "Lina profession is villager")
+
+	# NPC yang berpapasan memilih jalur samping, tetapi tidak berbalik dari tujuan.
+	var peer: NpcActor = NpcActor.new()
+	npc.global_position = Vector2.ZERO
+	peer.global_position = Vector2(12.0, 0.0)
+	var crowd_avoidance: Vector2 = npc._character_avoidance(Vector2.RIGHT, peer.global_position, peer.get_instance_id(), NpcActor.NPC_PERSONAL_SPACE)
+	_assert(absf(crowd_avoidance.y) > 0.01, "NPC crowd avoidance adds lateral movement")
+	_assert(crowd_avoidance.x < 0.0, "NPC crowd avoidance keeps personal distance")
+	var behind_avoidance: Vector2 = npc._character_avoidance(Vector2.RIGHT, Vector2(-12.0, 0.0), peer.get_instance_id(), NpcActor.NPC_PERSONAL_SPACE)
+	_assert(behind_avoidance == Vector2.ZERO, "NPC ignores characters safely behind it")
+	peer.free()
+
+	# Verifikasi waktu hari (pagi, siang, sore, malam)
+	npc.name = "PakDarto"
+	gs.world_hour = 8.0
+	gs.story_stage = 0
+	var morning_pool: Array[String] = npc._get_ambient_pool()
+	_assert(morning_pool.has("Tanah hari ini subur."), "farmer pool has profession line")
+	_assert(morning_pool.has("Selamat pagi! Udara masih segar."), "pool has morning line at 08:00")
+	_assert(not morning_pool.has("Malam semakin larut, berhati-hatilah."), "pool excludes night line at 08:00")
+	_assert(morning_pool.has("Kabarnya hutan di timur mulai dipenuhi goblin."), "pool reflects story_stage 0")
+
+	gs.world_hour = 13.0
+	gs.story_stage = 2
+	var noon_pool: Array[String] = npc._get_ambient_pool()
+	_assert(noon_pool.has("Matahari tepat di atas kepala."), "pool has noon line at 13:00")
+	_assert(noon_pool.has("Semoga Teguh dan pemburu baik-baik saja di hutan."), "pool reflects story_stage 2")
+
+	gs.world_hour = 17.0
+	gs.story_stage = 3
+	gs.set_flag("boss_goblin_king", true)
+	var afternoon_pool: Array[String] = npc._get_ambient_pool()
+	_assert(afternoon_pool.has("Senja mulai turun di Lumina."), "pool has afternoon line at 17:00")
+	_assert(afternoon_pool.has("Perjalanan ke Kota Lumina penuh tantangan."), "pool reflects story_stage >= 3")
+	_assert(afternoon_pool.has("Hutan sudah aman dari Raja Goblin!"), "pool reflects defeated boss_goblin_king")
+
+	gs.world_hour = 22.5
+	npc._is_raining = true
+	var night_pool: Array[String] = npc._get_ambient_pool()
+	_assert(night_pool.has("Malam semakin larut, berhati-hatilah."), "pool has night line at 22:30")
+	_assert(night_pool.has("Hujan deras, ayo berteduh!"), "pool has rain line when raining")
+
+	# Verifikasi sapaan malam khusus penjaga vs non-penjaga
+	npc.name = "PenjagaGerbang"
+	npc._is_raining = false
+	gs.world_hour = 23.0
+	var guard_night_pool: Array[String] = npc._get_ambient_pool()
+	_assert(guard_night_pool.has("Malam tenang di pos jaga."), "guard night pool has watch line")
+	_assert(guard_night_pool.has("Tetap siaga hingga fajar."), "guard night pool has dawn watch line")
+	gs.world_hour = 10.0
+	var guard_day_pool: Array[String] = npc._get_ambient_pool()
+	_assert(not guard_day_pool.has("Malam tenang di pos jaga."), "guard day pool excludes night watch line")
+	npc.name = "PakDarto"
+	gs.world_hour = 23.0
+	_assert(not npc._get_ambient_pool().has("Malam tenang di pos jaga."), "non-guard night pool excludes guard watch line")
+
+	# Verifikasi sapaan kedekatan pemain & cooldown + get_current_activity()
+	npc.visible = true
+	npc._is_talking = false
+	npc._has_danger = false
+	npc._player_greet_cooldown = 0.0
+	_assert(npc._try_greet_nearby_player(), "nearby player greet triggers when ready")
+	_assert(npc._player_greet_cooldown > 0.0, "nearby player greet sets cooldown")
+	_assert(not npc._try_greet_nearby_player(), "nearby player greet respects cooldown")
+
+	npc._player_greet_cooldown = 0.0
+	npc._is_talking = true
+	_assert(not npc._try_greet_nearby_player(), "nearby player greet suppressed while talking")
+	npc._is_talking = false
+	npc._has_danger = true
+	_assert(not npc._try_greet_nearby_player(), "nearby player greet suppressed during danger")
+	npc._has_danger = false
+	npc.visible = false
+	_assert(not npc._try_greet_nearby_player(), "nearby player greet suppressed when hidden")
+
+	npc.name = "PakDarto"
+	npc._hour_offset = 0.0
+	gs.world_hour = 8.0
+	npc._refresh_schedule()
+	_assert(npc.get_current_activity() == "Bertani merawat petak kebun", "get_current_activity reflects morning slot")
+	gs.world_hour = 12.0
+	npc._refresh_schedule()
+	_assert(npc.get_current_activity() == "Istirahat dekat sumur", "get_current_activity updates to noon slot")
+
+	# Verifikasi _is_sitting_now()
+	npc.name = "Lina"
+	npc._has_schedule = true
+	npc._is_raining = false
+	npc._has_danger = false
+	gs.world_hour = 16.0
+	npc._refresh_schedule()
+	npc.global_position = Vector2(688, 294)
+	_assert(npc._is_sitting_now(), "Lina is sitting when at bench slot")
+	npc.global_position = Vector2(500, 294)
+	_assert(not npc._is_sitting_now(), "Lina not sitting when far from bench")
+	npc.global_position = Vector2(688, 294)
+	npc._is_raining = true
+	_assert(not npc._is_sitting_now(), "Lina not sitting while raining")
+	npc._is_raining = false
+	npc._has_danger = true
+	_assert(not npc._is_sitting_now(), "Lina not sitting during danger")
+	npc._has_danger = false
+
+	# Verifikasi DialogueBox.pending_activity
+	var dbox_scene: PackedScene = _load_res("res://systems/dialogue/dialogue_box.tscn") as PackedScene
+	_assert(dbox_scene != null, "dialogue_box.tscn loadable")
+	if dbox_scene != null:
+		var dbox: DialogueBox = dbox_scene.instantiate() as DialogueBox
+		root.add_child(dbox)
+		var dd: DialogueData = DialogueData.new()
+		dd.id = &"test_act"
+		dd.speaker_key = "npc_lina_name"
+		dd.line_keys = ["dlg_elder_1"]
+		DialogueBox.pending_activity = npc.get_current_activity()
+		dbox._on_dialogue_requested(dd)
+		_assert(dbox.hint_label.text == "Duduk santai di bangku desa" and dbox.hint_label.visible, "DialogueBox displays pending_activity")
+		_assert(DialogueBox.pending_activity.is_empty(), "DialogueBox clears pending_activity after consume")
+		dbox._is_typing = false
+		dbox._advance()
+		_assert(not dbox.hint_label.visible and dbox.hint_label.text.is_empty(), "DialogueBox resets hint_label on close")
+		root.remove_child(dbox)
+		dbox.free()
+
+	# Verifikasi _on_dialogue_finished mengembalikan facing_dir ke jadwal aktif
+	npc.name = "PakDarto"
+	npc._has_schedule = true
+	npc._hour_offset = 0.0
+	gs.world_hour = 8.0
+	npc._refresh_schedule()
+	npc.facing_dir = "down"
+	npc._is_talking = true
+	npc._on_dialogue_finished(&"test_dlg")
+	_assert(not npc._is_talking and npc.facing_dir == "left", "_on_dialogue_finished restores schedule facing_dir")
+
+	# Verifikasi _on_near_body_exited mengembalikan facing_dir saat pemain menjauh
+	var fake_player: Node2D = Node2D.new()
+	fake_player.add_to_group(&"player")
+	npc.facing_dir = "down"
+	npc.velocity = Vector2.ZERO
+	npc._is_talking = false
+	npc._on_near_body_exited(fake_player)
+	_assert(npc.facing_dir == "left", "_on_near_body_exited restores schedule facing_dir when idle")
+
+	npc.facing_dir = "down"
+	npc._is_talking = true
+	npc._on_near_body_exited(fake_player)
+	_assert(npc.facing_dir == "down", "_on_near_body_exited keeps facing_dir while talking")
+	fake_player.free()
+
+	# Verifikasi _get_role_badge_text() untuk toko, guru jurus, dan warga biasa
+	npc.visible = true
+	npc.shop_id = &""
+	npc.teach_skill_id = &""
+	_assert(npc._get_role_badge_text() == "", "villager has empty role badge")
+	npc.shop_id = &"city_market"
+	_assert(npc._get_role_badge_text() == "[Toko]", "shop NPC has [Toko] role badge")
+	npc.shop_id = &""
+	npc.teach_skill_id = &"holy"
+	_assert(npc._get_role_badge_text() == "[Jurus]", "skill teacher has [Jurus] role badge before learning")
+	gs.grant_rewards(0, 200)
+	_assert(gs.learn_skill(&"holy", 150), "learn holy skill for badge test")
+	_assert(npc._get_role_badge_text() == "", "skill teacher clears role badge after skill learned")
+
+	# Verifikasi badge [Misi] berdasarkan story_stage
+	npc.teach_skill_id = &""
+	npc.npc_name_key = "npc_elder_name"
+	gs.story_stage = 2
+	_assert(npc._get_role_badge_text() == "", "TetuaBram has no mission badge at story_stage 2")
+	gs.story_stage = 3
+	_assert(npc._get_role_badge_text() == "[Misi]", "TetuaBram has [Misi] badge at story_stage 3")
+	gs.story_stage = 4
+	_assert(npc._get_role_badge_text() == "[Misi]", "TetuaBram has [Misi] badge at story_stage 4")
+	gs.story_stage = 5
+	_assert(npc._get_role_badge_text() == "", "TetuaBram clears [Misi] badge at story_stage 5")
+
+	# Verifikasi NPC cerita & misi sampingan (PakTeguh & PemburuRaka)
+	gs.reset()
+	npc.visible = true
+	npc.npc_name_key = "npc_teguh_name"
+	gs.story_stage = 0
+	_assert(not npc._should_hide_for_story(), "PakTeguh visible at story_stage 0")
+	_assert(npc._get_role_badge_text() == "[Misi]", "PakTeguh has [Misi] badge at story_stage 0")
+	_assert(npc._get_ambient_pool().has("Arus Sungai Senja mulai tenang, tapi tetap waspada."), "PakTeguh pool reflects story_stage 0")
+	gs.story_stage = 1
+	_assert(npc._should_hide_for_story(), "PakTeguh hidden at story_stage 1")
+	npc.visible = false
+	npc._social_pause = 0.0
+	npc.receive_social_greeting(Vector2.ZERO)
+	_assert(npc._social_pause == 0.0, "hidden NPC ignores social greeting")
+	_assert(npc._get_role_badge_text() == "", "hidden NPC has no role badge")
+	_assert(not npc._try_greet_nearby_player(), "hidden NPC does not greet player")
+
+	npc.visible = true
+	npc.npc_name_key = "npc_hunter_name"
+	gs.story_stage = 2
+	_assert(npc._should_hide_for_story(), "PemburuRaka hidden at story_stage 2")
+	gs.story_stage = 3
+	_assert(not npc._should_hide_for_story(), "PemburuRaka visible at story_stage 3")
+	_assert(npc._get_role_badge_text() == "[Misi]", "PemburuRaka has [Misi] badge before q_forest_bandits done")
+	_assert(npc._get_ambient_pool().has("Bandit dan goblin masih berkeliaran di hutan."), "PemburuRaka pool reflects active bandit quest")
+	gs.set_flag("boss_gking", true)
+	_assert(npc._get_role_badge_text() == "", "PemburuRaka clears [Misi] badge after q_forest_bandits done")
+	_assert(npc._get_ambient_pool().has("Hutan jauh lebih tenang sejak pimpinan mereka tumbang."), "PemburuRaka pool reflects completed bandit quest")
+
+	# Verifikasi tata letak vertikal _ambient_label agar tidak bertumpuk dengan name_label / _role_badge
+	var test_nl: Label = Label.new()
+	test_nl.visible = false
+	npc.name_label = test_nl
+	npc.shop_id = &""
+	npc.teach_skill_id = &""
+	npc.npc_name_key = ""
+	_assert(npc._compute_ambient_label_y() == -54.0, "ambient label at -54 when no name_label and no badge")
+	test_nl.visible = true
+	_assert(npc._compute_ambient_label_y() == -68.0, "ambient label shifts to -68 above visible name_label")
+	npc.shop_id = &"city_market"
+	_assert(npc._compute_ambient_label_y() == -80.0, "ambient label shifts to -80 above role badge")
+	test_nl.free()
+	npc.name_label = null
+
+	# Verifikasi reaksi peduli saat HP pemain rendah (<= 35%) vs penuh
+	gs.reset()
+	npc.shop_id = &""
+	npc.teach_skill_id = &""
+	npc.npc_name_key = ""
+	npc.name = "PakDarto"
+	gs.hp = gs.max_hp
+	_assert(npc._get_low_hp_greeting() == "", "full HP returns empty low-HP greeting")
+	_assert(not npc._get_ambient_pool().has("Lukamu tampak parah, istirahatlah!"), "full HP excludes low-HP care line")
+	gs.hp = int(float(gs.max_hp) * 0.35)
+	_assert(npc._get_low_hp_greeting() == "Lukamu tampak parah, istirahatlah!", "low HP returns care line for villager/farmer")
+	_assert(npc._get_ambient_pool().has("Lukamu tampak parah, istirahatlah!"), "low HP adds care line for villager/farmer")
+	npc.name = "BuRina"
+	_assert(npc._get_low_hp_greeting() == "Mampir ke penginapan kalau butuh istirahat!", "low HP returns innkeeper care line")
+	_assert(npc._get_ambient_pool().has("Mampir ke penginapan kalau butuh istirahat!"), "low HP adds innkeeper care line")
+	_assert(not npc._get_ambient_pool().has("Lukamu tampak parah, istirahatlah!"), "innkeeper uses innkeeper-specific low-HP line")
+	npc.name = "BuSari"
+	_assert(npc._get_low_hp_greeting() == "Butuh ramuan penyembuh? Mampir ke warung!", "low HP returns merchant care line")
+	_assert(npc._get_ambient_pool().has("Butuh ramuan penyembuh? Mampir ke warung!"), "low HP adds merchant care line")
+	npc.visible = true
+	npc._is_talking = false
+	npc._has_danger = false
+	npc._player_greet_cooldown = 0.0
+	_assert(npc._try_greet_nearby_player(), "nearby greet triggers on critical player HP")
+	_assert(npc._player_greet_cooldown > 0.0, "nearby greet sets cooldown on critical player HP")
+	if npc._ambient_label != null:
+		_assert(npc._ambient_label.text == "Butuh ramuan penyembuh? Mampir ke warung!", "ambient label text matches low-HP merchant greeting")
+
+	# Verifikasi _count_defeated_bosses() dan pujian reputasi pahlawan (>= 2 bos)
+	gs.reset()
+	npc.shop_id = &""
+	npc.teach_skill_id = &""
+	npc.npc_name_key = ""
+	npc.name = "PakBesi"
+	_assert(npc._count_defeated_bosses() == 0, "defeated bosses starts at 0")
+	gs.set_flag("boss_gking", true)
+	gs.set_flag("boss_goblin_king", true)
+	_assert(npc._count_defeated_bosses() == 1, "boss_gking and boss_goblin_king count once")
+	_assert(not npc._get_ambient_pool().has("Senjatamu telah teruji melawan para penguasa bayangan!"), "1 boss does not trigger reputation praise")
+	gs.set_flag("boss_golemk", true)
+	_assert(npc._count_defeated_bosses() == 2, "second boss increments count to 2")
+	_assert(npc._get_ambient_pool().has("Senjatamu telah teruji melawan para penguasa bayangan!"), "blacksmith praises player at >= 2 bosses")
+	npc.name = "PenjagaGerbang"
+	_assert(npc._get_ambient_pool().has("Hormat kami untuk sang pahlawan Lumina!"), "guard salutes player at >= 2 bosses")
+	npc.name = "TetuaBram"
+	_assert(npc._get_ambient_pool().has("Kebijaksanaan dan keteguhanmu menerangi benua ini."), "elder praises wisdom at >= 2 bosses")
+	npc.name = "PakDarto"
+	_assert(npc._get_ambient_pool().has("Namamu kini dikenal sebagai pelindung Lumina!"), "villager praises protector at >= 2 bosses")
+
+	# Verifikasi pengakuan tertinggi (>= 4 bos)
+	gs.set_flag("boss_witch", true)
+	_assert(npc._count_defeated_bosses() == 3, "third boss increments count to 3")
+	_assert(not npc._get_ambient_pool().has("Seluruh benua bersyukur atas jasamu, Legenda Lumina!"), "3 bosses do not trigger legend praise")
+	gs.set_flag("boss_kryos", true)
+	_assert(npc._count_defeated_bosses() == 4, "fourth boss increments count to 4")
+	_assert(npc._get_ambient_pool().has("Seluruh benua bersyukur atas jasamu, Legenda Lumina!"), "villager praises legend at 4 bosses")
+	npc.name = "TetuaBram"
+	_assert(npc._get_ambient_pool().has("Namamu akan dikenang sepanjang sejarah Lumina!"), "elder praises legend at 4 bosses")
+	npc.name = "GuruTuaAkademi"
+	_assert(npc._get_ambient_pool().has("Namamu akan dikenang sepanjang sejarah Lumina!"), "scholar praises legend at 4 bosses")
+
+	# Verifikasi warna kontras _get_role_badge_color()
+	var col_misi: Color = npc._get_role_badge_color("[Misi]")
+	var col_jurus: Color = npc._get_role_badge_color("[Jurus]")
+	var col_toko: Color = npc._get_role_badge_color("[Toko]")
+	_assert(col_misi != col_jurus and col_misi != col_toko and col_jurus != col_toko, "role badge colors are distinct")
+	_assert(col_misi.r > 0.9 and col_misi.g > 0.85, "[Misi] badge color is bright gold")
+	_assert(col_jurus.b > 0.9 and col_jurus.r < 0.7, "[Jurus] badge color is sky blue")
+	_assert(col_toko.r > 0.9 and col_toko.g > 0.7 and col_toko.b < 0.5, "[Toko] badge color is warm amber")
+
+	# Verifikasi met_<npc_name_key> & name_label.text berubah dari "???" menjadi tr(npc_name_key) saat _on_interacted()
+	gs.reset()
+	var met_nl: Label = Label.new()
+	met_nl.text = "???"
+	npc.name_label = met_nl
+	npc.npc_name_key = "npc_farmer_name"
+	npc.shop_id = &""
+	npc.teach_skill_id = &""
+	npc.dialogue = null
+	var p_inter: Node2D = Node2D.new()
+	npc._on_interacted(p_inter)
+	_assert(bool(gs.flags.get("met_npc_farmer_name", false)), "_on_interacted sets met_npc_farmer_name flag")
+	_assert(met_nl.text == tr("npc_farmer_name") and met_nl.text != "???", "_on_interacted reveals NPC name on name_label")
+	p_inter.free()
+	met_nl.free()
+	npc.name_label = null
+
+	# Verifikasi alur _on_interacted() guru jurus (gold kurang vs gold cukup)
+	gs.reset()
+	npc.npc_name_key = "npc_acad_guru"
+	npc.shop_id = &""
+	npc.teach_skill_id = &"holy"
+	npc.teach_cost = 100
+	npc.dialogue = null
+	npc.visible = true
+	gs.gold = 50
+	var p_teach: Node2D = Node2D.new()
+	npc._on_interacted(p_teach)
+	_assert(not gs.learned_skills.has(&"holy"), "_on_interacted does not teach skill when gold < teach_cost")
+	_assert(npc._get_role_badge_text() == "[Jurus]", "teacher keeps [Jurus] badge when gold insufficient")
+	gs.gold = 150
+	npc._on_interacted(p_teach)
+	_assert(gs.learned_skills.has(&"holy") and gs.gold == 50, "_on_interacted teaches skill and deducts gold")
+	_assert(npc._get_role_badge_text() == "", "teacher clears [Jurus] badge immediately after teaching")
+	p_teach.free()
+
+	npc.free()
+	gs.reset()
+	_sections_done += 1
+
+
+func _test_npc_scene_integration() -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	_assert(gs != null, "GameStateStore active for NPC scene integration")
+	if gs == null:
+		return
+	gs.reset()
+	gs.world_hour = 9.0
+
+	var valid_profs: Array[StringName] = [
+		&"farmer", &"blacksmith", &"merchant", &"guard",
+		&"elder", &"scholar", &"innkeeper", &"courier", &"villager"
+	]
+	var integration_scenes: Array[String] = [
+		"res://maps/village.tscn",
+		"res://maps/kpasar.tscn",
+		"res://maps/kgate.tscn",
+		"res://maps/kakademi.tscn",
+		"res://maps/kpermukiman.tscn",
+		"res://maps/kbawah.tscn",
+		"res://maps/forest.tscn",
+		"res://maps/meadow.tscn",
+		"res://maps/lake.tscn",
+		"res://maps/river.tscn",
+		"res://maps/road.tscn",
+		"res://maps/swamp.tscn",
+		"res://maps/deepwood.tscn",
+		"res://maps/snow.tscn",
+		"res://maps/interiors/inn.tscn",
+		"res://maps/interiors/kinn.tscn",
+		"res://maps/interiors/arsip.tscn",
+		"res://maps/interiors/temple.tscn",
+		"res://maps/interiors/linahome.tscn",
+	]
+	var tested_sim_villager: bool = false
+	var tested_sim_guard: bool = false
+	var tested_social_pair: bool = false
+	var tested_interact_activity: bool = false
+	for spath: String in integration_scenes:
+		var packed: PackedScene = _load_res(spath) as PackedScene
+		_assert(packed != null, "integration scene loadable: %s" % spath)
+		if packed == null:
+			continue
+		var inst: Node = packed.instantiate()
+		root.add_child(inst)
+		var ysorted: Node = inst.get_node_or_null(^"YSorted")
+		var npc_count: int = 0
+		var scene_npcs: Array[NpcActor] = []
+		if ysorted != null:
+			for ch: Node in ysorted.get_children():
+				if ch is NpcActor:
+					var npc: NpcActor = ch as NpcActor
+					npc_count += 1
+					scene_npcs.append(npc)
+					_assert(npc._has_schedule, "%s in %s initialized _has_schedule" % [String(npc.name), spath])
+					_assert(valid_profs.has(npc._get_profession_id()), "%s in %s has valid profession" % [String(npc.name), spath])
+					npc._hour_offset = 0.0
+					gs.world_hour = 9.0
+					npc._refresh_schedule()
+					var morning_act: String = npc.get_current_activity()
+					_assert(not morning_act.is_empty(), "%s in %s has morning activity" % [String(npc.name), spath])
+					gs.world_hour = 22.0
+					npc._refresh_schedule()
+					var night_act: String = npc.get_current_activity()
+					_assert(not night_act.is_empty() and night_act != morning_act, "%s in %s changes activity at night" % [String(npc.name), spath])
+
+					if not tested_interact_activity and npc.dialogue != null and npc.shop_id == &"" and npc.visible:
+						gs.story_stage = 0
+						gs.world_hour = 9.0
+						npc._hour_offset = 0.0
+						npc._refresh_schedule()
+						var expected_act: String = npc.get_current_activity()
+						var fake_p: Node2D = Node2D.new()
+						fake_p.global_position = npc.global_position + Vector2(0.0, 16.0)
+						DialogueBox.pending_activity = ""
+						npc._on_interacted(fake_p)
+						_assert(DialogueBox.pending_activity == expected_act and not expected_act.is_empty(), "%s _on_interacted populates DialogueBox.pending_activity" % String(npc.name))
+						npc._on_dialogue_finished(&"")
+						DialogueBox.pending_activity = ""
+						DialogueBox.pending_sheet = null
+						fake_p.free()
+						tested_interact_activity = true
+
+					if (not tested_sim_villager and not npc._is_guard()) or (not tested_sim_guard and npc._is_guard()):
+						gs.world_hour = 9.0
+						npc._refresh_schedule()
+						npc._is_raining = false
+						for _step: int in range(3):
+							npc._process_schedule(0.1)
+						npc._is_raining = true
+						for _step: int in range(3):
+							npc._process_schedule(0.1)
+						npc._is_raining = false
+						npc._has_danger = true
+						npc._danger_pos = npc.global_position + Vector2(32.0, 0.0)
+						for _step: int in range(3):
+							npc._react_to_danger(0.1)
+						npc._has_danger = false
+						_assert(is_instance_valid(npc), "%s simulation steps completed cleanly" % String(npc.name))
+						if npc._is_guard():
+							tested_sim_guard = true
+						else:
+							tested_sim_villager = true
+		_assert(npc_count > 0, "%s has at least 1 NpcActor" % spath)
+		if not tested_social_pair and scene_npcs.size() >= 2:
+			var npc_a: NpcActor = scene_npcs[0]
+			var npc_b: NpcActor = scene_npcs[1]
+			npc_a.visible = true
+			npc_b.visible = true
+			npc_a._is_talking = false
+			npc_b._is_talking = false
+			npc_a._social_cooldown = 0.0
+			npc_b._social_cooldown = 0.0
+			npc_a._social_pause = 0.0
+			npc_b._social_pause = 0.0
+			npc_a._social_check_timer = 0.0
+			npc_b.global_position = npc_a.global_position + Vector2(24.0, 0.0)
+			npc_a._try_social_chatter(0.1)
+			_assert(npc_a._social_pause > 0.0 and npc_a._social_cooldown > 0.0, "social chatter activates pause & cooldown on initiator")
+			_assert(npc_b._social_pause > 0.0 and npc_b._social_cooldown > 0.0, "social chatter activates pause & cooldown on peer")
+			tested_social_pair = true
+		root.remove_child(inst)
+		inst.free()
+
+	_assert(tested_sim_villager and tested_sim_guard and tested_social_pair and tested_interact_activity, "simulated villager, guard, social chatter, and interact activity")
+	gs.reset()
 	_sections_done += 1

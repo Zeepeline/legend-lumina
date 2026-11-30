@@ -6,14 +6,14 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_82yp2"]
 size = Vector2(96, 36)
 
-[node name="Stall Weapon" type="StaticBody2D" unique_id=1116410395]
+[node name="Stall Weapon" type="StaticBody2D" unique_id=2147118109]
 collision_mask = 0
 script = ExtResource("1_wgjd5")
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1137990858]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1135463264]
 texture = ExtResource("2_0ef2d")
 offset = Vector2(0, -71)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=100300324]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1984800422]
 position = Vector2(0, -20)
 shape = SubResource("RectangleShape2D_82yp2")

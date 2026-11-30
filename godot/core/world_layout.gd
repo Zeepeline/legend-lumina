@@ -15,7 +15,7 @@ const REGIONS: Dictionary = {
 		"biome": &"village",
 		"color": Color("#558b3e"),
 		"shrine_id": &"village",
-		"spawn_default": Vector2(460, 390),
+		"spawn_default": Vector2(512, 428),
 	},
 	&"lake": {
 		"id": &"lake",
@@ -26,7 +26,7 @@ const REGIONS: Dictionary = {
 		"biome": &"lake",
 		"color": Color("#2e6d8e"),
 		"shrine_id": &"lake",
-		"spawn_default": Vector2(704, 496),
+		"spawn_default": Vector2(1120, 500),
 	},
 	&"meadow": {
 		"id": &"meadow",
@@ -37,7 +37,7 @@ const REGIONS: Dictionary = {
 		"biome": &"meadow",
 		"color": Color("#7aa346"),
 		"shrine_id": &"meadow",
-		"spawn_default": Vector2(640, 520),
+		"spawn_default": Vector2(340, 340),
 	},
 	&"forest": {
 		"id": &"forest",
@@ -48,7 +48,7 @@ const REGIONS: Dictionary = {
 		"biome": &"forest",
 		"color": Color("#2f6336"),
 		"shrine_id": &"forest",
-		"spawn_default": Vector2(560, 480),
+		"spawn_default": Vector2(512, 120),
 	},
 	&"deepwood": {
 		"id": &"deepwood",
@@ -59,7 +59,7 @@ const REGIONS: Dictionary = {
 		"biome": &"deepwood",
 		"color": Color("#1d4429"),
 		"shrine_id": &"deepwood",
-		"spawn_default": Vector2(1800, 420),
+		"spawn_default": Vector2(2260, 402),
 	},
 	&"river": {
 		"id": &"river",
@@ -70,7 +70,7 @@ const REGIONS: Dictionary = {
 		"biome": &"river",
 		"color": Color("#386c75"),
 		"shrine_id": &"",
-		"spawn_default": Vector2(1296, 496),
+		"spawn_default": Vector2(120, 610),
 	},
 	&"swamp": {
 		"id": &"swamp",
@@ -81,7 +81,7 @@ const REGIONS: Dictionary = {
 		"biome": &"swamp",
 		"color": Color("#3c5238"),
 		"shrine_id": &"swamp",
-		"spawn_default": Vector2(640, 480),
+		"spawn_default": Vector2(640, 120),
 	},
 	&"snow": {
 		"id": &"snow",
@@ -92,7 +92,7 @@ const REGIONS: Dictionary = {
 		"biome": &"snow",
 		"color": Color("#9ec1cf"),
 		"shrine_id": &"snow",
-		"spawn_default": Vector2(640, 620),
+		"spawn_default": Vector2(640, 1080),
 	},
 	&"road": {
 		"id": &"road",
@@ -103,7 +103,7 @@ const REGIONS: Dictionary = {
 		"biome": &"road",
 		"color": Color("#756c47"),
 		"shrine_id": &"",
-		"spawn_default": Vector2(448, 1000),
+		"spawn_default": Vector2(448, 1820),
 	},
 	&"kgate": {
 		"id": &"kgate",
@@ -114,7 +114,7 @@ const REGIONS: Dictionary = {
 		"biome": &"city",
 		"color": Color("#7a736b"),
 		"shrine_id": &"kgate",
-		"spawn_default": Vector2(1300, 520),
+		"spawn_default": Vector2(1300, 740),
 	},
 	&"kpasar": {
 		"id": &"kpasar",
@@ -125,7 +125,7 @@ const REGIONS: Dictionary = {
 		"biome": &"city",
 		"color": Color("#8e7962"),
 		"shrine_id": &"kpasar",
-		"spawn_default": Vector2(800, 600),
+		"spawn_default": Vector2(800, 730),
 	},
 	&"kakademi": {
 		"id": &"kakademi",
@@ -136,7 +136,7 @@ const REGIONS: Dictionary = {
 		"biome": &"city",
 		"color": Color("#5d6a94"),
 		"shrine_id": &"kakademi",
-		"spawn_default": Vector2(704, 540),
+		"spawn_default": Vector2(704, 795),
 	},
 	&"kbawah": {
 		"id": &"kbawah",
@@ -147,7 +147,7 @@ const REGIONS: Dictionary = {
 		"biome": &"city",
 		"color": Color("#59545c"),
 		"shrine_id": &"",
-		"spawn_default": Vector2(600, 500),
+		"spawn_default": Vector2(600, 560),
 	},
 	&"kpermukiman": {
 		"id": &"kpermukiman",
@@ -158,7 +158,7 @@ const REGIONS: Dictionary = {
 		"biome": &"city",
 		"color": Color("#6d8272"),
 		"shrine_id": &"",
-		"spawn_default": Vector2(704, 500),
+		"spawn_default": Vector2(688, 560),
 	},
 }
 
