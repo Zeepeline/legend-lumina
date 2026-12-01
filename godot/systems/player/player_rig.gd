@@ -1,6 +1,9 @@
 extends CharacterBody2D
 
 const CELL_SIZE: float = 32.0
+## Kolom arah timur pada skin 8 arah (cut_tpose.py): gambar timur sudah dicerminkan, rig tetap membaliknya.
+const EAST_COL: Dictionary = {"north_west": 5, "west": 6, "south_west": 7}
+const EAST_NAME: Dictionary = {"north_west": "north_east", "west": "east", "south_west": "south_east"}
 const DIR_COL: Dictionary = {
 	"south": 0,
 	"south_west": 1,
@@ -59,6 +62,15 @@ const PUNCH_LUNGE: Array[float] = [30.0, 45.0, 60.0]
 
 var _pivots: Dictionary = DIR_PIVOTS
 var _current_dir_name: String = ""
+## Skin 8 arah: kolom gambar sendiri untuk arah timur (tidak memakai cermin arah barat).
+var _n_dirs: int = 5
+var _part_cell: float = CELL_SIZE
+var _east: bool = false
+var _col: int = 0
+## Skin lain: animasi memasang posisi x lengan/kaki dengan angka bahu/pinggul MC → ditambah selisih pivot skin.
+var _skin_dx: Dictionary = {}
+var _fist_toward: Sprite2D = null
+var _anim_xtracks: Dictionary = {}
 var _is_attacking: bool = false
 var _combo_step: int = 0
 var _combo_queued: bool = false
@@ -91,6 +103,8 @@ func _ready() -> void:
 		_apply_skin(skin)
 	_set_part_direction("south")
 	anim.animation_finished.connect(_on_animation_finished)
+	if skin != "":
+		anim.mixer_applied.connect(apply_skin_offsets)
 	_build_puff_frames()
 	_build_punch_fx_frames()
 	_build_ground_wind_frames()
@@ -214,11 +228,61 @@ func _apply_skin(skin_name: String) -> void:
 			vs.append(Vector2(float((j as Array)[0]), float((j as Array)[1])))
 		joints.append(vs)
 	_pivots = data["pivots"] as Dictionary
+	_n_dirs = int(data.get("n_dirs", 5))
+	_part_cell = float(data.get("part_cell", CELL_SIZE))
+	torso.offset.y = float(data.get("torso_offset_y", 0.0))
+	if data.has("view"):   # karakter besar: viewport lebih besar & rig diangkat (kaki lebih panjang)
+		var v: Array = data["view"] as Array
+		var vp: SubViewport = get_node(^"PixelViewport") as SubViewport
+		vp.size = Vector2i(int(v[0]), int(v[1]))
+		rig.position = Vector2(float(v[0]) / 2.0, float(v[2]) - float(data.get("lift", 0.0)))
+		var disp: Sprite2D = get_node(^"DisplaySprite") as Sprite2D
+		disp.offset.y = float(v[1]) / 2.0 - float(v[2])
+	if bool(data.get("legs_behind", false)):   # kain/rok di badan menutupi kedua kaki
+		leg_front.show_behind_parent = true
 	torso.texture = parts
+	var ft: Texture2D = null
+	if ResourceLoader.exists(base + "fist_toward.png"):
+		ft = ResourceLoader.load(base + "fist_toward.png") as Texture2D
+	if ft != null:   # kepalan mengarah ke kamera (dari tampak samping pose T) untuk pukulan tampak depan
+		_fist_toward = Sprite2D.new()
+		_fist_toward.name = "FistToward"
+		_fist_toward.texture = ft
+		_fist_toward.region_enabled = true
+		_fist_toward.region_rect = Rect2(2.0 * 32.0, 0.0, 32.0, 32.0)
+		_fist_toward.visible = false
+		_fist_toward.z_index = 1
+		torso.add_child(_fist_toward)
 	head.texture = parts
 	head.offset.y = float(data["head_offset_y"])
 	for limb: RigLimb in [arm_front, arm_back, leg_front, leg_back]:
+		limb.n_dirs = _n_dirs
+		for c: Node in limb.get_children():
+			if c is RigLimb:
+				(c as RigLimb).n_dirs = _n_dirs
 		limb.apply_skin(limbs, joints)
+
+
+## Setelah animasi dipasang (sinyal mixer_applied): jalur "Torso/<Lengan|Kaki>:position:x" ditulis dengan
+## letak bahu/pinggul MC → geser sesuai letak milik skin ini (arah saat ini). Juga dipanggil probe.
+func apply_skin_offsets(anim_name: String = "") -> void:
+	if _skin_dx.is_empty():
+		return
+	var a: String = anim_name if anim_name != "" else String(anim.current_animation)
+	if a == "" or not anim.has_animation(a):
+		return
+	if not _anim_xtracks.has(a):
+		var found: Array[String] = []
+		var res: Animation = anim.get_animation(a)
+		for i: int in res.get_track_count():
+			var tp: String = String(res.track_get_path(i))
+			for nm: String in ["ArmFront", "ArmBack", "LegFront", "LegBack"]:
+				if tp == "PixelViewport/Rig/Torso/%s:position:x" % nm or tp == "Torso/%s:position:x" % nm:
+					found.append(nm)
+		_anim_xtracks[a] = found
+	for nm: String in _anim_xtracks[a] as Array[String]:
+		var limb: Node2D = torso.get_node(NodePath(nm)) as Node2D
+		limb.position.x += float(_skin_dx[nm])
 
 
 ## NPC: hadapkan ke arah dir & putar animasi dasar ("idle", "walk", "run", "hurt", "pickup", ...).
@@ -589,6 +653,12 @@ func get_run_anim_for_dir(dir_name: String) -> String:
 func get_punch_anim_for_dir(dir_name: String, step: int = 0) -> String:
 	var base: String = "slash" if weapon != "" else "punch"
 	var prefix: String = base if step <= 0 else "%s%d" % [base, step + 1]
+	if skin != "" and weapon == "" and ResourceLoader.exists("res://assets/rig/%s/fist_toward.png" % skin):   # cut_tpose.py
+		var ap: AnimationPlayer = get_node(^"AnimationPlayer") as AnimationPlayer
+		if dir_name == "south" and ap.has_animation(prefix + "_front_fist"):
+			return prefix + "_front_fist"
+		if dir_name == "north" and ap.has_animation(prefix + "_back_hide"):
+			return prefix + "_back_hide"
 	match dir_name:
 		"south":
 			return prefix + "_front"
@@ -1000,6 +1070,13 @@ func _on_animation_finished(anim_name: StringName) -> void:
 
 func _reset_limb_scale_and_y() -> void:
 	torso.rotation = 0.0
+	arm_front.visible = true
+	arm_back.visible = true
+	for fa: Node in [arm_front.get_node_or_null(^"Forearm"), arm_back.get_node_or_null(^"Forearm")]:
+		if fa != null:
+			(fa as CanvasItem).visible = true
+	if _fist_toward != null:
+		_fist_toward.visible = false
 	# rotasi kaki/lengan juga dinolkan: animasi pukul tidak mengunci kaki, jadi tanpa ini kaki tetap miring dari pose jalan
 	torso.position.x = 0.0
 	leg_front.pose_angle = 0.0
@@ -1009,7 +1086,8 @@ func _reset_limb_scale_and_y() -> void:
 	for low: RigLimb in [arm_front.get_node(^"Forearm") as RigLimb, arm_back.get_node(^"Forearm") as RigLimb,
 			leg_front.get_node(^"Shin") as RigLimb, leg_back.get_node(^"Shin") as RigLimb]:
 		low.pose_angle = 0.0
-	var pv: Dictionary = _pivots.get(_current_dir_name, _pivots["south"]) as Dictionary
+	var pv_name: String = EAST_NAME.get(_current_dir_name, _current_dir_name) as String if _east else _current_dir_name
+	var pv: Dictionary = _pivots.get(pv_name, _pivots.get(_current_dir_name, _pivots["south"])) as Dictionary
 	leg_front.position = Vector2(pv["lx_f"] as float, 6.0)
 	leg_back.position = Vector2(pv["lx_b"] as float, 6.0)
 	arm_front.position = Vector2(pv["ax_f"] as float, -5.0)
@@ -1029,9 +1107,12 @@ func _reset_limb_scale_and_y() -> void:
 
 func _apply_body_columns() -> void:
 	var col: int = clampi((DIR_COL.get(_current_dir_name, 0) as int) + body_turn, 0, DIR_COL.size() - 1)
-	var x: float = float(col) * CELL_SIZE
-	head.region_rect = Rect2(x, 0.0 * CELL_SIZE, CELL_SIZE, CELL_SIZE)
-	torso.region_rect = Rect2(x, 1.0 * CELL_SIZE, CELL_SIZE, CELL_SIZE)
+	if _east and body_turn == 0:
+		col = _col
+	var c: float = _part_cell
+	var x: float = float(col) * c
+	head.region_rect = Rect2(x, 0.0 * c, c, c)
+	torso.region_rect = Rect2(x, 1.0 * c, c, c)
 
 
 ## Animasi dasar lain: "idle", "hurt", "die", "roll", "pickup" → varian samping/serong atau depan/belakang.
@@ -1057,6 +1138,10 @@ func _update_direction(dir: Vector2) -> void:
 		rig.scale.x = -1.0
 	elif dir.x < -0.1:
 		rig.scale.x = 1.0
+	var east: bool = rig.scale.x < 0.0 and _n_dirs >= 8
+	if east != _east:
+		_east = east
+		_current_dir_name = ""   # paksa ganti kolom
 
 	var abs_x: float = absf(dir.x)
 	_facing = dir.normalized()
@@ -1080,11 +1165,21 @@ func _set_part_direction(dir_name: String) -> void:
 	_current_dir_name = dir_name
 
 	var col: int = DIR_COL.get(dir_name, 0) as int
+	var pv_name: String = dir_name
+	if _east and EAST_COL.has(dir_name):
+		col = EAST_COL[dir_name] as int
+		pv_name = EAST_NAME[dir_name] as String
+	_col = col
 	_apply_body_columns()
+	if skin != "":
+		var mc: Dictionary = DIR_PIVOTS.get(dir_name, DIR_PIVOTS["south"]) as Dictionary
+		var sk: Dictionary = _pivots.get(pv_name, _pivots.get(dir_name, _pivots["south"])) as Dictionary
+		_skin_dx = {"ArmFront": float(sk["ax_f"]) - float(mc["ax_f"]), "ArmBack": float(sk["ax_b"]) - float(mc["ax_b"]),
+			"LegFront": float(sk["lx_f"]) - float(mc["lx_f"]), "LegBack": float(sk["lx_b"]) - float(mc["lx_b"])}
 	for limb: RigLimb in [arm_front, arm_back, leg_front, leg_back]:
 		limb.set_dir_col(col)
 
-	var pv: Dictionary = _pivots.get(dir_name, _pivots["south"]) as Dictionary
+	var pv: Dictionary = _pivots.get(pv_name, _pivots.get(dir_name, _pivots["south"])) as Dictionary
 	arm_front.position = Vector2(pv["ax_f"] as float, -5.0)
 	arm_back.position = Vector2(pv["ax_b"] as float, -5.0)
 	leg_front.position = Vector2(pv["lx_f"] as float, 6.0)

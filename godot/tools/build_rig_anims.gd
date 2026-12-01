@@ -785,6 +785,7 @@ func _init() -> void:
 	var root_node: Node = packed.instantiate()
 	var ap: AnimationPlayer = root_node.get_node("AnimationPlayer") as AnimationPlayer
 	var lib: AnimationLibrary = ap.get_animation_library(&"")
+	_add_skin_variants()
 	for anim_name: String in ANIMS.keys():
 		var spec: Array = ANIMS[anim_name]
 		lib.add_animation(StringName(anim_name), _build(anim_name, float(spec[0]), bool(spec[1]), spec[2] as Array))
@@ -795,6 +796,36 @@ func _init() -> void:
 	print_rich("build_rig_anims: %s (%d animasi)" % ["ok" if err == OK else error_string(err), ANIMS.size()])
 	root_node.free()
 	quit(0 if err == OK else 1)
+
+
+## Varian pukulan untuk skin yang punya gambar kepalan mengarah ke kamera (cut_tpose.py → fist_toward.png, node
+## Torso/FistToward dibuat player_rig): tampak depan = lengan yang meninju disembunyikan saat kena & diganti kepalan
+## memendek di depan dada (bergerak ke tengah = mendekati kamera); tampak belakang = lengan yang meninju lenyap di
+## balik badan saat kena (menjauhi kamera) — kepalan tidak pernah tampak di atas kepala/punggung.
+func _add_skin_variants() -> void:
+	var hide: Array = [0.0, 0.09, 0.24]
+	for v: Array in [["punch_front", "ArmFront", 1.0], ["punch2_front", "ArmBack", -1.0]]:
+		var spec: Array = (ANIMS[v[0]] as Array).duplicate(true)
+		var sx: float = float(v[2])
+		(spec[2] as Array).append_array([
+			["Torso/%s:visible" % v[1], hide, [true, false, true], "diskrit"],
+			["Torso/FistToward:visible", hide, [false, true, false], "diskrit"],
+			["Torso/FistToward:flip_h", [0.0], [sx < 0.0], "diskrit"],
+			["Torso/FistToward:position", [0.09, 0.12, 0.20, 0.24],
+				[Vector2(5 * sx, -5), Vector2(2 * sx, -2), Vector2(2 * sx, -2), Vector2(5 * sx, -5)]],
+		])
+		ANIMS[String(v[0]) + "_fist"] = spec
+	for v: Array in [["punch_back", "ArmFront", "ArmBack"], ["punch2_back", "ArmBack", "ArmFront"]]:
+		var spec: Array = (ANIMS[v[0]] as Array).duplicate(true)
+		# tangan penjaga TIDAK diangkat ke dagu: dari belakang kepalannya mengintip di samping kepala/tudung
+		var kept: Array = []
+		for tr: Array in spec[2] as Array:
+			if not String(tr[0]).begins_with("Torso/%s" % v[2]):
+				kept.append(tr)
+		spec[2] = kept
+		# kepalan (lengan bawah) lenyap di depan badan sepanjang pukulan; lengan atas tetap terlihat bergerak di bahu
+		(spec[2] as Array).append(["Torso/%s/Forearm:visible" % v[1], [0.0, 0.03, 0.33], [true, false, true], "diskrit"])
+		ANIMS[String(v[0]) + "_hide"] = spec
 
 
 func _build(anim_name: String, length: float, looped: bool, tracks: Array) -> Animation:

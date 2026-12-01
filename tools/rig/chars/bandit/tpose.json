@@ -1,0 +1,228 @@
+{
+ "_catatan": "Bandit bertudung merah, pose T 8 arah (ref.png dari pemilik, 2026-12-01). native/<i>.png = sprite piksel asli urutan gambar: 0 S, 1 SW, 2 W, 3 NW, 4 N, 5 NE, 6 E, 7 SE (piksel \u00b16,5 px gambar). Koordinat arah timur SESUDAH dicerminkan. shoulder/elbow = [x kiri, x kanan] (lengan kiri = x < shoulder kiri, kanan = x > shoulder kanan); arm_rows = baris lengan pose T; head = baris terakhir kepala; leg_f/leg_b = [x0,x1,y0,y1]; knee = baris lutut; tampak samping: toward = kotak kepalan yang mengarah ke kamera.",
+ "out": "godot/assets/rig/bandit",
+ "part_cell": 40,
+ "head_center_above_torso": 17,
+ "view": [
+  80,
+  80,
+  72
+ ],
+ "dirs": {
+  "S": {
+   "native": 0,
+   "head": 15,
+   "arm_rows": [
+    14,
+    27
+   ],
+   "shoulder": [
+    18,
+    44
+   ],
+   "elbow": [
+    13,
+    49
+   ],
+   "leg_b": [
+    16,
+    26,
+    35,
+    54
+   ],
+   "leg_f": [
+    36,
+    47,
+    35,
+    54
+   ],
+   "knee": 45
+  },
+  "SW": {
+   "native": 1,
+   "head": 14,
+   "arm_rows": [
+    14,
+    27
+   ],
+   "shoulder": [
+    16,
+    35
+   ],
+   "elbow": [
+    11,
+    41
+   ],
+   "leg_b": [
+    13,
+    24,
+    34,
+    54
+   ],
+   "leg_f": [
+    26,
+    40,
+    34,
+    54
+   ],
+   "knee": 45
+  },
+  "W": {
+   "native": 2,
+   "head": 15,
+   "side": true,
+   "toward": [
+    10,
+    22,
+    16,
+    27
+   ],
+   "shoulder_y": 20,
+   "leg_f": [
+    7,
+    21,
+    34,
+    54
+   ],
+   "knee": 45
+  },
+  "NW": {
+   "native": 3,
+   "head": 14,
+   "arm_rows": [
+    14,
+    27
+   ],
+   "shoulder": [
+    21,
+    40
+   ],
+   "elbow": [
+    15,
+    45
+   ],
+   "leg_b": [
+    14,
+    26,
+    34,
+    54
+   ],
+   "leg_f": [
+    28,
+    41,
+    34,
+    54
+   ],
+   "knee": 45
+  },
+  "N": {
+   "native": 4,
+   "head": 14,
+   "arm_rows": [
+    14,
+    27
+   ],
+   "shoulder": [
+    17,
+    44
+   ],
+   "elbow": [
+    12,
+    48
+   ],
+   "leg_b": [
+    16,
+    26,
+    35,
+    54
+   ],
+   "leg_f": [
+    36,
+    46,
+    35,
+    54
+   ],
+   "knee": 46
+  },
+  "NE": {
+   "native": 5,
+   "head": 14,
+   "arm_rows": [
+    14,
+    27
+   ],
+   "shoulder": [
+    20,
+    38
+   ],
+   "elbow": [
+    14,
+    41
+   ],
+   "leg_b": [
+    12,
+    24,
+    34,
+    53
+   ],
+   "leg_f": [
+    26,
+    38,
+    34,
+    53
+   ],
+   "knee": 44
+  },
+  "E": {
+   "native": 6,
+   "head": 15,
+   "side": true,
+   "toward": [
+    9,
+    22,
+    16,
+    27
+   ],
+   "shoulder_y": 20,
+   "leg_f": [
+    6,
+    21,
+    34,
+    54
+   ],
+   "knee": 45
+  },
+  "SE": {
+   "native": 7,
+   "head": 14,
+   "arm_rows": [
+    14,
+    27
+   ],
+   "shoulder": [
+    17,
+    36
+   ],
+   "elbow": [
+    12,
+    43
+   ],
+   "leg_b": [
+    14,
+    25,
+    34,
+    54
+   ],
+   "leg_f": [
+    27,
+    40,
+    34,
+    54
+   ],
+   "knee": 45
+  }
+ },
+ "leg_len": 18,
+ "torso_above_ground": 29,
+ "torso_cell_y": 14
+}
