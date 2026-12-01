@@ -13,7 +13,7 @@ func enter(_msg: Dictionary) -> void:
 	p.velocity = p.pending_knockback
 	p.pending_knockback = Vector2.ZERO
 	p.sprite.modulate = Color(2.0, 0.85, 0.85, 0.85)
-	p.sprite.play(&"hurt")
+	p.play_directional_anim("hurt", false)
 	p.shake_camera(3.0, 0.12)
 
 

@@ -9,22 +9,22 @@ size = Vector2(108, 56)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_obpuq"]
 size = Vector2(120, 126)
 
-[node name="Cathedral" type="StaticBody2D" unique_id=578655125]
+[node name="Cathedral" type="StaticBody2D" unique_id=879727630]
 collision_mask = 0
 script = ExtResource("1_tg6aq")
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=581340448]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=521759453]
 texture = ExtResource("2_kevmf")
 offset = Vector2(0, -95)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=223196329]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1648174206]
 position = Vector2(0, -30)
 shape = SubResource("RectangleShape2D_7jibs")
 
-[node name="FadeArea" type="Area2D" parent="." unique_id=913337727]
+[node name="FadeArea" type="Area2D" parent="." unique_id=701223190]
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea" unique_id=813865822]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea" unique_id=1307435488]
 position = Vector2(0, -123)
 shape = SubResource("RectangleShape2D_obpuq")

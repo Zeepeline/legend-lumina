@@ -91,26 +91,86 @@ const SCHEDULES: Dictionary = {
 		{"start": 18.0, "end": 6.0, "pos": Vector2(1470, 645), "facing": "left", "pose": "idle", "activity": "Jaga malam gerbang pasar"},
 	],
 	"GuruTuaAkademi": [
-		{"start": 6.0, "end": 12.0, "pos": Vector2(635, 580), "facing": "down", "pose": "idle", "activity": "Mengajar ilmu sihir pagi"},
-		{"start": 12.0, "end": 18.0, "pos": Vector2(635, 610), "facing": "down", "pose": "idle", "activity": "Membimbing murid di halaman akademi"},
-		{"start": 18.0, "end": 6.0, "pos": Vector2(635, 580), "facing": "down", "pose": "idle", "activity": "Bermeditasi di serambi akademi"},
+		{"start": 6.0, "end": 12.0, "pos": Vector2(600, 556), "facing": "down", "pose": "idle", "activity": "Mengajar ilmu sihir pagi"},
+		{"start": 12.0, "end": 18.0, "pos": Vector2(800, 556), "facing": "down", "pose": "idle", "activity": "Membimbing murid di halaman akademi"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(1160, 604), "facing": "down", "pose": "idle", "activity": "Bermeditasi di serambi perpustakaan"},
 	],
 	"MuridAkademi": [
 		{
-			"start": 6.0, "end": 12.0, "pos": Vector2(980, 680), "facing": "left", "pose": "patrol",
-			"waypoints": [Vector2(980, 680), Vector2(940, 650), Vector2(980, 640)],
+			"start": 6.0, "end": 12.0, "pos": Vector2(680, 790), "facing": "left", "pose": "patrol",
+			"waypoints": [Vector2(680, 790), Vector2(730, 792), Vector2(704, 772)],
 			"activity": "Berlatih mantra di halaman akademi",
 		},
-		{"start": 12.0, "end": 17.0, "pos": Vector2(960, 660), "facing": "up", "pose": "sit", "activity": "Membaca gulungan sihir"},
-		{"start": 17.0, "end": 6.0, "pos": Vector2(980, 680), "facing": "down", "pose": "idle", "activity": "Istirahat di pelataran asrama"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(870, 856), "facing": "up", "pose": "sit", "activity": "Membaca gulungan sihir"},
+		{"start": 17.0, "end": 6.0, "pos": Vector2(208, 562), "facing": "down", "pose": "idle", "activity": "Istirahat di pelataran asrama"},
 	],
 	"PenjagaAkademi": [
 		{
-			"start": 6.0, "end": 18.0, "pos": Vector2(640, 700), "facing": "down", "pose": "patrol",
-			"waypoints": [Vector2(640, 700), Vector2(768, 700), Vector2(704, 680)],
+			"start": 6.0, "end": 18.0, "pos": Vector2(660, 902), "facing": "down", "pose": "patrol",
+			"waypoints": [Vector2(660, 902), Vector2(750, 902), Vector2(704, 872)],
 			"activity": "Patroli gerbang Akademi Lumina",
 		},
-		{"start": 18.0, "end": 6.0, "pos": Vector2(640, 700), "facing": "down", "pose": "idle", "activity": "Jaga malam gerbang akademi"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(756, 904), "facing": "down", "pose": "idle", "activity": "Jaga malam gerbang akademi"},
+	],
+	"MuridAkademi2": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(560, 556), "facing": "down", "pose": "idle", "activity": "Berdiskusi di pelataran gedung utama"},
+		{"start": 12.0, "end": 18.0, "pos": Vector2(1100, 604), "facing": "down", "pose": "idle", "activity": "Belajar di perpustakaan"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(120, 572), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
+	],
+	"MuridAkademi3": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(880, 556), "facing": "left", "pose": "idle", "activity": "Menghafal mantra di pelataran"},
+		{"start": 12.0, "end": 18.0, "pos": Vector2(300, 880), "facing": "down", "pose": "idle", "activity": "Makan siang di kantin"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(150, 572), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
+	],
+	"MuridAkademi4": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(680, 790), "facing": "down", "pose": "idle", "activity": "Berjalan-jalan di halaman bawah"},
+		{"start": 12.0, "end": 18.0, "pos": Vector2(420, 712), "facing": "down", "pose": "idle", "activity": "Beristirahat di pergola"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(180, 572), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
+	],
+	"MuridAkademi5": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(1205, 150), "facing": "right", "pose": "idle", "activity": "Latihan tanding di lapangan latihan"},
+		{"start": 12.0, "end": 18.0, "pos": Vector2(1230, 180), "facing": "down", "pose": "idle", "activity": "Berlatih pedang"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(210, 572), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
+	],
+	"MuridAkademi6": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(1270, 150), "facing": "left", "pose": "idle", "activity": "Latihan tanding di lapangan latihan"},
+		{"start": 12.0, "end": 18.0, "pos": Vector2(1250, 200), "facing": "down", "pose": "idle", "activity": "Berlatih perisai"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(240, 572), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
+	],
+	"MuridAkademi7": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(330, 896), "facing": "down", "pose": "idle", "activity": "Sarapan di kantin akademi"},
+		{"start": 12.0, "end": 18.0, "pos": Vector2(440, 880), "facing": "down", "pose": "idle", "activity": "Makan siang di kantin"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(270, 572), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
+	],
+	"MuridAkademi8": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(420, 712), "facing": "down", "pose": "idle", "activity": "Mengobrol di bawah pergola"},
+		{"start": 12.0, "end": 18.0, "pos": Vector2(560, 556), "facing": "down", "pose": "idle", "activity": "Mengulang pelajaran di pelataran"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(300, 572), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
+	],
+	"MuridAkademi9": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(1090, 600), "facing": "down", "pose": "idle", "activity": "Meminjam buku di perpustakaan"},
+		{"start": 12.0, "end": 18.0, "pos": Vector2(1300, 600), "facing": "down", "pose": "idle", "activity": "Membantu di laboratorium sihir"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(130, 572), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
+	],
+	"MuridAkademi10": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(1000, 884), "facing": "down", "pose": "idle", "activity": "Membaca papan pengumuman"},
+		{"start": 12.0, "end": 18.0, "pos": Vector2(880, 556), "facing": "down", "pose": "idle", "activity": "Bertukar catatan di pelataran"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(160, 572), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
+	],
+	"MuridAkademi11": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(250, 372), "facing": "right", "pose": "idle", "activity": "Mengamati bunga di taman barat"},
+		{"start": 12.0, "end": 18.0, "pos": Vector2(263, 300), "facing": "down", "pose": "idle", "activity": "Merawat air mancur taman"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(190, 572), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
+	],
+	"MuridAkademi12": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(860, 524), "facing": "down", "pose": "idle", "activity": "Menunggu kelas di depan gedung utama"},
+		{"start": 12.0, "end": 18.0, "pos": Vector2(1000, 600), "facing": "down", "pose": "idle", "activity": "Bersantai di bangku taman"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(220, 572), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
+	],
+	"MuridAkademi13": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(1150, 412), "facing": "down", "pose": "idle", "activity": "Menikmati air terjun"},
+		{"start": 12.0, "end": 18.0, "pos": Vector2(1120, 620), "facing": "down", "pose": "idle", "activity": "Menulis jurnal di halaman timur"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(250, 572), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
 	],
 	"PetugasDewan": [
 		{"start": 6.0, "end": 12.0, "pos": Vector2(688, 412), "facing": "down", "pose": "idle", "activity": "Mencatat urusan warga pagi"},

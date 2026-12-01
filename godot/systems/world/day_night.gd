@@ -49,34 +49,46 @@ func _scan_street_lamps() -> void:
 	var wr: Node = get_parent()
 	if wr == null:
 		return
+	var light_positions: Array[Vector2] = []
 	var queue: Array[Node] = [wr]
 	while not queue.is_empty():
 		var cur: Node = queue.pop_back()
 		for ch: Node in cur.get_children():
 			queue.append(ch)
+		if cur is PointLight2D and String(cur.name).begins_with("CrystalLight"):
+			var crystal_light: PointLight2D = cur as PointLight2D
+			crystal_light.shadow_enabled = true
+			crystal_light.shadow_filter = Light2D.SHADOW_FILTER_PCF5
+			crystal_light.shadow_filter_smooth = 1.5
+			light_positions.append(crystal_light.global_position)
 		if cur is Sprite2D:
 			var spr: Sprite2D = cur as Sprite2D
 			if spr.texture != null and spr.texture.resource_path.to_lower().contains("lamp"):
-				if spr.get_node_or_null("NightLampLight") != null:
-					continue
 				var top_y: float = spr.offset.y - float(spr.texture.get_height()) * 0.34
-				var lt: PointLight2D = PointLight2D.new()
-				lt.name = "NightLampLight"
-				lt.position = Vector2(0.0, top_y)
-				lt.color = Color(1.0, 0.80, 0.44, 1.0)
-				lt.texture = NightLightFx.radial_light_texture()
-				lt.texture_scale = 0.95
-				lt.enabled = false
-				spr.add_child(lt)
+				var lt: PointLight2D = spr.get_node_or_null("NightLampLight") as PointLight2D
+				if lt == null:
+					lt = PointLight2D.new()
+					lt.name = "NightLampLight"
+					lt.position = Vector2(0.0, top_y)
+					lt.color = Color(1.0, 0.80, 0.44, 1.0)
+					lt.texture = NightLightFx.radial_light_texture()
+					lt.texture_scale = 0.95
+					lt.enabled = false
+					spr.add_child(lt)
+				lt.shadow_enabled = true
+				lt.shadow_filter = Light2D.SHADOW_FILTER_PCF5
+				lt.shadow_filter_smooth = 1.5
 
-				var glow: Sprite2D = Sprite2D.new()
-				glow.name = "NightLampGlow"
-				glow.position = Vector2(0.0, top_y)
-				glow.texture = NightLightFx.radial_light_texture()
-				glow.scale = Vector2(0.14, 0.14)
-				glow.material = NightLightFx.unshaded_material()
-				glow.visible = false
-				spr.add_child(glow)
+				var glow: Sprite2D = spr.get_node_or_null("NightLampGlow") as Sprite2D
+				if glow == null:
+					glow = Sprite2D.new()
+					glow.name = "NightLampGlow"
+					glow.position = Vector2(0.0, top_y)
+					glow.texture = NightLightFx.radial_light_texture()
+					glow.scale = Vector2(0.14, 0.14)
+					glow.material = NightLightFx.unshaded_material()
+					glow.visible = false
+					spr.add_child(glow)
 
 				_lamp_lights.append({
 					"light": lt,
@@ -84,6 +96,8 @@ func _scan_street_lamps() -> void:
 					"base_e": 0.0,
 					"phase": fmod(absf(spr.global_position.x * 0.13 + spr.global_position.y * 0.07), TAU),
 				})
+				light_positions.append(lt.global_position)
+	NightLightFx.ensure_occluders_near(wr, light_positions)
 	if GameStateStore.ref != null:
 		_update_street_lamps(GameStateStore.ref.world_hour)
 
@@ -97,7 +111,7 @@ func _update_street_lamps(hour: float) -> void:
 		var glow: Sprite2D = entry["glow"] as Sprite2D
 		if lt != null and is_instance_valid(lt):
 			lt.enabled = is_on
-			var be: float = k * 0.95
+			var be: float = k * 0.72
 			entry["base_e"] = be
 			lt.energy = be
 		if glow != null and is_instance_valid(glow):

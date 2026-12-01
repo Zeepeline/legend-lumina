@@ -439,6 +439,48 @@ static func clear_water_rect(water: TileMapLayer, c0: int, r0: int, c1: int, r1:
 			water.erase_cell(Vector2i(c, r))
 
 
+static var _ground_img_cache: Dictionary = {}
+
+
+static func _is_on_visual_water(root: Node, pos: Vector2) -> bool:
+	var region_key: String = String(root.name).to_lower()
+	if region_key in ["kgate", "kpasar", "kbawah", "kpermukiman", "kakademi", "village", "road", "cave", "trainingglade"]:
+		return false
+	if not _ground_img_cache.has(region_key):
+		var rel: String = "res://assets/art/ground/gnd_%s_custom.png" % region_key
+		var abs_path: String = ProjectSettings.globalize_path(rel)
+		if FileAccess.file_exists(abs_path):
+			_ground_img_cache[region_key] = Image.load_from_file(abs_path)
+		else:
+			_ground_img_cache[region_key] = null
+	var img: Image = _ground_img_cache[region_key] as Image
+	if img == null or img.is_empty():
+		return false
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	var cx: int = int(round(pos.x))
+	var cy: int = int(round(pos.y))
+	var is_snow: bool = region_key == "snow"
+	for dy: int in range(-12, 13, 2):
+		var py: int = cy + dy
+		if py < 0 or py >= h:
+			continue
+		for dx: int in range(-12, 13, 2):
+			var px: int = cx + dx
+			if px < 0 or px >= w:
+				continue
+			var c: Color = img.get_pixel(px, py)
+			var r: float = c.r * 255.0
+			var b: float = c.b * 255.0
+			if is_snow:
+				if b > r + 35.0 and r < 150.0 and b > 110.0:
+					return true
+			else:
+				if b > r + 18.0 and b > 120.0:
+					return true
+	return false
+
+
 static func add_tree(
 	ysorted: Node2D,
 	root: Node,
@@ -447,6 +489,8 @@ static func add_tree(
 	variant: String,
 	is_young: bool = false
 ) -> void:
+	if _is_on_visual_water(root, pos):
+		return
 	var t_inst: SproutTree = SPROUT_TREE_SCENE.instantiate() as SproutTree
 	t_inst.name = node_name
 	t_inst.position = pos
@@ -600,35 +644,95 @@ static func add_open_borders(root: Node2D, region_id: StringName) -> void:
 		add_borders(root, rects)
 
 
-static func add_garden_bed(ysorted: Node2D, root: Node, node_name: String, pos: Vector2, kind: int) -> void:
-	var bed: Node2D = Node2D.new()
-	bed.name = node_name
-	bed.position = pos
-	bed.z_index = -7
-	ysorted.add_child(bed)
-	bed.owner = root
-	var frame: Polygon2D = Polygon2D.new()
-	frame.name = "Soil"
-	frame.color = Color("#7c4e2a")
-	frame.polygon = PackedVector2Array([-36, -24, 36, -24, 36, 22, -36, 22])
-	bed.add_child(frame)
-	frame.owner = root
-	var rim: Polygon2D = Polygon2D.new()
-	rim.name = "Rim"
-	rim.z_index = -1
-	rim.color = Color("#543318")
-	rim.polygon = PackedVector2Array([-38, -26, 38, -26, 38, 24, -38, 24])
-	bed.add_child(rim)
-	rim.owner = root
-	for ry: int in [-14, 0, 14]:
-		for cx: int in [-24, -8, 8, 24]:
-			var crop: Polygon2D = Polygon2D.new()
-			crop.name = "Crop_%d_%d" % [cx, ry]
-			crop.position = Vector2(float(cx), float(ry))
-			crop.color = Color("#5fc242") if ((kind + cx + ry) % 2 == 0) else Color("#e57435")
-			crop.polygon = PackedVector2Array([-4, -3, 4, -3, 4, 3, -4, 3])
-			bed.add_child(crop)
-			crop.owner = root
+const FARM_TILESET: String = "res://maps/tilesets/lumina_overworld.tres"
+const FARM_CROPS: Dictionary = {
+	&"cabbage": "res://assets/art/props/crop_cabbage.png",
+	&"carrot": "res://assets/art/props/crop_carrot.png",
+	&"wheat": "res://assets/art/props/crop_wheat.png",
+	&"pumpkin": "res://assets/art/props/crop_pumpkin.png",
+}
+
+
+## Petak ladang dari tile: tanah garap (baris 3 kol 0..1), baris paling bawah tunas (kol 2..3),
+## tepi tanggul (baris 10, mask atas=1 kanan=2 bawah=4 kiri=8), dan sprite tanaman Y-sort
+## (satu jenis per baris, sesekali kosong). `rect` dalam koordinat tile 16 px.
+static func add_farm_plot(root: Node2D, ysorted: Node2D, plot_name: String, rect: Rect2i, crop_rows: Array[StringName], seed_val: int) -> void:
+	var soil: TileMapLayer = _farm_layer(root, "GroundFarm")
+	var edge: TileMapLayer = _farm_layer(root, "GroundFarmEdge")
+	var last_row: int = rect.end.y - 1
+	for y: int in range(rect.position.y, rect.end.y):
+		for x: int in range(rect.position.x, rect.end.x):
+			var c: Vector2i = Vector2i(x, y)
+			var col: int = (2 if y == last_row else 0) + (x & 1)
+			soil.set_cell(c, 0, Vector2i(col, 3))
+			var mask: int = 0
+			if y == rect.position.y:
+				mask |= 1
+			if x == rect.end.x - 1:
+				mask |= 2
+			if y == last_row:
+				mask |= 4
+			if x == rect.position.x:
+				mask |= 8
+			if mask > 0:
+				edge.set_cell(c, 0, Vector2i(mask, 10))
+			else:
+				edge.erase_cell(c)
+			# Bunga/tepian rumput lama di bawah petak tidak boleh menembus tanah
+			for ln: String in ["GroundDeco", "GroundEdge"]:
+				var l: TileMapLayer = root.get_node_or_null(ln) as TileMapLayer
+				if l != null:
+					l.erase_cell(c)
+	if crop_rows.is_empty():
+		return
+	var idx: int = 0
+	for y: int in range(rect.position.y, last_row):
+		var kind: StringName = crop_rows[(y - rect.position.y) % crop_rows.size()]
+		var tex: Texture2D = load_res(String(FARM_CROPS[kind])) as Texture2D
+		if tex == null:
+			continue
+		for x: int in range(rect.position.x, rect.end.x):
+			var h: int = _hash_int(x, y, seed_val)
+			if (h >> 5) % 100 < 8:
+				continue  # petak kosong sesekali supaya tidak terlalu seragam
+			var spr: Sprite2D = Sprite2D.new()
+			spr.name = "%s_%s_%d" % [plot_name, String(kind).capitalize(), idx]
+			spr.texture = tex
+			spr.offset = Vector2(0.0, -float(tex.get_height()) * 0.5)
+			spr.position = Vector2(float(x * 16 + 8 + (h >> 13) % 3 - 1), float(y * 16 + 16))
+			ysorted.add_child(spr)
+			spr.owner = root
+			idx += 1
+
+
+## Kebun desa (di dalam pagar yang sudah ada). Rect dalam tile; baris tanaman berulang.
+static func add_village_farms(root: Node2D, ysorted: Node2D) -> void:
+	# Kebun Lastri (pagar x 88..224, y 358..474)
+	add_farm_plot(root, ysorted, "FarmLastri", Rect2i(7, 23, 6, 6),
+		[&"cabbage", &"carrot", &"wheat", &"pumpkin", &"carrot"] as Array[StringName], 11)
+	# Kebun Arka (pagar x 586..738, y 482..598)
+	add_farm_plot(root, ysorted, "FarmArka", Rect2i(38, 31, 7, 5),
+		[&"pumpkin", &"cabbage", &"wheat", &"carrot"] as Array[StringName], 23)
+	# Kebun timur dekat Pandai Besi (pagar x 828..952, y 328..398)
+	add_farm_plot(root, ysorted, "FarmEast", Rect2i(53, 21, 6, 3),
+		[&"wheat", &"cabbage"] as Array[StringName], 37)
+
+
+static func _farm_layer(root: Node2D, layer_name: String) -> TileMapLayer:
+	var l: TileMapLayer = root.get_node_or_null(layer_name) as TileMapLayer
+	if l != null:
+		return l
+	l = TileMapLayer.new()
+	l.name = layer_name
+	l.z_index = -7
+	l.tile_set = load_res(FARM_TILESET) as TileSet
+	root.add_child(l)
+	l.owner = root
+	# Tepat di atas GroundEdge (urutan pohon menentukan gambar di z yang sama)
+	var anchor: Node = root.get_node_or_null("GroundFarm") if layer_name == "GroundFarmEdge" else root.get_node_or_null("GroundEdge")
+	if anchor != null:
+		root.move_child(l, anchor.get_index() + 1)
+	return l
 
 
 static func add_prop(
@@ -947,7 +1051,7 @@ static func _pick_biome_tree(biome: StringName, h: int) -> String:
 		&"swamp":
 			return "swamp"
 		&"city":
-			return "big" if k < 8 else "tall"
+			return "big" if k < 5 else "tall"
 		_:
 			return "big" if k < 6 else "tall"
 

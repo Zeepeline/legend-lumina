@@ -37,10 +37,13 @@ var _smoothing_restore_frames: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _interactables: Array[Area2D] = []
 var _rig: Node2D = null
+var _footstep_distance: float = 0.0
+var _last_footstep_position: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
 	_rng.randomize()
+	_last_footstep_position = global_position
 	_setup_rig()
 	_apply_skin(GameStateStore.ref.skin_id)
 	_setup_torch_light()
@@ -58,6 +61,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_update_footsteps()
 	if _smoothing_restore_frames > 0:
 		_smoothing_restore_frames -= 1
 		if camera != null:
@@ -116,6 +120,54 @@ func _physics_process(delta: float) -> void:
 
 func current_weapon() -> WeaponData:
 	return ItemDatabase.get_weapon(GameStateStore.ref.equipped_weapon_id)
+
+
+func _update_footsteps() -> void:
+	var traveled: float = global_position.distance_to(_last_footstep_position)
+	_last_footstep_position = global_position
+	if not state_machine.is_in(&"Move") or traveled <= 0.05:
+		_footstep_distance = 0.0
+		return
+	_footstep_distance += traveled
+	if _footstep_distance < 25.0:
+		return
+	_footstep_distance = fmod(_footstep_distance, 25.0)
+	if AudioService.ref != null:
+		AudioService.ref.play_footstep(_surface_underfoot())
+
+
+func _surface_underfoot() -> StringName:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return &"dirt"
+	var search_root: Node = parent_node
+	if parent_node.name == &"YSorted" and parent_node.get_parent() != null:
+		search_root = parent_node.get_parent()
+	var layers: Array[Node] = search_root.find_children("Ground*", "TileMapLayer", true, false)
+	for wanted_name: String in ["GroundTerrain", "GroundWater", "GroundSand", "GroundGrass", "GroundDirt"]:
+		for node: Node in layers:
+			if node.name != wanted_name or not node is TileMapLayer:
+				continue
+			var layer: TileMapLayer = node as TileMapLayer
+			var cell: Vector2i = layer.local_to_map(layer.to_local(global_position))
+			var tile_data: TileData = layer.get_cell_tile_data(cell)
+			if tile_data == null:
+				continue
+			var custom_surface: Variant = tile_data.get_custom_data("footstep")
+			if custom_surface is StringName and custom_surface != &"":
+				return custom_surface as StringName
+			if custom_surface is String and not String(custom_surface).is_empty():
+				return StringName(custom_surface)
+			match wanted_name:
+				"GroundWater":
+					return &"water"
+				"GroundSand":
+					return &"sand"
+				"GroundGrass":
+					return &"grass"
+				_:
+					return &"dirt"
+	return &"dirt"
 
 
 func is_in_combat() -> bool:
@@ -494,7 +546,7 @@ func _refresh_torch_visibility(hour: float) -> void:
 	elif hour >= 5.0 and hour < 6.5:
 		factor = 1.0 - (hour - 5.0) / 1.5
 	torch_light.enabled = factor > 0.02
-	var base_e: float = 0.88 * factor
+	var base_e: float = 0.62 * factor
 	torch_light.set_meta(&"base_energy", base_e)
 	torch_light.energy = base_e
 
@@ -519,6 +571,10 @@ func _setup_rig() -> void:
 	var col: CollisionShape2D = _rig.get_node_or_null(^"CollisionShape2D") as CollisionShape2D
 	if col != null:
 		col.disabled = true
+	var rig_cam: Camera2D = _rig.get_node_or_null(^"Camera2D") as Camera2D
+	if rig_cam != null:
+		rig_cam.enabled = false
+		rig_cam.queue_free()
 	add_child(_rig)
 	sprite.visible = false
 

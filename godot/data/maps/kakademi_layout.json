@@ -1,0 +1,2630 @@
+{
+ "version": 1,
+ "objects": [
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/terrace_front.png",
+   "pos": [
+    704,
+    640
+   ],
+   "flip": false,
+   "z": 0,
+   "name": "AcadTerraceFront"
+  },
+  {
+   "kind": "wall",
+   "name": "AcadTerraceWallW",
+   "rect": [
+    531,
+    596,
+    119,
+    44
+   ]
+  },
+  {
+   "kind": "wall",
+   "name": "AcadTerraceWallE",
+   "rect": [
+    758,
+    596,
+    119,
+    44
+   ]
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/terrace_side.png",
+   "pos": [
+    535,
+    600
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    9,
+    40
+   ],
+   "col_y": 0,
+   "name": "AcadTerraceSideW"
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/terrace_side.png",
+   "pos": [
+    873,
+    600
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    9,
+    40
+   ],
+   "col_y": 0,
+   "name": "AcadTerraceSideE"
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/stairs.png",
+   "pos": [
+    704,
+    714
+   ],
+   "flip": false,
+   "z": -1,
+   "name": "AcadTerraceStairs"
+  },
+  {
+   "kind": "wall",
+   "name": "AcadStairCheekW",
+   "rect": [
+    646,
+    600,
+    14,
+    112
+   ]
+  },
+  {
+   "kind": "wall",
+   "name": "AcadStairCheekE",
+   "rect": [
+    748,
+    600,
+    14,
+    112
+   ]
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_main.png",
+   "pos": [
+    704,
+    392
+   ],
+   "flip": false,
+   "z": 0,
+   "scale": 0.66,
+   "col": [
+    260,
+    120
+   ],
+   "col_y": 0,
+   "name": "AcadMainHall",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_library.png",
+   "pos": [
+    181,
+    248
+   ],
+   "flip": false,
+   "z": 0,
+   "scale": 0.72,
+   "col": [
+    148,
+    70
+   ],
+   "col_y": 0,
+   "name": "AcadLibraryNW",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_canteen.png",
+   "pos": [
+    1225,
+    248
+   ],
+   "flip": false,
+   "z": 0,
+   "scale": 0.64,
+   "col": [
+    156,
+    70
+   ],
+   "col_y": 0,
+   "name": "AcadCanteenNE",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_clinic.png",
+   "pos": [
+    397,
+    200
+   ],
+   "flip": false,
+   "z": 0,
+   "scale": 0.78,
+   "col": [
+    100,
+    56
+   ],
+   "col_y": 0,
+   "name": "AcadClinicNW",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_forge.png",
+   "pos": [
+    1009,
+    200
+   ],
+   "flip": false,
+   "z": 0,
+   "scale": 0.78,
+   "col": [
+    106,
+    56
+   ],
+   "col_y": 0,
+   "name": "AcadForgeNE",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_house.png",
+   "pos": [
+    171,
+    442
+   ],
+   "flip": false,
+   "z": 0,
+   "scale": 0.88,
+   "col": [
+    130,
+    66
+   ],
+   "col_y": 0,
+   "name": "AcadDormW",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_house.png",
+   "pos": [
+    1236,
+    442
+   ],
+   "flip": true,
+   "z": 0,
+   "scale": 0.88,
+   "col": [
+    130,
+    66
+   ],
+   "col_y": 0,
+   "name": "AcadDormE",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_greenhouse.png",
+   "pos": [
+    410,
+    418
+   ],
+   "flip": false,
+   "z": 0,
+   "scale": 0.92,
+   "col": [
+    104,
+    62
+   ],
+   "col_y": 0,
+   "name": "AcadGreenhouseW",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_lab_glass.png",
+   "pos": [
+    996,
+    418
+   ],
+   "flip": false,
+   "z": 0,
+   "scale": 0.88,
+   "col": [
+    100,
+    62
+   ],
+   "col_y": 0,
+   "name": "AcadLabGlassE",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_clinic.png",
+   "pos": [
+    237,
+    638
+   ],
+   "flip": false,
+   "z": 0,
+   "scale": 0.72,
+   "col": [
+    88,
+    52
+   ],
+   "col_y": 0,
+   "name": "AcadStudyW",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_forge.png",
+   "pos": [
+    1169,
+    638
+   ],
+   "flip": false,
+   "z": 0,
+   "scale": 0.72,
+   "col": [
+    94,
+    52
+   ],
+   "col_y": 0,
+   "name": "AcadStudyE",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_lab.png",
+   "pos": [
+    163,
+    826
+   ],
+   "flip": false,
+   "z": 0,
+   "scale": 0.8,
+   "col": [
+    146,
+    68
+   ],
+   "col_y": 0,
+   "name": "AcadLabSW",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_lab.png",
+   "pos": [
+    1244,
+    826
+   ],
+   "flip": true,
+   "z": 0,
+   "scale": 0.8,
+   "col": [
+    146,
+    68
+   ],
+   "col_y": 0,
+   "name": "AcadLabSE",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_library.png",
+   "pos": [
+    498,
+    784
+   ],
+   "flip": false,
+   "z": 0,
+   "scale": 0.72,
+   "col": [
+    148,
+    64
+   ],
+   "col_y": 0,
+   "name": "AcadHallSW",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/bld_canteen.png",
+   "pos": [
+    909,
+    784
+   ],
+   "flip": false,
+   "z": 0,
+   "scale": 0.64,
+   "col": [
+    156,
+    64
+   ],
+   "col_y": 0,
+   "name": "AcadHallSE",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_observatory.png",
+   "pos": [
+    123,
+    600
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    62,
+    42
+   ],
+   "col_y": 0,
+   "name": "AcadObservatoryW",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_gazebo.png",
+   "pos": [
+    1285,
+    600
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    64,
+    42
+   ],
+   "col_y": 0,
+   "name": "AcadGazeboE",
+   "fade": true
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_dragon_statue.png",
+   "pos": [
+    446,
+    596
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    52,
+    34
+   ],
+   "col_y": 0,
+   "name": "AcadDragonStatueW"
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/bench.png",
+   "pos": [
+    392,
+    592
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    34,
+    10
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/bench.png",
+   "pos": [
+    500,
+    592
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    34,
+    10
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_cafe_set.png",
+   "pos": [
+    928,
+    594
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    44,
+    24
+   ],
+   "col_y": 0,
+   "name": "AcadCafeE1"
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_cafe_set.png",
+   "pos": [
+    998,
+    594
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    44,
+    24
+   ],
+   "col_y": 0,
+   "name": "AcadCafeE2"
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_veg_garden.png",
+   "pos": [
+    314,
+    818
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    74,
+    44
+   ],
+   "col_y": 0,
+   "name": "AcadHerbGardenW"
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_star_pond.png",
+   "pos": [
+    1094,
+    822
+   ],
+   "flip": false,
+   "z": 0,
+   "scale": 0.6,
+   "col": [
+    68,
+    48
+   ],
+   "col_y": 0,
+   "name": "AcadStarPondE"
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/bench.png",
+   "pos": [
+    454,
+    882
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    34,
+    10
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/bench.png",
+   "pos": [
+    518,
+    882
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    34,
+    10
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/bench.png",
+   "pos": [
+    954,
+    882
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    34,
+    10
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/bench.png",
+   "pos": [
+    890,
+    882
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    34,
+    10
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    120,
+    288
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1288,
+    288
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    176,
+    288
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1232,
+    288
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    232,
+    288
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1176,
+    288
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    358,
+    250
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1050,
+    250
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    414,
+    250
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    994,
+    250
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    358,
+    454
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1050,
+    454
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    414,
+    454
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    994,
+    454
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    116,
+    488
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1292,
+    488
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    172,
+    488
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1236,
+    488
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    228,
+    488
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1180,
+    488
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    388,
+    510
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1020,
+    510
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    444,
+    510
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    964,
+    510
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    418,
+    656
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    990,
+    656
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    474,
+    656
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    934,
+    656
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    530,
+    656
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    878,
+    656
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    116,
+    886
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1292,
+    886
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    172,
+    886
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1236,
+    886
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    228,
+    886
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1180,
+    886
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    284,
+    886
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1124,
+    886
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    108,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1300,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    164,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1244,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    220,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1188,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    276,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1132,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    332,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1076,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    388,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    1020,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    444,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    964,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    500,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_hedge_h.png",
+   "pos": [
+    908,
+    74
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    58,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    504,
+    178
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    504,
+    206
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    564,
+    512
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    596,
+    512
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    294,
+    702
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    332,
+    702
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    392,
+    710
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    392,
+    766
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    560,
+    814
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    496,
+    814
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    904,
+    178
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    904,
+    206
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    844,
+    512
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    812,
+    512
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    1114,
+    702
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    1076,
+    702
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    1016,
+    710
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    1016,
+    766
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    848,
+    814
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/props/acad_bush_flower.png",
+   "pos": [
+    912,
+    814
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    24,
+    14
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    62,
+    96
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    126,
+    92
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    190,
+    96
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    254,
+    92
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    318,
+    96
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    382,
+    92
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    446,
+    96
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    510,
+    92
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1346,
+    96
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1282,
+    92
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1218,
+    96
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1154,
+    92
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1090,
+    96
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1026,
+    92
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    962,
+    96
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    898,
+    92
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    56,
+    152
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    56,
+    214
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    56,
+    276
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    56,
+    338
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    56,
+    400
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    56,
+    462
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    56,
+    524
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    56,
+    586
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    56,
+    648
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    56,
+    710
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    56,
+    772
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    56,
+    834
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1352,
+    152
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1352,
+    214
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1352,
+    276
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1352,
+    338
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1352,
+    400
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1352,
+    462
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1352,
+    524
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1352,
+    586
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1352,
+    648
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1352,
+    710
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "big_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1352,
+    772
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": false,
+   "understory": false,
+   "pos": [
+    1352,
+    834
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": true,
+   "understory": false,
+   "pos": [
+    556,
+    542
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": true,
+   "understory": false,
+   "pos": [
+    578,
+    550
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": true,
+   "understory": false,
+   "pos": [
+    600,
+    542
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": true,
+   "understory": false,
+   "pos": [
+    852,
+    542
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": true,
+   "understory": false,
+   "pos": [
+    830,
+    550
+   ]
+  },
+  {
+   "kind": "tree",
+   "variant": "tall_dark",
+   "young": true,
+   "understory": false,
+   "pos": [
+    808,
+    542
+   ]
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    300,
+    190
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    276,
+    300
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    306,
+    488
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    348,
+    618
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    386,
+    834
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    510,
+    392
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    634,
+    476
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    570,
+    786
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    626,
+    800
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    1108,
+    190
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    1132,
+    300
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    1102,
+    488
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    1060,
+    618
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    1022,
+    834
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    898,
+    392
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    774,
+    476
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    838,
+    786
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
+   "pos": [
+    782,
+    800
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/lamp_banner.png",
+   "pos": [
+    646,
+    708
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/lamp_banner.png",
+   "pos": [
+    628,
+    886
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/lamp_banner.png",
+   "pos": [
+    762,
+    708
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "sprite",
+   "tex": "res://assets/art/academy/lamp_banner.png",
+   "pos": [
+    780,
+    886
+   ],
+   "flip": false,
+   "z": 0,
+   "col": [
+    8,
+    6
+   ],
+   "col_y": 0
+  },
+  {
+   "kind": "npc",
+   "name": "MuridAkademi2",
+   "sheet": "res://assets/art/npc/npc_mc_ac1.png",
+   "pos": [
+    680,
+    520
+   ],
+   "facing": "down",
+   "wander": 0.0,
+   "name_key": "npc_acad_student",
+   "dialogue": "res://data/dialogues/acad_student_greet.tres"
+  },
+  {
+   "kind": "npc",
+   "name": "MuridAkademi3",
+   "sheet": "res://assets/art/npc/npc_mc_lestari.png",
+   "pos": [
+    730,
+    520
+   ],
+   "facing": "left",
+   "wander": 0.0,
+   "name_key": "npc_acad_student",
+   "dialogue": "res://data/dialogues/acad_student_greet.tres"
+  },
+  {
+   "kind": "npc",
+   "name": "MuridAkademi4",
+   "sheet": "res://assets/art/npc/npc_mc_ac2.png",
+   "pos": [
+    660,
+    780
+   ],
+   "facing": "down",
+   "wander": 16.0,
+   "name_key": "npc_acad_student",
+   "dialogue": "res://data/dialogues/acad_student_greet.tres"
+  },
+  {
+   "kind": "npc",
+   "name": "MuridAkademi5",
+   "sheet": "res://assets/art/npc/npc_mc_ac1.png",
+   "pos": [
+    290,
+    260
+   ],
+   "facing": "right",
+   "wander": 0.0,
+   "name_key": "npc_acad_student",
+   "dialogue": "res://data/dialogues/acad_student_greet.tres"
+  },
+  {
+   "kind": "npc",
+   "name": "MuridAkademi6",
+   "sheet": "res://assets/art/npc/npc_mc_pm1.png",
+   "pos": [
+    1118,
+    260
+   ],
+   "facing": "left",
+   "wander": 0.0,
+   "name_key": "npc_acad_student",
+   "dialogue": "res://data/dialogues/acad_student_greet.tres"
+  },
+  {
+   "kind": "npc",
+   "name": "MuridAkademi7",
+   "sheet": "res://assets/art/npc/npc_mc_girl.png",
+   "pos": [
+    440,
+    832
+   ],
+   "facing": "down",
+   "wander": 0.0,
+   "name_key": "npc_acad_student",
+   "dialogue": "res://data/dialogues/acad_student_greet.tres"
+  },
+  {
+   "kind": "npc",
+   "name": "MuridAkademi8",
+   "sheet": "res://assets/art/npc/npc_mc_ac2.png",
+   "pos": [
+    320,
+    560
+   ],
+   "facing": "down",
+   "wander": 0.0,
+   "name_key": "npc_acad_student",
+   "dialogue": "res://data/dialogues/acad_student_greet.tres"
+  },
+  {
+   "kind": "npc",
+   "name": "MuridAkademi9",
+   "sheet": "res://assets/art/npc/npc_mc_lestari.png",
+   "pos": [
+    1090,
+    470
+   ],
+   "facing": "down",
+   "wander": 14.0,
+   "name_key": "npc_acad_student",
+   "dialogue": "res://data/dialogues/acad_student_greet.tres"
+  },
+  {
+   "kind": "npc",
+   "name": "MuridAkademi10",
+   "sheet": "res://assets/art/npc/npc_mc_bayu.png",
+   "pos": [
+    1000,
+    830
+   ],
+   "facing": "down",
+   "wander": 0.0,
+   "name_key": "npc_acad_student",
+   "dialogue": "res://data/dialogues/acad_student_greet.tres"
+  },
+  {
+   "kind": "npc",
+   "name": "MuridAkademi11",
+   "sheet": "res://assets/art/npc/npc_mc_ac1.png",
+   "pos": [
+    180,
+    460
+   ],
+   "facing": "right",
+   "wander": 12.0,
+   "name_key": "npc_acad_student",
+   "dialogue": "res://data/dialogues/acad_student_greet.tres"
+  },
+  {
+   "kind": "npc",
+   "name": "MuridAkademi12",
+   "sheet": "res://assets/art/npc/npc_mc_pm1.png",
+   "pos": [
+    704,
+    470
+   ],
+   "facing": "down",
+   "wander": 0.0,
+   "name_key": "npc_acad_student",
+   "dialogue": "res://data/dialogues/acad_student_greet.tres"
+  },
+  {
+   "kind": "npc",
+   "name": "MuridAkademi13",
+   "sheet": "res://assets/art/npc/npc_mc_ac2.png",
+   "pos": [
+    1228,
+    640
+   ],
+   "facing": "down",
+   "wander": 0.0,
+   "name_key": "npc_acad_student",
+   "dialogue": "res://data/dialogues/acad_student_greet.tres"
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_city_landmark_fountain_flowers_anim.png" id="1_nbop3"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k2yw1"]
+atlas = ExtResource("1_nbop3")
+region = Rect2(0, 0, 192, 192)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jf5kq"]
+atlas = ExtResource("1_nbop3")
+region = Rect2(192, 0, 192, 192)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nhwo8"]
+atlas = ExtResource("1_nbop3")
+region = Rect2(384, 0, 192, 192)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fdw6b"]
+atlas = ExtResource("1_nbop3")
+region = Rect2(576, 0, 192, 192)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_04pnc"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k2yw1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_jf5kq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nhwo8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fdw6b")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 8.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b1w8g"]
+size = Vector2(154, 58)
+
+[node name="City Fountain Landmark" type="StaticBody2D" unique_id=1237109662]
+collision_mask = 0
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1920316465]
+sprite_frames = SubResource("SpriteFrames_04pnc")
+autoplay = "default"
+offset = Vector2(0, -96)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1483955539]
+position = Vector2(0, -33)
+shape = SubResource("RectangleShape2D_b1w8g")

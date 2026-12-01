@@ -13,7 +13,7 @@ func enter(_msg: Dictionary) -> void:
 	p.hurtbox.set_invulnerable(true)
 	p.deactivate_melee_hitbox()
 	p.sprite.modulate = Color.WHITE
-	p.sprite.play(&"die")
+	p.play_directional_anim("dead", false)
 
 
 func physics_update(delta: float) -> void:

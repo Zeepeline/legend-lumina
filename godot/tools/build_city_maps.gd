@@ -1,6 +1,8 @@
 class_name CityMapsBuilder
 extends RefCounted
 
+const CITY_CURB_LAYER_SCRIPT: Script = preload("res://systems/world/city_curb_layer.gd")
+
 
 static func build_all(ts: TileSet, buildings: Dictionary) -> void:
 	_build_kgate(ts, buildings)
@@ -82,6 +84,127 @@ static func _add_ground_prop(ysorted: Node2D, root: Node, node_name: String, tex
 	spr.owner = root
 
 
+static func _city_ground_kind(img: Image, x0: int, y0: int, cell_size: int) -> int:
+	var color_sum: Vector3 = Vector3.ZERO
+	var sample_count: int = 0
+	var x_end: int = mini(x0 + cell_size, img.get_width())
+	var y_end: int = mini(y0 + cell_size, img.get_height())
+	for y: int in range(y0, y_end):
+		for x: int in range(x0, x_end):
+			var color: Color = img.get_pixel(x, y)
+			color_sum += Vector3(color.r, color.g, color.b)
+			sample_count += 1
+	if sample_count == 0:
+		return 0
+	var mean: Vector3 = color_sum / float(sample_count) * 255.0
+	var lightness: float = (mean.x + mean.y + mean.z) / 3.0
+	var chroma: float = maxf(mean.x, maxf(mean.y, mean.z)) - minf(mean.x, minf(mean.y, mean.z))
+	if chroma < 34.0 and lightness >= 156.0:
+		return 2 # Ubin jalan terang.
+	if chroma < 38.0 and lightness >= 126.0:
+		return 1 # Paving latar untuk bangunan/trotoar.
+	return 0 # Rumput, air, atau permukaan lain.
+
+
+static func _add_ground_aligned_curbs(root: Node, region_id: StringName) -> void:
+	var rel_path: String = "res://assets/art/ground/gnd_%s_custom.png" % str(region_id)
+	var img: Image = Image.load_from_file(ProjectSettings.globalize_path(rel_path))
+	if img == null or img.is_empty():
+		push_warning("Curb kota tidak dapat membaca tanah: %s" % rel_path)
+		return
+
+	var cell_size: int = 8
+	var cols: int = ceili(float(img.get_width()) / float(cell_size))
+	var rows: int = ceili(float(img.get_height()) / float(cell_size))
+	var kinds: Array[int] = []
+	kinds.resize(cols * rows)
+	for row: int in rows:
+		for col: int in cols:
+			kinds[row * cols + col] = _city_ground_kind(img, col * cell_size, row * cell_size, cell_size)
+
+	# Hanya pasang curb pada pergantian ubin jalan terang (2) dan paving latar (1).
+	# Batas rumput/air tetap organik dan tidak berubah menjadi trotoar kota.
+	var curb_segments: PackedVector2Array = PackedVector2Array()
+	for row: int in range(1, rows):
+		var run_start: int = -1
+		for col: int in range(cols + 1):
+			var is_boundary: bool = false
+			if col < cols:
+				var above: int = kinds[(row - 1) * cols + col]
+				var below: int = kinds[row * cols + col]
+				is_boundary = (above == 2 and below == 1) or (above == 1 and below == 2)
+			if is_boundary and run_start < 0:
+				run_start = col
+			elif not is_boundary and run_start >= 0:
+				curb_segments.append(Vector2(run_start * cell_size, row * cell_size))
+				curb_segments.append(Vector2(mini(col * cell_size, img.get_width()), row * cell_size))
+				run_start = -1
+
+	for col: int in range(1, cols):
+		var run_start: int = -1
+		for row: int in range(rows + 1):
+			var is_boundary: bool = false
+			if row < rows:
+				var left: int = kinds[row * cols + col - 1]
+				var right: int = kinds[row * cols + col]
+				is_boundary = (left == 2 and right == 1) or (left == 1 and right == 2)
+			if is_boundary and run_start < 0:
+				run_start = row
+			elif not is_boundary and run_start >= 0:
+				curb_segments.append(Vector2(col * cell_size, run_start * cell_size))
+				curb_segments.append(Vector2(col * cell_size, mini(row * cell_size, img.get_height())))
+				run_start = -1
+
+	if curb_segments.is_empty():
+		return
+	var curb_layer: Node2D = Node2D.new()
+	curb_layer.name = "CityCurbs"
+	curb_layer.set_script(CITY_CURB_LAYER_SCRIPT)
+	curb_layer.set("curb_segments", curb_segments)
+	curb_layer.z_index = -7
+	root.add_child(curb_layer)
+	curb_layer.owner = root
+
+
+static func _add_city_tree_grate(ysorted: Node2D, root: Node, node_name: String, pos: Vector2) -> void:
+	var grate: Polygon2D = Polygon2D.new()
+	grate.name = node_name + "Grate"
+	grate.position = pos
+	grate.polygon = PackedVector2Array([
+		Vector2(-10, -5), Vector2(10, -5), Vector2(12, -3), Vector2(12, 3),
+		Vector2(9, 5), Vector2(-9, 5), Vector2(-12, 3), Vector2(-12, -3),
+	])
+	grate.color = Color("65594b")
+	grate.z_index = -3
+	ysorted.add_child(grate)
+	grate.owner = root
+
+	var rim: Line2D = Line2D.new()
+	rim.name = "Rim"
+	rim.points = PackedVector2Array([
+		Vector2(-10, -5), Vector2(10, -5), Vector2(12, -3), Vector2(12, 3),
+		Vector2(9, 5), Vector2(-9, 5), Vector2(-12, 3), Vector2(-12, -3), Vector2(-10, -5),
+	])
+	rim.width = 2.0
+	rim.default_color = Color("968a77")
+	rim.antialiased = false
+	grate.add_child(rim)
+	rim.owner = root
+
+
+static func _add_city_tree_row(
+	ysorted: Node2D,
+	root: Node,
+	prefix: String,
+	positions: Array[Vector2],
+	is_young: bool = true
+) -> void:
+	for idx: int in positions.size():
+		var pos: Vector2 = positions[idx]
+		var tree_variant: String = "tall" if idx % 2 == 0 else "big"
+		MapBuilderHelper.add_tree(ysorted, root, "%sTree_%d" % [prefix, idx], pos, tree_variant, is_young)
+
+
 static func _add_modular_house(
 	ysorted: Node2D,
 	root: Node,
@@ -126,6 +249,7 @@ static func _build_kgate(ts: TileSet, buildings: Dictionary) -> void:
 		[[Vector2(81, 55), Vector2(81, 44), 2.5]],
 		[Rect2i(74, 44, 16, 12)]
 	)
+	_add_ground_aligned_curbs(root, &"kgate")
 
 	# Tembok benteng selatan + gerbang utama + menara sudut & tembok samping
 	_place_building(ysorted, root, buildings, "gatehouse", "Gatehouse", Vector2(1300, 700))
@@ -136,7 +260,7 @@ static func _build_kgate(ts: TileSet, buildings: Dictionary) -> void:
 	_add_wall_run_v(ysorted, root, "GateWallSideW", 724.0, 24.0, 668.0)
 	_add_wall_run_v(ysorted, root, "GateWallSideE", 1862.0, 24.0, 668.0)
 
-	# Pohon cemara/pinus mengapit jalan masuk luar gerbang selatan
+	# Pohon hijau & cemara mengapit jalan masuk luar gerbang selatan
 	for pp: Vector2 in [
 		Vector2(1170, 795), Vector2(1110, 845), Vector2(1210, 860),
 		Vector2(1430, 795), Vector2(1490, 845), Vector2(1390, 860),
@@ -144,42 +268,59 @@ static func _build_kgate(ts: TileSet, buildings: Dictionary) -> void:
 	]:
 		MapBuilderHelper.add_prop(ysorted, root, "GatePine_%d_%d" % [int(pp.x), int(pp.y)], "res://assets/art/nature/tree_pine.png", pp, Vector2(20, 12))
 
-	# Sisi Kiri Jalan Raya (Dalam Gerbang): Tavern, meja luar, sakura, sumur, blok rumah padat
-	_place_building(ysorted, root, buildings, "tavern", "SouthTavern", Vector2(1000, 560))
-	MapBuilderHelper.add_prop(ysorted, root, "TavernTable1", "res://assets/art/props/prop_outdoor_table.png", Vector2(930, 622), Vector2(34, 16))
-	MapBuilderHelper.add_prop(ysorted, root, "TavernTable2", "res://assets/art/props/prop_outdoor_table.png", Vector2(1005, 622), Vector2(34, 16))
-	MapBuilderHelper.add_prop(ysorted, root, "TavernTable3", "res://assets/art/props/prop_outdoor_table.png", Vector2(1080, 622), Vector2(34, 16))
-	MapBuilderHelper.add_prop(ysorted, root, "GateSakuraW1", "res://assets/art/nature/tree_sakura.png", Vector2(822, 636), Vector2(22, 12))
-	MapBuilderHelper.add_prop(ysorted, root, "GateSakuraW2", "res://assets/art/nature/tree_sakura.png", Vector2(1152, 636), Vector2(22, 12))
-	_place_building(ysorted, root, buildings, "well", "GateWell", Vector2(1196, 442))
-	_add_modular_house(ysorted, root, "SouthWorkshopW", Vector2(820, 495), {"base_variant": 1, "wing_mode": 0, "roof_color": 4, "flip_h": false})
-	_add_modular_house(ysorted, root, "SouthGuildHallW", Vector2(1070, 355), {"base_variant": 10, "wing_mode": 0, "roof_color": 1, "awning_color": 1, "shop_sign": 2})
-	_place_building(ysorted, root, buildings, "barak_bayaran", "BarakBayaran", Vector2(860, 342))
-	_add_modular_house(ysorted, root, "SouthRowW1", Vector2(870, 195), {"base_variant": 5, "wing_variant": 0, "wing_mode": 3, "roof_color": 3, "awning_color": 2})
-	_add_modular_house(ysorted, root, "SouthRowW2", Vector2(1095, 190), {"base_variant": 7, "wing_variant": 6, "wing_mode": 1, "roof_color": 6, "shop_sign": 3, "flip_h": true})
-	MapBuilderHelper.add_prop(ysorted, root, "SouthWoodW", "res://assets/art/props/prop_woodpile.png", Vector2(785, 558), Vector2(40, 14))
-	MapBuilderHelper.add_prop(ysorted, root, "SouthCratesW", "res://assets/art/buildings/sp_b_acad_crates.png", Vector2(960, 422), Vector2(36, 14))
+	# === SISI BARAT DALAM GERBANG (3 baris rapi mengikuti blueprint!) ===
+	# Baris Atas Barat (y=178): Penginapan biru kiri + 2 rumah merah berdempet kanan
+	_add_modular_house(ysorted, root, "SouthRowW1", Vector2(860, 178), {"base_variant": 0, "wing_mode": 0, "roof_color": 2, "awning_color": 2})
+	_add_modular_house(ysorted, root, "SouthRowW2a", Vector2(1058, 178), {"base_variant": 5, "wing_mode": 0, "roof_color": 1, "awning_color": 1})
+	_add_modular_house(ysorted, root, "SouthRowW2b", Vector2(1124, 178), {"base_variant": 6, "wing_mode": 0, "roof_color": 1, "awning_color": 4, "flip_h": true})
+	# Baris Tengah Barat (y=342): Rumah biru kiri + Tavern/Penginapan atap merah kanan
+	_place_building(ysorted, root, buildings, "barak_bayaran", "BarakBayaran", Vector2(870, 342))
+	_place_building(ysorted, root, buildings, "city_service_inn", "SouthTavern", Vector2(1065, 342))
+	# Baris Bawah Barat (y=520..640): Bengkel kayu + Rumah biru + Air mancur kecil + Sumur + Bangku
+	_place_building(ysorted, root, buildings, "city_service_carpenter", "SouthWorkshopW", Vector2(815, 515))
+	_add_modular_house(ysorted, root, "SouthGuildHallW", Vector2(972, 545), {"base_variant": 1, "wing_mode": 0, "roof_color": 2, "awning_color": 3, "shop_sign": 1})
+	_place_building(ysorted, root, buildings, "acad_fountain", "GateFountain", Vector2(1098, 455))
+	_place_building(ysorted, root, buildings, "well", "GateWell", Vector2(1176, 442))
+	MapBuilderHelper.add_prop(ysorted, root, "TavernTable1", "res://assets/art/props/bench.png", Vector2(930, 628), Vector2(36, 10))
+	MapBuilderHelper.add_prop(ysorted, root, "TavernTable2", "res://assets/art/props/bench.png", Vector2(1015, 628), Vector2(36, 10))
+	MapBuilderHelper.add_prop(ysorted, root, "SouthWoodW", "res://assets/art/props/prop_woodpile.png", Vector2(785, 565), Vector2(40, 14))
+	MapBuilderHelper.add_prop(ysorted, root, "SouthCratesW", "res://assets/art/buildings/sp_b_acad_crates.png", Vector2(955, 188), Vector2(36, 14))
 
-	# Sisi Kanan Jalan Raya (Dalam Gerbang): Kandang kuda, kemah, taman berpagar & blok rumah modular asli
-	_place_building(ysorted, root, buildings, "gar_stable", "GarStable", Vector2(1510, 588))
-	_place_building(ysorted, root, buildings, "gar_pen", "GarPen", Vector2(1684, 620))
-	_place_building(ysorted, root, buildings, "camp_tent", "GateTent1", Vector2(1765, 495))
-	_place_building(ysorted, root, buildings, "camp_tent", "GateTent2", Vector2(1670, 480))
-	_add_modular_house(ysorted, root, "SouthCottageE1", Vector2(1525, 325), {"base_variant": 0, "wing_mode": 0, "roof_color": 4, "flip_h": true})
-	_add_modular_house(ysorted, root, "SouthHouseE2", Vector2(1735, 330), {"base_variant": 8, "wing_variant": 2, "wing_mode": 2, "roof_color": 1, "awning_color": 4})
-	_add_modular_house(ysorted, root, "SouthRowE1", Vector2(1495, 185), {"base_variant": 9, "wing_variant": 5, "wing_mode": 1, "roof_color": 2, "flip_h": false})
-	_add_modular_house(ysorted, root, "SouthRowE2", Vector2(1730, 185), {"base_variant": 6, "wing_variant": 1, "wing_mode": 3, "roof_color": 5, "awning_color": 3})
-	# Taman berpagar hijau kanan-tengah (seperti area taman bermain di referensi)
-	MapBuilderHelper.add_prop(ysorted, root, "ParkFenceS1", "res://assets/art/props/gpt_city_fence.png", Vector2(1485, 432), Vector2(40, 10))
-	MapBuilderHelper.add_prop(ysorted, root, "ParkFenceS2", "res://assets/art/props/gpt_city_fence.png", Vector2(1575, 432), Vector2(40, 10))
-	MapBuilderHelper.add_prop(ysorted, root, "ParkBenchE", "res://assets/art/props/benchWood.png", Vector2(1530, 390), Vector2(36, 10))
-	MapBuilderHelper.add_prop(ysorted, root, "StableHayE", "res://assets/art/buildings/sp_b_gar_hayrack.png", Vector2(1775, 622), Vector2(54, 18))
+	# === SISI TIMUR DALAM GERBANG (3 baris rapi mengikuti blueprint!) ===
+	# Baris Atas Timur (y=178): 2 rumah biru berdempet kiri + Restoran atap hijau & meja luar kanan
+	_add_modular_house(ysorted, root, "SouthRowE1a", Vector2(1465, 178), {"base_variant": 6, "wing_mode": 0, "roof_color": 2, "awning_color": 2})
+	_add_modular_house(ysorted, root, "SouthRowE1b", Vector2(1532, 178), {"base_variant": 7, "wing_mode": 0, "roof_color": 2, "awning_color": 3, "flip_h": true})
+	_add_modular_house(ysorted, root, "SouthRowE2", Vector2(1725, 178), {"base_variant": 0, "wing_mode": 0, "roof_color": 5, "awning_color": 3})
+	MapBuilderHelper.add_prop(ysorted, root, "TavernTable3", "res://assets/art/props/prop_outdoor_table.png", Vector2(1690, 212), Vector2(34, 16))
+	MapBuilderHelper.add_prop(ysorted, root, "RestTableE2", "res://assets/art/props/prop_outdoor_table.png", Vector2(1760, 212), Vector2(34, 16))
+	# Baris Tengah Timur (y=342): Rumah biru bertingkat kiri + Kandang Kuda / Gudang kayu kanan
+	_place_building(ysorted, root, buildings, "city_basic_townhouse", "SouthCottageE1", Vector2(1525, 342))
+	_place_building(ysorted, root, buildings, "city_basic_stable", "GarStable", Vector2(1735, 342))
+	# Baris Bawah Timur (y=440..640): 3 Kemah + Stasiun Kereta Kuda + Kereta Kuda + Kandang
+	_place_building(ysorted, root, buildings, "camp_tent", "GateTent1", Vector2(1655, 440))
+	_place_building(ysorted, root, buildings, "camp_tent", "GateTent2", Vector2(1725, 440))
+	_place_building(ysorted, root, buildings, "camp_tent", "GateTent3", Vector2(1795, 440))
+	_place_building(ysorted, root, buildings, "city_basic_warehouse", "SouthHouseE2", Vector2(1590, 535))
+	_place_building(ysorted, root, buildings, "gar_pen", "GarPen", Vector2(1765, 622))
+	MapBuilderHelper.add_prop(ysorted, root, "ParkFenceS1", "res://assets/art/props/gpt_city_fence.png", Vector2(1485, 638), Vector2(40, 10))
+	MapBuilderHelper.add_prop(ysorted, root, "ParkFenceS2", "res://assets/art/props/gpt_city_fence.png", Vector2(1575, 638), Vector2(40, 10))
+	MapBuilderHelper.add_prop(ysorted, root, "StableHayE", "res://assets/art/buildings/sp_b_gar_hayrack.png", Vector2(1775, 560), Vector2(54, 18))
+
+	# Pohon hijau & bunga di kantong taman dalam gerbang (0 di atas jalan!)
+	for gt: Array in [
+		[Vector2(772, 265), "big", true], [Vector2(1176, 175), "tall", true],
+		[Vector2(1176, 335), "big", true], [Vector2(1148, 525), "tall", true],
+		[Vector2(822, 636), "big", true], [Vector2(1418, 175), "tall", true],
+		[Vector2(1432, 335), "big", true], [Vector2(1820, 265), "tall", true],
+		[Vector2(1455, 465), "big", true], [Vector2(1820, 500), "tall", true],
+	]:
+		MapBuilderHelper.add_tree(ysorted, root, "GateDecoTree_%d_%d" % [int((gt[0] as Vector2).x), int((gt[0] as Vector2).y)], gt[0], gt[1], gt[2])
 	_add_garden_cluster(ysorted, root, "GateParkDeco", [
-		Vector2(1465, 375), Vector2(1595, 375), Vector2(1475, 408), Vector2(1585, 408),
-		Vector2(785, 662), Vector2(865, 662), Vector2(1115, 662), Vector2(1430, 662),
+		Vector2(1226, 405), Vector2(1374, 405), Vector2(1226, 565), Vector2(1374, 565),
+		Vector2(1148, 505), Vector2(1435, 390), Vector2(785, 662), Vector2(1430, 662),
 	])
 	_add_wall_banners(ysorted, root, "GateWallBan", [840.0, 1060.0, 1520.0, 1740.0], 710.0)
-	_add_horse_cart(ysorted, root, "CityHorseCart", Vector2(1420, 470), [Vector2(1420, 470), Vector2(1380, 470), Vector2(1380, 625)])
+	_add_horse_cart(ysorted, root, "CityHorseCart", Vector2(1560, 608), [Vector2(1560, 608), Vector2(1455, 608), Vector2(1650, 608)])
 
 	# Halaman Garnisun Barat (luar tembok barat, terhubung lewat celah tembok y=330..450)
 	_place_building(ysorted, root, buildings, "gar_hall", "GarHall", Vector2(380, 222))
@@ -210,8 +351,11 @@ static func _build_kgate(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_prop(ysorted, root, "GateCart", "res://assets/art/props/gpt_city_cart.png", Vector2(1610, 515), Vector2(32, 16))
 	MapBuilderHelper.add_prop(ysorted, root, "GateFlowerW", "res://assets/art/props/gpt_city_flower_w.png", Vector2(1248, 760), Vector2.ZERO)
 	MapBuilderHelper.add_prop(ysorted, root, "GateFlowerP", "res://assets/art/props/gpt_city_flower_p.png", Vector2(1352, 760), Vector2.ZERO)
-	MapBuilderHelper.add_prop(ysorted, root, "GateRockL", "res://assets/art/nature/gpt_city_rock_lg.png", Vector2(930, 835), Vector2(32, 16))
-	MapBuilderHelper.add_prop(ysorted, root, "GateRockR", "res://assets/art/nature/gpt_city_rock_sm.png", Vector2(1670, 835), Vector2(24, 12))
+	for bp: Vector2 in [
+		Vector2(1228, 552), Vector2(1372, 552), Vector2(1228, 588), Vector2(1372, 588),
+		Vector2(1228, 692), Vector2(1372, 692), Vector2(1228, 728), Vector2(1372, 728),
+	]:
+		MapBuilderHelper.add_prop(ysorted, root, "GateBush_%d_%d" % [int(bp.x), int(bp.y)], "res://assets/art/props/acad_bush_flower.png", bp, Vector2(22, 12))
 
 	MapBuilderHelper.add_shrine(ysorted, root, Vector2(1205, 550))
 	MapBuilderHelper.add_chest(ysorted, root, "KGateChest1", &"kgate_c1", &"hi_potion", 1, 70, Vector2(1785, 595))
@@ -220,7 +364,7 @@ static func _build_kgate(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_npc(ysorted, root, "PrajuritAnggara", "npc_anggara", "res://assets/art/npc/npc_mc_gk2.png", "res://data/dialogues/guard_gate_greet.tres", Vector2(330, 500), "down", 16.0)
 	MapBuilderHelper.add_npc(ysorted, root, "PemanahRaka", "npc_raka_archer", "res://assets/art/npc/npc_sheet_gk3.png", "res://data/dialogues/guard_gate_greet.tres", Vector2(380, 590), "down")
 	MapBuilderHelper.add_npc(ysorted, root, "PakSardi", "npc_sardi", "res://assets/art/npc/npc_mc_gk4.png", "res://data/dialogues/citizen_greet.tres", Vector2(1470, 640), "down")
-	MapBuilderHelper.add_npc(ysorted, root, "PerekrutBayaran", "npc_merc", "res://assets/art/npc/npc_sheet_merc1.png", "res://data/dialogues/merc_greet.tres", Vector2(910, 395), "down")
+	MapBuilderHelper.add_npc(ysorted, root, "PerekrutBayaran", "npc_merc", "res://assets/art/npc/npc_sheet_merc1.png", "res://data/dialogues/merc_greet.tres", Vector2(1140, 410), "down")
 	MapBuilderHelper.add_npc(ysorted, root, "BudiKurir", "npc_courier", "res://assets/art/npc/npc_sheet_courier.png", "res://data/dialogues/courier_greet.tres", Vector2(1130, 590), "down", 12.0)
 	MapBuilderHelper.add_npc(ysorted, root, "PenjagaGerbangL", "npc_guard_name", "res://assets/art/npc/npc_mc_guard_spear.png", "res://data/dialogues/guard_gate_greet.tres", Vector2(1256, 742), "down")
 	MapBuilderHelper.add_npc(ysorted, root, "PenjagaGerbangR", "npc_guard_name", "res://assets/art/npc/npc_mc_guard_spear.png", "res://data/dialogues/guard_gate_greet.tres", Vector2(1344, 742), "down")
@@ -246,9 +390,85 @@ static func _build_kpasar(ts: TileSet, buildings: Dictionary) -> void:
 	var spawns: Node2D = m["spawns"]
 
 	MapBuilderHelper.build_ground_from_custom_png(m, &"kpasar", &"city", true)
+	_add_ground_aligned_curbs(root, &"kpasar")
+
+	# Hiasan pohon hijau rimbun di jalur rumput boulevard, 4 lengkung hijau bundaran,
+	# dan sabuk hijau pinggiran luar (100% mengikuti blueprint, 0 pohon di atas jalan).
+	var kpasar_ground: Image = Image.load_from_file(ProjectSettings.globalize_path("res://assets/art/ground/gnd_kpasar_custom.png"))
+	var kpasar_deco_trees: Array[Array] = [
+		# Sabuk rumput utara (mengapit tembok/gerbang utara)
+		[Vector2(170, 36), "big", false],
+		[Vector2(330, 38), "tall", false],
+		[Vector2(490, 36), "big", true],
+		[Vector2(630, 38), "tall", false],
+		[Vector2(970, 38), "tall", false],
+		[Vector2(1110, 36), "big", true],
+		[Vector2(1270, 38), "tall", false],
+		[Vector2(1430, 36), "big", false],
+		# Jalur rumput median kiri & kanan jalan utama Utara-Selatan (x=716 & x=884)
+		[Vector2(716, 175), "tall", true],
+		[Vector2(716, 365), "tall", true],
+		[Vector2(716, 840), "tall", true],
+		[Vector2(716, 1025), "tall", true],
+		[Vector2(884, 175), "tall", true],
+		[Vector2(884, 365), "tall", true],
+		[Vector2(884, 840), "tall", true],
+		[Vector2(884, 1025), "tall", true],
+		# 4 lengkung rumput hijau mengapit bundaran air mancur pusat (seperti blueprint!)
+		[Vector2(636, 470), "big", true],
+		[Vector2(964, 470), "big", true],
+		[Vector2(636, 750), "big", true],
+		[Vector2(964, 750), "big", true],
+		# Jalur rumput median atas & bawah jalan utama Timur-Barat (y=538 & y=682)
+		[Vector2(140, 538), "big", true],
+		[Vector2(245, 538), "tall", true],
+		[Vector2(420, 538), "tall", true],
+		[Vector2(535, 538), "big", true],
+		[Vector2(1065, 538), "big", true],
+		[Vector2(1180, 538), "tall", true],
+		[Vector2(1355, 538), "tall", true],
+		[Vector2(1460, 538), "big", true],
+		[Vector2(140, 682), "tall", true],
+		[Vector2(245, 682), "big", true],
+		[Vector2(420, 682), "big", true],
+		[Vector2(535, 682), "tall", true],
+		[Vector2(1065, 682), "tall", true],
+		[Vector2(1180, 682), "big", true],
+		[Vector2(1355, 682), "big", true],
+		[Vector2(1460, 682), "tall", true],
+		# Sabuk rumput sisi Barat, Timur, & Selatan luar
+		[Vector2(30, 260), "tall", false],
+		[Vector2(30, 420), "big", true],
+		[Vector2(30, 790), "big", true],
+		[Vector2(30, 960), "tall", false],
+		[Vector2(1570, 260), "tall", false],
+		[Vector2(1570, 420), "big", true],
+		[Vector2(1570, 790), "big", true],
+		[Vector2(1570, 960), "tall", false],
+		[Vector2(380, 1170), "big", true],
+		[Vector2(620, 1170), "tall", true],
+		[Vector2(980, 1170), "tall", true],
+		[Vector2(1220, 1170), "big", true],
+	]
+	for idx: int in kpasar_deco_trees.size():
+		var td: Array = kpasar_deco_trees[idx]
+		var pos: Vector2 = td[0] as Vector2
+		var on_road: bool = false
+		if kpasar_ground != null and not kpasar_ground.is_empty():
+			for dy: int in [-12, 0, 12]:
+				for dx: int in [-12, 0, 12]:
+					var sx: int = clampi(int(pos.x) + dx, 0, kpasar_ground.get_width() - 8)
+					var sy: int = clampi(int(pos.y) + dy, 0, kpasar_ground.get_height() - 8)
+					if _city_ground_kind(kpasar_ground, sx, sy, 8) == 2:
+						on_road = true
+						break
+				if on_road:
+					break
+		if not on_road:
+			MapBuilderHelper.add_tree(ysorted, root, "PasarDecoTree_%d" % idx, pos, str(td[1]), bool(td[2]))
 
 	# Alun-Alun Air Mancur Pusat
-	_place_building(ysorted, root, buildings, "fountain", "PasarFountain", Vector2(800, 620))
+	_place_building(ysorted, root, buildings, "city_fountain_landmark", "PasarFountain", Vector2(800, 610))
 
 	# Sambungan sudut tembok benteng dalam (menyatukan kbawah/kpermukiman/kakademi/kgate tanpa celah)
 	_add_wall_run_h(ysorted, root, "PasarCornerNW", 24.0, 120.0, 184.0)
@@ -264,49 +484,86 @@ static func _build_kpasar(ts: TileSet, buildings: Dictionary) -> void:
 	_add_wall_run_v(ysorted, root, "PasarCornerSE", 1362.0, 1112.0, 1188.0)
 	_add_wall_tower(ysorted, root, "PasarTowerSE", Vector2(1362, 1096))
 
-	# Kios pasar warna-warni mengelilingi alun-alun air mancur (4 kuadran + kios sudut)
+	# Kios pasar warna-warni rapi di dalam 4 kavling alun-alun terdalam (NW-5, NE-4, SW-2, SE-1)
 	var stalls: Array[Array] = [
-		["market_stall", "StallNW1", Vector2(365, 485)],
-		["stall_food", "StallNW2", Vector2(475, 478)],
-		["stall_potion", "StallNW3", Vector2(585, 485)],
-		["market_stall", "StallNW4", Vector2(655, 435)],
-		["stall_weapon", "StallNE1", Vector2(1015, 485)],
-		["stall_scroll", "StallNE2", Vector2(1125, 478)],
-		["market_stall", "StallNE3", Vector2(1235, 485)],
-		["market_stall", "StallNE4", Vector2(945, 435)],
-		["stall_butcher", "StallSW1", Vector2(365, 765)],
-		["stall_food", "StallSW2", Vector2(475, 772)],
-		["stall_scroll", "StallSW3", Vector2(585, 765)],
-		["market_stall", "StallSW4", Vector2(660, 815)],
-		["stall_potion", "StallSE1", Vector2(1015, 765)],
-		["stall_weapon", "StallSE2", Vector2(1125, 772)],
-		["stall_butcher", "StallSE3", Vector2(1235, 765)],
-		["market_stall", "StallSE4", Vector2(940, 815)],
+		["stall_food", "StallNW1", Vector2(400, 495)],
+		["stall_weapon", "StallNW2", Vector2(500, 495)],
+		["stall_butcher", "StallNW3", Vector2(598, 495)],
+		["stall_scroll", "StallNE1", Vector2(1002, 495)],
+		["stall_weapon", "StallNE2", Vector2(1100, 495)],
+		["stall_butcher", "StallNE3", Vector2(1200, 495)],
+		["stall_butcher", "StallSW1", Vector2(395, 795)],
+		["stall_scroll", "StallSW2", Vector2(495, 795)],
+		["stall_food", "StallSW3", Vector2(595, 795)],
+		["stall_butcher", "StallSE1", Vector2(1005, 795)],
+		["stall_potion", "StallSE2", Vector2(1105, 795)],
+		["stall_scroll", "StallSE3", Vector2(1205, 795)],
 	]
 	for st: Array in stalls:
 		_place_building(ysorted, root, buildings, st[0], st[1], st[2])
 
-	# Blok rumah & ruko modular pixel-art asli (gabungan sayap + variasi warna atap & kanopi)
+	# Sub-parcel kavling kotak rapi (seperti blueprint): tiap sub-parcel terisi 2-3 ruko/rumah
+	# kota berdempet rapat yang pas di dalam blok paving gelap tanpa melanggar jalan kecil.
 	var mod_pasar: Array[Array] = [
-		["PasarModN1", Vector2(265, 275), {"base_variant": 5, "wing_variant": 0, "wing_mode": 1, "roof_color": 1, "awning_color": 1}],
-		["PasarModN2", Vector2(445, 288), {"base_variant": 6, "wing_variant": 8, "wing_mode": 3, "roof_color": 2, "awning_color": 2, "shop_sign": 3}],
-		["PasarInnBldg", Vector2(615, 278), {"base_variant": 10, "wing_mode": 0, "roof_color": 6, "awning_color": 1, "shop_sign": 1}],
-		["PasarModN4", Vector2(985, 278), {"base_variant": 7, "wing_variant": 9, "wing_mode": 2, "roof_color": 2, "awning_color": 4, "shop_sign": 4}],
-		["PasarModN5", Vector2(1165, 258), {"base_variant": 1, "wing_variant": 5, "wing_mode": 1, "roof_color": 4, "awning_color": 3, "flip_h": true}],
-		["PasarModN6", Vector2(1340, 258), {"base_variant": 8, "wing_variant": 0, "wing_mode": 3, "roof_color": 1, "awning_color": 5, "shop_sign": 2}],
-		["PasarModS1", Vector2(300, 1005), {"base_variant": 0, "wing_variant": 6, "wing_mode": 1, "roof_color": 4, "awning_color": 4}],
-		["PasarModS2", Vector2(475, 1022), {"base_variant": 7, "wing_variant": 5, "wing_mode": 2, "roof_color": 1, "awning_color": 1, "shop_sign": 2}],
-		["PasarModS3", Vector2(635, 1000), {"base_variant": 9, "wing_variant": 1, "wing_mode": 3, "roof_color": 3, "awning_color": 2, "flip_h": true}],
-		["PasarModS4", Vector2(965, 1000), {"base_variant": 5, "wing_variant": 8, "wing_mode": 1, "roof_color": 1, "awning_color": 3, "shop_sign": 3}],
-		["PasarModS5", Vector2(1125, 1022), {"base_variant": 6, "wing_variant": 2, "wing_mode": 2, "roof_color": 6, "awning_color": 5}],
-		["PasarModS6", Vector2(1300, 1005), {"base_variant": 8, "wing_variant": 7, "wing_mode": 1, "roof_color": 2, "awning_color": 2}],
-		["PasarModW1", Vector2(165, 485), {"base_variant": 0, "wing_variant": 5, "wing_mode": 2, "roof_color": 3, "awning_color": 2}],
-		["PasarModW2", Vector2(165, 818), {"base_variant": 6, "wing_variant": 1, "wing_mode": 3, "roof_color": 1, "awning_color": 4, "shop_sign": 1}],
-		["PasarModE1", Vector2(1435, 485), {"base_variant": 7, "wing_variant": 9, "wing_mode": 2, "roof_color": 2, "awning_color": 5, "shop_sign": 4}],
-		["PasarModE2", Vector2(1435, 818), {"base_variant": 8, "wing_variant": 0, "wing_mode": 1, "roof_color": 5, "awning_color": 3}],
+		# --- KUADRAN NW ---
+		# NW-1 (104..294, y=268): 3 ruko berdempet
+		["PasarNW1_a", Vector2(138, 268), {"base_variant": 5, "wing_mode": 0, "roof_color": 1, "awning_color": 1}],
+		["PasarNW1_b", Vector2(200, 268), {"base_variant": 6, "wing_mode": 0, "roof_color": 2, "awning_color": 2}],
+		["PasarNW1_c", Vector2(262, 268), {"base_variant": 8, "wing_mode": 0, "roof_color": 4, "awning_color": 3}],
+		# NW-2 (344..520, y=268): Penginapan (PasarInnBldg di bawah)
+		# NW-3 (566..694, y=268): 2 ruko berdempet
+		["PasarNW3_a", Vector2(600, 268), {"base_variant": 7, "wing_mode": 0, "roof_color": 3, "awning_color": 4}],
+		["PasarNW3_b", Vector2(662, 268), {"base_variant": 5, "wing_mode": 0, "roof_color": 1, "awning_color": 2, "flip_h": true}],
+		# NW-4 (104..294, y=495): 3 ruko berdempet
+		["PasarNW4_a", Vector2(138, 495), {"base_variant": 6, "wing_mode": 0, "roof_color": 3, "awning_color": 5}],
+		["PasarNW4_b", Vector2(202, 495), {"base_variant": 7, "wing_mode": 0, "roof_color": 1, "awning_color": 1, "shop_sign": 3}],
+		["PasarNW4_c", Vector2(264, 495), {"base_variant": 9, "wing_mode": 0, "roof_color": 2, "awning_color": 4}],
+		# --- KUADRAN NE ---
+		# NE-1 (906..1034, y=268): 2 ruko berdempet
+		["PasarNE1_a", Vector2(938, 268), {"base_variant": 5, "wing_mode": 0, "roof_color": 2, "awning_color": 2}],
+		["PasarNE1_b", Vector2(1000, 268), {"base_variant": 7, "wing_mode": 0, "roof_color": 1, "awning_color": 3, "flip_h": true}],
+		# NE-2 (1080..1256, y=268): Toko Roti (PasarBakery di bawah)
+		# NE-3 (1306..1496, y=268): 3 ruko berdempet
+		["PasarNE3_a", Vector2(1340, 268), {"base_variant": 8, "wing_mode": 0, "roof_color": 4, "awning_color": 1}],
+		["PasarNE3_b", Vector2(1402, 268), {"base_variant": 6, "wing_mode": 0, "roof_color": 2, "awning_color": 5, "shop_sign": 2}],
+		["PasarNE3_c", Vector2(1464, 268), {"base_variant": 5, "wing_mode": 0, "roof_color": 1, "awning_color": 2}],
+		# NE-5 (1306..1496, y=495): 3 ruko berdempet
+		["PasarNE5_a", Vector2(1340, 495), {"base_variant": 9, "wing_mode": 0, "roof_color": 1, "awning_color": 4}],
+		["PasarNE5_b", Vector2(1398, 495), {"base_variant": 7, "wing_mode": 0, "roof_color": 3, "awning_color": 2}],
+		["PasarNE5_c", Vector2(1462, 495), {"base_variant": 6, "wing_mode": 0, "roof_color": 2, "awning_color": 1, "flip_h": true}],
+		# --- KUADRAN SW ---
+		# SW-1 (104..282, y=876): 3 ruko berdempet
+		["PasarSW1_a", Vector2(136, 876), {"base_variant": 5, "wing_mode": 0, "roof_color": 3, "awning_color": 2}],
+		["PasarSW1_b", Vector2(194, 876), {"base_variant": 8, "wing_mode": 0, "roof_color": 1, "awning_color": 4, "shop_sign": 1}],
+		["PasarSW1_c", Vector2(252, 876), {"base_variant": 9, "wing_mode": 0, "roof_color": 4, "awning_color": 1}],
+		# SW-3 (104..282, y=1100): 3 ruko berdempet
+		["PasarSW3_a", Vector2(136, 1100), {"base_variant": 6, "wing_mode": 0, "roof_color": 1, "awning_color": 5}],
+		["PasarSW3_b", Vector2(196, 1100), {"base_variant": 5, "wing_mode": 0, "roof_color": 2, "awning_color": 2}],
+		["PasarSW3_c", Vector2(252, 1100), {"base_variant": 9, "wing_mode": 0, "roof_color": 4, "awning_color": 3}],
+		# SW-4 (332..508, y=1100): Apotek (PasarApothecary di bawah)
+		# SW-5 (554..694, y=1100): 2 ruko berdempet
+		["PasarSW5_a", Vector2(592, 1100), {"base_variant": 7, "wing_mode": 0, "roof_color": 2, "awning_color": 1}],
+		["PasarSW5_b", Vector2(656, 1100), {"base_variant": 8, "wing_mode": 0, "roof_color": 1, "awning_color": 4, "flip_h": true}],
+		# --- KUADRAN SE ---
+		# SE-2 (1318..1496, y=876): 3 ruko berdempet
+		["PasarSE2_a", Vector2(1348, 876), {"base_variant": 9, "wing_mode": 0, "roof_color": 2, "awning_color": 3}],
+		["PasarSE2_b", Vector2(1404, 876), {"base_variant": 8, "wing_mode": 0, "roof_color": 1, "awning_color": 2, "shop_sign": 4}],
+		["PasarSE2_c", Vector2(1464, 876), {"base_variant": 5, "wing_mode": 0, "roof_color": 3, "awning_color": 4}],
+		# SE-3 (906..1046, y=1100): 2 ruko berdempet
+		["PasarSE3_a", Vector2(944, 1100), {"base_variant": 8, "wing_mode": 0, "roof_color": 1, "awning_color": 2}],
+		["PasarSE3_b", Vector2(1008, 1100), {"base_variant": 7, "wing_mode": 0, "roof_color": 2, "awning_color": 5, "flip_h": true}],
+		# SE-4 (1092..1268, y=1100): Toko Kota (PasarShop di bawah)
+		# SE-5 (1318..1496, y=1100): 3 ruko berdempet
+		["PasarSE5_a", Vector2(1348, 1100), {"base_variant": 9, "wing_mode": 0, "roof_color": 4, "awning_color": 1}],
+		["PasarSE5_b", Vector2(1404, 1100), {"base_variant": 5, "wing_mode": 0, "roof_color": 1, "awning_color": 2}],
+		["PasarSE5_c", Vector2(1464, 1100), {"base_variant": 6, "wing_mode": 0, "roof_color": 3, "awning_color": 3, "flip_h": true}],
 	]
 	for mp: Array in mod_pasar:
 		_add_modular_house(ysorted, root, mp[0], mp[1], mp[2])
+	_place_building(ysorted, root, buildings, "city_service_inn", "PasarInnBldg", Vector2(432, 268))
+	_place_building(ysorted, root, buildings, "city_service_bakery", "PasarBakery", Vector2(1168, 268))
+	_place_building(ysorted, root, buildings, "city_service_apothecary", "PasarApothecary", Vector2(420, 1100))
+	_place_building(ysorted, root, buildings, "city_basic_shop", "PasarShop", Vector2(1180, 1100))
 
 	# Properti mikro alun-alun & jalan pasar (pot tanaman, peti, bunga, lampu, spanduk)
 	for pl: Vector2 in [
@@ -331,30 +588,41 @@ static func _build_kpasar(ts: TileSet, buildings: Dictionary) -> void:
 		MapBuilderHelper.add_prop(ysorted, root, "Banner_%d_%d" % [int(bp.x), int(bp.y)], "res://assets/art/props/gpt_city_banner_sm.png", bp, Vector2(10, 6))
 	MapBuilderHelper.add_prop(ysorted, root, "PlazaBenchW", "res://assets/art/props/bench.png", Vector2(695, 620), Vector2(36, 10))
 	MapBuilderHelper.add_prop(ysorted, root, "PlazaBenchE", "res://assets/art/props/bench.png", Vector2(905, 620), Vector2(36, 10))
+	for hp: Vector2 in [
+		Vector2(220, 564), Vector2(340, 564), Vector2(460, 564),
+		Vector2(1140, 564), Vector2(1260, 564), Vector2(1380, 564),
+		Vector2(220, 676), Vector2(340, 676), Vector2(460, 676),
+		Vector2(1140, 676), Vector2(1260, 676), Vector2(1380, 676),
+	]:
+		MapBuilderHelper.add_prop(ysorted, root, "PasarHedge_%d_%d" % [int(hp.x), int(hp.y)], "res://assets/art/props/acad_hedge_h.png", hp, Vector2(56, 14))
+	for bp: Vector2 in [
+		Vector2(710, 540), Vector2(890, 540), Vector2(710, 700), Vector2(890, 700),
+	]:
+		MapBuilderHelper.add_prop(ysorted, root, "PasarBush_%d_%d" % [int(bp.x), int(bp.y)], "res://assets/art/props/acad_bush_flower.png", bp, Vector2(22, 12))
 
 	MapBuilderHelper.add_shrine(ysorted, root, Vector2(800, 445))
-	MapBuilderHelper.add_chest(ysorted, root, "KPasarChest1", &"kpasar_c1", &"ether", 2, 90, Vector2(496, 945))
+	MapBuilderHelper.add_chest(ysorted, root, "KPasarChest1", &"kpasar_c1", &"ether", 2, 90, Vector2(620, 1020))
 
 	var city_market_items: Array[StringName] = [&"potion", &"hi_potion", &"ether", &"grilled_fish", &"shard"]
 	var city_smith_items: Array[StringName] = [&"steel_sword", &"crystal_sword", &"iron_spear", &"battle_axe", &"iron_chainmail", &"stone_armor"]
 	MapBuilderHelper.add_npc(ysorted, root, "PedagangKota", "npc_city_merchant", "res://assets/art/npc/npc_sheet_ps1.png", "res://data/dialogues/city_market_greet.tres", Vector2(655, 520), "down", 0.0, &"city_market", "ui_shop_city_market", city_market_items)
 	MapBuilderHelper.add_npc(ysorted, root, "PandaiBesiKota", "npc_city_smith", "res://assets/art/npc/npc_sheet_smith.png", "res://data/dialogues/city_smith_greet.tres", Vector2(945, 520), "down", 0.0, &"city_smith", "ui_shop_city_smith", city_smith_items)
 	MapBuilderHelper.add_npc(ysorted, root, "JuruLelangBastian", "npc_bastian", "res://assets/art/npc/npc_mc_elder.png", "res://data/dialogues/bastian_greet.tres", Vector2(740, 355), "down")
-	MapBuilderHelper.add_npc(ysorted, root, "WargaPasar", "npc_citizen", "res://assets/art/npc/npc_sheet_ps2.png", "res://data/dialogues/citizen_greet.tres", Vector2(650, 725), "down", 18.0)
-	MapBuilderHelper.add_npc(ysorted, root, "PenjagaPasar", "npc_guard_name", "res://assets/art/npc/npc_mc_guard_spear.png", "res://data/dialogues/guard_gate_greet.tres", Vector2(1470, 620), "left")
+	MapBuilderHelper.add_npc(ysorted, root, "WargaPasar", "npc_citizen", "res://assets/art/npc/npc_sheet_ps2.png", "res://data/dialogues/citizen_greet.tres", Vector2(620, 680), "down", 18.0)
+	MapBuilderHelper.add_npc(ysorted, root, "PenjagaPasar", "npc_guard_name", "res://assets/art/npc/npc_mc_guard_spear.png", "res://data/dialogues/guard_gate_greet.tres", Vector2(1310, 610), "left")
 
 	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(800, 730))
 	MapBuilderHelper.add_spawn(spawns, root, "FromKGate", &"from_kgate", Vector2(800, 1138))
 	MapBuilderHelper.add_spawn(spawns, root, "FromKAkademi", &"from_kakademi", Vector2(800, 140))
 	MapBuilderHelper.add_spawn(spawns, root, "FromKBawah", &"from_kbawah", Vector2(62, 620))
 	MapBuilderHelper.add_spawn(spawns, root, "FromKPermukiman", &"from_kpermukiman", Vector2(1538, 620))
-	MapBuilderHelper.add_spawn(spawns, root, "FromKInn", &"from_kinn", Vector2(632, 312))
+	MapBuilderHelper.add_spawn(spawns, root, "FromKInn", &"from_kinn", Vector2(432, 300))
 
 	MapBuilderHelper.add_portal(root, "ToKGate", Vector2(800, 1186), "res://maps/kgate.tscn", &"from_kpasar")
 	MapBuilderHelper.add_portal(root, "ToKAkademi", Vector2(800, 14), "res://maps/kakademi.tscn", &"from_kpasar")
 	MapBuilderHelper.add_portal(root, "ToKBawah", Vector2(14, 620), "res://maps/kbawah.tscn", &"from_kpasar", Vector2(22, 60))
 	MapBuilderHelper.add_portal(root, "ToKPermukiman", Vector2(1586, 620), "res://maps/kpermukiman.tscn", &"from_kpasar", Vector2(22, 60))
-	MapBuilderHelper.add_portal(root, "DoorKInn", Vector2(632, 276), "res://maps/interiors/kinn.tscn", &"default", Vector2(28, 16))
+	MapBuilderHelper.add_portal(root, "DoorKInn", Vector2(432, 272), "res://maps/interiors/kinn.tscn", &"default", Vector2(28, 16))
 
 	MapBuilderHelper.add_open_tree_border(ysorted, root, &"kpasar", 1600, 1200, 130, "big", "tall")
 	MapBuilderHelper.populate_nature_and_deco(m, &"kpasar", &"city", [Vector2(800, 620), Vector2(800, 445)], [Rect2(300, 400, 1000, 470)])
@@ -371,54 +639,98 @@ static func _build_kpermukiman(ts: TileSet, buildings: Dictionary) -> void:
 	var spawns: Node2D = m["spawns"]
 
 	MapBuilderHelper.build_ground_from_custom_png(m, &"kpermukiman", &"city", true)
+	_add_ground_aligned_curbs(root, &"kpermukiman")
 
-	# Manor Bangsawan + Taman Formal Rimbun (air mancur, sakura, wisteria, pagar tanaman keliling, bunga)
-	_place_building(ysorted, root, buildings, "noble_manor", "NobleManor", Vector2(700, 255))
-	_place_building(ysorted, root, buildings, "acad_fountain", "GardenFountain", Vector2(700, 475))
-	for sp: Vector2 in [Vector2(525, 380), Vector2(875, 380), Vector2(505, 195), Vector2(895, 195)]:
-		MapBuilderHelper.add_prop(ysorted, root, "GardenSakura_%d_%d" % [int(sp.x), int(sp.y)], "res://assets/art/nature/tree_sakura.png", sp, Vector2(22, 12))
-	MapBuilderHelper.add_prop(ysorted, root, "GardenWisteriaW", "res://assets/art/nature/tree_wisteria.png", Vector2(545, 560), Vector2(20, 12))
-	MapBuilderHelper.add_prop(ysorted, root, "GardenWisteriaE", "res://assets/art/nature/tree_wisteria.png", Vector2(855, 560), Vector2(20, 12))
+	# Pohon hijau di sabuk taman sekitar teras Manor, sudut luar, & tepi jalan (0 di atas jalan)
+	var perm_ground: Image = Image.load_from_file(ProjectSettings.globalize_path("res://assets/art/ground/gnd_kpermukiman_custom.png"))
+	for idx: int in 24:
+		var pts: Array[Array] = [
+			# Sabuk rumput utara di sekitar tembok & teras Manor
+			[Vector2(150, 82), "big", true], [Vector2(360, 82), "tall", true],
+			[Vector2(500, 125), "big", true], [Vector2(510, 235), "tall", false],
+			[Vector2(510, 345), "big", true], [Vector2(900, 125), "big", true],
+			[Vector2(896, 235), "tall", false], [Vector2(896, 345), "big", true],
+			[Vector2(1040, 82), "tall", true], [Vector2(1240, 82), "big", true],
+			# Lengkung hijau sekitar bundaran pusat & sisi jalan selatan
+			[Vector2(600, 410), "tall", true], [Vector2(808, 410), "tall", true],
+			[Vector2(600, 600), "tall", true], [Vector2(808, 600), "tall", true],
+			[Vector2(660, 740), "tall", true], [Vector2(748, 740), "tall", true],
+			# Sabuk hijau luar bawah & timur
+			[Vector2(150, 920), "big", true], [Vector2(360, 920), "tall", true],
+			[Vector2(520, 920), "big", true], [Vector2(890, 920), "big", true],
+			[Vector2(1050, 920), "tall", true], [Vector2(1260, 920), "big", true],
+			[Vector2(1352, 320), "tall", true], [Vector2(1352, 680), "big", true],
+		]
+		var td: Array = pts[idx]
+		var pos: Vector2 = td[0] as Vector2
+		var on_road: bool = false
+		if perm_ground != null and not perm_ground.is_empty():
+			for dy: int in [-10, 0, 10]:
+				for dx: int in [-10, 0, 10]:
+					var sx: int = clampi(int(pos.x) + dx, 0, perm_ground.get_width() - 8)
+					var sy: int = clampi(int(pos.y) + dy, 0, perm_ground.get_height() - 8)
+					if _city_ground_kind(perm_ground, sx, sy, 8) == 2:
+						on_road = true
+						break
+				if on_road:
+					break
+		if not on_road:
+			MapBuilderHelper.add_tree(ysorted, root, "PermDecoTree_%d" % idx, pos, str(td[1]), bool(td[2]))
+
+	# 1) Manor Bangsawan di atas teras kubah berundak tengah-atas
+	_place_building(ysorted, root, buildings, "noble_manor", "NobleManor", Vector2(704, 285))
+	# 2) Taman Air Mancur Formal di pojok Tenggara (SE-PARK, di tengah kolam 4-lobus!)
+	_place_building(ysorted, root, buildings, "acad_fountain", "GardenFountain", Vector2(1186, 726))
 	for hp: Vector2 in [
-		Vector2(525, 318), Vector2(598, 318), Vector2(802, 318), Vector2(875, 318),
-		Vector2(525, 605), Vector2(598, 605), Vector2(802, 605), Vector2(875, 605),
+		Vector2(1105, 620), Vector2(1267, 620),
+		Vector2(1105, 835), Vector2(1267, 835),
 	]:
-		MapBuilderHelper.add_prop(ysorted, root, "GardenHedge_%d_%d" % [int(hp.x), int(hp.y)], "res://assets/art/props/prop_garden_hedge.png", hp, Vector2(56, 14))
-	for cp: Vector2 in [Vector2(628, 345), Vector2(772, 345), Vector2(628, 565), Vector2(772, 565)]:
+		MapBuilderHelper.add_prop(ysorted, root, "GardenHedge_%d_%d" % [int(hp.x), int(hp.y)], "res://assets/art/props/acad_hedge_h.png", hp, Vector2(56, 14))
+	for cp: Vector2 in [Vector2(1125, 668), Vector2(1247, 668), Vector2(1125, 786), Vector2(1247, 786)]:
 		MapBuilderHelper.add_prop(ysorted, root, "GardenCypress_%d_%d" % [int(cp.x), int(cp.y)], "res://assets/art/buildings/sp_b_acad_cypress.png", cp, Vector2(12, 8))
 	_add_garden_cluster(ysorted, root, "PermGardenFl", [
-		Vector2(565, 365), Vector2(835, 365), Vector2(585, 425), Vector2(815, 425),
-		Vector2(585, 535), Vector2(815, 535), Vector2(545, 250), Vector2(855, 250),
-		Vector2(505, 440), Vector2(895, 440), Vector2(1110, 440), Vector2(1265, 440),
+		Vector2(635, 435), Vector2(773, 435), Vector2(635, 575), Vector2(773, 575),
+		Vector2(560, 395), Vector2(848, 395),
+		Vector2(1090, 665), Vector2(1282, 665), Vector2(1090, 795), Vector2(1282, 795),
 	])
 
-	# Katedral / Gereja Kaca Patri di sisi Timur + Klinik Putih berpalang merah di selatannya
-	_place_building(ysorted, root, buildings, "cathedral", "LuminaCathedral", Vector2(1185, 505))
-	_add_modular_house(ysorted, root, "EastClinicHall", Vector2(1185, 765), {"base_variant": 10, "wing_mode": 0, "roof_color": 3, "shop_sign": 5})
+	# 3) Katedral (sub-kavling NE-3) & Klinik Putih (sub-kavling SE-1)
+	_place_building(ysorted, root, buildings, "cathedral", "LuminaCathedral", Vector2(1048, 380))
+	_place_building(ysorted, root, buildings, "city_service_apothecary", "EastClinicHall", Vector2(890, 770))
 
-	# Pemakaman Berpagar Besi di pojok Timur Laut
-	_place_building(ysorted, root, buildings, "mausoleum", "EastMausoleum", Vector2(1185, 195))
+	# 4) Pemakaman Berpagar Besi di sub-kavling oktagonal NE-2
+	_place_building(ysorted, root, buildings, "mausoleum", "EastMausoleum", Vector2(1235, 190))
 	for tp: Vector2 in [
-		Vector2(1065, 165), Vector2(1110, 165), Vector2(1260, 165), Vector2(1305, 165),
-		Vector2(1065, 230), Vector2(1110, 230), Vector2(1260, 230), Vector2(1305, 230),
+		Vector2(1182, 168), Vector2(1288, 168),
+		Vector2(1182, 208), Vector2(1288, 208),
 	]:
 		MapBuilderHelper.add_prop(ysorted, root, "Tomb_%d_%d" % [int(tp.x), int(tp.y)], "res://assets/art/props/prop_tombstone.png", tp, Vector2(16, 10))
-	for fx: float in [1050.0, 1118.0, 1255.0, 1318.0]:
-		MapBuilderHelper.add_prop(ysorted, root, "CemFenceS_%d" % int(fx), "res://assets/art/props/prop_iron_fence.png", Vector2(fx, 290), Vector2(58, 12))
 
-	# Balai Dewan, Toko Sihir & Blok Rumah Elit Modular pixel-art asli
-	_place_building(ysorted, root, buildings, "balai_dewan", "BalaiDewan", Vector2(335, 310))
+	# 5) Balai Dewan (NW-4) & Rumah Elit Modular mengisi sub-kavling non-persegi (NW, NE, SW, SE)
+	_place_building(ysorted, root, buildings, "balai_dewan", "BalaiDewan", Vector2(350, 385))
 	var mod_perm: Array[Array] = [
-		["PermVillaW1", Vector2(165, 280), {"base_variant": 9, "wing_variant": 6, "wing_mode": 1, "roof_color": 2}],
-		["PermMagicGuild", Vector2(375, 628), {"base_variant": 0, "wing_variant": 7, "wing_mode": 3, "roof_color": 1, "awning_color": 2, "shop_sign": 4}],
-		["PermVillaW2", Vector2(175, 768), {"base_variant": 8, "wing_variant": 5, "wing_mode": 2, "roof_color": 6, "awning_color": 1}],
-		["PermVillaW3", Vector2(375, 782), {"base_variant": 6, "wing_variant": 9, "wing_mode": 1, "roof_color": 2, "flip_h": true}],
-		["PermVillaS1", Vector2(615, 778), {"base_variant": 5, "wing_variant": 0, "wing_mode": 3, "roof_color": 1, "awning_color": 3}],
-		["PermVillaS2", Vector2(820, 778), {"base_variant": 7, "wing_variant": 8, "wing_mode": 1, "roof_color": 2}],
-		["PermVillaS3", Vector2(990, 628), {"base_variant": 0, "wing_variant": 1, "wing_mode": 2, "roof_color": 5, "awning_color": 3, "shop_sign": 3}],
+		# NW-1 & NW-2 (L-notched) & NW-3
+		["PermNW1_a", Vector2(118, 232), {"base_variant": 5, "wing_mode": 0, "roof_color": 2}],
+		["PermNW1_b", Vector2(182, 232), {"base_variant": 6, "wing_mode": 0, "roof_color": 3}],
+		["PermNW2_a", Vector2(310, 224), {"base_variant": 7, "wing_mode": 0, "roof_color": 1}],
+		["PermNW2_b", Vector2(378, 224), {"base_variant": 8, "wing_mode": 0, "roof_color": 2, "flip_h": true}],
+		["PermNW3", Vector2(150, 354), {"base_variant": 0, "wing_mode": 0, "roof_color": 4}],
+		# NE-1 & NE-4
+		["PermNE1_a", Vector2(1002, 216), {"base_variant": 6, "wing_mode": 0, "roof_color": 2}],
+		["PermNE1_b", Vector2(1066, 216), {"base_variant": 5, "wing_mode": 0, "roof_color": 1}],
+		["PermNE4", Vector2(1246, 354), {"base_variant": 1, "wing_mode": 0, "roof_color": 3}],
+		# SW-1 & SW-3 (L-horizontal) & SW-4 (L-vertikal berundak)
+		["PermSW1", Vector2(154, 676), {"base_variant": 0, "wing_mode": 0, "roof_color": 2}],
+		["PermSW3_b", Vector2(288, 860), {"base_variant": 7, "wing_mode": 0, "roof_color": 1, "awning_color": 3}],
+		["PermSW4_a", Vector2(465, 720), {"base_variant": 6, "wing_mode": 0, "roof_color": 2}],
+		["PermSW4_b", Vector2(548, 860), {"base_variant": 5, "wing_mode": 0, "roof_color": 1, "awning_color": 2}],
+		# SE-1 (L-vertikal berundak)
+		["PermSE1_b", Vector2(890, 860), {"base_variant": 8, "wing_mode": 0, "roof_color": 2}],
 	]
 	for pm: Array in mod_perm:
 		_add_modular_house(ysorted, root, pm[0], pm[1], pm[2])
+	_place_building(ysorted, root, buildings, "city_basic_townhouse", "PermVillaW2", Vector2(156, 860))
+	_place_building(ysorted, root, buildings, "city_basic_shop", "PermVillaW3", Vector2(468, 860))
 	_add_wall_banners(ysorted, root, "PermWallBanN", [220.0, 480.0, 760.0, 1020.0, 1260.0], 78.0)
 	_add_wall_banners(ysorted, root, "PermWallBanS", [220.0, 520.0, 820.0, 1120.0], 986.0)
 
@@ -429,6 +741,10 @@ static func _build_kpermukiman(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_prop(ysorted, root, "PermBench2", "res://assets/art/props/bench.png", Vector2(780, 490), Vector2(36, 10))
 	MapBuilderHelper.add_prop(ysorted, root, "PermFlower1", "res://assets/art/props/gpt_city_flower_p.png", Vector2(640, 355), Vector2.ZERO)
 	MapBuilderHelper.add_prop(ysorted, root, "PermFlower2", "res://assets/art/props/gpt_city_flower_w.png", Vector2(760, 355), Vector2.ZERO)
+	for bp: Vector2 in [
+		Vector2(608, 432), Vector2(768, 432), Vector2(608, 568), Vector2(768, 568),
+	]:
+		MapBuilderHelper.add_prop(ysorted, root, "PermBush_%d_%d" % [int(bp.x), int(bp.y)], "res://assets/art/props/acad_bush_flower.png", bp, Vector2(22, 12))
 
 	MapBuilderHelper.add_chest(ysorted, root, "KPermChest1", &"kperm_c1", &"hi_potion", 2, 85, Vector2(965, 250))
 	MapBuilderHelper.add_npc(ysorted, root, "PetugasDewan", "npc_dewan", "res://assets/art/npc/npc_sheet_pm1.png", "res://data/dialogues/dewan_greet.tres", Vector2(335, 370), "down")
@@ -451,7 +767,10 @@ static func _build_kpermukiman(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.save_scene(root, "res://maps/kpermukiman.tscn")
 
 
-static func _build_kakademi(ts: TileSet, buildings: Dictionary) -> void:
+static func _build_kakademi(ts: TileSet, _buildings: Dictionary) -> void:
+	## Distrik Akademi mengikuti gambar referensi pemilik (2026-12-01): gedung utama besar di atas teras berlangkan,
+	## tangga krem berpegangan langkan, bangunan kampus beratap biru/ungu berpapan nama, taman & murid.
+	## Objek dibaca dari res://data/maps/kakademi_layout.json (dibuat python3 tools/academy/build_academy.py).
 	var cols: int = 88
 	var rows: int = 62
 	var m: Dictionary = MapBuilderHelper.create_outdoor_base("KAkademi", ts, cols, rows)
@@ -460,83 +779,25 @@ static func _build_kakademi(ts: TileSet, buildings: Dictionary) -> void:
 	var spawns: Node2D = m["spawns"]
 
 	MapBuilderHelper.build_ground_from_custom_png(m, &"kakademi", &"city", true)
+	_add_ground_aligned_curbs(root, &"kakademi")
+	_build_from_layout_json(ysorted, root, "res://data/maps/kakademi_layout.json")
 
-	# Istana / Akademi Utama di puncak tengah Citadela + sayap beratap biru royal & rumah kaca
-	_place_building(ysorted, root, buildings, "academy", "AcademyMain", Vector2(704, 345))
-	_add_modular_house(ysorted, root, "AcadWingW", Vector2(365, 565), {"base_variant": 10, "wing_mode": 0, "roof_color": 2, "flip_h": false})
-	_add_modular_house(ysorted, root, "AcadWingE", Vector2(1110, 345), {"base_variant": 10, "wing_mode": 0, "roof_color": 2, "flip_h": true})
-	_place_building(ysorted, root, buildings, "acad_greenhouse", "AcadGreenhouse", Vector2(1210, 565))
-	_place_building(ysorted, root, buildings, "acad_gate", "AcadGate", Vector2(704, 678))
-
-	# Kompleks Penjara / Barak Benteng di pojok Barat Laut (bersekat tembok batu + pagar besi)
-	_place_building(ysorted, root, buildings, "prison_block", "CitadelPrison", Vector2(215, 285))
-	_add_wall_run_v(ysorted, root, "PrisonWallE", 355.0, 130.0, 395.0)
-	_add_wall_tower(ysorted, root, "PrisonTowerSE", Vector2(355, 410))
-	MapBuilderHelper.add_prop(ysorted, root, "PrisonWallSW", "res://assets/art/buildings/sp_b_acad_wall.png", Vector2(115, 405), Vector2(72, 16))
-	MapBuilderHelper.add_prop(ysorted, root, "PrisonWallSE", "res://assets/art/buildings/sp_b_acad_wall.png", Vector2(298, 405), Vector2(72, 16))
-	MapBuilderHelper.add_prop(ysorted, root, "PrisonFenceW", "res://assets/art/props/prop_iron_fence.png", Vector2(162, 405), Vector2(56, 12))
-	MapBuilderHelper.add_prop(ysorted, root, "PrisonFenceE", "res://assets/art/props/prop_iron_fence.png", Vector2(268, 405), Vector2(56, 12))
-
-	# Kolam Bintang taman citadela + Pohon Sakura rimbun & taman bunga istana
-	_place_building(ysorted, root, buildings, "star_pond", "CitadelStarPond", Vector2(975, 585))
-	for sp: Vector2 in [
-		Vector2(495, 280), Vector2(445, 200), Vector2(555, 190),
-		Vector2(915, 280), Vector2(860, 190), Vector2(965, 205),
-		Vector2(545, 595), Vector2(855, 595),
-		Vector2(215, 815), Vector2(1185, 815),
-	]:
-		MapBuilderHelper.add_prop(ysorted, root, "AcadSakura_%d_%d" % [int(sp.x), int(sp.y)], "res://assets/art/nature/tree_sakura.png", sp, Vector2(22, 12))
-	for hp: Vector2 in [
-		Vector2(465, 345), Vector2(945, 345),
-		Vector2(465, 745), Vector2(945, 745),
-		Vector2(345, 745), Vector2(1065, 745),
-	]:
-		MapBuilderHelper.add_prop(ysorted, root, "AcadHedge_%d_%d" % [int(hp.x), int(hp.y)], "res://assets/art/props/prop_garden_hedge.png", hp, Vector2(56, 14))
-	_add_garden_cluster(ysorted, root, "AcadGardenFl", [
-		Vector2(435, 265), Vector2(545, 255), Vector2(865, 255), Vector2(975, 265),
-		Vector2(475, 155), Vector2(935, 155), Vector2(150, 775), Vector2(310, 845),
-		Vector2(440, 825), Vector2(965, 825), Vector2(1095, 845), Vector2(1255, 775),
-		Vector2(895, 540), Vector2(1055, 540),
-	])
 	_add_wall_banners(ysorted, root, "AcadWallBanN", [220.0, 460.0, 948.0, 1188.0], 78.0)
 	_add_wall_banners(ysorted, root, "AcadWallBanS", [220.0, 440.0, 968.0, 1188.0], 986.0)
-
-	# Tangga Batu Besar di pintu masuk selatan Citadela + patung penjaga
 	_add_ground_prop(ysorted, root, "AcadEntryStairs", "res://assets/art/buildings/sp_b_grand_stairs.png", Vector2(704, 946))
-	MapBuilderHelper.add_prop(ysorted, root, "AcadGuardStatueW", "res://assets/art/buildings/sp_b_acad_statue.png", Vector2(618, 922), Vector2(36, 18))
-	MapBuilderHelper.add_prop(ysorted, root, "AcadGuardStatueE", "res://assets/art/buildings/sp_b_acad_statue.png", Vector2(790, 922), Vector2(36, 18))
 
-	var fx: int = 160
-	while fx <= 600:
-		MapBuilderHelper.add_prop(ysorted, root, "AcadFenceL_%d" % fx, "res://assets/art/buildings/sp_b_acad_fence.png", Vector2(fx, 676), Vector2(78, 14))
-		fx += 81
-	fx = 808
-	while fx <= 1248:
-		MapBuilderHelper.add_prop(ysorted, root, "AcadFenceR_%d" % fx, "res://assets/art/buildings/sp_b_acad_fence.png", Vector2(fx, 676), Vector2(78, 14))
-		fx += 81
+	MapBuilderHelper.add_shrine(ysorted, root, Vector2(792, 790))
+	MapBuilderHelper.add_chest(ysorted, root, "KAkademiChest1", &"kakademi_c1", &"ether", 3, 100, Vector2(250, 604))
 
-	MapBuilderHelper.add_prop(ysorted, root, "AcadLampW", "res://assets/art/buildings/sp_b_acad_lamp.png", Vector2(620, 585), Vector2(10, 8))
-	MapBuilderHelper.add_prop(ysorted, root, "AcadLampE", "res://assets/art/buildings/sp_b_acad_lamp.png", Vector2(788, 585), Vector2(10, 8))
-	MapBuilderHelper.add_prop(ysorted, root, "AcadBoard", "res://assets/art/buildings/sp_b_acad_board.png", Vector2(582, 650), Vector2(54, 16))
-	MapBuilderHelper.add_prop(ysorted, root, "AcadBench1", "res://assets/art/buildings/sp_b_acad_bench.png", Vector2(975, 650), Vector2(42, 14))
-	MapBuilderHelper.add_prop(ysorted, root, "AcadBench2", "res://assets/art/buildings/sp_b_acad_bench.png", Vector2(850, 795), Vector2(42, 14))
-	MapBuilderHelper.add_prop(ysorted, root, "AcadCypress1", "res://assets/art/buildings/sp_b_acad_cypress.png", Vector2(610, 470), Vector2(12, 8))
-	MapBuilderHelper.add_prop(ysorted, root, "AcadCypress2", "res://assets/art/buildings/sp_b_acad_cypress.png", Vector2(798, 470), Vector2(12, 8))
-	MapBuilderHelper.add_prop(ysorted, root, "AcadTopiary1", "res://assets/art/buildings/sp_b_acad_topiary.png", Vector2(910, 505), Vector2(12, 8))
-	MapBuilderHelper.add_prop(ysorted, root, "AcadPotTree", "res://assets/art/buildings/sp_b_acad_pottree.png", Vector2(640, 710), Vector2(12, 8))
+	MapBuilderHelper.add_npc(ysorted, root, "GuruTuaAkademi", "npc_acad_guru", "res://assets/art/npc/npc_sheet_ac1.png", "res://data/dialogues/acad_guru_greet.tres", Vector2(1160, 604), "down", 0.0, &"", "", [], &"holy", 150)
+	MapBuilderHelper.add_npc(ysorted, root, "MuridAkademi", "npc_acad_student", "res://assets/art/npc/npc_sheet_ac2.png", "res://data/dialogues/acad_student_greet.tres", Vector2(870, 764), "down", 18.0)
+	MapBuilderHelper.add_npc(ysorted, root, "PenjagaAkademi", "npc_guard_name", "res://assets/art/npc/npc_mc_guard_spear.png", "res://data/dialogues/guard_gate_greet.tres", Vector2(756, 904), "down")
 
-	MapBuilderHelper.add_shrine(ysorted, root, Vector2(704, 775))
-	MapBuilderHelper.add_chest(ysorted, root, "KAkademiChest1", &"kakademi_c1", &"ether", 3, 100, Vector2(1075, 655))
-
-	MapBuilderHelper.add_npc(ysorted, root, "GuruTuaAkademi", "npc_acad_guru", "res://assets/art/npc/npc_sheet_ac1.png", "res://data/dialogues/acad_guru_greet.tres", Vector2(640, 580), "down", 0.0, &"", "", [], &"holy", 150)
-	MapBuilderHelper.add_npc(ysorted, root, "MuridAkademi", "npc_acad_student", "res://assets/art/npc/npc_sheet_ac2.png", "res://data/dialogues/acad_student_greet.tres", Vector2(920, 720), "down", 18.0)
-	MapBuilderHelper.add_npc(ysorted, root, "PenjagaAkademi", "npc_guard_name", "res://assets/art/npc/npc_mc_guard_spear.png", "res://data/dialogues/guard_gate_greet.tres", Vector2(645, 735), "down")
-
-	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(704, 815))
+	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(704, 880))
 	MapBuilderHelper.add_spawn(spawns, root, "FromKPasar", &"from_kpasar", Vector2(704, 925))
-	MapBuilderHelper.add_spawn(spawns, root, "FromArsip", &"from_arsip", Vector2(704, 382))
+	MapBuilderHelper.add_spawn(spawns, root, "FromArsip", &"from_arsip", Vector2(704, 428))
 	MapBuilderHelper.add_portal(root, "ToKPasar", Vector2(704, 978), "res://maps/kpasar.tscn", &"from_kakademi")
-	MapBuilderHelper.add_portal(root, "DoorArsip", Vector2(704, 352), "res://maps/interiors/arsip.tscn", &"default", Vector2(32, 16))
+	MapBuilderHelper.add_portal(root, "DoorArsip", Vector2(704, 400), "res://maps/interiors/arsip.tscn", &"default", Vector2(36, 14))
 
 	_add_wall_run_h(ysorted, root, "AcadWallN", 56.0, 1352.0, 64.0)
 	_add_wall_run_h(ysorted, root, "AcadWallSW", 56.0, 600.0, 976.0)
@@ -544,15 +805,136 @@ static func _build_kakademi(ts: TileSet, buildings: Dictionary) -> void:
 	_add_wall_run_v(ysorted, root, "AcadWallW", 24.0, 120.0, 956.0)
 	_add_wall_run_v(ysorted, root, "AcadWallE", 1384.0, 120.0, 956.0)
 	_add_wall_tower(ysorted, root, "AcadTowerNW", Vector2(36, 92))
-	_add_wall_tower(ysorted, root, "AcadTowerNMid", Vector2(704, 76))
 	_add_wall_tower(ysorted, root, "AcadTowerNE", Vector2(1372, 92))
 	_add_wall_tower(ysorted, root, "AcadTowerSW", Vector2(36, 978))
 	_add_wall_tower(ysorted, root, "AcadTowerSE", Vector2(1372, 978))
 
-	MapBuilderHelper.add_open_tree_border(ysorted, root, &"kakademi", 1408, 992, 120, "big", "tall")
-	MapBuilderHelper.populate_nature_and_deco(m, &"kakademi", &"city", [Vector2(704, 775), Vector2(704, 815)], [Rect2(120, 180, 1180, 520)])
 	MapBuilderHelper.add_open_borders(root, &"kakademi")
 	MapBuilderHelper.save_scene(root, "res://maps/kakademi.tscn")
+
+
+## Membangun objek peta dari file layout JSON (sprite/bangunan, dinding tak terlihat, pohon, NPC).
+static func _build_from_layout_json(ysorted: Node2D, root: Node, json_path: String) -> void:
+	var txt: String = FileAccess.get_file_as_string(json_path)
+	var data: Variant = JSON.parse_string(txt)
+	if not data is Dictionary:
+		push_error("Layout tidak valid: %s" % json_path)
+		return
+	var objs: Array = (data as Dictionary).get("objects", []) as Array
+	var counts: Dictionary = {}
+	for ov: Variant in objs:
+		var o: Dictionary = ov as Dictionary
+		var kind: String = str(o.get("kind", ""))
+		var pa: Array = o.get("pos", [0, 0]) as Array
+		var pos: Vector2 = Vector2(float(pa[0]), float(pa[1])) if pa.size() >= 2 else Vector2.ZERO
+		var base: String = str(o.get("name", ""))
+		if base.is_empty():
+			var stem: String = str(o.get("tex", o.get("variant", kind))).get_file().get_basename()
+			var n: int = int(counts.get(stem, 0))
+			counts[stem] = n + 1
+			base = "Acad_%s_%d" % [stem, n]
+		match kind:
+			"sprite":
+				_add_layout_sprite(ysorted, root, base, o, pos)
+			"wall":
+				var ra: Array = o["rect"] as Array
+				var body: StaticBody2D = StaticBody2D.new()
+				body.name = base
+				body.collision_layer = 1
+				body.collision_mask = 0
+				body.position = Vector2(float(ra[0]) + float(ra[2]) * 0.5, float(ra[1]) + float(ra[3]) * 0.5)
+				root.add_child(body)
+				body.owner = root
+				var cs: CollisionShape2D = CollisionShape2D.new()
+				cs.name = "CollisionShape2D"
+				var rs: RectangleShape2D = RectangleShape2D.new()
+				rs.size = Vector2(float(ra[2]), float(ra[3]))
+				cs.shape = rs
+				body.add_child(cs)
+				cs.owner = root
+			"tree":
+				var tree_name: String = "AcadTree_%d_%d" % [int(pos.x), int(pos.y)]
+				MapBuilderHelper.add_tree(ysorted, root, tree_name, pos, str(o.get("variant", "big_dark")), bool(o.get("young", false)))
+				var tree_node: SproutTree = ysorted.get_node_or_null(tree_name) as SproutTree
+				if tree_node != null and not bool(o.get("understory", true)):
+					tree_node.show_understory = false
+			"npc":
+				MapBuilderHelper.add_npc(ysorted, root, base, str(o.get("name_key", "npc_acad_student")), str(o["sheet"]), str(o.get("dialogue", "")), pos, str(o.get("facing", "down")), float(o.get("wander", 0.0)))
+
+
+static func _add_layout_sprite(ysorted: Node2D, root: Node, node_name: String, o: Dictionary, pos: Vector2) -> void:
+	var tex: Texture2D = MapBuilderHelper.load_res(str(o["tex"])) as Texture2D
+	if tex == null:
+		push_warning("Tekstur tidak ada: %s" % str(o["tex"]))
+		return
+	var h: float = float(tex.get_height())
+	var sc: float = float(o.get("scale", 1.0))
+	var spr: Sprite2D = Sprite2D.new()
+	spr.texture = tex
+	spr.flip_h = bool(o.get("flip", false))
+	spr.scale = Vector2(sc, sc)
+	spr.offset = Vector2(0.0, -h * 0.5)
+	var col_arr: Array = o.get("col", []) as Array
+	var z: int = int(o.get("z", 0))
+	if col_arr.is_empty() and not o.has("plaque"):
+		spr.name = node_name
+		spr.position = pos
+		spr.z_index = z
+		ysorted.add_child(spr)
+		spr.owner = root
+		return
+	var body: StaticBody2D = StaticBody2D.new()
+	body.name = node_name
+	body.position = pos
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.z_index = z
+	var fade: bool = bool(o.get("fade", false))
+	if fade:
+		body.set_script(MapBuilderHelper.BUILDING_SCRIPT)
+	ysorted.add_child(body)
+	body.owner = root
+	spr.name = "Sprite2D"
+	body.add_child(spr)
+	spr.owner = root
+	var col_sz: Vector2 = Vector2.ZERO
+	if not col_arr.is_empty():
+		col_sz = Vector2(float(col_arr[0]), float(col_arr[1]))
+		var col: CollisionShape2D = CollisionShape2D.new()
+		col.name = "CollisionShape2D"
+		var rect: RectangleShape2D = RectangleShape2D.new()
+		rect.size = col_sz
+		col.shape = rect
+		col.position = Vector2(0.0, -col_sz.y * 0.5 + float(o.get("col_y", 0)))
+		body.add_child(col)
+		col.owner = root
+	if o.has("plaque"):
+		var ptex: Texture2D = MapBuilderHelper.load_res(str(o["plaque"])) as Texture2D
+		if ptex != null:
+			var pl: Sprite2D = Sprite2D.new()
+			pl.name = "NamePlaque"
+			pl.texture = ptex
+			pl.centered = false
+			pl.position = Vector2(-float(ptex.get_width()) * 0.5, float(o.get("plaque_dy", -58)))
+			spr.add_child(pl)
+			pl.owner = root
+	if fade:
+		var fade_area: Area2D = Area2D.new()
+		fade_area.name = "FadeArea"
+		fade_area.collision_layer = 0
+		fade_area.collision_mask = 2
+		body.add_child(fade_area)
+		fade_area.owner = root
+		var fcol: CollisionShape2D = CollisionShape2D.new()
+		fcol.name = "CollisionShape2D"
+		var frect: RectangleShape2D = RectangleShape2D.new()
+		var fw: float = maxf(64.0, col_sz.x + 12.0)
+		var fh: float = maxf(36.0, h - col_sz.y - 8.0)
+		frect.size = Vector2(fw, fh)
+		fcol.shape = frect
+		fcol.position = Vector2(0.0, -col_sz.y - fh * 0.5 - 4.0)
+		fade_area.add_child(fcol)
+		fcol.owner = root
 
 
 static func _build_kbawah(ts: TileSet, buildings: Dictionary) -> void:
@@ -564,27 +946,51 @@ static func _build_kbawah(ts: TileSet, buildings: Dictionary) -> void:
 	var spawns: Node2D = m["spawns"]
 
 	MapBuilderHelper.build_ground_from_custom_png(m, &"kbawah", &"city", true)
+	_add_ground_aligned_curbs(root, &"kbawah")
 
-	# Zona Industri Barat: Pandai Besi menyala, Mulut Tambang, Bengkel, Jemuran & Gelanggang
-	_place_building(ysorted, root, buildings, "blacksmith", "WestBlacksmith", Vector2(480, 610))
-	_place_building(ysorted, root, buildings, "mine_entrance", "WestMineEntrance", Vector2(225, 815))
-	_place_building(ysorted, root, buildings, "camp_tent", "WorkTent", Vector2(285, 575))
-	_place_building(ysorted, root, buildings, "blades", "ArenaHall", Vector2(835, 735))
+	# Pohon hijau di jalur rumput median poros N-S & sabuk luar tembok (0 di atas jalan)
+	for bt: Array in [
+		[Vector2(544, 185), "tall", true], [Vector2(544, 365), "tall", true],
+		[Vector2(544, 650), "tall", true], [Vector2(544, 835), "tall", true],
+		[Vector2(656, 185), "tall", true], [Vector2(656, 365), "tall", true],
+		[Vector2(656, 650), "tall", true], [Vector2(656, 835), "tall", true],
+	]:
+		MapBuilderHelper.add_tree(ysorted, root, "BawahMedTree_%d_%d" % [int((bt[0] as Vector2).x), int((bt[0] as Vector2).y)], bt[0], bt[1], bt[2])
 
-	# Permukiman pekerja & bengkel modular pixel-art asli (gabungan cottage miring + atap slate/cokelat/merah)
+	# Zona Industri Barat (kavling besar & bentuk L): Pandai Besi, Mulut Tambang, Kemah, Gudang & Gelanggang
+	_place_building(ysorted, root, buildings, "blacksmith", "WestBlacksmith", Vector2(450, 352))
+	_place_building(ysorted, root, buildings, "mine_entrance", "WestMineEntrance", Vector2(180, 885))
+	_place_building(ysorted, root, buildings, "camp_tent", "WorkTent", Vector2(165, 715))
+	_place_building(ysorted, root, buildings, "blades", "ArenaHall", Vector2(400, 688))
+	_place_building(ysorted, root, buildings, "city_basic_warehouse", "KbwRowM2", Vector2(160, 248))
+	_place_building(ysorted, root, buildings, "city_service_carpenter", "KbwRowM4", Vector2(205, 422))
+
+	# Permukiman pekerja padat di sisi Timur (NE & SE 4 baris ruko/rumah pekerja) + blok barat
 	var mod_kbw: Array[Array] = [
-		["KbwRowN1", Vector2(195, 265), {"base_variant": 0, "wing_variant": 1, "wing_mode": 1, "roof_color": 4}],
-		["KbwRowN2", Vector2(415, 258), {"base_variant": 2, "wing_variant": 4, "wing_mode": 2, "roof_color": 3}],
-		["KbwRowN3", Vector2(635, 268), {"base_variant": 1, "wing_variant": 3, "wing_mode": 3, "roof_color": 0, "flip_h": true}],
-		["KbwRowN4", Vector2(865, 258), {"base_variant": 0, "wing_variant": 2, "wing_mode": 1, "roof_color": 1}],
-		["KbwRowN5", Vector2(1055, 265), {"base_variant": 4, "wing_mode": 0, "roof_color": 3, "flip_h": true}],
-		["KbwRowM1", Vector2(205, 430), {"base_variant": 3, "wing_variant": 0, "wing_mode": 2, "roof_color": 3}],
-		["KbwRowM2", Vector2(435, 426), {"base_variant": 1, "wing_variant": 2, "wing_mode": 3, "roof_color": 4, "awning_color": 4}],
-		["KbwRowM3", Vector2(675, 430), {"base_variant": 0, "wing_variant": 4, "wing_mode": 1, "roof_color": 1, "flip_h": true}],
-		["KbwRowM4", Vector2(935, 426), {"base_variant": 12, "wing_variant": 3, "wing_mode": 2, "roof_color": 3}],
-		["KbwRowS1", Vector2(145, 628), {"base_variant": 1, "wing_mode": 0, "roof_color": 4}],
-		["KbwRowS2", Vector2(560, 848), {"base_variant": 2, "wing_variant": 0, "wing_mode": 1, "roof_color": 3}],
-		["KbwRowS3", Vector2(1025, 748), {"base_variant": 5, "wing_variant": 1, "wing_mode": 3, "roof_color": 4, "awning_color": 1}],
+		# Barat (NW-2, NW-3, SW-4)
+		["KbwNW2", Vector2(328, 208), {"base_variant": 5, "wing_mode": 0, "roof_color": 4}],
+		["KbwNW3", Vector2(460, 208), {"base_variant": 6, "wing_mode": 0, "roof_color": 3}],
+		["KbwSW4", Vector2(445, 845), {"base_variant": 7, "wing_mode": 0, "roof_color": 4}],
+		# Timur Atas (NE 4 baris ruko pekerja padat)
+		["KbwNE1a", Vector2(776, 186), {"base_variant": 5, "wing_mode": 0, "roof_color": 4}],
+		["KbwNE1b", Vector2(856, 186), {"base_variant": 6, "wing_mode": 0, "roof_color": 3}],
+		["KbwNE1c", Vector2(936, 186), {"base_variant": 8, "wing_mode": 0, "roof_color": 1}],
+		["KbwNE1d", Vector2(1108, 186), {"base_variant": 7, "wing_mode": 0, "roof_color": 4, "flip_h": true}],
+		["KbwNE2a", Vector2(770, 276), {"base_variant": 9, "wing_mode": 0, "roof_color": 3}],
+		["KbwNE2b", Vector2(912, 276), {"base_variant": 5, "wing_mode": 0, "roof_color": 4}],
+		["KbwNE2c", Vector2(1108, 276), {"base_variant": 6, "wing_mode": 0, "roof_color": 1}],
+		["KbwNE3a", Vector2(725, 434), {"base_variant": 8, "wing_mode": 0, "roof_color": 4}],
+		["KbwNE3b", Vector2(925, 434), {"base_variant": 7, "wing_mode": 0, "roof_color": 3, "flip_h": true}],
+		["KbwNE3c", Vector2(1108, 434), {"base_variant": 5, "wing_mode": 0, "roof_color": 4}],
+		# Timur Bawah (SE 4 baris ruko pekerja padat)
+		["KbwSE1a", Vector2(792, 638), {"base_variant": 6, "wing_mode": 0, "roof_color": 3}],
+		["KbwSE1b", Vector2(952, 638), {"base_variant": 5, "wing_mode": 0, "roof_color": 4}],
+		["KbwSE1c", Vector2(1108, 638), {"base_variant": 8, "wing_mode": 0, "roof_color": 1}],
+		["KbwSE2a", Vector2(812, 724), {"base_variant": 7, "wing_mode": 0, "roof_color": 4}],
+		["KbwSE2b", Vector2(990, 724), {"base_variant": 6, "wing_mode": 0, "roof_color": 3, "flip_h": true}],
+		["KbwSE3a", Vector2(720, 898), {"base_variant": 5, "wing_mode": 0, "roof_color": 4}],
+		["KbwSE3b", Vector2(925, 898), {"base_variant": 8, "wing_mode": 0, "roof_color": 3}],
+		["KbwSE3c", Vector2(1108, 898), {"base_variant": 7, "wing_mode": 0, "roof_color": 1}],
 	]
 	for mk: Array in mod_kbw:
 		_add_modular_house(ysorted, root, mk[0], mk[1], mk[2])
@@ -605,6 +1011,12 @@ static func _build_kbawah(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_prop(ysorted, root, "KbwLamp1", "res://assets/art/props/gpt_city_lamp.png", Vector2(540, 495), Vector2(10, 8))
 	MapBuilderHelper.add_prop(ysorted, root, "KbwLamp2", "res://assets/art/props/gpt_city_lamp.png", Vector2(1040, 505), Vector2(10, 8))
 	MapBuilderHelper.add_prop(ysorted, root, "KbwLamp3", "res://assets/art/props/gpt_city_lamp.png", Vector2(245, 505), Vector2(10, 8))
+	for bp: Vector2 in [
+		Vector2(538, 150), Vector2(646, 150), Vector2(538, 270), Vector2(646, 270),
+		Vector2(538, 390), Vector2(646, 390), Vector2(538, 620), Vector2(646, 620),
+		Vector2(538, 760), Vector2(646, 760), Vector2(538, 880), Vector2(646, 880),
+	]:
+		MapBuilderHelper.add_prop(ysorted, root, "KbwBush_%d_%d" % [int(bp.x), int(bp.y)], "res://assets/art/props/acad_bush_flower.png", bp, Vector2(22, 12))
 	_add_wall_banners(ysorted, root, "BawahWallBanN", [200.0, 480.0, 760.0, 1020.0], 78.0)
 	_add_wall_banners(ysorted, root, "BawahWallBanS", [200.0, 480.0, 760.0, 1020.0], 986.0)
 
@@ -619,9 +1031,9 @@ static func _build_kbawah(ts: TileSet, buildings: Dictionary) -> void:
 
 	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(620, 520))
 	MapBuilderHelper.add_spawn(spawns, root, "FromKPasar", &"from_kpasar", Vector2(1138, 500))
-	MapBuilderHelper.add_spawn(spawns, root, "FromArena", &"from_arena", Vector2(835, 780))
+	MapBuilderHelper.add_spawn(spawns, root, "FromArena", &"from_arena", Vector2(400, 730))
 	MapBuilderHelper.add_portal(root, "ToKPasar", Vector2(1186, 500), "res://maps/kpasar.tscn", &"from_kbawah", Vector2(22, 60))
-	MapBuilderHelper.add_portal(root, "DoorArena", Vector2(835, 740), "res://maps/interiors/arena.tscn", &"default", Vector2(32, 18))
+	MapBuilderHelper.add_portal(root, "DoorArena", Vector2(400, 692), "res://maps/interiors/arena.tscn", &"default", Vector2(32, 18))
 
 	_add_wall_run_h(ysorted, root, "BawahWallN", 56.0, 1176.0, 64.0)
 	_add_wall_run_h(ysorted, root, "BawahWallS", 56.0, 1176.0, 976.0)
@@ -629,7 +1041,7 @@ static func _build_kbawah(ts: TileSet, buildings: Dictionary) -> void:
 	_add_wall_tower(ysorted, root, "BawahTowerNW", Vector2(36, 92))
 	_add_wall_tower(ysorted, root, "BawahTowerSW", Vector2(36, 978))
 
-	MapBuilderHelper.add_open_tree_border(ysorted, root, &"kbawah", 1200, 992, 120, "big_dark", "tall_dark")
+	MapBuilderHelper.add_open_tree_border(ysorted, root, &"kbawah", 1200, 992, 120, "big", "tall")
 	MapBuilderHelper.populate_nature_and_deco(m, &"kbawah", &"city", [Vector2(715, 685), Vector2(620, 520)], [Rect2(140, 220, 920, 640)])
 	MapBuilderHelper.add_open_borders(root, &"kbawah")
 	MapBuilderHelper.save_scene(root, "res://maps/kbawah.tscn")

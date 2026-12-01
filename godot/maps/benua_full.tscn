@@ -15,102 +15,128 @@
 [ext_resource type="PackedScene" path="res://maps/kbawah.tscn" id="13_tl0cn"]
 [ext_resource type="PackedScene" path="res://maps/kpermukiman.tscn" id="14_t2q6a"]
 
-[node name="BenuaFull" type="Node2D" unique_id=2123254411]
+[node name="BenuaFull" type="Node2D" unique_id=1593760164]
 
-[node name="Region_village" type="Node2D" parent="." unique_id=1579524329 instance=ExtResource("1_jseqj")]
+[node name="Region_village" type="Node2D" parent="." unique_id=281180312 instance=ExtResource("1_jseqj")]
 y_sort_enabled = true
 position = Vector2(3000, 3000)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
+metadata/trees_removed_from_roads = 0
+metadata/bare_ground_patch_count = 107
 
-[node name="Region_lake" type="Node2D" parent="." unique_id=854081759 instance=ExtResource("2_15tx3")]
+[node name="Region_lake" type="Node2D" parent="." unique_id=137985898 instance=ExtResource("2_15tx3")]
 y_sort_enabled = true
 position = Vector2(1592, 3056)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
+metadata/trees_removed_from_roads = 0
+metadata/bare_ground_patch_count = 23
 
-[node name="Region_meadow" type="Node2D" parent="." unique_id=168533828 instance=ExtResource("3_u2ifq")]
+[node name="Region_meadow" type="Node2D" parent="." unique_id=2105407760 instance=ExtResource("3_u2ifq")]
 y_sort_enabled = true
 position = Vector2(4024, 2680)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
+metadata/trees_removed_from_roads = 0
+metadata/bare_ground_patch_count = 67
 
-[node name="Region_forest" type="Node2D" parent="." unique_id=1258757154 instance=ExtResource("4_spk20")]
+[node name="Region_forest" type="Node2D" parent="." unique_id=1230606086 instance=ExtResource("4_spk20")]
 y_sort_enabled = true
 position = Vector2(3000, 3720)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
+metadata/trees_removed_from_roads = 0
+metadata/bare_ground_patch_count = 244
 
-[node name="Region_deepwood" type="Node2D" parent="." unique_id=1092932459 instance=ExtResource("5_lcj36")]
+[node name="Region_deepwood" type="Node2D" parent="." unique_id=1676722110 instance=ExtResource("5_lcj36")]
 y_sort_enabled = true
 position = Vector2(600, 4048)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
+metadata/trees_removed_from_roads = 0
+metadata/bare_ground_patch_count = 286
 
-[node name="Region_river" type="Node2D" parent="." unique_id=579549674 instance=ExtResource("6_01kjp")]
+[node name="Region_river" type="Node2D" parent="." unique_id=1983235222 instance=ExtResource("6_01kjp")]
 y_sort_enabled = true
 position = Vector2(4280, 3720)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
+metadata/trees_removed_from_roads = 0
+metadata/bare_ground_patch_count = 107
 
-[node name="Region_swamp" type="Node2D" parent="." unique_id=945868173 instance=ExtResource("7_q4hjk")]
+[node name="Region_swamp" type="Node2D" parent="." unique_id=1909300459 instance=ExtResource("7_q4hjk")]
 y_sort_enabled = true
 position = Vector2(6872, 3720)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
+metadata/trees_removed_from_roads = 0
+metadata/bare_ground_patch_count = 0
 
-[node name="Region_snow" type="Node2D" parent="." unique_id=2012676589 instance=ExtResource("8_13qij")]
+[node name="Region_snow" type="Node2D" parent="." unique_id=471059877 instance=ExtResource("8_13qij")]
 y_sort_enabled = true
 position = Vector2(3984, 1480)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
+metadata/trees_removed_from_roads = 0
+metadata/bare_ground_patch_count = 0
 
-[node name="Region_road" type="Node2D" parent="." unique_id=84924646 instance=ExtResource("9_fwgav")]
+[node name="Region_road" type="Node2D" parent="." unique_id=30066556 instance=ExtResource("9_fwgav")]
 y_sort_enabled = true
 position = Vector2(1964, 1056)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
+metadata/trees_removed_from_roads = 0
+metadata/bare_ground_patch_count = 101
 
-[node name="Region_kgate" type="Node2D" parent="." unique_id=2090337332 instance=ExtResource("10_lch5s")]
+[node name="Region_kgate" type="Node2D" parent="." unique_id=997813344 instance=ExtResource("10_lch5s")]
 y_sort_enabled = true
 position = Vector2(1112, 160)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
+metadata/trees_removed_from_roads = 0
+metadata/bare_ground_patch_count = 0
 
-[node name="Region_kpasar" type="Node2D" parent="." unique_id=1921204571 instance=ExtResource("11_rumsq")]
+[node name="Region_kpasar" type="Node2D" parent="." unique_id=1449338672 instance=ExtResource("11_rumsq")]
 y_sort_enabled = true
 position = Vector2(1612, -1040)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
+metadata/trees_removed_from_roads = 0
+metadata/bare_ground_patch_count = 0
 
-[node name="Region_kakademi" type="Node2D" parent="." unique_id=1998582513 instance=ExtResource("12_jvhns")]
+[node name="Region_kakademi" type="Node2D" parent="." unique_id=1385054444 instance=ExtResource("12_jvhns")]
 y_sort_enabled = true
 position = Vector2(1708, -2032)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
 
-[node name="Region_kbawah" type="Node2D" parent="." unique_id=658698945 instance=ExtResource("13_tl0cn")]
+[node name="Region_kbawah" type="Node2D" parent="." unique_id=1926915395 instance=ExtResource("13_tl0cn")]
 y_sort_enabled = true
 position = Vector2(412, -920)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
+metadata/trees_removed_from_roads = 0
+metadata/bare_ground_patch_count = 0
 
-[node name="Region_kpermukiman" type="Node2D" parent="." unique_id=1559324045 instance=ExtResource("14_t2q6a")]
+[node name="Region_kpermukiman" type="Node2D" parent="." unique_id=912187093 instance=ExtResource("14_t2q6a")]
 y_sort_enabled = true
 position = Vector2(3212, -920)
 metadata/is_indoor = false
 metadata/camera_zoom = 1.25
 metadata/is_dark_cave = false
+metadata/trees_removed_from_roads = 0
+metadata/bare_ground_patch_count = 0

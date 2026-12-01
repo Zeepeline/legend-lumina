@@ -271,9 +271,87 @@ def prepare_direct_model(
 
     # Batasi warna tanpa dithering agar blok piksel tetap bersih, lalu pulihkan alpha tegas.
     alpha = reduced.getchannel("A").point(lambda value: 255 if value >= 96 else 0)
+    # Tutup lubang transparan kecil (<= 4 px) yang terkurung di dalam kanopi/batang agar tidak ada piksel bolong.
+    a_px = alpha.load()
+    r_px = reduced.load()
+    ext_bg = [[False] * nw for _ in range(nh)]
+    bq: deque[tuple[int, int]] = deque()
+    for x in range(nw):
+        for y in (0, nh - 1):
+            if a_px[x, y] == 0 and not ext_bg[y][x]:
+                ext_bg[y][x] = True
+                bq.append((x, y))
+    for y in range(nh):
+        for x in (0, nw - 1):
+            if a_px[x, y] == 0 and not ext_bg[y][x]:
+                ext_bg[y][x] = True
+                bq.append((x, y))
+    while bq:
+        cx, cy = bq.popleft()
+        for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+            if 0 <= nx < nw and 0 <= ny < nh and not ext_bg[ny][nx] and a_px[nx, ny] == 0:
+                ext_bg[ny][nx] = True
+                bq.append((nx, ny))
+    seen_hole = [[False] * nw for _ in range(nh)]
+    for y in range(1, nh - 1):
+        for x in range(1, nw - 1):
+            if a_px[x, y] == 0 and not ext_bg[y][x] and not seen_hole[y][x]:
+                comp: list[tuple[int, int]] = []
+                hq: deque[tuple[int, int]] = deque([(x, y)])
+                seen_hole[y][x] = True
+                while hq:
+                    hx, hy = hq.popleft()
+                    comp.append((hx, hy))
+                    for nx, ny in ((hx - 1, hy), (hx + 1, hy), (hx, hy - 1), (hx, hy + 1)):
+                        if 0 <= nx < nw and 0 <= ny < nh and a_px[nx, ny] == 0 and not ext_bg[ny][nx] and not seen_hole[ny][nx]:
+                            seen_hole[ny][nx] = True
+                            hq.append((nx, ny))
+                if len(comp) <= 4:
+                    nb_cols: list[tuple[int, int, int]] = []
+                    for hx, hy in comp:
+                        for nx, ny in ((hx - 1, hy), (hx + 1, hy), (hx, hy - 1), (hx, hy + 1)):
+                            if 0 <= nx < nw and 0 <= ny < nh and a_px[nx, ny] > 0:
+                                nb_cols.append(r_px[nx, ny][:3])
+                    if nb_cols:
+                        mr = sum(c[0] for c in nb_cols) // len(nb_cols)
+                        mg = sum(c[1] for c in nb_cols) // len(nb_cols)
+                        mb = sum(c[2] for c in nb_cols) // len(nb_cols)
+                        for hx, hy in comp:
+                            r_px[hx, hy] = (mr, mg, mb, 255)
+                            a_px[hx, hy] = 255
+
     if foliage_pal is None or bark_pal is None:
-        reduced = reduced.quantize(colors=18, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGBA")
-        reduced.putalpha(alpha)
+        # Kuantisasi HANYA piksel opak agar warna transparan (0,0,0,0) tidak masuk palet
+        # dan tidak menimbulkan titik-titik hitam palsu di dalam daun/batang.
+        opaque_rgb: list[tuple[int, int, int]] = []
+        for y in range(nh):
+            for x in range(nw):
+                if a_px[x, y] > 0:
+                    opaque_rgb.append(r_px[x, y][:3])
+        if opaque_rgb:
+            strip = Image.new("RGB", (len(opaque_rgb), 1))
+            strip.putdata(opaque_rgb)
+            pal_img = strip.quantize(colors=18, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+            pal_raw = pal_img.getpalette()[: 18 * 3]
+            palette_rgb = [
+                (pal_raw[i], pal_raw[i + 1], pal_raw[i + 2])
+                for i in range(0, len(pal_raw), 3)
+            ]
+            quant = Image.new("RGBA", (nw, nh), (0, 0, 0, 0))
+            qpx = quant.load()
+            for y in range(nh):
+                for x in range(nw):
+                    if a_px[x, y] == 0:
+                        continue
+                    cr, cg, cb = r_px[x, y][:3]
+                    best = min(
+                        palette_rgb,
+                        key=lambda p: (cr - p[0]) ** 2 + (cg - p[1]) ** 2 + (cb - p[2]) ** 2,
+                    )
+                    qpx[x, y] = (*best, 255)
+            reduced = quant
+        else:
+            reduced.putalpha(alpha)
     else:
         direct = Image.new("RGBA", (nw, nh), (0, 0, 0, 0))
         source_px = reduced.load()

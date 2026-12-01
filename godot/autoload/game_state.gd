@@ -11,8 +11,8 @@ var hp: int = 100
 var max_hp: int = 100
 var mp: int = 30
 var max_mp: int = 30
-var stamina: float = 100.0
-var max_stamina: float = 100.0
+var stamina: float = 180.0
+var max_stamina: float = 180.0
 var flask_charges: int = 3
 var flask_max: int = 3
 var level: int = 1
@@ -110,7 +110,7 @@ func reset() -> void:
 	hp = max_hp
 	max_mp = 30
 	mp = max_mp
-	max_stamina = 100.0
+	max_stamina = 180.0
 	stamina = max_stamina
 	flask_max = 3
 	flask_charges = flask_max
@@ -519,6 +519,7 @@ func set_sfx_volume(val: float) -> void:
 	sfx_volume = clampf(val, 0.0, 1.0)
 	if AudioService.ref != null:
 		AudioService.ref.set_bus_volume(&"SFX", sfx_volume)
+		AudioService.ref.set_bus_volume(&"Ambience", sfx_volume)
 
 
 func toggle_skin() -> StringName:
@@ -619,7 +620,7 @@ func from_dict(d: Dictionary) -> void:
 	max_hp = maxi(20, int(d.get("max_hp", 100)))
 	max_mp = maxi(10, int(d.get("max_mp", 30)))
 	mp = clampi(int(d.get("mp", max_mp)), 0, max_mp)
-	max_stamina = maxf(20.0, float(d.get("max_stamina", 100.0)))
+	max_stamina = maxf(180.0, float(d.get("max_stamina", 180.0)))
 	stamina = clampf(float(d.get("stamina", max_stamina)), 0.0, max_stamina)
 	flask_max = maxi(1, int(d.get("flask_max", 3)))
 	flask_charges = clampi(int(d.get("flask_charges", flask_max)), 0, flask_max)

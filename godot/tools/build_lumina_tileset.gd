@@ -62,9 +62,10 @@ func _build_tileset() -> TileSet:
 		Vector2(-8, -8), Vector2(8, -8), Vector2(8, 8), Vector2(-8, 8),
 	])
 
-	for y: int in 10:
+	# Baris 10 kol 1..15 = tepi tanggul ladang (mask 4-bit atas=1, kanan=2, bawah=4, kiri=8; kol 0 kosong).
+	for y: int in 11:
 		for x: int in 16:
-			if y == 9 and x >= 8:
+			if (y == 9 and x >= 8) or (y == 10 and x == 0):
 				continue
 			var coords: Vector2i = Vector2i(x, y)
 			atlas.create_tile(coords)

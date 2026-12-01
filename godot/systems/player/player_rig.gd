@@ -91,8 +91,6 @@ func _ready() -> void:
 		_apply_skin(skin)
 	_set_part_direction("south")
 	anim.animation_finished.connect(_on_animation_finished)
-	if anim.has_animation("idle"):
-		anim.play("idle")
 	_build_puff_frames()
 	_build_punch_fx_frames()
 	_build_ground_wind_frames()
@@ -100,6 +98,8 @@ func _ready() -> void:
 	rig.add_child(_trail)
 	if weapon != "":
 		_equip(weapon)
+	if anim.has_animation("idle"):
+		anim.play("idle")
 
 
 func _process(delta: float) -> void:
@@ -1040,10 +1040,15 @@ func get_base_anim_for_dir(base: String, dir_name: String) -> String:
 		return base
 	if base == "roll" and dir_name == "north":
 		return "roll_back"
+	var ap: AnimationPlayer = get_node(^"AnimationPlayer") as AnimationPlayer
 	# serong atas: varian yang menyembunyikan tangan kanan di balik badan (kalau ada)
-	if dir_name == "north_west" and (get_node(^"AnimationPlayer") as AnimationPlayer).has_animation(base + "_up"):
+	if dir_name == "north_west" and ap.has_animation(base + "_up"):
 		return base + "_up"
-	return base + "_front" if dir_name in ["south", "north"] else base
+	# Depan/belakang pakai varian _front bila ada; kalau belum dibuat (mis. work_sell), pakai varian
+	# samping — jangan sampai play_pose diam-diam tidak memutar apa pun dan NPC tampak membeku.
+	if dir_name in ["south", "north"] and ap.has_animation(base + "_front"):
+		return base + "_front"
+	return base
 
 
 func _update_direction(dir: Vector2) -> void:

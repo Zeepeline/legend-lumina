@@ -693,6 +693,24 @@ func _test_river_and_bridge_connectivity() -> void:
 func _test_npc_schedule_database() -> void:
 	_assert(NpcScheduleDatabase.get_slot_for_hour("UnknownNpc", 9.0).is_empty(), "unknown npc returns empty slot")
 
+	# Regresi: setiap pose kerja di jadwal harus punya animasi rig untuk SEMUA arah hadap
+	# (dulu work_* menghadap bawah/atas mencari *_front yang tidak ada → NPC membeku di idle).
+	var pose_anim: Dictionary = {"farm": "work_farm", "forge": "work_forge", "sell": "work_sell", "water": "pickup", "sit": "sit", "idle": "idle"}
+	var rig_ps: PackedScene = _load_res("res://systems/player/player_rig.tscn") as PackedScene
+	var rig: Node2D = rig_ps.instantiate() as Node2D
+	var rig_ap: AnimationPlayer = rig.get_node("AnimationPlayer") as AnimationPlayer
+	var used_poses: Dictionary = {}
+	for npc_id: Variant in NpcScheduleDatabase.SCHEDULES.keys():
+		for raw_slot: Variant in NpcScheduleDatabase.SCHEDULES[npc_id] as Array:
+			used_poses[str((raw_slot as Dictionary).get("pose", "idle"))] = true
+	for pose: Variant in used_poses.keys():
+		if not pose_anim.has(pose):
+			continue
+		for dir_name: String in ["south", "south_west", "west", "north_west", "north"]:
+			var anim_name: String = rig.call("get_base_anim_for_dir", pose_anim[pose], dir_name)
+			_assert(rig_ap.has_animation(anim_name), "rig anim for pose '%s' facing %s exists (%s)" % [pose, dir_name, anim_name])
+	rig.free()
+
 	# Pagi (06:00 - 11:00)
 	var darto_morning: Dictionary = NpcScheduleDatabase.get_slot_for_hour("PakDarto", 8.0)
 	_assert(str(darto_morning.get("pose", "")) == "farm", "PakDarto morning pose is farm")

@@ -44,7 +44,15 @@ def is_dirt(px):
     r, g, b = px[..., 0].astype(int), px[..., 1].astype(int), px[..., 2].astype(int)
     soil = (r > 120) & (r > g + 18) & (g > 80) & (b < 120) & (r - b > 60)
     cobble = (abs(r - g) < 14) & (r - b > 4) & (r - b < 28) & (r > 120) & (r < 215)   # paving batu kota (abu hangat)
-    return soil | cobble
+    light_paving = (
+        (abs(r - g) < 20)
+        & (r - b > 4)
+        & (r - b < 36)
+        & (r >= 165)
+        & (g >= 155)
+        & (b >= 138)
+    )
+    return soil | cobble | light_paving
 
 
 def runs(mask):

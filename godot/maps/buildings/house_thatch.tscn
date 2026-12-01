@@ -9,22 +9,22 @@ size = Vector2(102, 44)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hyrbi"]
 size = Vector2(114, 104)
 
-[node name="House Thatch" type="StaticBody2D" unique_id=2107492085]
+[node name="House Thatch" type="StaticBody2D" unique_id=756381463]
 collision_mask = 0
 script = ExtResource("1_o6ew2")
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=656383619]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=680538767]
 texture = ExtResource("2_p0120")
 offset = Vector2(0, -78)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=612466498]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=284456680]
 position = Vector2(0, -24)
 shape = SubResource("RectangleShape2D_oxv4m")
 
-[node name="FadeArea" type="Area2D" parent="." unique_id=895865711]
+[node name="FadeArea" type="Area2D" parent="." unique_id=2030930575]
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea" unique_id=298268748]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea" unique_id=1284521115]
 position = Vector2(0, -100)
 shape = SubResource("RectangleShape2D_hyrbi")

@@ -75,3 +75,79 @@ static func window_glow_for(tex: Texture2D) -> Texture2D:
 	if not key.is_empty():
 		_window_cache[key] = res
 	return res
+
+
+static func ensure_occluders_for_body(body: StaticBody2D) -> void:
+	if body == null or not is_instance_valid(body):
+		return
+	var lower_name: String = String(body.name).to_lower()
+	if lower_name.contains("border") or lower_name.contains("bound"):
+		return
+	var shapes: Array[Node] = body.find_children("*", "CollisionShape2D", true, false)
+	for node: Node in shapes:
+		var collision: CollisionShape2D = node as CollisionShape2D
+		if collision == null or collision.disabled or collision.shape == null:
+			continue
+		if collision.get_node_or_null("LightOccluder") != null:
+			continue
+		var points: PackedVector2Array = _occluder_points(collision.shape)
+		if points.size() < 3:
+			continue
+		var polygon: OccluderPolygon2D = OccluderPolygon2D.new()
+		polygon.polygon = points
+		polygon.cull_mode = OccluderPolygon2D.CULL_DISABLED
+		var occluder: LightOccluder2D = LightOccluder2D.new()
+		occluder.name = "LightOccluder"
+		occluder.occluder = polygon
+		collision.add_child(occluder)
+
+
+static func ensure_occluders_near(root: Node, light_positions: Array[Vector2], radius: float = 112.0) -> void:
+	if root == null or light_positions.is_empty():
+		return
+	var radius_sq: float = radius * radius
+	var bodies: Array[Node] = root.find_children("*", "StaticBody2D", true, false)
+	for node: Node in bodies:
+		var body: StaticBody2D = node as StaticBody2D
+		if body == null or not body.is_visible_in_tree():
+			continue
+		var is_near: bool = false
+		for light_pos: Vector2 in light_positions:
+			if body.global_position.distance_squared_to(light_pos) <= radius_sq:
+				is_near = true
+				break
+		if is_near:
+			ensure_occluders_for_body(body)
+
+
+static func _occluder_points(shape: Shape2D) -> PackedVector2Array:
+	if shape is RectangleShape2D:
+		var rect: RectangleShape2D = shape as RectangleShape2D
+		if maxf(rect.size.x, rect.size.y) > 160.0:
+			return PackedVector2Array()
+		var half: Vector2 = rect.size * 0.5
+		return PackedVector2Array([
+			Vector2(-half.x, -half.y), Vector2(half.x, -half.y),
+			Vector2(half.x, half.y), Vector2(-half.x, half.y),
+		])
+	if shape is CircleShape2D:
+		var circle: CircleShape2D = shape as CircleShape2D
+		if circle.radius > 80.0:
+			return PackedVector2Array()
+		var circle_points: PackedVector2Array = PackedVector2Array()
+		for i: int in 10:
+			circle_points.append(Vector2.RIGHT.rotated(TAU * float(i) / 10.0) * circle.radius)
+		return circle_points
+	if shape is CapsuleShape2D:
+		var capsule: CapsuleShape2D = shape as CapsuleShape2D
+		if maxf(capsule.radius * 2.0, capsule.height) > 160.0:
+			return PackedVector2Array()
+		var half_width: float = capsule.radius
+		var half_height: float = capsule.height * 0.5
+		return PackedVector2Array([
+			Vector2(-half_width, -half_height), Vector2(half_width, -half_height),
+			Vector2(half_width, half_height), Vector2(-half_width, half_height),
+		])
+	if shape is ConvexPolygonShape2D:
+		return (shape as ConvexPolygonShape2D).points
+	return PackedVector2Array()

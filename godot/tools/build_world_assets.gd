@@ -9,6 +9,11 @@ func _init() -> void:
 	ResourceSaver.save(ts, TILESET_PATH)
 	ts = MapBuilderHelper.load_res(TILESET_PATH) as TileSet
 	var buildings: Dictionary = _build_all_buildings()
+	if OS.get_environment("ONLY_CITY") == "1":
+		CityMapsBuilder.build_all(ts, buildings)
+		print_rich("[color=green]City maps generated successfully.[/color]")
+		quit(0)
+		return
 	_build_interiors(ts)
 	_build_village_map(ts, buildings)
 	WildMapsBuilder.build_all(ts, buildings)
@@ -205,6 +210,31 @@ func _build_all_buildings() -> Dictionary:
 		var do_flip: bool = bool(spec[4]) if spec.size() > 4 else false
 		_save_building_scene(scene_path, id.capitalize(), spec[1], spec[2], spec[3], do_flip)
 		scenes[id] = MapBuilderHelper.load_res(scene_path) as PackedScene
+
+	var atlas_specs: Array[Array] = [
+		["city_basic_townhouse", "res://assets/art/buildings/sp_city_buildings_basic.png", Rect2(0, 0, 192, 192), Vector2(100, 40), true],
+		["city_basic_shop", "res://assets/art/buildings/sp_city_buildings_basic.png", Rect2(192, 0, 192, 192), Vector2(112, 40), true],
+		["city_basic_warehouse", "res://assets/art/buildings/sp_city_buildings_basic.png", Rect2(0, 192, 192, 192), Vector2(140, 46), true],
+		["city_basic_stable", "res://assets/art/buildings/sp_city_buildings_basic.png", Rect2(192, 192, 192, 192), Vector2(148, 46), true],
+		["city_service_inn", "res://assets/art/buildings/sp_city_buildings_services.png", Rect2(0, 0, 192, 192), Vector2(130, 44), true],
+		["city_service_bakery", "res://assets/art/buildings/sp_city_buildings_services.png", Rect2(192, 0, 192, 192), Vector2(126, 42), true],
+		["city_service_apothecary", "res://assets/art/buildings/sp_city_buildings_services.png", Rect2(0, 192, 192, 192), Vector2(116, 42), true],
+		["city_service_carpenter", "res://assets/art/buildings/sp_city_buildings_services.png", Rect2(192, 192, 192, 192), Vector2(138, 46), true],
+		["city_academy_main", "res://assets/art/buildings/sp_city_academy_kit.png", Rect2(0, 0, 288, 288), Vector2(230, 48), true],
+		["city_academy_library", "res://assets/art/buildings/sp_city_academy_kit.png", Rect2(288, 0, 288, 288), Vector2(244, 46), true],
+		["city_academy_dorm", "res://assets/art/buildings/sp_city_academy_kit.png", Rect2(0, 288, 288, 288), Vector2(204, 44), true],
+		["city_academy_gate", "res://assets/art/buildings/sp_city_academy_kit.png", Rect2(288, 288, 288, 288), Vector2.ZERO, true],
+	]
+	for spec: Array in atlas_specs:
+		var id: String = spec[0]
+		var scene_path: String = "res://maps/buildings/%s.tscn" % id
+		_save_atlas_building_scene(scene_path, id.capitalize(), spec[1], spec[2], spec[3], spec[4])
+		scenes[id] = MapBuilderHelper.load_res(scene_path) as PackedScene
+
+	var fountain_id: String = "city_fountain_landmark"
+	var fountain_path: String = "res://maps/buildings/%s.tscn" % fountain_id
+	_save_animated_fountain_scene(fountain_path)
+	scenes[fountain_id] = MapBuilderHelper.load_res(fountain_path) as PackedScene
 	return scenes
 
 
@@ -260,6 +290,103 @@ func _save_building_scene(
 		fcol.position = Vector2(0.0, -col_sz.y - frect.size.y * 0.5 - 4.0)
 		fade_area.add_child(fcol)
 		fcol.owner = root
+
+	MapBuilderHelper.save_scene(root, save_path)
+
+
+func _save_atlas_building_scene(
+	save_path: String,
+	node_name: String,
+	atlas_path: String,
+	region: Rect2,
+	col_sz: Vector2,
+	has_fade: bool
+) -> void:
+	var atlas: Texture2D = MapBuilderHelper.load_res(atlas_path) as Texture2D
+	var tex: AtlasTexture = AtlasTexture.new()
+	tex.atlas = atlas
+	tex.region = region
+
+	var root: StaticBody2D = StaticBody2D.new()
+	root.name = node_name
+	root.collision_layer = 1
+	root.collision_mask = 0
+	root.set_script(MapBuilderHelper.BUILDING_SCRIPT)
+
+	var spr: Sprite2D = Sprite2D.new()
+	spr.name = "Sprite2D"
+	spr.texture = tex
+	spr.offset = Vector2(0.0, -region.size.y * 0.5)
+	root.add_child(spr)
+	spr.owner = root
+
+	if col_sz != Vector2.ZERO:
+		var col: CollisionShape2D = CollisionShape2D.new()
+		col.name = "CollisionShape2D"
+		var rect: RectangleShape2D = RectangleShape2D.new()
+		rect.size = col_sz
+		col.shape = rect
+		col.position = Vector2(0.0, -col_sz.y * 0.5 - 2.0)
+		root.add_child(col)
+		col.owner = root
+
+	if has_fade:
+		var fade_area: Area2D = Area2D.new()
+		fade_area.name = "FadeArea"
+		fade_area.collision_layer = 0
+		fade_area.collision_mask = 2
+		root.add_child(fade_area)
+		fade_area.owner = root
+
+		var fcol: CollisionShape2D = CollisionShape2D.new()
+		fcol.name = "CollisionShape2D"
+		var frect: RectangleShape2D = RectangleShape2D.new()
+		var fw: float = maxf(64.0, col_sz.x + 12.0) if col_sz != Vector2.ZERO else region.size.x * 0.8
+		var fh: float = maxf(36.0, region.size.y - col_sz.y - 8.0)
+		frect.size = Vector2(fw, fh)
+		fcol.shape = frect
+		fcol.position = Vector2(0.0, -col_sz.y - frect.size.y * 0.5 - 4.0)
+		fade_area.add_child(fcol)
+		fcol.owner = root
+
+	MapBuilderHelper.save_scene(root, save_path)
+
+
+func _save_animated_fountain_scene(save_path: String) -> void:
+	var atlas: Texture2D = MapBuilderHelper.load_res(
+		"res://assets/art/buildings/sp_city_landmark_fountain_flowers_anim.png"
+	) as Texture2D
+	var frames: SpriteFrames = SpriteFrames.new()
+	frames.set_animation_loop(&"default", true)
+	frames.set_animation_speed(&"default", 8.0)
+	for frame_index: int in 4:
+		var tex: AtlasTexture = AtlasTexture.new()
+		tex.atlas = atlas
+		tex.region = Rect2(frame_index * 192, 0, 192, 192)
+		frames.add_frame(&"default", tex)
+
+	var root: StaticBody2D = StaticBody2D.new()
+	root.name = "City Fountain Landmark"
+	root.collision_layer = 1
+	root.collision_mask = 0
+
+	var spr: AnimatedSprite2D = AnimatedSprite2D.new()
+	spr.name = "AnimatedSprite2D"
+	spr.sprite_frames = frames
+	spr.animation = &"default"
+	spr.autoplay = &"default"
+	spr.offset = Vector2(0.0, -96.0)
+	root.add_child(spr)
+	spr.owner = root
+
+	var col: CollisionShape2D = CollisionShape2D.new()
+	col.name = "CollisionShape2D"
+	var rect: RectangleShape2D = RectangleShape2D.new()
+	rect.size = Vector2(154.0, 58.0)
+	col.shape = rect
+	col.position = Vector2(0.0, -33.0)
+	root.add_child(col)
+	col.owner = root
 
 	MapBuilderHelper.save_scene(root, save_path)
 
@@ -432,24 +559,22 @@ func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 		[Vector2(31, 34), Vector2(32, 44), 1.5],
 	])
 
+	# Petak ladang tile (tanah garap + tanggul + tanaman) di dalam ketiga kebun berpagar
+	MapBuilderHelper.add_village_farms(root, ysorted)
+
 	# 1) Kebun berpagar penuh menyambung rapat ke sisi kiri rumah Lastri (x=88..218, y=358..474)
-	MapBuilderHelper.add_garden_bed(ysorted, root, "GardenBedN", Vector2(148, 392), 0)
-	MapBuilderHelper.add_garden_bed(ysorted, root, "GardenBedS", Vector2(148, 444), 1)
 	_add_fence_h(ysorted, root, "FarmFenceWN", 108.0, 206.0, 358.0)
 	_add_fence_h(ysorted, root, "FarmFenceWS", 108.0, 206.0, 474.0)
 	_add_fence_v(ysorted, root, "FarmFenceWL", 88.0, 366.0, 474.0)
 	_add_fence_v(ysorted, root, "FarmFenceWR", 224.0, 424.0, 474.0)
 
 	# 2) Kebun berpagar penuh menyambung rapat ke sisi kanan rumah Arka (x=586..738, y=482..598)
-	MapBuilderHelper.add_garden_bed(ysorted, root, "GardenBedArkaN", Vector2(664, 514), 1)
-	MapBuilderHelper.add_garden_bed(ysorted, root, "GardenBedArkaS", Vector2(664, 566), 0)
 	_add_fence_h(ysorted, root, "FarmFenceSN", 604.0, 718.0, 482.0)
 	_add_fence_h(ysorted, root, "FarmFenceSS", 604.0, 718.0, 598.0)
 	_add_fence_v(ysorted, root, "FarmFenceSR", 738.0, 490.0, 598.0)
 	_add_fence_v(ysorted, root, "FarmFenceSL", 586.0, 550.0, 598.0)
 
 	# 3) Kebun berpagar 4 sisi rapat di halaman hijau timur (dekat Pandai Besi)
-	MapBuilderHelper.add_garden_bed(ysorted, root, "GardenBedEast", Vector2(890, 362), 0)
 	_add_fence_h(ysorted, root, "FarmFenceEN", 848.0, 932.0, 328.0)
 	_add_fence_h(ysorted, root, "FarmFenceES", 848.0, 932.0, 398.0)
 	_add_fence_v(ysorted, root, "FarmFenceER", 952.0, 336.0, 398.0)

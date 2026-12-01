@@ -136,7 +136,7 @@ const REGIONS: Dictionary = {
 		"biome": &"city",
 		"color": Color("#5d6a94"),
 		"shrine_id": &"kakademi",
-		"spawn_default": Vector2(704, 795),
+		"spawn_default": Vector2(704, 880),
 	},
 	&"kbawah": {
 		"id": &"kbawah",

@@ -22,7 +22,10 @@ func _init() -> void:
 		quit(1)
 		return
 
-	for rid: String in REGIONS:
+	var target_regions: Array[String] = REGIONS
+	if OS.get_environment("ONLY_CITY") == "1":
+		target_regions = ["kgate", "kpasar", "kakademi", "kbawah", "kpermukiman"]
+	for rid: String in target_regions:
 		_convert_region(rid, ts)
 
 	print_rich("[color=green]Selesai! Semua 14 peta luar kini 100%% TileMapLayer murni.[/color]")
@@ -52,7 +55,8 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 	protected.fill(false)
 	_mark_protected_nodes(root, protected, cols, rows)
 
-	# 2) Klasifikasi awal dari gambar tanah (0=grass, 1=road/cobble, 2=water)
+	# 2) Klasifikasi awal: 0=grass/background, 1=cobble biasa,
+	# 2=water, 3=paving jalan kota terang.
 	var is_city: bool = rid.begins_with("k")
 	var kind: Array[int] = []
 	kind.resize(cols * rows)
@@ -60,15 +64,20 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 
 	for r: int in rows:
 		for c: int in cols:
-			var col: Color = img.get_pixel(c * 16 + 8, r * 16 + 8)
-			var rv: float = col.r * 255.0
-			var gv: float = col.g * 255.0
-			var bv: float = col.b * 255.0
+			var mean_rgb: Vector3 = _cell_mean_rgb(img, c, r)
+			var rv: float = mean_rgb.x
+			var gv: float = mean_rgb.y
+			var bv: float = mean_rgb.z
 			var is_w: bool = bv > rv + 15.0 and bv > 130.0 and gv > 110.0 and rv < 175.0
 			var is_dirt: bool = rv > 120.0 and rv > gv + 18.0 and gv > 80.0 and bv < 120.0 and rv - bv > 60.0
 			var is_cobble: bool = absf(rv - gv) < 16.0 and (rv - bv) > 2.0 and (rv - bv) < 30.0 and rv > 115.0 and rv < 220.0
+			var chroma: float = maxf(rv, maxf(gv, bv)) - minf(rv, minf(gv, bv))
+			var lightness: float = (rv + gv + bv) / 3.0
+			var is_light_city_road: bool = is_city and chroma < 34.0 and lightness >= 180.0 and rv > bv + 4.0
 			if is_w and not protected[r * cols + c] and not is_city:
 				kind[r * cols + c] = 2
+			elif is_light_city_road:
+				kind[r * cols + c] = 3
 			elif is_dirt or (is_city and is_cobble):
 				kind[r * cols + c] = 1
 			else:
@@ -292,8 +301,12 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 					terrain.set_cell(Vector2i(c, r), 0, Vector2i(12 + v, 1))
 				else:
 					terrain.set_cell(Vector2i(c, r), 0, Vector2i(12 + v, 0))
+			elif k == 3:
+				# Baris 9 kolom 0..3 = paving batu putih untuk badan jalan kota.
+				terrain.set_cell(Vector2i(c, r), 0, Vector2i(v, 9))
 			elif k == 1:
 				if is_city:
+					# Baris 1 kolom 0..3 = paving abu-abu untuk trotoar/kapling.
 					terrain.set_cell(Vector2i(c, r), 0, Vector2i(v, 1))
 				else:
 					terrain.set_cell(Vector2i(c, r), 0, Vector2i(4 + v, 0))
@@ -498,6 +511,17 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 		push_error("Gagal menyimpan %s: %d" % [scene_path, save_err])
 	else:
 		print_rich("  [color=cyan]%s.tscn[/color] -> TileMapLayer (%dx%d ubin)" % [rid, cols, rows])
+
+
+func _cell_mean_rgb(img: Image, cell_x: int, cell_y: int) -> Vector3:
+	var total: Vector3 = Vector3.ZERO
+	var samples: int = 0
+	for offset_y: int in [2, 5, 8, 11, 14]:
+		for offset_x: int in [2, 5, 8, 11, 14]:
+			var color: Color = img.get_pixel(cell_x * 16 + offset_x, cell_y * 16 + offset_y)
+			total += Vector3(color.r, color.g, color.b) * 255.0
+			samples += 1
+	return total / float(samples)
 
 
 ## Jalan memiliki prioritas navigasi. Hanya pohon non-kota yang pangkal/collider-nya

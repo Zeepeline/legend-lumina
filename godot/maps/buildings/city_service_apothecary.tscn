@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_cfrf0"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_city_buildings_services.png" id="2_oqa17"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7skn6"]
+atlas = ExtResource("2_oqa17")
+region = Rect2(0, 192, 192, 192)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cnx0q"]
+size = Vector2(116, 42)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_31g6h"]
+size = Vector2(128, 142)
+
+[node name="City Service Apothecary" type="StaticBody2D" unique_id=648822201]
+collision_mask = 0
+script = ExtResource("1_cfrf0")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1843384787]
+texture = SubResource("AtlasTexture_7skn6")
+offset = Vector2(0, -96)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1291877911]
+position = Vector2(0, -23)
+shape = SubResource("RectangleShape2D_cnx0q")
+
+[node name="FadeArea" type="Area2D" parent="." unique_id=1384672790]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea" unique_id=1309743261]
+position = Vector2(0, -117)
+shape = SubResource("RectangleShape2D_31g6h")

@@ -82,6 +82,11 @@ const SHEET_FRAMES: int = 8
 		young = value
 		if is_inside_tree():
 			_apply_variant()
+@export var show_understory: bool = true:
+	set(value):
+		show_understory = value
+		if is_inside_tree():
+			_apply_variant()
 
 var _canopy_fade_tween: Tween = null
 var _sway_timer: Timer = null
@@ -130,7 +135,7 @@ func _apply_variant() -> void:
 		_understory = get_node_or_null("Understory") as Sprite2D
 	if _understory != null:
 		var uses_green_ground: bool = variant not in ["snow", "snow_tall", "swamp"]
-		_understory.visible = uses_green_ground
+		_understory.visible = show_understory and uses_green_ground
 		_understory.flip_h = posmod(int(position.x + position.y), 2) == 1
 		# Setiap objek pohon memengaruhi tepat 8x8 petak tanah (128x128 px).
 		_understory.scale = Vector2.ONE

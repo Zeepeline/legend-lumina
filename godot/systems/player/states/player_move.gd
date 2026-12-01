@@ -37,8 +37,8 @@ func physics_update(delta: float) -> void:
 		_sprint_exhausted = false
 	var sprinting: bool = wants_sprint and not _sprint_exhausted
 	if sprinting:
-		gs.drain_stamina(delta * 14.0)
-		p.stamina_delay = 0.45
+		gs.drain_stamina(delta * 7.5)
+		p.stamina_delay = 0.30
 	elif p.stamina_delay <= 0.0:
 		gs.regen_stamina(delta, 0.85)
 	p.update_facing(dir)

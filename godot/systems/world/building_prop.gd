@@ -17,6 +17,7 @@ func _ready() -> void:
 		fade_area.body_entered.connect(_on_fade_entered)
 		fade_area.body_exited.connect(_on_fade_exited)
 	_setup_night_lights()
+	NightLightFx.ensure_occluders_for_body(self)
 	if EventsBus.ref != null:
 		EventsBus.ref.time_of_day_changed.connect(_on_time_changed)
 	if GameStateStore.ref != null:
@@ -44,6 +45,9 @@ func _setup_night_lights() -> void:
 	_porch_light.color = Color(1.0, 0.80, 0.44, 1.0)
 	_porch_light.texture = NightLightFx.radial_light_texture()
 	_porch_light.texture_scale = 0.85
+	_porch_light.shadow_enabled = true
+	_porch_light.shadow_filter = Light2D.SHADOW_FILTER_PCF5
+	_porch_light.shadow_filter_smooth = 1.5
 	_porch_light.enabled = false
 	add_child(_porch_light)
 
