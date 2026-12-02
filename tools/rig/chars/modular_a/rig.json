@@ -1,0 +1,1267 @@
+{
+  "format": "modular_rig_demo_v1",
+  "units": "source_image_pixels",
+  "uniform_scale": 0.125,
+  "source_size": [
+    887,
+    1774
+  ],
+  "source_sha256": "cb8a179abce1dbd7f10df6bc9ddf620135e3c0c971d678f32de089357c5b2b13",
+  "directions": {
+    "S": [
+      "S",
+      false
+    ],
+    "SW": [
+      "SW",
+      false
+    ],
+    "W": [
+      "W",
+      false
+    ],
+    "NW": [
+      "NW",
+      false
+    ],
+    "N": [
+      "N",
+      false
+    ],
+    "SE": [
+      "SW",
+      true
+    ],
+    "E": [
+      "W",
+      true
+    ],
+    "NE": [
+      "NW",
+      true
+    ]
+  },
+  "parts": {
+    "S": {
+      "head": {
+        "texture": "parts/S_head.png",
+        "source_box": [
+          32,
+          51,
+          153,
+          183
+        ],
+        "size": [
+          121,
+          132
+        ],
+        "pivot": [
+          60.5,
+          118.8
+        ],
+        "end": [
+          60.5,
+          118.8
+        ],
+        "sha256": "208d306716c0d6d0a29b864b1aa388ef2aa39f9303126032a43d722ef9146b23"
+      },
+      "torso": {
+        "texture": "parts/S_torso.png",
+        "source_box": [
+          39,
+          260,
+          146,
+          385
+        ],
+        "size": [
+          107,
+          125
+        ],
+        "pivot": [
+          53.5,
+          95.0
+        ],
+        "end": [
+          53.5,
+          95.0
+        ],
+        "sha256": "606ab56065ccc0d214df2dc10f41755501d63e8407a84681873189bf1b8b0529",
+        "sockets": {
+          "head": [
+            53.5,
+            12.5
+          ],
+          "near_upper_arm": [
+            21.400000000000002,
+            27.5
+          ],
+          "far_upper_arm": [
+            85.60000000000001,
+            27.5
+          ],
+          "near_thigh": [
+            38.519999999999996,
+            103.75
+          ],
+          "far_thigh": [
+            68.48,
+            103.75
+          ]
+        }
+      },
+      "near_upper_arm": {
+        "texture": "parts/S_near_upper_arm.png",
+        "source_box": [
+          68,
+          467,
+          117,
+          548
+        ],
+        "size": [
+          49,
+          81
+        ],
+        "pivot": [
+          24.5,
+          15.39
+        ],
+        "end": [
+          24.5,
+          64.8
+        ],
+        "sha256": "b945a3e96281768cb57b7f1e3214ee6ef1c5e915aada7ddbbb6d80dc36be4d46"
+      },
+      "near_forearm": {
+        "texture": "parts/S_near_forearm.png",
+        "source_box": [
+          65,
+          637,
+          121,
+          721
+        ],
+        "size": [
+          56,
+          84
+        ],
+        "pivot": [
+          28.0,
+          15.96
+        ],
+        "end": [
+          28.0,
+          67.2
+        ],
+        "sha256": "05fe9532045a2fed1d24bf3b85b13d77920de014b105c956dd2565219aeb0b77"
+      },
+      "far_upper_arm": {
+        "texture": "parts/S_far_upper_arm.png",
+        "source_box": [
+          69,
+          810,
+          118,
+          891
+        ],
+        "size": [
+          49,
+          81
+        ],
+        "pivot": [
+          24.5,
+          15.39
+        ],
+        "end": [
+          24.5,
+          64.8
+        ],
+        "sha256": "f0feb43e2746ae6016ec608bc8aae52a851fb98aff2c838538449fcb9c5ed392"
+      },
+      "far_forearm": {
+        "texture": "parts/S_far_forearm.png",
+        "source_box": [
+          65,
+          981,
+          122,
+          1066
+        ],
+        "size": [
+          57,
+          85
+        ],
+        "pivot": [
+          28.5,
+          16.15
+        ],
+        "end": [
+          28.5,
+          68.0
+        ],
+        "sha256": "89c3ac0c27cd52673f3cde8a3901f1f62213890b436fbf9859f14646388ef72a"
+      },
+      "near_thigh": {
+        "texture": "parts/S_near_thigh.png",
+        "source_box": [
+          62,
+          1151,
+          123,
+          1250
+        ],
+        "size": [
+          61,
+          99
+        ],
+        "pivot": [
+          30.5,
+          18.81
+        ],
+        "end": [
+          30.5,
+          79.2
+        ],
+        "sha256": "637a24b51d92f7e5945c92e975374962a60394da67f7a3423b5c1331f5cd1656"
+      },
+      "near_shin": {
+        "texture": "parts/S_near_shin.png",
+        "source_box": [
+          62,
+          1328,
+          123,
+          1402
+        ],
+        "size": [
+          61,
+          74
+        ],
+        "pivot": [
+          30.5,
+          14.06
+        ],
+        "end": [
+          30.5,
+          73
+        ],
+        "sha256": "a98c5ea0f99194c3aec5ad4350d3e77e3cb7231217984dc7e924bbc9e616754f"
+      },
+      "far_thigh": {
+        "texture": "parts/S_far_thigh.png",
+        "source_box": [
+          61,
+          1475,
+          120,
+          1564
+        ],
+        "size": [
+          59,
+          89
+        ],
+        "pivot": [
+          29.5,
+          16.91
+        ],
+        "end": [
+          29.5,
+          71.2
+        ],
+        "sha256": "423c1f46c919669541674f32a0bbb5d223200fc290e766f18f51a32c66c1729e"
+      },
+      "far_shin": {
+        "texture": "parts/S_far_shin.png",
+        "source_box": [
+          60,
+          1651,
+          123,
+          1731
+        ],
+        "size": [
+          63,
+          80
+        ],
+        "pivot": [
+          31.5,
+          15.2
+        ],
+        "end": [
+          31.5,
+          79
+        ],
+        "sha256": "2cd9383aa51f76c2a2ce0e2887da048e6fbf9256b49490c660505156b12da269"
+      }
+    },
+    "SW": {
+      "head": {
+        "texture": "parts/SW_head.png",
+        "source_box": [
+          219,
+          52,
+          327,
+          184
+        ],
+        "size": [
+          108,
+          132
+        ],
+        "pivot": [
+          54.0,
+          118.8
+        ],
+        "end": [
+          54.0,
+          118.8
+        ],
+        "sha256": "f879fb8806a60d0c5ecdc10eb349821cac1784fb3355c1c8010849424e4aca9c"
+      },
+      "torso": {
+        "texture": "parts/SW_torso.png",
+        "source_box": [
+          219,
+          260,
+          319,
+          386
+        ],
+        "size": [
+          100,
+          126
+        ],
+        "pivot": [
+          50.0,
+          95.76
+        ],
+        "end": [
+          50.0,
+          95.76
+        ],
+        "sha256": "9f7b29e1cbb24153ed87176dc80509c05b11a8bca3d6db0d3b4ad45ca10762b5",
+        "sockets": {
+          "head": [
+            50.0,
+            12.600000000000001
+          ],
+          "near_upper_arm": [
+            82.0,
+            27.72
+          ],
+          "far_upper_arm": [
+            16.0,
+            27.72
+          ],
+          "near_thigh": [
+            65.0,
+            104.58
+          ],
+          "far_thigh": [
+            33.0,
+            104.58
+          ]
+        }
+      },
+      "near_upper_arm": {
+        "texture": "parts/SW_near_upper_arm.png",
+        "source_box": [
+          241,
+          467,
+          293,
+          551
+        ],
+        "size": [
+          52,
+          84
+        ],
+        "pivot": [
+          26.0,
+          15.96
+        ],
+        "end": [
+          26.0,
+          67.2
+        ],
+        "sha256": "87e44cf9402b63a936ef08b1d145079b0bb2d464c8fa30837607bc187c64b2de"
+      },
+      "near_forearm": {
+        "texture": "parts/SW_near_forearm.png",
+        "source_box": [
+          235,
+          638,
+          291,
+          724
+        ],
+        "size": [
+          56,
+          86
+        ],
+        "pivot": [
+          28.0,
+          16.34
+        ],
+        "end": [
+          28.0,
+          68.8
+        ],
+        "sha256": "c147a3bdad117182fb437c40e68b6a90c195bdab65f207e96bf21182e2a04802"
+      },
+      "far_upper_arm": {
+        "texture": "parts/SW_far_upper_arm.png",
+        "source_box": [
+          241,
+          811,
+          293,
+          893
+        ],
+        "size": [
+          52,
+          82
+        ],
+        "pivot": [
+          26.0,
+          15.58
+        ],
+        "end": [
+          26.0,
+          65.6
+        ],
+        "sha256": "a077b9ba443eb27dc3b0d615fe165e89a420a0eb4cf507e2a5bc67a4dc9526ae"
+      },
+      "far_forearm": {
+        "texture": "parts/SW_far_forearm.png",
+        "source_box": [
+          236,
+          984,
+          291,
+          1067
+        ],
+        "size": [
+          55,
+          83
+        ],
+        "pivot": [
+          27.5,
+          15.77
+        ],
+        "end": [
+          27.5,
+          66.4
+        ],
+        "sha256": "3c492711cdcaef9191ad5b41455e317762cba7bc31c78198676c126f56aa89ee"
+      },
+      "near_thigh": {
+        "texture": "parts/SW_near_thigh.png",
+        "source_box": [
+          235,
+          1153,
+          298,
+          1250
+        ],
+        "size": [
+          63,
+          97
+        ],
+        "pivot": [
+          31.5,
+          18.43
+        ],
+        "end": [
+          31.5,
+          77.6
+        ],
+        "sha256": "9dbb4f1917bda5dae34d16ef19ed35b41ccbc07eb04c508eaf68dd093f43daa6"
+      },
+      "near_shin": {
+        "texture": "parts/SW_near_shin.png",
+        "source_box": [
+          231,
+          1326,
+          295,
+          1404
+        ],
+        "size": [
+          64,
+          78
+        ],
+        "pivot": [
+          41.6,
+          14.82
+        ],
+        "end": [
+          41.6,
+          77
+        ],
+        "sha256": "d5fb75e48f82e0a640a282606cdf61501a0a091b33d00d65fb096a232b62f2d6"
+      },
+      "far_thigh": {
+        "texture": "parts/SW_far_thigh.png",
+        "source_box": [
+          239,
+          1477,
+          299,
+          1567
+        ],
+        "size": [
+          60,
+          90
+        ],
+        "pivot": [
+          30.0,
+          17.1
+        ],
+        "end": [
+          30.0,
+          72.0
+        ],
+        "sha256": "edaf48721b79da36ec50d5aadb4c5d25281c023c8b2d3bee5e63bde90967a678"
+      },
+      "far_shin": {
+        "texture": "parts/SW_far_shin.png",
+        "source_box": [
+          231,
+          1651,
+          292,
+          1728
+        ],
+        "size": [
+          61,
+          77
+        ],
+        "pivot": [
+          39.65,
+          14.63
+        ],
+        "end": [
+          39.65,
+          76
+        ],
+        "sha256": "e4cef6088aed31b341c4bab658783a2d2a90c1c807b10dbd0268a42a60fe750d"
+      }
+    },
+    "W": {
+      "head": {
+        "texture": "parts/W_head.png",
+        "source_box": [
+          386,
+          52,
+          500,
+          182
+        ],
+        "size": [
+          114,
+          130
+        ],
+        "pivot": [
+          57.0,
+          117.0
+        ],
+        "end": [
+          57.0,
+          117.0
+        ],
+        "sha256": "21377ad5f74e212368866862e498f0d9236457859c5266096ef4757a71ac7a03"
+      },
+      "torso": {
+        "texture": "parts/W_torso.png",
+        "source_box": [
+          397,
+          260,
+          482,
+          386
+        ],
+        "size": [
+          85,
+          126
+        ],
+        "pivot": [
+          42.5,
+          95.76
+        ],
+        "end": [
+          42.5,
+          95.76
+        ],
+        "sha256": "ef1642c7f735d1791766e41a0d3593290f5936b5fec62b72892afd4fa289611d",
+        "sockets": {
+          "head": [
+            42.5,
+            12.600000000000001
+          ],
+          "near_upper_arm": [
+            55.25,
+            27.72
+          ],
+          "far_upper_arm": [
+            28.900000000000002,
+            27.72
+          ],
+          "near_thigh": [
+            51.0,
+            104.58
+          ],
+          "far_thigh": [
+            35.699999999999996,
+            104.58
+          ]
+        }
+      },
+      "near_upper_arm": {
+        "texture": "parts/W_near_upper_arm.png",
+        "source_box": [
+          420,
+          466,
+          467,
+          554
+        ],
+        "size": [
+          47,
+          88
+        ],
+        "pivot": [
+          23.5,
+          16.72
+        ],
+        "end": [
+          23.5,
+          70.4
+        ],
+        "sha256": "aaaa454372de32ecc747f7253be032fef9d84226f614b0e4f1b0c8e2bddb46fd"
+      },
+      "near_forearm": {
+        "texture": "parts/W_near_forearm.png",
+        "source_box": [
+          412,
+          636,
+          467,
+          727
+        ],
+        "size": [
+          55,
+          91
+        ],
+        "pivot": [
+          27.5,
+          17.29
+        ],
+        "end": [
+          27.5,
+          72.8
+        ],
+        "sha256": "b2cef805f9bda7c556e9acd39f893ceaaaaa2501c782e7a219bfab456e8ee028"
+      },
+      "far_upper_arm": {
+        "texture": "parts/W_far_upper_arm.png",
+        "source_box": [
+          421,
+          808,
+          468,
+          895
+        ],
+        "size": [
+          47,
+          87
+        ],
+        "pivot": [
+          23.5,
+          16.53
+        ],
+        "end": [
+          23.5,
+          69.6
+        ],
+        "sha256": "ca9463736ed85f31b2c13955e044afbe9ab86135982415b0ddc62ed1a0b1bef6"
+      },
+      "far_forearm": {
+        "texture": "parts/W_far_forearm.png",
+        "source_box": [
+          411,
+          980,
+          469,
+          1072
+        ],
+        "size": [
+          58,
+          92
+        ],
+        "pivot": [
+          29.0,
+          17.48
+        ],
+        "end": [
+          29.0,
+          73.6
+        ],
+        "sha256": "af873f2a66d34a0b4c61729bd9fff6645f613b2edbf1f9ea7fa29f50061e28dd"
+      },
+      "near_thigh": {
+        "texture": "parts/W_near_thigh.png",
+        "source_box": [
+          416,
+          1151,
+          471,
+          1250
+        ],
+        "size": [
+          55,
+          99
+        ],
+        "pivot": [
+          27.5,
+          18.81
+        ],
+        "end": [
+          27.5,
+          79.2
+        ],
+        "sha256": "1351e7674a23fd819967a3b89532ef56c622b0667841597629cd85dd9db70e93"
+      },
+      "near_shin": {
+        "texture": "parts/W_near_shin.png",
+        "source_box": [
+          404,
+          1328,
+          471,
+          1402
+        ],
+        "size": [
+          67,
+          74
+        ],
+        "pivot": [
+          43.55,
+          14.06
+        ],
+        "end": [
+          43.55,
+          73
+        ],
+        "sha256": "a0dde431d164e7ef9f1039df5e3bc7f6e7488efc9bd54004cf8af67a564342df"
+      },
+      "far_thigh": {
+        "texture": "parts/W_far_thigh.png",
+        "source_box": [
+          417,
+          1475,
+          471,
+          1569
+        ],
+        "size": [
+          54,
+          94
+        ],
+        "pivot": [
+          27.0,
+          17.86
+        ],
+        "end": [
+          27.0,
+          75.2
+        ],
+        "sha256": "a3d968270d451b8a8a39f38252444ae86949ca53c8fa83d3751214626031cf13"
+      },
+      "far_shin": {
+        "texture": "parts/W_far_shin.png",
+        "source_box": [
+          404,
+          1651,
+          471,
+          1728
+        ],
+        "size": [
+          67,
+          77
+        ],
+        "pivot": [
+          43.55,
+          14.63
+        ],
+        "end": [
+          43.55,
+          76
+        ],
+        "sha256": "4d7c0d7d04cab001dad979651266deb23634abbf9a0a9e1e20eb322d3f0f8719"
+      }
+    },
+    "NW": {
+      "head": {
+        "texture": "parts/NW_head.png",
+        "source_box": [
+          562,
+          50,
+          677,
+          182
+        ],
+        "size": [
+          115,
+          132
+        ],
+        "pivot": [
+          57.5,
+          118.8
+        ],
+        "end": [
+          57.5,
+          118.8
+        ],
+        "sha256": "c544a680a91cfd714b06edf8c8d8821a1f6d3cedf2189657d1097d5b085e1673"
+      },
+      "torso": {
+        "texture": "parts/NW_torso.png",
+        "source_box": [
+          568,
+          260,
+          664,
+          387
+        ],
+        "size": [
+          96,
+          127
+        ],
+        "pivot": [
+          48.0,
+          96.52
+        ],
+        "end": [
+          48.0,
+          96.52
+        ],
+        "sha256": "a05c13759e1423c095ff4a06737bce555376ace61133c8d4ab5e1e6da51f90f1",
+        "sockets": {
+          "head": [
+            48.0,
+            12.700000000000001
+          ],
+          "near_upper_arm": [
+            17.28,
+            27.94
+          ],
+          "far_upper_arm": [
+            80.64,
+            27.94
+          ],
+          "near_thigh": [
+            33.599999999999994,
+            105.41
+          ],
+          "far_thigh": [
+            63.36,
+            105.41
+          ]
+        }
+      },
+      "near_upper_arm": {
+        "texture": "parts/NW_near_upper_arm.png",
+        "source_box": [
+          592,
+          467,
+          644,
+          552
+        ],
+        "size": [
+          52,
+          85
+        ],
+        "pivot": [
+          26.0,
+          16.15
+        ],
+        "end": [
+          26.0,
+          68.0
+        ],
+        "sha256": "e2a695b3e41b3cafffcdc1e20b1e0c661e481124045730ffa0ce707566cba0aa"
+      },
+      "near_forearm": {
+        "texture": "parts/NW_near_forearm.png",
+        "source_box": [
+          595,
+          637,
+          651,
+          723
+        ],
+        "size": [
+          56,
+          86
+        ],
+        "pivot": [
+          28.0,
+          16.34
+        ],
+        "end": [
+          28.0,
+          68.8
+        ],
+        "sha256": "5c444d96ddd617c1194beaefba5c8979ba486afcc3b10a6fb03b1fc6b579804e"
+      },
+      "far_upper_arm": {
+        "texture": "parts/NW_far_upper_arm.png",
+        "source_box": [
+          592,
+          810,
+          644,
+          894
+        ],
+        "size": [
+          52,
+          84
+        ],
+        "pivot": [
+          26.0,
+          15.96
+        ],
+        "end": [
+          26.0,
+          67.2
+        ],
+        "sha256": "d54cb9e310fd859a042376f6e2d1dfaacbcc4e6e03f9c21a250b83164939319f"
+      },
+      "far_forearm": {
+        "texture": "parts/NW_far_forearm.png",
+        "source_box": [
+          596,
+          981,
+          651,
+          1067
+        ],
+        "size": [
+          55,
+          86
+        ],
+        "pivot": [
+          27.5,
+          16.34
+        ],
+        "end": [
+          27.5,
+          68.8
+        ],
+        "sha256": "f4c5218c579d17bc31e7b059274f1c26b1e7071f22077c1eed3b46ca3e413e63"
+      },
+      "near_thigh": {
+        "texture": "parts/NW_near_thigh.png",
+        "source_box": [
+          586,
+          1153,
+          650,
+          1250
+        ],
+        "size": [
+          64,
+          97
+        ],
+        "pivot": [
+          32.0,
+          18.43
+        ],
+        "end": [
+          32.0,
+          77.6
+        ],
+        "sha256": "a36a8476f46fbfa90db6c849e0925398dde44e1e7567302ee55e2b806699efcf"
+      },
+      "near_shin": {
+        "texture": "parts/NW_near_shin.png",
+        "source_box": [
+          586,
+          1328,
+          647,
+          1405
+        ],
+        "size": [
+          61,
+          77
+        ],
+        "pivot": [
+          39.65,
+          14.63
+        ],
+        "end": [
+          39.65,
+          76
+        ],
+        "sha256": "13ef272507c4bfd79b947c982e6b05c63576ae64f904fd3328ccccfacd8e0739"
+      },
+      "far_thigh": {
+        "texture": "parts/NW_far_thigh.png",
+        "source_box": [
+          588,
+          1476,
+          648,
+          1566
+        ],
+        "size": [
+          60,
+          90
+        ],
+        "pivot": [
+          30.0,
+          17.1
+        ],
+        "end": [
+          30.0,
+          72.0
+        ],
+        "sha256": "a78a2ec99896076fdaf63bf16d567f7f9ef38393e6ee2f4f7a785522c220f44f"
+      },
+      "far_shin": {
+        "texture": "parts/NW_far_shin.png",
+        "source_box": [
+          591,
+          1651,
+          649,
+          1731
+        ],
+        "size": [
+          58,
+          80
+        ],
+        "pivot": [
+          37.7,
+          15.2
+        ],
+        "end": [
+          37.7,
+          79
+        ],
+        "sha256": "dc33640ab5ecb73e32652922b5e70d58388933caff700216d26a97ced93b030b"
+      }
+    },
+    "N": {
+      "head": {
+        "texture": "parts/N_head.png",
+        "source_box": [
+          732,
+          52,
+          857,
+          184
+        ],
+        "size": [
+          125,
+          132
+        ],
+        "pivot": [
+          62.5,
+          118.8
+        ],
+        "end": [
+          62.5,
+          118.8
+        ],
+        "sha256": "3c672b5a27db1efbd31349e7ce63c72847e0e92fe8691f18d423ac97cf1064d2"
+      },
+      "torso": {
+        "texture": "parts/N_torso.png",
+        "source_box": [
+          741,
+          260,
+          849,
+          385
+        ],
+        "size": [
+          108,
+          125
+        ],
+        "pivot": [
+          54.0,
+          95.0
+        ],
+        "end": [
+          54.0,
+          95.0
+        ],
+        "sha256": "2544591bd2100ba2d5946162db05f3948347557b4376cd376852fd9421544cb0",
+        "sockets": {
+          "head": [
+            54.0,
+            12.5
+          ],
+          "near_upper_arm": [
+            86.4,
+            27.5
+          ],
+          "far_upper_arm": [
+            21.6,
+            27.5
+          ],
+          "near_thigh": [
+            69.12,
+            103.75
+          ],
+          "far_thigh": [
+            38.879999999999995,
+            103.75
+          ]
+        }
+      },
+      "near_upper_arm": {
+        "texture": "parts/N_near_upper_arm.png",
+        "source_box": [
+          769,
+          465,
+          820,
+          550
+        ],
+        "size": [
+          51,
+          85
+        ],
+        "pivot": [
+          25.5,
+          16.15
+        ],
+        "end": [
+          25.5,
+          68.0
+        ],
+        "sha256": "197a64f4e05d6f17daa712e110fcd83cc8a2e91b234cec0debb6320ed2b5cc45"
+      },
+      "near_forearm": {
+        "texture": "parts/N_near_forearm.png",
+        "source_box": [
+          766,
+          636,
+          823,
+          725
+        ],
+        "size": [
+          57,
+          89
+        ],
+        "pivot": [
+          28.5,
+          16.91
+        ],
+        "end": [
+          28.5,
+          71.2
+        ],
+        "sha256": "e826530a5fcd0c436998feb31cae5af605f32dc74f2e3905d974a260fbcd3ef0"
+      },
+      "far_upper_arm": {
+        "texture": "parts/N_far_upper_arm.png",
+        "source_box": [
+          769,
+          808,
+          820,
+          891
+        ],
+        "size": [
+          51,
+          83
+        ],
+        "pivot": [
+          25.5,
+          15.77
+        ],
+        "end": [
+          25.5,
+          66.4
+        ],
+        "sha256": "c4c2dc4984de91e782e113244c4780f52f4133c95bd73cf48119105a02b64536"
+      },
+      "far_forearm": {
+        "texture": "parts/N_far_forearm.png",
+        "source_box": [
+          766,
+          981,
+          822,
+          1070
+        ],
+        "size": [
+          56,
+          89
+        ],
+        "pivot": [
+          28.0,
+          16.91
+        ],
+        "end": [
+          28.0,
+          71.2
+        ],
+        "sha256": "92af4a4fba868113c7a48ccd6bab4bda632717d1f8d95b594cbb396f6fcd3dfd"
+      },
+      "near_thigh": {
+        "texture": "parts/N_near_thigh.png",
+        "source_box": [
+          764,
+          1151,
+          827,
+          1250
+        ],
+        "size": [
+          63,
+          99
+        ],
+        "pivot": [
+          31.5,
+          18.81
+        ],
+        "end": [
+          31.5,
+          79.2
+        ],
+        "sha256": "a642e221f37dba08a396cf2d79d192c6c76c23759a1309a88ad1b5c1c76f8276"
+      },
+      "near_shin": {
+        "texture": "parts/N_near_shin.png",
+        "source_box": [
+          764,
+          1328,
+          827,
+          1405
+        ],
+        "size": [
+          63,
+          77
+        ],
+        "pivot": [
+          31.5,
+          14.63
+        ],
+        "end": [
+          31.5,
+          76
+        ],
+        "sha256": "7a40479317dc827fda87a4514ec4518c2702097795a726cd44037897d21f0a58"
+      },
+      "far_thigh": {
+        "texture": "parts/N_far_thigh.png",
+        "source_box": [
+          766,
+          1475,
+          827,
+          1565
+        ],
+        "size": [
+          61,
+          90
+        ],
+        "pivot": [
+          30.5,
+          17.1
+        ],
+        "end": [
+          30.5,
+          72.0
+        ],
+        "sha256": "7fa2c70680d5872d75baf166071b3b9b6274b725946b68d3565ba69f28e5e944"
+      },
+      "far_shin": {
+        "texture": "parts/N_far_shin.png",
+        "source_box": [
+          764,
+          1651,
+          828,
+          1729
+        ],
+        "size": [
+          64,
+          78
+        ],
+        "pivot": [
+          32.0,
+          14.82
+        ],
+        "end": [
+          32.0,
+          77
+        ],
+        "sha256": "2fec038db44792039b49f0f6c8396a34368b6300ba7f6cc197d22debd72ecabc"
+      }
+    }
+  },
+  "notes": "Estimated sockets and pivots; no independent limb scaling; Sheet B absent."
+}
