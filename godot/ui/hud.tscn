@@ -216,7 +216,7 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -118.0
+offset_left = -192.0
 offset_top = 4.0
 offset_right = -4.0
 offset_bottom = 20.0
@@ -285,6 +285,13 @@ texture = ExtResource("10_scroll")
 expand_mode = 1
 stretch_mode = 5
 
+[node name="QuestArrowIcon" type="Control" parent="TopRightCapsule/HBox"]
+visible = false
+custom_minimum_size = Vector2(8, 9)
+layout_mode = 2
+script = ExtResource("4_icon")
+icon_kind = "quest_arrow"
+
 [node name="QuestNameBtn" type="Button" parent="TopRightCapsule/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -306,7 +313,7 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -150.0
+offset_left = -168.0
 offset_top = 23.0
 offset_right = -3.0
 offset_bottom = 50.0

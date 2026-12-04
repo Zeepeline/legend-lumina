@@ -2,15 +2,101 @@ class_name FeatureTooltip
 extends Control
 ## Tooltip aksi interaktif non-blocking di HUD: menampilkan instruksi singkat fitur saat pemain harus melakukannya langsung.
 
+const PANEL_WIDTH: float = 216.0
+const PANEL_TOP_Y: float = 26.0
+const REDRAW_STEP: float = 1.0 / 15.0
+
+const COL_INK: Color = Color(0.329, 0.098, 0.125, 1.0)
+const COL_GOLD_BRIGHT: Color = Color(1.0, 0.87, 0.44, 1.0)
+const COL_DONE_BRIGHT: Color = Color(0.56, 0.95, 0.56, 1.0)
+const COL_RETICLE_OUTLINE: Color = Color(0.08, 0.04, 0.02, 0.92)
+
+const IC_SCROLL: Texture2D = preload("res://assets/art/ui/ic_scroll.png")
+const IC_HOLY: Texture2D = preload("res://assets/art/ui/ic_holy.png")
+
+
+class PixelTargetBracket extends Control:
+	var bracket_color: Color = COL_GOLD_BRIGHT
+	var outline_color: Color = COL_RETICLE_OUTLINE
+	var arm_len: float = 5.0
+	var thickness: float = 2.0
+
+	func set_bracket_alpha(a: float) -> void:
+		var clamped: float = clampf(a, 0.0, 1.0)
+		if is_equal_approx(bracket_color.a, clamped):
+			return
+		bracket_color.a = clamped
+		queue_redraw()
+
+	func _draw() -> void:
+		var w: float = floorf(size.x)
+		var h: float = floorf(size.y)
+		if w < 6.0 or h < 6.0:
+			return
+		var t: float = thickness
+		var lx: float = minf(arm_len, maxf(2.0, floorf((w - 2.0) * 0.35)))
+		var ly: float = minf(arm_len, maxf(2.0, floorf((h - 2.0) * 0.35)))
+		var x0: float = 1.0
+		var y0: float = 1.0
+		var x1: float = w - 1.0
+		var y1: float = h - 1.0
+
+		var out_col: Color = Color(
+			outline_color.r,
+			outline_color.g,
+			outline_color.b,
+			outline_color.a * clampf(bracket_color.a + 0.18, 0.35, 1.0)
+		)
+
+		# Gambar seluruh outline piksel dulu agar garis siku vertikal tidak menimpa isi horizontal.
+		draw_rect(Rect2(x0 - 1.0, y0 - 1.0, lx + 2.0, t + 2.0), out_col)
+		draw_rect(Rect2(x0 - 1.0, y0 - 1.0, t + 2.0, ly + 2.0), out_col)
+
+		draw_rect(Rect2(x1 - lx - 1.0, y0 - 1.0, lx + 2.0, t + 2.0), out_col)
+		draw_rect(Rect2(x1 - t - 1.0, y0 - 1.0, t + 2.0, ly + 2.0), out_col)
+
+		draw_rect(Rect2(x0 - 1.0, y1 - t - 1.0, lx + 2.0, t + 2.0), out_col)
+		draw_rect(Rect2(x0 - 1.0, y1 - ly - 1.0, t + 2.0, ly + 2.0), out_col)
+
+		draw_rect(Rect2(x1 - lx - 1.0, y1 - t - 1.0, lx + 2.0, t + 2.0), out_col)
+		draw_rect(Rect2(x1 - t - 1.0, y1 - ly - 1.0, t + 2.0, ly + 2.0), out_col)
+
+		# Isi siku L emas cerah tajam 1:1.
+		draw_rect(Rect2(x0, y0, lx, t), bracket_color)
+		draw_rect(Rect2(x0, y0, t, ly), bracket_color)
+
+		draw_rect(Rect2(x1 - lx, y0, lx, t), bracket_color)
+		draw_rect(Rect2(x1 - t, y0, t, ly), bracket_color)
+
+		draw_rect(Rect2(x0, y1 - t, lx, t), bracket_color)
+		draw_rect(Rect2(x0, y1 - ly, t, ly), bracket_color)
+
+		draw_rect(Rect2(x1 - lx, y1 - t, lx, t), bracket_color)
+		draw_rect(Rect2(x1 - t, y1 - ly, t, ly), bracket_color)
+
+
 var _highlight_layer: Control = null
-var _highlights: Array[ReferenceRect] = []
+var _highlights: Array[Control] = []
 var _panel: PanelContainer = null
+var _icon_rect: TextureRect = null
 var _title_lbl: Label = null
 var _body_lbl: Label = null
 var _status_lbl: Label = null
 
 var _active: bool = false
 var _pulse_t: float = 0.0
+var _redraw_accum: float = 0.0
+var _action_seq: int = 0
+var _show_tween: Tween = null
+
+
+static func format_status_color(is_done: bool) -> Color:
+	return COL_DONE_BRIGHT if is_done else COL_GOLD_BRIGHT
+
+
+static func panel_span_x(viewport_w: float = 480.0) -> Vector2:
+	var half_w: float = PANEL_WIDTH * 0.5
+	return Vector2(viewport_w * 0.5 - half_w, viewport_w * 0.5 + half_w)
 
 
 func _ready() -> void:
@@ -19,29 +105,68 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+	set_process(false)
 	_build_ui()
 
 
+func _exit_tree() -> void:
+	if _show_tween != null and _show_tween.is_valid():
+		_show_tween.kill()
+	_show_tween = null
+	_clear_highlights()
+
+
 func _process(delta: float) -> void:
-	if not _active:
+	if not _active or _highlights.is_empty():
+		set_process(false)
 		return
-	_pulse_t += delta * 4.5
-	var alpha: float = 0.55 + 0.45 * sin(_pulse_t)
-	for rr: ReferenceRect in _highlights:
-		if is_instance_valid(rr):
-			rr.border_color = Color(1.0, 0.85, 0.25, alpha)
+	_redraw_accum += delta
+	if _redraw_accum < REDRAW_STEP:
+		return
+	_pulse_t += _redraw_accum * 4.5
+	_redraw_accum = 0.0
+	var alpha: float = 0.58 + 0.42 * sin(_pulse_t)
+	for br: Control in _highlights:
+		if is_instance_valid(br) and br is PixelTargetBracket:
+			(br as PixelTargetBracket).set_bracket_alpha(alpha)
 
 
 func show_action(title_text: String, body_text: String, target_paths: Array = []) -> void:
+	_action_seq += 1
 	_active = true
 	_pulse_t = 0.0
+	_redraw_accum = 0.0
 	visible = true
+
+	if _show_tween != null and _show_tween.is_valid():
+		_show_tween.kill()
+	_show_tween = null
+
 	_title_lbl.text = title_text
 	_body_lbl.text = body_text
 	_status_lbl.text = "Lakukan"
-	_status_lbl.modulate = Color(0.95, 0.78, 0.28, 1.0)
-	_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_status_lbl.add_theme_color_override(&"font_color", format_status_color(false))
+	_status_lbl.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	if _icon_rect != null:
+		_icon_rect.texture = IC_SCROLL
+
 	_update_highlights(target_paths)
+	set_process(not _highlights.is_empty())
+
+	if is_inside_tree() and DisplayServer.get_name() != "headless":
+		_panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		_panel.offset_top = PANEL_TOP_Y - 10.0
+		_panel.offset_bottom = PANEL_TOP_Y - 10.0
+		_show_tween = create_tween()
+		_show_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_show_tween.set_parallel(true)
+		_show_tween.tween_property(_panel, "offset_top", PANEL_TOP_Y, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_show_tween.tween_property(_panel, "offset_bottom", PANEL_TOP_Y, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_show_tween.tween_property(_panel, "modulate:a", 1.0, 0.14)
+	else:
+		_panel.offset_top = PANEL_TOP_Y
+		_panel.offset_bottom = PANEL_TOP_Y
+		_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 
 func update_action(body_text: String) -> void:
@@ -52,80 +177,124 @@ func update_action(body_text: String) -> void:
 func complete_action(done_text: String = "SELESAI!") -> void:
 	if not _active:
 		return
+	var seq: int = _action_seq
 	_status_lbl.text = done_text
-	_status_lbl.modulate = Color(0.45, 0.92, 0.48, 1.0)
+	_status_lbl.add_theme_color_override(&"font_color", format_status_color(true))
+	_status_lbl.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	if _icon_rect != null:
+		_icon_rect.texture = IC_HOLY
 	_clear_highlights()
-	if AudioService.ref != null:
+	set_process(false)
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_ui_id(&"ui_click")
-	if is_inside_tree():
+	if is_inside_tree() and DisplayServer.get_name() != "headless":
 		await get_tree().create_timer(0.65).timeout
-	hide_tooltip()
+	if _action_seq == seq:
+		hide_tooltip()
 
 
 func hide_tooltip() -> void:
+	if _show_tween != null and _show_tween.is_valid():
+		_show_tween.kill()
+	_show_tween = null
 	_active = false
 	visible = false
+	set_process(false)
 	_clear_highlights()
 
 
 func _build_ui() -> void:
 	_highlight_layer = Control.new()
+	_highlight_layer.name = "HighlightLayer"
 	_highlight_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_highlight_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_highlight_layer)
 
+	var half_w: float = PANEL_WIDTH * 0.5
 	_panel = PanelContainer.new()
+	_panel.name = "TooltipPanel"
 	_panel.anchor_left = 0.5
 	_panel.anchor_right = 0.5
 	_panel.anchor_top = 0.0
 	_panel.anchor_bottom = 0.0
-	_panel.offset_left = -122.0
-	_panel.offset_right = 78.0
-	_panel.offset_top = 4.0
-	_panel.offset_bottom = 36.0
+	_panel.offset_left = -half_w
+	_panel.offset_right = half_w
+	_panel.offset_top = PANEL_TOP_Y
+	_panel.offset_bottom = PANEL_TOP_Y
 	_panel.grow_vertical = Control.GROW_DIRECTION_END
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_panel)
 
 	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 5)
-	margin.add_theme_constant_override("margin_right", 5)
-	margin.add_theme_constant_override("margin_top", 2)
-	margin.add_theme_constant_override("margin_bottom", 2)
+	margin.add_theme_constant_override(&"margin_left", 1)
+	margin.add_theme_constant_override(&"margin_right", 1)
+	margin.add_theme_constant_override(&"margin_top", 0)
+	margin.add_theme_constant_override(&"margin_bottom", 0)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(margin)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 1)
+	vbox.add_theme_constant_override(&"separation", 3)
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(vbox)
 
+	var header_plank: PanelContainer = PanelContainer.new()
+	header_plank.name = "HeaderPlank"
+	header_plank.theme_type_variation = &"PlankPanel"
+	header_plank.custom_minimum_size = Vector2(0.0, 16.0)
+	header_plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(header_plank)
+
 	var header: HBoxContainer = HBoxContainer.new()
-	header.add_theme_constant_override("separation", 4)
+	header.add_theme_constant_override(&"separation", 4)
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(header)
+	header_plank.add_child(header)
+
+	_icon_rect = TextureRect.new()
+	_icon_rect.name = "HeaderIcon"
+	_icon_rect.custom_minimum_size = Vector2(12.0, 12.0)
+	_icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_icon_rect.texture = IC_SCROLL
+	_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(_icon_rect)
 
 	_title_lbl = Label.new()
+	_title_lbl.name = "TitleLabel"
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_lbl.theme_type_variation = &"HeadLabel"
+	_title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_title_lbl.theme_type_variation = &"LightLabel"
+	_title_lbl.add_theme_font_size_override(&"font_size", 10)
+	_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(_title_lbl)
 
 	_status_lbl = Label.new()
-	_status_lbl.theme_type_variation = &"HeadLabel"
+	_status_lbl.name = "StatusLabel"
+	_status_lbl.theme_type_variation = &"LightLabel"
+	_status_lbl.add_theme_font_size_override(&"font_size", 10)
+	_status_lbl.add_theme_color_override(&"font_color", format_status_color(false))
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_status_lbl.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_status_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_status_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(_status_lbl)
 
 	_body_lbl = Label.new()
+	_body_lbl.name = "BodyLabel"
 	_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body_lbl.add_theme_color_override("font_color", Color(0.0, 0.0, 0.0, 1.0))
+	_body_lbl.add_theme_font_size_override(&"font_size", 10)
+	_body_lbl.add_theme_color_override(&"font_color", COL_INK)
 	_body_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(_body_lbl)
 
 
 func _update_highlights(target_paths: Array) -> void:
 	_clear_highlights()
+	if not is_inside_tree() or get_tree() == null:
+		return
 	var hud: Node = get_tree().root.find_child("HUD", true, false)
 	if hud == null or not (hud is Control) or not (hud as Control).visible:
 		return
@@ -135,19 +304,16 @@ func _update_highlights(target_paths: Array) -> void:
 		if target == null or not target.visible:
 			continue
 		var r: Rect2 = target.get_global_rect()
-		var rr: ReferenceRect = ReferenceRect.new()
-		rr.editor_only = false
-		rr.border_color = Color(1.0, 0.85, 0.25, 1.0)
-		rr.border_width = 2.0
-		rr.position = r.position - Vector2(2.0, 2.0)
-		rr.size = r.size + Vector2(4.0, 4.0)
-		rr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_highlight_layer.add_child(rr)
-		_highlights.append(rr)
+		var br: PixelTargetBracket = PixelTargetBracket.new()
+		br.position = r.position - Vector2(3.0, 3.0)
+		br.size = Vector2(maxf(8.0, r.size.x), maxf(8.0, r.size.y)) + Vector2(6.0, 6.0)
+		br.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_highlight_layer.add_child(br)
+		_highlights.append(br)
 
 
 func _clear_highlights() -> void:
-	for rr: ReferenceRect in _highlights:
-		if is_instance_valid(rr):
-			rr.queue_free()
+	for br: Control in _highlights:
+		if is_instance_valid(br):
+			br.queue_free()
 	_highlights.clear()

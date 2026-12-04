@@ -54,7 +54,7 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -128.0
+offset_left = -134.0
 offset_top = -100.0
 offset_right = -6.0
 offset_bottom = -6.0
@@ -64,9 +64,9 @@ mouse_filter = 2
 
 [node name="AttackButton" type="Button" parent="ActionPad"]
 layout_mode = 0
-offset_left = 82.0
+offset_left = 88.0
 offset_top = 54.0
-offset_right = 122.0
+offset_right = 128.0
 offset_bottom = 94.0
 focus_mode = 0
 theme_override_styles/normal = SubResource("sb_rb")
@@ -80,9 +80,9 @@ icon_alignment = 1
 
 [node name="RollButton" type="Button" parent="ActionPad"]
 layout_mode = 0
-offset_left = 48.0
+offset_left = 56.0
 offset_top = 64.0
-offset_right = 78.0
+offset_right = 86.0
 offset_bottom = 94.0
 focus_mode = 0
 theme_override_styles/normal = SubResource("sb_r")
@@ -96,9 +96,9 @@ icon_alignment = 1
 
 [node name="SkillButton" type="Button" parent="ActionPad"]
 layout_mode = 0
-offset_left = 56.0
+offset_left = 62.0
 offset_top = 28.0
-offset_right = 86.0
+offset_right = 92.0
 offset_bottom = 58.0
 focus_mode = 0
 theme_override_styles/normal = SubResource("sb_r")
@@ -110,11 +110,35 @@ action_mode = 0
 icon = ExtResource("11_fire")
 icon_alignment = 1
 
+[node name="MpCostBadge" type="PanelContainer" parent="ActionPad/SkillButton"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -15.0
+offset_top = -11.0
+offset_right = 1.0
+offset_bottom = 1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="MpCostLabel" type="Label" parent="ActionPad/SkillButton/MpCostBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.88, 1, 1)
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="HealButton" type="Button" parent="ActionPad"]
 layout_mode = 0
-offset_left = 88.0
+offset_left = 94.0
 offset_top = 16.0
-offset_right = 118.0
+offset_right = 124.0
 offset_bottom = 46.0
 focus_mode = 0
 theme_override_styles/normal = SubResource("sb_r")
@@ -126,19 +150,73 @@ action_mode = 0
 icon = ExtResource("10_pot")
 icon_alignment = 1
 
+[node name="FlaskBadge" type="PanelContainer" parent="ActionPad/HealButton"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -15.0
+offset_top = -11.0
+offset_right = 1.0
+offset_bottom = 1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="FlaskBadgeLabel" type="Label" parent="ActionPad/HealButton/FlaskBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.93, 0.68, 1)
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="InteractHalo" type="Control" parent="ActionPad"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 8.0
+offset_top = 34.0
+offset_right = 46.0
+offset_bottom = 72.0
+mouse_filter = 2
+
 [node name="InteractButton" type="Button" parent="ActionPad"]
 layout_mode = 0
 offset_left = 12.0
-offset_top = 40.0
+offset_top = 38.0
 offset_right = 42.0
-offset_bottom = 70.0
+offset_bottom = 68.0
 focus_mode = 0
-theme_override_styles/normal = SubResource("sb_rb")
-theme_override_styles/hover = SubResource("sb_rb")
-theme_override_styles/pressed = SubResource("sb_rbp")
-theme_override_styles/hover_pressed = SubResource("sb_rbp")
-theme_override_styles/focus = SubResource("sb_rb")
+theme_override_styles/normal = SubResource("sb_r")
+theme_override_styles/hover = SubResource("sb_r")
+theme_override_styles/pressed = SubResource("sb_rp")
+theme_override_styles/hover_pressed = SubResource("sb_rp")
+theme_override_styles/focus = SubResource("sb_r")
 action_mode = 0
 icon = ExtResource("9_talk")
 icon_alignment = 1
 
+[node name="InteractVerbPlank" type="PanelContainer" parent="ActionPad"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = -4.0
+offset_top = 71.0
+offset_right = 54.0
+offset_bottom = 87.0
+mouse_filter = 2
+theme_type_variation = &"PlankPanel"
+
+[node name="InteractVerbLabel" type="Label" parent="ActionPad/InteractVerbPlank"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LightLabel"
+text = "Bicara"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3

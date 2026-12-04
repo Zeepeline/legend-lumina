@@ -1,12 +1,13 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://ui/inventory_menu.gd" id="1_inv"]
-[ext_resource type="Texture2D" path="res://assets/art/hero/hero_mc2.png" id="2_hero"]
+[ext_resource type="Texture2D" path="res://assets/art/hero/hero_mc2_slave.png" id="2_hero"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/seal_close.png" id="3_seal"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ic_coin.png" id="4_coin"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_fig"]
 atlas = ExtResource("2_hero")
-region = Rect2(0, 0, 64, 56)
+region = Rect2(18, 8, 28, 48)
 
 [node name="InventoryMenu" type="Control"]
 process_mode = 3
@@ -25,7 +26,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.024, 0.004, 0.02, 0.55)
+color = Color(0.06, 0.04, 0.03, 0.56)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -36,219 +37,361 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Root" type="Control" parent="Center"]
-custom_minimum_size = Vector2(410, 248)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(436, 250)
 layout_mode = 2
 
 [node name="Tabs" type="HBoxContainer" parent="Center/Root"]
 layout_mode = 0
-offset_left = 150.0
-offset_right = 360.0
+offset_left = 146.0
+offset_right = 412.0
 offset_bottom = 16.0
 theme_override_constants/separation = 3
 
-[node name="ItemsTab" type="Button" parent="Center/Root/Tabs"]
-custom_minimum_size = Vector2(62, 16)
+[node name="TabItems" type="Button" parent="Center/Root/Tabs"]
+unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"TabOn"
 text = "Barang"
 
-[node name="WeaponsTab" type="Button" parent="Center/Root/Tabs"]
-custom_minimum_size = Vector2(62, 16)
+[node name="TabWeapons" type="Button" parent="Center/Root/Tabs"]
+unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"TabOff"
 text = "Senjata"
 
-[node name="ArmorsTab" type="Button" parent="Center/Root/Tabs"]
-custom_minimum_size = Vector2(62, 16)
+[node name="TabArmors" type="Button" parent="Center/Root/Tabs"]
+unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"TabOff"
 text = "Zirah"
+
+[node name="TabCharms" type="Button" parent="Center/Root/Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"TabOff"
+text = "Jimat"
 
 [node name="Panel" type="PanelContainer" parent="Center/Root"]
 layout_mode = 0
 offset_top = 14.0
-offset_right = 410.0
-offset_bottom = 248.0
+offset_right = 436.0
+offset_bottom = 250.0
 
-[node name="HBox" type="HBoxContainer" parent="Center/Root/Panel"]
+[node name="MainHBox" type="HBoxContainer" parent="Center/Root/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
-[node name="Left" type="PanelContainer" parent="Center/Root/Panel/HBox"]
-custom_minimum_size = Vector2(122, 0)
+[node name="Left" type="PanelContainer" parent="Center/Root/Panel/MainHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(144, 0)
+layout_mode = 2
+theme_type_variation = &"ParchmentPanel"
+
+[node name="VBox" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="ProfileRow" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Left/VBox"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="FigureFrame" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Left/VBox/ProfileRow"]
+custom_minimum_size = Vector2(28, 34)
 layout_mode = 2
 theme_type_variation = &"SlotPanel"
 
-[node name="VBox" type="VBoxContainer" parent="Center/Root/Panel/HBox/Left"]
+[node name="Figure" type="TextureRect" parent="Center/Root/Panel/MainHBox/Left/VBox/ProfileRow/FigureFrame"]
+unique_name_in_owner = true
+layout_mode = 2
+texture = SubResource("AtlasTexture_fig")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ProfileMeta" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Left/VBox/ProfileRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 1
+
+[node name="PlayerNameLabel" type="Label" parent="Center/Root/Panel/MainHBox/Left/VBox/ProfileRow/ProfileMeta"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadLabel"
+text = "Arka · Lv.1"
+text_overrun_behavior = 3
+
+[node name="GoldRow" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Left/VBox/ProfileRow/ProfileMeta"]
 layout_mode = 2
 theme_override_constants/separation = 3
 
-[node name="FigureFrame" type="PanelContainer" parent="Center/Root/Panel/HBox/Left/VBox"]
-custom_minimum_size = Vector2(68, 58)
+[node name="GoldIcon" type="TextureRect" parent="Center/Root/Panel/MainHBox/Left/VBox/ProfileRow/ProfileMeta/GoldRow"]
+custom_minimum_size = Vector2(7, 7)
 layout_mode = 2
-size_flags_horizontal = 4
-theme_type_variation = &"ParchmentPanel"
+size_flags_vertical = 4
+texture = ExtResource("4_coin")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="Figure" type="TextureRect" parent="Center/Root/Panel/HBox/Left/VBox/FigureFrame"]
+[node name="GoldLabel" type="Label" parent="Center/Root/Panel/MainHBox/Left/VBox/ProfileRow/ProfileMeta/GoldRow"]
+unique_name_in_owner = true
 layout_mode = 2
-texture = SubResource("AtlasTexture_fig")
-stretch_mode = 3
+size_flags_horizontal = 3
+text = "0 Emas"
+text_overrun_behavior = 3
 
-[node name="LevelLabel" type="Label" parent="Center/Root/Panel/HBox/Left/VBox"]
+[node name="ArchetypeLabel" type="Label" parent="Center/Root/Panel/MainHBox/Left/VBox/ProfileRow/ProfileMeta"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HeadLabel"
-text = "Lv. 1"
-horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+text = "Pengelana Cahaya"
+text_overrun_behavior = 3
 
-[node name="WeaponRow" type="HBoxContainer" parent="Center/Root/Panel/HBox/Left/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="WeaponIconFrame" type="PanelContainer" parent="Center/Root/Panel/HBox/Left/VBox/WeaponRow"]
-custom_minimum_size = Vector2(20, 20)
-layout_mode = 2
-theme_type_variation = &"ParchmentPanel"
-
-[node name="WeaponIcon" type="TextureRect" parent="Center/Root/Panel/HBox/Left/VBox/WeaponRow/WeaponIconFrame"]
-layout_mode = 2
-stretch_mode = 3
-
-[node name="WeaponText" type="VBoxContainer" parent="Center/Root/Panel/HBox/Left/VBox/WeaponRow"]
-layout_mode = 2
-theme_override_constants/separation = 0
-
-[node name="WeaponCat" type="Label" parent="Center/Root/Panel/HBox/Left/VBox/WeaponRow/WeaponText"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.569, 0.376, 0.314, 1)
-text = "Senjata"
-
-[node name="WeaponName" type="Label" parent="Center/Root/Panel/HBox/Left/VBox/WeaponRow/WeaponText"]
-layout_mode = 2
-text = "-"
-
-[node name="ArmorRow" type="HBoxContainer" parent="Center/Root/Panel/HBox/Left/VBox"]
+[node name="WeaponRow" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Left/VBox"]
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="ArmorIconFrame" type="PanelContainer" parent="Center/Root/Panel/HBox/Left/VBox/ArmorRow"]
-custom_minimum_size = Vector2(20, 20)
+[node name="Slot" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Left/VBox/WeaponRow"]
+custom_minimum_size = Vector2(20, 18)
 layout_mode = 2
-theme_type_variation = &"ParchmentPanel"
+theme_type_variation = &"SlotPanel"
 
-[node name="ArmorIcon" type="TextureRect" parent="Center/Root/Panel/HBox/Left/VBox/ArmorRow/ArmorIconFrame"]
+[node name="WeaponIcon" type="TextureRect" parent="Center/Root/Panel/MainHBox/Left/VBox/WeaponRow/Slot"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
 layout_mode = 2
-stretch_mode = 3
+expand_mode = 1
+stretch_mode = 5
 
-[node name="ArmorText" type="VBoxContainer" parent="Center/Root/Panel/HBox/Left/VBox/ArmorRow"]
+[node name="WeaponName" type="Label" parent="Center/Root/Panel/MainHBox/Left/VBox/WeaponRow"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 0
+size_flags_horizontal = 3
+text = "Pedang Kayu"
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="ArmorCat" type="Label" parent="Center/Root/Panel/HBox/Left/VBox/ArmorRow/ArmorText"]
+[node name="ArmorRow" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Left/VBox"]
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.569, 0.376, 0.314, 1)
-text = "Zirah"
+theme_override_constants/separation = 4
 
-[node name="ArmorName" type="Label" parent="Center/Root/Panel/HBox/Left/VBox/ArmorRow/ArmorText"]
+[node name="Slot" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Left/VBox/ArmorRow"]
+custom_minimum_size = Vector2(20, 18)
 layout_mode = 2
-text = "-"
+theme_type_variation = &"SlotPanel"
 
-[node name="Divider" type="ColorRect" parent="Center/Root/Panel/HBox/Left/VBox"]
+[node name="ArmorIcon" type="TextureRect" parent="Center/Root/Panel/MainHBox/Left/VBox/ArmorRow/Slot"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ArmorName" type="Label" parent="Center/Root/Panel/MainHBox/Left/VBox/ArmorRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Baju Kain"
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="CharmRow" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Left/VBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Slot" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Left/VBox/CharmRow"]
+custom_minimum_size = Vector2(20, 18)
+layout_mode = 2
+theme_type_variation = &"SlotPanel"
+
+[node name="CharmIcon" type="TextureRect" parent="Center/Root/Panel/MainHBox/Left/VBox/CharmRow/Slot"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CharmName" type="Label" parent="Center/Root/Panel/MainHBox/Left/VBox/CharmRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "- (Kosong)"
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Divider" type="ColorRect" parent="Center/Root/Panel/MainHBox/Left/VBox"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
-color = Color(0.706, 0.549, 0.392, 1)
+color = Color(0.54, 0.38, 0.24, 0.45)
 
-[node name="StatsGrid" type="GridContainer" parent="Center/Root/Panel/HBox/Left/VBox"]
+[node name="StatsGrid" type="GridContainer" parent="Center/Root/Panel/MainHBox/Left/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 1
 columns = 2
 
-[node name="Right" type="VBoxContainer" parent="Center/Root/Panel/HBox"]
+[node name="StatDivider" type="ColorRect" parent="Center/Root/Panel/MainHBox/Left/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.54, 0.38, 0.24, 0.45)
+
+[node name="StatPtsLabel" type="Label" parent="Center/Root/Panel/MainHBox/Left/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadLabel"
+text = "Poin Stat: 0"
+text_overrun_behavior = 3
+
+[node name="StatUpgradeBox" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Left/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Right" type="VBoxContainer" parent="Center/Root/Panel/MainHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 3
 
-[node name="Grid" type="GridContainer" parent="Center/Root/Panel/HBox/Right"]
+[node name="GridHeader" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Right"]
+custom_minimum_size = Vector2(0, 11)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="CountLabel" type="Label" parent="Center/Root/Panel/MainHBox/Right/GridHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.329, 0.098, 0.125, 1)
+text = "0 isi"
+
+[node name="HintLabel" type="Label" parent="Center/Root/Panel/MainHBox/Right/GridHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.42, 0.25, 0.18, 1)
+text = "[Q/E] Tab  [Enter] Aksi  [Esc] Tutup"
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Grid" type="GridContainer" parent="Center/Root/Panel/MainHBox/Right"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(268, 118)
 layout_mode = 2
 theme_override_constants/h_separation = 2
 theme_override_constants/v_separation = 2
 columns = 9
 
-[node name="Detail" type="PanelContainer" parent="Center/Root/Panel/HBox/Right"]
+[node name="Detail" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Right"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"ParchmentPanel"
 
-[node name="VBox" type="VBoxContainer" parent="Center/Root/Panel/HBox/Right/Detail"]
+[node name="VBox" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Right/Detail"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 2
 
-[node name="Top" type="HBoxContainer" parent="Center/Root/Panel/HBox/Right/Detail/VBox"]
+[node name="Top" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Right/Detail/VBox"]
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="IconFrame" type="PanelContainer" parent="Center/Root/Panel/HBox/Right/Detail/VBox/Top"]
+[node name="IconBox" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Right/Detail/VBox/Top"]
 custom_minimum_size = Vector2(22, 22)
 layout_mode = 2
 theme_type_variation = &"SlotPanel"
 
-[node name="Icon" type="TextureRect" parent="Center/Root/Panel/HBox/Right/Detail/VBox/Top/IconFrame"]
+[node name="DetailIcon" type="TextureRect" parent="Center/Root/Panel/MainHBox/Right/Detail/VBox/Top/IconBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(14, 14)
 layout_mode = 2
-stretch_mode = 3
+expand_mode = 1
+stretch_mode = 5
 
-[node name="Names" type="VBoxContainer" parent="Center/Root/Panel/HBox/Right/Detail/VBox/Top"]
+[node name="TitleCol" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Right/Detail/VBox/Top"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_constants/separation = 0
 
-[node name="NameLabel" type="Label" parent="Center/Root/Panel/HBox/Right/Detail/VBox/Top/Names"]
+[node name="DetailName" type="Label" parent="Center/Root/Panel/MainHBox/Right/Detail/VBox/Top/TitleCol"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadLabel"
-text = ""
+text = "-"
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="QtyLabel" type="Label" parent="Center/Root/Panel/HBox/Right/Detail/VBox/Top/Names"]
+[node name="DetailKind" type="Label" parent="Center/Root/Panel/MainHBox/Right/Detail/VBox/Top/TitleCol"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.569, 0.376, 0.314, 1)
+theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
 text = ""
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="ActionBtn" type="Button" parent="Center/Root/Panel/HBox/Right/Detail/VBox/Top"]
-custom_minimum_size = Vector2(56, 18)
+[node name="ActionBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/Detail/VBox/Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 20)
 layout_mode = 2
-size_flags_vertical = 4
 focus_mode = 0
 text = "Pakai"
 
-[node name="Divider" type="ColorRect" parent="Center/Root/Panel/HBox/Right/Detail/VBox"]
-custom_minimum_size = Vector2(0, 1)
-layout_mode = 2
-color = Color(0.914, 0.725, 0.431, 1)
-
-[node name="DescLabel" type="Label" parent="Center/Root/Panel/HBox/Right/Detail/VBox"]
-custom_minimum_size = Vector2(240, 0)
+[node name="DeltaLabel" type="Label" parent="Center/Root/Panel/MainHBox/Right/Detail/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 text = ""
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="DetailDivider" type="ColorRect" parent="Center/Root/Panel/MainHBox/Right/Detail/VBox"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.54, 0.38, 0.24, 0.45)
+
+[node name="DetailDesc" type="Label" parent="Center/Root/Panel/MainHBox/Right/Detail/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+text = ""
 autowrap_mode = 3
+clip_text = true
 
 [node name="TitlePlate" type="PanelContainer" parent="Center/Root"]
 layout_mode = 0
 offset_left = 10.0
 offset_top = 2.0
-offset_right = 130.0
+offset_right = 136.0
 offset_bottom = 21.0
 theme_type_variation = &"PlankPanel"
 
 [node name="TitleLabel" type="Label" parent="Center/Root/TitlePlate"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"LightLabel"
 text = "Tas"
+text_overrun_behavior = 3
 
 [node name="CloseBtn" type="TextureButton" parent="Center/Root"]
+unique_name_in_owner = true
 layout_mode = 0
-offset_left = 398.0
+offset_left = 422.0
 offset_top = 7.0
-offset_right = 413.0
+offset_right = 437.0
 offset_bottom = 22.0
 focus_mode = 0
 texture_normal = ExtResource("3_seal")

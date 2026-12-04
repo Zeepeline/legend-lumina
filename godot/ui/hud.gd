@@ -30,6 +30,7 @@ const PEACE_FADE_DELAY: float = 5.0
 @onready var dev_button: Button = $QuickBar/DevButton
 
 @onready var quest_card: PanelContainer = $QuestCard
+@onready var quest_arrow_icon: HudVectorIcon = get_node_or_null("TopRightCapsule/HBox/QuestArrowIcon") as HudVectorIcon
 @onready var quest_name_btn: Button = $TopRightCapsule/HBox/QuestNameBtn
 @onready var quest_title_label: Label = $QuestCard/VBox/Header/QuestTitleLabel
 @onready var quest_toggle_btn: Button = $QuestCard/VBox/Header/QuestToggleBtn
@@ -65,6 +66,17 @@ var _stats_tween: Tween = null
 ## Perangkat masukan terakhir ("kb", "pad", "touch") untuk menyesuaikan petunjuk tombol.
 var _device: String = "kb"
 var _prompt_key: String = ""
+var _wayfinder_timer: float = 0.0
+var _last_wayfinder_hint: String = ""
+var _meal_buff_plank: PanelContainer = null
+var _meal_buff_label: Label = null
+var _meal_buff_accum: float = 0.0
+var _astro_buff_plank: PanelContainer = null
+var _astro_buff_label: Label = null
+var _status_plank: PanelContainer = null
+var _status_label: Label = null
+var _status_accum: float = 0.0
+var _minimap_hud: MinimapHud = null
 
 
 func _ready() -> void:
@@ -91,7 +103,11 @@ func _ready() -> void:
 		EventsBus.ref.map_changed.connect(_on_map_changed)
 		EventsBus.ref.notification_requested.connect(_show_toast)
 		EventsBus.ref.time_of_day_changed.connect(_on_time_changed)
+		if EventsBus.ref.has_signal(&"day_changed"):
+			EventsBus.ref.day_changed.connect(_on_day_changed)
 		EventsBus.ref.boss_hp_changed.connect(_on_boss_hp_changed)
+		if EventsBus.ref.has_signal(&"status_effects_changed"):
+			EventsBus.ref.status_effects_changed.connect(_refresh_status_pill)
 
 	journal_button.pressed.connect(func() -> void: _tap_action(&"journal"))
 	bag_button.pressed.connect(func() -> void: _tap_action(&"inventory"))
@@ -104,6 +120,15 @@ func _ready() -> void:
 
 	_refresh_stats()
 	_refresh_quest_card()
+	_setup_meal_buff_pill()
+	_refresh_meal_buff()
+	_setup_astro_buff_pill()
+	_refresh_astro_buff()
+	_setup_status_pill()
+	_refresh_status_pill()
+	_minimap_hud = MinimapHud.new()
+	add_child(_minimap_hud)
+	_sync_minimap_position()
 	if GameStateStore.ref != null:
 		_on_time_changed(GameStateStore.ref.world_hour)
 		if GameStateStore.ref.is_touch_enabled():
@@ -123,9 +148,10 @@ func _process(delta: float) -> void:
 
 		var is_peaceful: bool = (
 			gs.hp >= cap_hp
-			and gs.mp >= gs.max_mp
+			and gs.mp >= gs.total_max_mp()
 			and gs.stamina >= gs.max_stamina - 0.5
 			and not _boss_active
+			and not gs.has_any_status()
 		)
 		if is_peaceful:
 			_peace_timer += delta
@@ -141,7 +167,123 @@ func _process(delta: float) -> void:
 			_boss_trail_ratio = _boss_target_ratio
 		boss_hp_bar.set_ratios(_boss_target_ratio, _boss_trail_ratio)
 
-	_update_compass()
+	if compass_icon != null and compass_icon.is_visible_in_tree():
+		_update_compass()
+	_wayfinder_timer -= delta
+	if _wayfinder_timer <= 0.0:
+		_wayfinder_timer = 0.25
+		_update_quest_wayfinder()
+	_meal_buff_accum -= delta
+	if _meal_buff_accum <= 0.0:
+		_meal_buff_accum = 0.5
+		_refresh_meal_buff()
+	_status_accum -= delta
+	if _status_accum <= 0.0:
+		_status_accum = 0.25
+		_refresh_status_pill()
+
+
+func _setup_meal_buff_pill() -> void:
+	var clock_row: HBoxContainer = get_node_or_null("ClockRow") as HBoxContainer
+	if clock_row == null or _meal_buff_plank != null:
+		return
+	_meal_buff_plank = PanelContainer.new()
+	_meal_buff_plank.name = "MealBuffPlank"
+	_meal_buff_plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_meal_buff_plank.theme_type_variation = &"PlankPanel"
+	_meal_buff_plank.visible = false
+	clock_row.add_child(_meal_buff_plank)
+
+	_meal_buff_label = Label.new()
+	_meal_buff_label.name = "MealBuffLabel"
+	_meal_buff_label.theme_type_variation = &"LightLabel"
+	_meal_buff_label.add_theme_font_size_override(&"font_size", 10)
+	_meal_buff_label.add_theme_color_override(&"font_color", Color(1.0, 0.90, 0.58, 1.0))
+	_meal_buff_plank.add_child(_meal_buff_label)
+
+
+func _refresh_meal_buff() -> void:
+	if _meal_buff_plank == null or _meal_buff_label == null:
+		return
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null or gs.active_meal_id == &"" or gs.meal_buff_timer <= 0.0:
+		_meal_buff_plank.visible = false
+		return
+	var meal: Dictionary = CookingDatabase.get_meal(gs.active_meal_id)
+	if meal.is_empty():
+		_meal_buff_plank.visible = false
+		return
+	_meal_buff_plank.visible = true
+	_meal_buff_label.text = "* %s %s" % [tr(str(meal["buff_name_key"])), CookingDatabase.format_timer(gs.meal_buff_timer)]
+
+
+func _setup_astro_buff_pill() -> void:
+	var clock_row: HBoxContainer = get_node_or_null("ClockRow") as HBoxContainer
+	if clock_row == null or _astro_buff_plank != null:
+		return
+	_astro_buff_plank = PanelContainer.new()
+	_astro_buff_plank.name = "AstroBuffPlank"
+	_astro_buff_plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_astro_buff_plank.theme_type_variation = &"PlankPanel"
+	_astro_buff_plank.visible = false
+	clock_row.add_child(_astro_buff_plank)
+
+	_astro_buff_label = Label.new()
+	_astro_buff_label.name = "AstroBuffLabel"
+	_astro_buff_label.theme_type_variation = &"LightLabel"
+	_astro_buff_label.add_theme_font_size_override(&"font_size", 10)
+	_astro_buff_plank.add_child(_astro_buff_label)
+
+
+func _refresh_astro_buff() -> void:
+	if _astro_buff_plank == null or _astro_buff_label == null:
+		return
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		_astro_buff_plank.visible = false
+		return
+	var astro: Dictionary = gs.active_astro_blessing()
+	if astro.is_empty():
+		_astro_buff_plank.visible = false
+		return
+	_astro_buff_plank.visible = true
+	_astro_buff_label.text = "* %s (%s)" % [str(astro["short"]), str(astro["bonus_text"])]
+	var col: Color = astro.get("color", Color(0.84, 0.90, 1.0, 1.0)) as Color
+	_astro_buff_label.add_theme_color_override(&"font_color", col)
+
+
+func _setup_status_pill() -> void:
+	var clock_row: HBoxContainer = get_node_or_null("ClockRow") as HBoxContainer
+	if clock_row == null or _status_plank != null:
+		return
+	_status_plank = PanelContainer.new()
+	_status_plank.name = "StatusEffectPlank"
+	_status_plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_plank.theme_type_variation = &"PlankPanel"
+	_status_plank.visible = false
+	clock_row.add_child(_status_plank)
+
+	_status_label = Label.new()
+	_status_label.name = "StatusEffectLabel"
+	_status_label.theme_type_variation = &"LightLabel"
+	_status_label.add_theme_font_size_override(&"font_size", 10)
+	_status_plank.add_child(_status_label)
+
+
+func _refresh_status_pill() -> void:
+	if _status_plank == null or _status_label == null:
+		return
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null or not gs.has_any_status():
+		_status_plank.visible = false
+		return
+	var txt: String = StatusEffects.format_hud_summary(gs.active_statuses)
+	if txt.is_empty():
+		_status_plank.visible = false
+		return
+	_status_plank.visible = true
+	_status_label.text = "! %s" % txt
+	_status_label.add_theme_color_override(&"font_color", StatusEffects.dominant_color(gs.active_statuses))
 
 
 func _update_compass() -> void:
@@ -186,6 +328,8 @@ func _refresh_stats() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
 		return
+	_refresh_meal_buff()
+	_refresh_astro_buff()
 	_wake_stats_panel()
 
 	var cap_hp: int = gs.total_max_hp()
@@ -198,9 +342,10 @@ func _refresh_stats() -> void:
 	var sta_ratio: float = clampf(gs.stamina / maxf(1.0, gs.max_stamina), 0.0, 1.0)
 	sta_bar.set_ratios(sta_ratio)
 
-	var mp_ratio: float = clampf(float(gs.mp) / float(maxi(1, gs.max_mp)), 0.0, 1.0)
+	var cap_mp: int = gs.total_max_mp()
+	var mp_ratio: float = clampf(float(gs.mp) / float(maxi(1, cap_mp)), 0.0, 1.0)
 	mp_bar.set_ratios(mp_ratio)
-	mp_label.text = "%d/%d" % [gs.mp, gs.max_mp]
+	mp_label.text = "%d/%d" % [gs.mp, cap_mp]
 
 	level_label.text = "Lv %d" % gs.level
 	var needed_exp: int = maxi(1, CombatMath.exp_to_next_level(gs.level))
@@ -222,46 +367,199 @@ func _refresh_quest_card() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
 		return
-	if gs.story_stage in [1, 2, 3]:
-		quest_title_label.text = tr("ui_quest_card_title")
-		quest_desc_label.text = "Belum ada misi aktif."
-		quest_name_btn.text = "-"
+	_refresh_meal_buff()
+	if StoryDatabase.is_story_active(gs.story_stage):
+		var st: Dictionary = StoryDatabase.get_stage(gs.story_stage)
+		quest_title_label.text = str(st.get("chapter_title", tr("ui_story_card_title")))
+		quest_name_btn.text = tr("ui_story_card_title")
+		var story_desc: String = "%s — %s" % [
+			str(st.get("stage_title", "")),
+			StoryDatabase.format_text(str(st.get("immediate", "")), gs.player_name),
+		]
+		if not _last_wayfinder_hint.is_empty():
+			story_desc += "\nArah: %s" % _last_wayfinder_hint
+		quest_desc_label.text = story_desc
 		return
 	var snap: Dictionary = gs.quest_snapshot()
-	var claimable_entry: Dictionary = {}
-	var active_entry: Dictionary = {}
-	for q: Dictionary in QuestDatabase.QUESTS:
-		var qid: StringName = q["id"]
-		if gs.claimed_quests.has(qid):
-			continue
-		if QuestDatabase.is_completed(q, snap):
-			if claimable_entry.is_empty():
-				claimable_entry = q
-		elif active_entry.is_empty():
-			active_entry = q
-
-	var chosen: Dictionary = claimable_entry if not claimable_entry.is_empty() else active_entry
+	var chosen: Dictionary = QuestDatabase.active_quest_for(snap, gs.claimed_quests, gs.story_stage, gs.accepted_quests)
 	if chosen.is_empty():
 		quest_title_label.text = tr("ui_quest_card_title")
 		quest_desc_label.text = tr("ui_quest_none")
 		quest_name_btn.text = tr("ui_quest_card_title")
 		return
 
+	var is_ready: bool = QuestDatabase.is_completed(chosen, snap)
 	var q_name: String = tr(String(chosen["name_key"]))
-	quest_name_btn.text = tr("ui_quest_card_title") + ("!" if not claimable_entry.is_empty() else "")
-	if not claimable_entry.is_empty():
+	var prog_txt: String = QuestDatabase.progress_text(chosen, snap)
+	quest_name_btn.text = tr("ui_quest_card_title") + ("!" if is_ready else "")
+	if is_ready:
+		var giver_key: String = String(chosen.get("giver_npc", ""))
 		quest_title_label.text = "%s · %s" % [tr("ui_quest_card_title"), tr("ui_quest_ready")]
-		quest_desc_label.text = q_name
+		if not giver_key.is_empty():
+			quest_desc_label.text = "%s — Lapor ke %s atau klaim di Jurnal" % [q_name, tr(giver_key)]
+		else:
+			quest_desc_label.text = q_name
 	else:
-		quest_title_label.text = tr("ui_quest_card_title")
-		quest_desc_label.text = "%s: %s" % [q_name, tr(String(chosen["desc_key"]))]
+		quest_title_label.text = "%s · %s" % [tr("ui_quest_card_title"), prog_txt] if prog_txt.contains("/") else tr("ui_quest_card_title")
+		var base_desc: String = "%s: %s" % [q_name, tr(String(chosen["desc_key"]))]
+		if not _last_wayfinder_hint.is_empty():
+			base_desc += "\nArah: %s" % _last_wayfinder_hint
+		quest_desc_label.text = base_desc
+
+
+func compute_quest_wayfinder_for(player_world_pos: Vector2) -> Dictionary:
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null or not gs.quest_compass or gs.is_indoor:
+		return {}
+	if StoryDatabase.is_story_active(gs.story_stage):
+		if gs.is_dark_cave:
+			return {}
+		var story_rid: StringName = StoryDatabase.target_region_for(gs.story_stage, gs.flags)
+		if story_rid == &"" or story_rid == WorldLayout.region_at(player_world_pos):
+			return {}
+		if WorldLayout.REGIONS.has(story_rid):
+			var sreg: Dictionary = WorldLayout.REGIONS[story_rid] as Dictionary
+			var srect: Rect2i = sreg["rect"] as Rect2i
+			var ssp: Vector2 = sreg.get("spawn_default", Vector2(srect.size) * 0.5) as Vector2
+			return {
+				"target_pos": Vector2(srect.position) + ssp,
+				"label": str(sreg.get("name", String(story_rid))),
+			}
+		for sm: Dictionary in WorldLayout.SPECIAL_MARKERS:
+			if (sm["id"] as StringName) == story_rid:
+				return {
+					"target_pos": sm["world_pos"] as Vector2,
+					"label": str(sm.get("name", String(story_rid))),
+				}
+		return {}
+	var snap: Dictionary = gs.quest_snapshot()
+	var q: Dictionary = QuestDatabase.active_quest_for(snap, gs.claimed_quests, gs.story_stage, gs.accepted_quests)
+	if q.is_empty() or QuestDatabase.is_completed(q, snap):
+		return {}
+	var qid: StringName = q["id"] as StringName
+	var kind: String = String(q.get("kind", ""))
+
+	# 1) Cek entitas target langsung di pohon scene yang sedang aktif (bos misi atau guru jurus)
+	if is_inside_tree():
+		if kind == "flag_any" or kind == "flag_all":
+			var want_keys: Array = q.get("keys", []) as Array
+			var best_en: EnemyBase = null
+			var best_ed: float = INF
+			for n: Node in get_tree().get_nodes_in_group(&"enemies"):
+				if n is EnemyBase:
+					var en: EnemyBase = n as EnemyBase
+					if en.hp > 0 and en.data != null and want_keys.has(String(en.data.boss_flag)):
+						if not bool(gs.get_flag(en.data.boss_flag, false)):
+							var d_en: float = player_world_pos.distance_to(en.global_position)
+							if d_en < best_ed:
+								best_ed = d_en
+								best_en = en
+			if best_en != null:
+				return {
+					"target_pos": best_en.global_position,
+					"label": tr(best_en.data.name_key),
+				}
+
+	# 2) Bila sedang di dunia luar Benua, arahkan ke wilayah target terdekat (atau penanda khusus seperti Gua Batu)
+	if gs.is_dark_cave:
+		return {}
+	var target_rids: Array[StringName] = QuestDatabase.target_regions_for_quest(qid, snap)
+	if target_rids.is_empty():
+		return {}
+	var cur_rid: StringName = WorldLayout.region_at(player_world_pos)
+	var best_pos: Vector2 = Vector2.ZERO
+	var best_label: String = ""
+	var best_dist: float = INF
+	for rid: StringName in target_rids:
+		if rid == cur_rid:
+			continue
+		if WorldLayout.REGIONS.has(rid):
+			var reg: Dictionary = WorldLayout.REGIONS[rid] as Dictionary
+			var r_rect: Rect2i = reg["rect"] as Rect2i
+			var sp_def: Vector2 = reg.get("spawn_default", Vector2(r_rect.size) * 0.5) as Vector2
+			var wpos: Vector2 = Vector2(r_rect.position) + sp_def
+			var d: float = player_world_pos.distance_to(wpos)
+			if d < best_dist:
+				best_dist = d
+				best_pos = wpos
+				best_label = str(reg.get("name", String(rid)))
+		else:
+			for m: Dictionary in WorldLayout.SPECIAL_MARKERS:
+				if (m["id"] as StringName) == rid:
+					var mpos: Vector2 = m["world_pos"] as Vector2
+					var dm: float = player_world_pos.distance_to(mpos)
+					if dm < best_dist:
+						best_dist = dm
+						best_pos = mpos
+						best_label = str(m.get("name", String(rid)))
+	if best_dist < INF:
+		return {"target_pos": best_pos, "label": best_label}
+	return {}
+
+
+func _update_quest_wayfinder() -> void:
+	if quest_arrow_icon == null:
+		return
+	var player: Node2D = SceneService.ref.get_current_player() if SceneService.ref != null else null
+	if player == null or not is_instance_valid(player):
+		quest_arrow_icon.visible = false
+		return
+	var info: Dictionary = compute_quest_wayfinder_for(player.global_position)
+	if info.is_empty():
+		quest_arrow_icon.visible = false
+		if not _last_wayfinder_hint.is_empty():
+			_last_wayfinder_hint = ""
+			_refresh_quest_card()
+		return
+	var tpos: Vector2 = info["target_pos"] as Vector2
+	var diff: Vector2 = tpos - player.global_position
+	var dist: float = diff.length()
+	if dist < 56.0:
+		quest_arrow_icon.visible = false
+		return
+	var ang: float = diff.angle()
+	quest_arrow_icon.visible = true
+	quest_arrow_icon.needle_angle = ang
+	var dirs: Array[String] = ["Timur", "Tenggara", "Selatan", "Barat Daya", "Barat", "Barat Laut", "Utara", "Timur Laut"]
+	var short_dirs: Array[String] = ["T", "TG", "S", "BD", "B", "BL", "U", "TL"]
+	var sec: int = posmod(roundi(ang / (PI / 4.0)), 8)
+	var meters: int = maxi(4, roundi(dist / 16.0))
+	var new_hint: String = "%s (%s · %dm)" % [str(info["label"]), dirs[sec], meters]
+	quest_arrow_icon.tooltip_text = new_hint
+	var gs: GameStateStore = GameStateStore.ref
+	if gs != null and StoryDatabase.is_story_active(gs.story_stage):
+		quest_name_btn.text = "%s · %s" % [short_dirs[sec], tr("ui_story_card_title")]
+	elif gs != null and QuestDatabase.is_completed(QuestDatabase.active_quest_for(gs.quest_snapshot(), gs.claimed_quests, gs.story_stage, gs.accepted_quests), gs.quest_snapshot()):
+		pass
+	else:
+		quest_name_btn.text = "%s · %s" % [short_dirs[sec], tr("ui_quest_card_title")]
+	if new_hint != _last_wayfinder_hint:
+		_last_wayfinder_hint = new_hint
+		if quest_card.visible:
+			_refresh_quest_card()
 
 
 func _toggle_quest_card() -> void:
 	_quest_collapsed = not _quest_collapsed
 	quest_card.visible = not _quest_collapsed
+	_sync_minimap_position()
 	if AudioService.ref != null:
 		AudioService.ref.play_ui_id(&"ui_click")
+
+
+func _sync_minimap_position() -> void:
+	if _minimap_hud == null:
+		return
+	var top_y: float = 88.0 if quest_card.visible else 24.0
+	_minimap_hud.set_vertical_offset(top_y)
+
+
+func _on_day_changed(_day: int, _dow: int) -> void:
+	_refresh_astro_buff()
+	if GameStateStore.ref != null:
+		_on_time_changed(GameStateStore.ref.world_hour)
+		if GameStateStore.ref.is_market_day() and EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit("Hari ke-%d · Hari Pasar Lumina! Pasar & alun-alun ramai dikunjungi warga." % GameStateStore.ref.world_day)
 
 
 func _on_time_changed(hour: float) -> void:
@@ -269,7 +567,17 @@ func _on_time_changed(hour: float) -> void:
 	var mm: int = int((hour - float(int(hour))) * 60.0)
 	var is_day: bool = hour >= 5.5 and hour < 18.5
 	time_icon.icon_kind = "sun" if is_day else "moon"
-	time_label.text = "%02d:%02d" % [hh, mm]
+	var gs: GameStateStore = GameStateStore.ref
+	if gs != null:
+		if gs.is_market_day():
+			time_label.text = "Pasar %02d:%02d" % [hh, mm]
+			time_label.add_theme_color_override(&"font_color", Color(1.0, 0.90, 0.56, 1.0))
+		else:
+			time_label.text = "H%d %02d:%02d" % [gs.world_day, hh, mm]
+			time_label.remove_theme_color_override(&"font_color")
+		time_label.tooltip_text = "Hari ke-%d · %s" % [gs.world_day, gs.day_name()]
+	else:
+		time_label.text = "%02d:%02d" % [hh, mm]
 
 
 func _on_boss_hp_changed(boss_name: String, cur_hp: int, cap_hp: int, active: bool) -> void:
@@ -330,7 +638,14 @@ func _on_map_changed(map_path: String, _spawn_id: StringName) -> void:
 		var key: String = "map_%s" % base
 		var translated: String = tr(key)
 		title_text = translated if translated != key else base.capitalize()
-		sub_text = "Gua Gelap" if base == "cave" else ("Gelanggang & Ruangan" if GameStateStore.ref != null and GameStateStore.ref.is_indoor else "Wilayah Khusus")
+		if base == "cave":
+			sub_text = "Gua Gelap"
+		elif base in ["home", "home_gallery", "inn", "elderhome", "linahome"]:
+			sub_text = "Desa Lumina"
+		elif GameStateStore.ref != null and GameStateStore.ref.is_indoor:
+			sub_text = "Gelanggang & Ruangan"
+		else:
+			sub_text = "Wilayah Khusus"
 	if base != _last_banner_id:
 		_last_banner_id = base
 		_show_region_banner(title_text, sub_text)
@@ -384,5 +699,7 @@ func _tap_action(action_name: StringName) -> void:
 	quick_bar.visible = false
 	if AudioService.ref != null:
 		AudioService.ref.play_ui_id(&"ui_click")
-	Input.action_press(action_name)
-	Input.action_release(action_name)
+	var ev: InputEventAction = InputEventAction.new()
+	ev.action = action_name
+	ev.pressed = true
+	Input.parse_input_event(ev)

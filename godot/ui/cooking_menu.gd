@@ -1,0 +1,844 @@
+class_name CookingMenu
+extends Control
+## Buku resep & dapur memasak hangat 2-kolom bergaya kayu-perkamen Fields of Mistria + Eastward.
+## Terbuka saat berinteraksi dengan perapian Rumah Arka, api unggun perjalanan, atau Dapur Herbal Klinik.
+
+const SEAL_CLOSE_TEX: Texture2D = preload("res://assets/art/ui/seal_close.png")
+const IC_HONEY: Texture2D = preload("res://assets/art/ui/ic_item_honey.png")
+const IC_GRILLED_FISH: Texture2D = preload("res://assets/art/ui/ic_item_grilled_fish.png")
+const IC_BREAD: Texture2D = preload("res://assets/art/ui/ic_item_bread_mila.png")
+const IC_FISH: Texture2D = preload("res://assets/art/ui/ic_item_fish.png")
+const IC_JELLY: Texture2D = preload("res://assets/art/ui/ic_item_jelly.png")
+
+const COL_INK: Color = Color(0.329, 0.098, 0.125, 1.0)
+const COL_MUTED: Color = Color(0.45, 0.31, 0.22, 1.0)
+const COL_GOLD_INK: Color = Color(0.478, 0.290, 0.047, 1.0)
+const COL_GAIN: Color = Color(0.14, 0.46, 0.20, 1.0)
+const COL_LOSS: Color = Color(0.68, 0.15, 0.12, 1.0)
+const COL_COUNT_GOLD: Color = Color(1.0, 0.92, 0.64, 1.0)
+
+static var ref: CookingMenu = null
+
+var _root_panel: Control = null
+var _panel: PanelContainer = null
+var _title_label: Label = null
+var _recipe_count_label: Label = null
+var _close_btn: BaseButton = null
+var _active_buff_label: Label = null
+var _buff_bar: HudGradientBar = null
+var _scroll_box: ScrollContainer = null
+var _list_box: VBoxContainer = null
+var _detail_card: PanelContainer = null
+var _detail_icon: TextureRect = null
+var _detail_name: Label = null
+var _detail_buff_name: Label = null
+var _detail_effects: Label = null
+var _detail_ingredients_box: VBoxContainer = null
+var _detail_cook_btn: Button = null
+
+var _meal_entries: Array[Dictionary] = []
+var _selected_idx: int = 0
+var _open_tween: Tween = null
+var _compact_btn_styles: Dictionary = {}
+var _card_style_normal: StyleBox = null
+var _card_style_sel: StyleBox = null
+var _banner_style: StyleBox = null
+var _pending_scroll: bool = false
+var _list_layout_ready: bool = false
+
+
+## Mengembalikan ikon hidangan non-null untuk setiap resep di CookingDatabase.
+static func meal_icon_for(meal_id: StringName) -> Texture2D:
+	match meal_id:
+		&"camp_tea":
+			return IC_HONEY
+		&"honey_fish", &"twilight_barbel_roast":
+			return IC_GRILLED_FISH
+		&"hearty_stew", &"windmill_honey_toast":
+			return IC_BREAD
+		&"lake_broth", &"mirror_gourami_soup", &"alpine_trout_soup":
+			return IC_FISH
+		&"swamp_catfish_broth":
+			return IC_JELLY
+		_:
+			return IC_BREAD
+
+
+## Mengembalikan tint warna ringan agar tiap ikon hidangan mudah dibedakan.
+static func meal_icon_tint(meal_id: StringName) -> Color:
+	match meal_id:
+		&"camp_tea":
+			return Color(1.0, 0.90, 0.72, 1.0)
+		&"hearty_stew":
+			return Color(1.0, 0.92, 0.80, 1.0)
+		&"lake_broth":
+			return Color(0.88, 0.96, 1.0, 1.0)
+		&"mirror_gourami_soup":
+			return Color(0.76, 0.95, 1.0, 1.0)
+		&"twilight_barbel_roast":
+			return Color(1.0, 0.84, 0.74, 1.0)
+		&"swamp_catfish_broth":
+			return Color(0.80, 0.98, 0.76, 1.0)
+		&"alpine_trout_soup":
+			return Color(0.84, 0.94, 1.0, 1.0)
+		&"windmill_honey_toast":
+			return Color(1.0, 0.96, 0.72, 1.0)
+		_:
+			return Color.WHITE
+
+
+## Mengembalikan true bila meal_id termasuk resep regional CookingDatabase.REGIONAL_MEALS.
+static func is_regional_meal(meal_id: StringName) -> bool:
+	for rm: Dictionary in CookingDatabase.REGIONAL_MEALS:
+		if (rm.get("id", &"") as StringName) == meal_id:
+			return true
+	return false
+
+
+## Memformat rincian pemulihan instan & buff perjalanan (termasuk bonus Dapur Rempah +15 HP & 1.5x durasi).
+static func format_meal_effects(meal: Dictionary, has_kitchen: bool) -> String:
+	if meal.is_empty():
+		return ""
+	var rec_parts: PackedStringArray = PackedStringArray()
+	var hp_amt: int = int(meal.get("heal_hp", 0)) + (15 if has_kitchen else 0)
+	var mp_amt: int = int(meal.get("restore_mp", 0))
+	var sta_amt: float = float(meal.get("restore_stamina", 0.0))
+	if hp_amt > 0:
+		rec_parts.append("+%d HP" % hp_amt)
+	if mp_amt > 0:
+		rec_parts.append("+%d MP" % mp_amt)
+	if has_kitchen or sta_amt >= 180.0:
+		rec_parts.append("Stamina Penuh")
+	elif sta_amt > 0.0:
+		rec_parts.append("+%d Sta" % int(roundf(sta_amt)))
+
+	var buff_parts: PackedStringArray = PackedStringArray()
+	var atk_b: int = int(meal.get("attack_bonus", 0))
+	var def_b: int = int(meal.get("defense_bonus", 0))
+	var spd_m: float = float(meal.get("speed_mult", 1.0))
+	var reg_m: float = float(meal.get("stamina_regen_mult", 1.0))
+	var fish_m: float = float(meal.get("fish_focus_mult", 1.0))
+	if atk_b > 0:
+		buff_parts.append("+%d ATK" % atk_b)
+	if def_b > 0:
+		buff_parts.append("+%d DEF" % def_b)
+	if spd_m > 1.001:
+		buff_parts.append("+%d%% Lari" % roundi((spd_m - 1.0) * 100.0))
+	if reg_m > 1.001:
+		buff_parts.append("+%d%% Regen" % roundi((reg_m - 1.0) * 100.0))
+	if fish_m > 1.001:
+		buff_parts.append("Pancing %d%%" % roundi(fish_m * 100.0))
+	var dur_sec: float = float(meal.get("duration_sec", 180.0)) * (1.5 if has_kitchen else 1.0)
+	buff_parts.append(CookingDatabase.format_timer(dur_sec))
+
+	var line1: String = "Pulih: %s" % (" · ".join(rec_parts)) if not rec_parts.is_empty() else ""
+	var line2: String = "Buff: %s" % (" · ".join(buff_parts))
+	if line1.is_empty():
+		return line2
+	return "%s\n%s" % [line1, line2]
+
+
+func _enter_tree() -> void:
+	ref = self
+
+
+func _exit_tree() -> void:
+	if ref == self:
+		ref = null
+	if _open_tween != null and _open_tween.is_valid():
+		_open_tween.kill()
+		_open_tween = null
+	if _close_btn != null and _close_btn.pressed.is_connected(_close):
+		_close_btn.pressed.disconnect(_close)
+	if _detail_cook_btn != null and _detail_cook_btn.pressed.is_connected(_cook_selected):
+		_detail_cook_btn.pressed.disconnect(_cook_selected)
+	if _list_box != null and _list_box.sort_children.is_connected(_on_list_sorted):
+		_list_box.sort_children.disconnect(_on_list_sorted)
+	if _scroll_box != null and _scroll_box.sort_children.is_connected(_on_scroll_sorted):
+		_scroll_box.sort_children.disconnect(_on_scroll_sorted)
+	if EventsBus.ref != null and EventsBus.ref.cooking_requested.is_connected(_on_cooking_requested):
+		EventsBus.ref.cooking_requested.disconnect(_on_cooking_requested)
+
+
+func is_open() -> bool:
+	return visible
+
+
+func close_modal() -> void:
+	_close()
+
+
+func _ready() -> void:
+	name = "CookingMenu"
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	anchors_preset = PRESET_FULL_RECT
+	anchor_right = 1.0
+	anchor_bottom = 1.0
+	visible = false
+	_cache_compact_styles()
+	_build_ui()
+	if EventsBus.ref != null:
+		EventsBus.ref.cooking_requested.connect(_on_cooking_requested)
+
+
+func _cache_compact_styles() -> void:
+	for st: String in ["normal", "hover", "pressed", "disabled"]:
+		var base_sb: StyleBox = get_theme_stylebox(st, "Button")
+		if base_sb != null:
+			var dup_sb: StyleBox = base_sb.duplicate()
+			if dup_sb is StyleBoxTexture:
+				var sb_tex: StyleBoxTexture = dup_sb as StyleBoxTexture
+				sb_tex.content_margin_left = 4.0
+				sb_tex.content_margin_right = 4.0
+				sb_tex.content_margin_top = 3.0 if st == "pressed" else 2.0
+				sb_tex.content_margin_bottom = 1.0 if st == "pressed" else 2.0
+				_compact_btn_styles[st] = sb_tex
+	_card_style_normal = _make_compact_panel_sb("ParchmentPanel", 4.0, 3.0)
+	_card_style_sel = _make_compact_panel_sb("SlotPanel", 4.0, 3.0)
+	_banner_style = _make_compact_panel_sb("ParchmentPanel", 5.0, 3.0)
+
+
+func _make_compact_panel_sb(variation: String, pad_x: float, pad_y: float) -> StyleBox:
+	var base_sb: StyleBox = get_theme_stylebox("panel", variation)
+	if base_sb == null:
+		return null
+	var dup_sb: StyleBox = base_sb.duplicate()
+	if dup_sb is StyleBoxTexture:
+		var sb_tex: StyleBoxTexture = dup_sb as StyleBoxTexture
+		sb_tex.content_margin_left = pad_x
+		sb_tex.content_margin_right = pad_x
+		sb_tex.content_margin_top = pad_y
+		sb_tex.content_margin_bottom = pad_y
+	return dup_sb
+
+
+func _apply_btn_styles(btn: Button) -> void:
+	if btn == null or _compact_btn_styles.is_empty():
+		return
+	for st: String in _compact_btn_styles.keys():
+		btn.add_theme_stylebox_override(st, _compact_btn_styles[st] as StyleBox)
+
+
+func _build_ui() -> void:
+	var dim: ColorRect = ColorRect.new()
+	dim.name = "Dim"
+	dim.anchors_preset = PRESET_FULL_RECT
+	dim.anchor_right = 1.0
+	dim.anchor_bottom = 1.0
+	dim.color = Color(0.024, 0.004, 0.02, 0.55)
+	add_child(dim)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.name = "Center"
+	center.anchors_preset = PRESET_FULL_RECT
+	center.anchor_right = 1.0
+	center.anchor_bottom = 1.0
+	add_child(center)
+
+	_root_panel = Control.new()
+	_root_panel.name = "Root"
+	_root_panel.custom_minimum_size = Vector2(436.0, 250.0)
+	center.add_child(_root_panel)
+
+	_panel = PanelContainer.new()
+	_panel.name = "Panel"
+	_panel.position = Vector2(0.0, 16.0)
+	_panel.size = Vector2(436.0, 234.0)
+	_panel.custom_minimum_size = Vector2(436.0, 234.0)
+	_root_panel.add_child(_panel)
+
+	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.add_theme_constant_override(&"separation", 4)
+	_panel.add_child(vbox)
+
+	# Banner buff aktif + bonus Dapur Rempah + bilah timer
+	var buff_banner: PanelContainer = PanelContainer.new()
+	buff_banner.name = "BuffBanner"
+	buff_banner.theme_type_variation = &"ParchmentPanel"
+	if _banner_style != null:
+		buff_banner.add_theme_stylebox_override(&"panel", _banner_style)
+	vbox.add_child(buff_banner)
+
+	var banner_vb: VBoxContainer = VBoxContainer.new()
+	banner_vb.add_theme_constant_override(&"separation", 2)
+	buff_banner.add_child(banner_vb)
+
+	_active_buff_label = Label.new()
+	_active_buff_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_active_buff_label.max_lines_visible = 2
+	_active_buff_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_active_buff_label.add_theme_color_override(&"font_color", COL_GOLD_INK)
+	banner_vb.add_child(_active_buff_label)
+
+	_buff_bar = HudGradientBar.new()
+	_buff_bar.name = "BuffBar"
+	_buff_bar.custom_minimum_size = Vector2(0.0, 4.0)
+	_buff_bar.bg_color = Color(0.24, 0.14, 0.10, 0.90)
+	_buff_bar.border_color = Color(0.024, 0.004, 0.02, 1.0)
+	_buff_bar.fill_top = Color(0.84, 0.60, 0.20, 1.0)
+	_buff_bar.fill_bottom = Color(0.62, 0.40, 0.11, 1.0)
+	_buff_bar.highlight = Color(0.98, 0.84, 0.46, 1.0)
+	_buff_bar.show_ghost = false
+	_buff_bar.visible = false
+	banner_vb.add_child(_buff_bar)
+
+	var sub_div: ColorRect = ColorRect.new()
+	sub_div.custom_minimum_size = Vector2(0.0, 1.0)
+	sub_div.color = Color(0.91, 0.725, 0.431, 0.85)
+	vbox.add_child(sub_div)
+
+	var body_hb: HBoxContainer = HBoxContainer.new()
+	body_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_hb.add_theme_constant_override(&"separation", 6)
+	vbox.add_child(body_hb)
+
+	# Kolom Kiri: Daftar Resep Berikon
+	_scroll_box = ScrollContainer.new()
+	_scroll_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll_box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll_box.sort_children.connect(_on_scroll_sorted)
+	body_hb.add_child(_scroll_box)
+
+	_list_box = VBoxContainer.new()
+	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list_box.add_theme_constant_override(&"separation", 3)
+	_list_box.sort_children.connect(_on_list_sorted)
+	_scroll_box.add_child(_list_box)
+
+	# Kolom Kanan: Kartu Resep & Khasiat
+	_detail_card = PanelContainer.new()
+	_detail_card.name = "DetailCard"
+	_detail_card.theme_type_variation = &"SlotPanel"
+	_detail_card.custom_minimum_size = Vector2(176.0, 0.0)
+	_detail_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if _card_style_sel != null:
+		_detail_card.add_theme_stylebox_override(&"panel", _card_style_sel)
+	body_hb.add_child(_detail_card)
+
+	var det_vb: VBoxContainer = VBoxContainer.new()
+	det_vb.add_theme_constant_override(&"separation", 3)
+	_detail_card.add_child(det_vb)
+
+	var det_hd: HBoxContainer = HBoxContainer.new()
+	det_hd.add_theme_constant_override(&"separation", 5)
+	det_vb.add_child(det_hd)
+
+	var det_ic_frame: PanelContainer = PanelContainer.new()
+	det_ic_frame.theme_type_variation = &"ParchmentPanel"
+	det_ic_frame.custom_minimum_size = Vector2(28.0, 28.0)
+	det_ic_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	det_hd.add_child(det_ic_frame)
+
+	_detail_icon = TextureRect.new()
+	_detail_icon.custom_minimum_size = Vector2(18.0, 18.0)
+	_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	det_ic_frame.add_child(_detail_icon)
+
+	var det_tcol: VBoxContainer = VBoxContainer.new()
+	det_tcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	det_tcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	det_tcol.add_theme_constant_override(&"separation", 1)
+	det_hd.add_child(det_tcol)
+
+	_detail_name = Label.new()
+	_detail_name.theme_type_variation = &"HeadLabel"
+	_detail_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_name.max_lines_visible = 2
+	_detail_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	det_tcol.add_child(_detail_name)
+
+	_detail_buff_name = Label.new()
+	_detail_buff_name.clip_text = true
+	_detail_buff_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_detail_buff_name.add_theme_color_override(&"font_color", COL_GOLD_INK)
+	det_tcol.add_child(_detail_buff_name)
+
+	var det_div: ColorRect = ColorRect.new()
+	det_div.custom_minimum_size = Vector2(0.0, 1.0)
+	det_div.color = Color(0.91, 0.725, 0.431, 0.85)
+	det_vb.add_child(det_div)
+
+	var eff_box: PanelContainer = PanelContainer.new()
+	eff_box.theme_type_variation = &"ParchmentPanel"
+	if _card_style_normal != null:
+		eff_box.add_theme_stylebox_override(&"panel", _card_style_normal)
+	det_vb.add_child(eff_box)
+
+	_detail_effects = Label.new()
+	_detail_effects.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_effects.max_lines_visible = 5
+	_detail_effects.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_detail_effects.add_theme_color_override(&"font_color", COL_INK)
+	_detail_effects.add_theme_constant_override(&"line_spacing", 1)
+	eff_box.add_child(_detail_effects)
+
+	var ing_box: PanelContainer = PanelContainer.new()
+	ing_box.theme_type_variation = &"ParchmentPanel"
+	ing_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if _card_style_normal != null:
+		ing_box.add_theme_stylebox_override(&"panel", _card_style_normal)
+	det_vb.add_child(ing_box)
+
+	_detail_ingredients_box = VBoxContainer.new()
+	_detail_ingredients_box.add_theme_constant_override(&"separation", 2)
+	ing_box.add_child(_detail_ingredients_box)
+
+	_detail_cook_btn = Button.new()
+	_detail_cook_btn.custom_minimum_size = Vector2(0.0, 21.0)
+	_detail_cook_btn.focus_mode = Control.FOCUS_NONE
+	_detail_cook_btn.text = tr("ui_cook_action")
+	_detail_cook_btn.clip_text = true
+	_detail_cook_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_apply_btn_styles(_detail_cook_btn)
+	_detail_cook_btn.pressed.connect(_cook_selected)
+	det_vb.add_child(_detail_cook_btn)
+
+	# TitlePlate menonjol di kiri-atas + CountPlate di kanan + segel lilin tutup
+	var title_plate: PanelContainer = PanelContainer.new()
+	title_plate.name = "TitlePlate"
+	title_plate.theme_type_variation = &"PlankPanel"
+	title_plate.position = Vector2(8.0, 0.0)
+	title_plate.size = Vector2(228.0, 19.0)
+	_root_panel.add_child(title_plate)
+
+	_title_label = Label.new()
+	_title_label.theme_type_variation = &"LightLabel"
+	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_label.clip_text = true
+	_title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_title_label.text = tr("ui_cook_campfire_title")
+	title_plate.add_child(_title_label)
+
+	var count_plate: PanelContainer = PanelContainer.new()
+	count_plate.name = "CountPlate"
+	count_plate.theme_type_variation = &"PlankPanel"
+	count_plate.position = Vector2(242.0, 0.0)
+	count_plate.size = Vector2(170.0, 19.0)
+	_root_panel.add_child(count_plate)
+
+	_recipe_count_label = Label.new()
+	_recipe_count_label.theme_type_variation = &"LightLabel"
+	_recipe_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_recipe_count_label.clip_text = true
+	_recipe_count_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_recipe_count_label.add_theme_color_override(&"font_color", COL_COUNT_GOLD)
+	_recipe_count_label.text = "Resep 0/0 · Siap 0"
+	count_plate.add_child(_recipe_count_label)
+
+	var seal_btn: TextureButton = TextureButton.new()
+	seal_btn.name = "CloseBtn"
+	seal_btn.position = Vector2(418.0, 5.0)
+	seal_btn.size = Vector2(20.0, 20.0)
+	seal_btn.focus_mode = Control.FOCUS_NONE
+	seal_btn.texture_normal = SEAL_CLOSE_TEX
+	seal_btn.stretch_mode = TextureButton.STRETCH_KEEP_CENTERED
+	seal_btn.tooltip_text = tr("ui_close")
+	seal_btn.pressed.connect(_close)
+	_root_panel.add_child(seal_btn)
+	_close_btn = seal_btn
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close()
+		return
+	if event.is_action_pressed(&"ui_up"):
+		get_viewport().set_input_as_handled()
+		_move_selection(-1)
+		return
+	if event.is_action_pressed(&"ui_down"):
+		get_viewport().set_input_as_handled()
+		_move_selection(1)
+		return
+	if event.is_action_pressed(&"ui_accept"):
+		get_viewport().set_input_as_handled()
+		_cook_selected()
+		return
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if kev.pressed and not kev.echo:
+			if kev.keycode == KEY_W:
+				get_viewport().set_input_as_handled()
+				_move_selection(-1)
+			elif kev.keycode == KEY_S:
+				get_viewport().set_input_as_handled()
+				_move_selection(1)
+
+
+func _can_open_modal() -> bool:
+	if visible:
+		return false
+	if get_tree() != null and get_tree().paused:
+		return false
+	if DialogueBox.ref != null and DialogueBox.ref.is_open():
+		return false
+	if SceneService.ref != null and SceneService.ref.is_busy():
+		return false
+	var ui_layer: Node = get_parent()
+	if ui_layer != null:
+		var ts: CanvasItem = ui_layer.get_node_or_null(^"TitleScreen") as CanvasItem
+		if ts != null and ts.visible:
+			return false
+	return true
+
+
+func _on_cooking_requested(station_title_key: String) -> void:
+	if not _can_open_modal():
+		return
+	_title_label.text = tr(station_title_key) if not station_title_key.is_empty() else tr("ui_cook_campfire_title")
+	_selected_idx = 0
+	visible = true
+	if get_tree() != null:
+		get_tree().paused = true
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
+	_rebuild()
+	if DisplayServer.get_name() != "headless" and is_inside_tree():
+		_play_open_tween()
+
+
+func _play_open_tween() -> void:
+	if _open_tween != null and _open_tween.is_valid():
+		_open_tween.kill()
+	if _root_panel == null:
+		return
+	var sz: Vector2 = _root_panel.size if _root_panel.size.x > 0.0 else _root_panel.custom_minimum_size
+	_root_panel.pivot_offset = sz * 0.5
+	_root_panel.scale = Vector2(0.95, 0.95)
+	_root_panel.modulate.a = 0.0
+	_open_tween = create_tween()
+	_open_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_open_tween.set_parallel(true)
+	_open_tween.tween_property(_root_panel, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_open_tween.tween_property(_root_panel, "modulate:a", 1.0, 0.12)
+
+
+func _close() -> void:
+	if not visible:
+		return
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
+	if _open_tween != null and _open_tween.is_valid():
+		_open_tween.kill()
+		_open_tween = null
+	if _root_panel != null:
+		_root_panel.scale = Vector2.ONE
+		_root_panel.modulate = Color.WHITE
+	_list_layout_ready = false
+	_pending_scroll = false
+	visible = false
+	if get_tree() != null:
+		get_tree().paused = false
+
+
+func _rebuild() -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return
+	var has_kitchen: bool = gs.has_homestead_upgrade(&"kitchen")
+	var has_active_buff: bool = gs.active_meal_id != &"" and gs.meal_buff_timer > 0.0
+	var header_txt: String = ""
+	if has_active_buff:
+		var active_meal: Dictionary = CookingDatabase.get_meal(gs.active_meal_id)
+		var bname: String = tr(str(active_meal.get("buff_name_key", "")))
+		header_txt = "%s: %s (%s)" % [tr("ui_cook_active_buff"), bname, CookingDatabase.format_timer(gs.meal_buff_timer)]
+		var max_dur: float = float(active_meal.get("duration_sec", 180.0)) * (1.5 if has_kitchen else 1.0)
+		var ratio: float = clampf(gs.meal_buff_timer / maxf(1.0, max_dur), 0.0, 1.0)
+		_buff_bar.visible = true
+		_buff_bar.set_ratios(ratio, ratio)
+	else:
+		header_txt = tr("ui_cook_subtitle")
+		_buff_bar.visible = false
+		_buff_bar.set_ratios(0.0, 0.0)
+	if has_kitchen:
+		header_txt += " · Bonus Dapur Rempah: +50% durasi, +15 HP, Stamina penuh"
+	_active_buff_label.text = header_txt
+
+	_list_layout_ready = false
+	if _scroll_box != null:
+		_scroll_box.scroll_vertical = 0
+	for ch: Node in _list_box.get_children():
+		_list_box.remove_child(ch)
+		ch.queue_free()
+	_meal_entries.clear()
+
+	var meals_to_show: Array[Dictionary] = CookingDatabase.unlocked_meals(gs.caught_fish_species, gs.flags)
+	var ready_cnt: int = 0
+	for meal: Dictionary in meals_to_show:
+		var mid: StringName = meal["id"] as StringName
+		var can_make: bool = CookingDatabase.can_cook(gs.inventory, meal)
+		if can_make:
+			ready_cnt += 1
+		var idx: int = _meal_entries.size()
+		var regional: bool = is_regional_meal(mid)
+
+		var card: PanelContainer = PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.theme_type_variation = &"ParchmentPanel"
+		if _card_style_normal != null:
+			card.add_theme_stylebox_override(&"panel", _card_style_normal)
+		card.gui_input.connect(func(ev: InputEvent) -> void: _on_row_card_input(ev, idx))
+		_list_box.add_child(card)
+
+		var hbox: HBoxContainer = HBoxContainer.new()
+		hbox.add_theme_constant_override(&"separation", 4)
+		card.add_child(hbox)
+
+		var ic_frame: PanelContainer = PanelContainer.new()
+		ic_frame.theme_type_variation = &"SlotPanel"
+		ic_frame.custom_minimum_size = Vector2(22.0, 22.0)
+		ic_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var ic_rect: TextureRect = TextureRect.new()
+		ic_rect.texture = meal_icon_for(mid)
+		ic_rect.modulate = meal_icon_tint(mid)
+		ic_rect.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		ic_frame.add_child(ic_rect)
+		hbox.add_child(ic_frame)
+
+		var txt_col: VBoxContainer = VBoxContainer.new()
+		txt_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		txt_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		txt_col.add_theme_constant_override(&"separation", 0)
+		hbox.add_child(txt_col)
+
+		var base_name: String = tr(str(meal["name_key"]))
+		var title: Label = Label.new()
+		title.theme_type_variation = &"HeadLabel"
+		title.text = ("%s [Khas]" % base_name) if regional else base_name
+		title.clip_text = true
+		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		txt_col.add_child(title)
+
+		var need: Dictionary = meal.get("ingredients", {}) as Dictionary
+		var status_lbl: Label = Label.new()
+		if need.is_empty():
+			status_lbl.text = "Gratis"
+			status_lbl.add_theme_color_override(&"font_color", COL_GAIN)
+		elif can_make:
+			status_lbl.text = "Siap Masak"
+			status_lbl.add_theme_color_override(&"font_color", COL_GAIN)
+		else:
+			status_lbl.text = "Bahan Kurang"
+			status_lbl.add_theme_color_override(&"font_color", COL_LOSS)
+		status_lbl.clip_text = true
+		status_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		txt_col.add_child(status_lbl)
+
+		var btn: Button = Button.new()
+		btn.text = tr("ui_cook_action")
+		btn.disabled = not can_make
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.custom_minimum_size = Vector2(52.0, 20.0)
+		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_apply_btn_styles(btn)
+		btn.mouse_entered.connect(func() -> void: _select_meal(idx, false))
+		btn.pressed.connect(func() -> void:
+			_select_meal(idx, false)
+			_cook_meal(mid)
+		)
+		hbox.add_child(btn)
+
+		_meal_entries.append({
+			"id": mid,
+			"meal": meal,
+			"can_make": can_make,
+			"card": card,
+		})
+
+	var total_meals: int = CookingDatabase.all_meals().size()
+	_recipe_count_label.text = "Resep %d/%d · Siap %d" % [meals_to_show.size(), total_meals, ready_cnt]
+
+	if _meal_entries.is_empty():
+		_detail_cook_btn.disabled = true
+	else:
+		_selected_idx = clampi(_selected_idx, 0, _meal_entries.size() - 1)
+		_select_meal(_selected_idx, false)
+
+
+func _on_row_card_input(event: InputEvent, idx: int) -> void:
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			_select_meal(idx, true)
+			accept_event()
+	elif event is InputEventScreenTouch:
+		var st: InputEventScreenTouch = event as InputEventScreenTouch
+		if st.pressed:
+			_select_meal(idx, true)
+			accept_event()
+
+
+func _select_meal(idx: int, play_sfx: bool = false) -> void:
+	if _meal_entries.is_empty():
+		return
+	var clamped: int = clampi(idx, 0, _meal_entries.size() - 1)
+	if play_sfx and clamped != _selected_idx and AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
+	_selected_idx = clamped
+
+	for i: int in _meal_entries.size():
+		var card: PanelContainer = _meal_entries[i].get("card", null) as PanelContainer
+		if card == null or not is_instance_valid(card):
+			continue
+		var is_sel: bool = i == _selected_idx
+		card.theme_type_variation = &"SlotPanel" if is_sel else &"ParchmentPanel"
+		var sb: StyleBox = _card_style_sel if is_sel else _card_style_normal
+		if sb != null:
+			card.add_theme_stylebox_override(&"panel", sb)
+
+	var gs: GameStateStore = GameStateStore.ref
+	var has_kitchen: bool = gs != null and gs.has_homestead_upgrade(&"kitchen")
+	var rec: Dictionary = _meal_entries[_selected_idx]
+	var mid: StringName = rec["id"] as StringName
+	var meal: Dictionary = rec["meal"] as Dictionary
+	var can_make: bool = bool(rec["can_make"])
+
+	_detail_icon.texture = meal_icon_for(mid)
+	_detail_icon.modulate = meal_icon_tint(mid)
+	_detail_name.text = tr(str(meal.get("name_key", "")))
+	var reg_tag: String = " · Khas" if is_regional_meal(mid) else ""
+	_detail_buff_name.text = "%s%s" % [tr(str(meal.get("buff_name_key", ""))), reg_tag]
+	_detail_effects.text = format_meal_effects(meal, has_kitchen)
+
+	for ch: Node in _detail_ingredients_box.get_children():
+		_detail_ingredients_box.remove_child(ch)
+		ch.queue_free()
+
+	var need: Dictionary = meal.get("ingredients", {}) as Dictionary
+	if need.is_empty():
+		var free_lbl: Label = Label.new()
+		free_lbl.text = "Gratis · Selalu tersedia"
+		free_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		free_lbl.add_theme_color_override(&"font_color", COL_GAIN)
+		_detail_ingredients_box.add_child(free_lbl)
+	else:
+		var inv: Dictionary = gs.inventory if gs != null else {}
+		for k: Variant in need.keys():
+			var iid: StringName = StringName(str(k))
+			var req: int = int(need[k])
+			var have: int = InventoryLogic.count_item(inv, iid)
+			var ok_ing: bool = have >= req
+
+			var ing_row: HBoxContainer = HBoxContainer.new()
+			ing_row.add_theme_constant_override(&"separation", 4)
+			var ing_ic: TextureRect = TextureRect.new()
+			ing_ic.custom_minimum_size = Vector2(14.0, 14.0)
+			ing_ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			ing_ic.texture = InventoryMenu.icon_for(iid)
+			ing_row.add_child(ing_ic)
+
+			var ing_lbl: Label = Label.new()
+			ing_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ing_lbl.text = "%s %d/%d" % [ItemDatabase.display_name(iid), have, req]
+			ing_lbl.clip_text = true
+			ing_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			ing_lbl.add_theme_color_override(&"font_color", COL_GAIN if ok_ing else COL_LOSS)
+			ing_row.add_child(ing_lbl)
+			_detail_ingredients_box.add_child(ing_row)
+
+	_detail_cook_btn.text = "Masak Sekarang" if can_make else "Bahan Kurang"
+	_detail_cook_btn.disabled = not can_make
+
+	var sel_card: PanelContainer = rec.get("card", null) as PanelContainer
+	if _scroll_box != null and sel_card != null and is_instance_valid(sel_card) and sel_card.is_inside_tree():
+		if _can_scroll_to_card(sel_card):
+			_pending_scroll = false
+			_scroll_to_card(sel_card)
+		else:
+			_pending_scroll = true
+
+
+func _can_scroll_to_card(sel_card: PanelContainer) -> bool:
+	if not _list_layout_ready:
+		return false
+	if _scroll_box == null or _list_box == null or sel_card == null or not is_instance_valid(sel_card):
+		return false
+	if sel_card.size.y <= 0.0 or _scroll_box.size.y <= 0.0:
+		return false
+	if _selected_idx > 0 and sel_card.position.y <= 0.0:
+		return false
+	var vbar: VScrollBar = _scroll_box.get_v_scroll_bar()
+	if vbar == null:
+		return false
+	return vbar.max_value >= _list_box.get_combined_minimum_size().y - 1.0
+
+
+func _scroll_to_card(sel_card: PanelContainer) -> void:
+	if _scroll_box == null or sel_card == null or not is_instance_valid(sel_card) or not sel_card.is_inside_tree():
+		return
+	var view_h: float = _scroll_box.size.y
+	if view_h <= 0.0 or sel_card.size.y <= 0.0:
+		return
+	var top_y: float = sel_card.position.y
+	var bot_y: float = top_y + sel_card.size.y
+	var cur_y: float = float(_scroll_box.scroll_vertical)
+	if top_y < cur_y:
+		_scroll_box.scroll_vertical = int(floorf(top_y))
+	elif bot_y > cur_y + view_h:
+		_scroll_box.scroll_vertical = int(ceilf(bot_y - view_h))
+
+
+func _on_list_sorted() -> void:
+	_list_layout_ready = true
+	if _pending_scroll:
+		call_deferred(&"_flush_pending_scroll")
+
+
+func _on_scroll_sorted() -> void:
+	if _pending_scroll and _list_layout_ready:
+		call_deferred(&"_flush_pending_scroll")
+
+
+func _flush_pending_scroll() -> void:
+	if not _pending_scroll or not visible or _scroll_box == null:
+		_pending_scroll = false
+		return
+	if _selected_idx < 0 or _selected_idx >= _meal_entries.size():
+		_pending_scroll = false
+		return
+	var sel_card: PanelContainer = _meal_entries[_selected_idx].get("card", null) as PanelContainer
+	if sel_card == null or not is_instance_valid(sel_card) or not sel_card.is_inside_tree():
+		_pending_scroll = false
+		return
+	if not _can_scroll_to_card(sel_card):
+		return
+	_pending_scroll = false
+	_scroll_to_card(sel_card)
+
+
+func _move_selection(delta: int) -> void:
+	if _meal_entries.is_empty():
+		return
+	var next_idx: int = clampi(_selected_idx + delta, 0, _meal_entries.size() - 1)
+	if next_idx != _selected_idx:
+		_select_meal(next_idx, true)
+
+
+func _cook_selected() -> void:
+	if _meal_entries.is_empty() or _selected_idx < 0 or _selected_idx >= _meal_entries.size():
+		return
+	var rec: Dictionary = _meal_entries[_selected_idx]
+	if not bool(rec.get("can_make", false)):
+		return
+	_cook_meal(rec["id"] as StringName)
+
+
+func _cook_meal(meal_id: StringName) -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return
+	var meal: Dictionary = CookingDatabase.get_meal(meal_id)
+	if meal.is_empty() or not CookingDatabase.consume_ingredients(gs.inventory, meal):
+		return
+	gs.apply_meal_buff(meal_id)
+	if AudioService.ref != null:
+		AudioService.ref.play_sfx_id(&"cook_sizzle")
+	if EventsBus.ref != null:
+		var mname: String = tr(str(meal["name_key"]))
+		var bname: String = tr(str(meal["buff_name_key"]))
+		EventsBus.ref.notification_requested.emit(tr("msg_meal_cooked") % [mname, bname])
+	_close()

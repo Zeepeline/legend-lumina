@@ -1,33 +1,149 @@
 class_name PauseMenu
 extends Control
 
-@onready var title_label: Label = $Center/Panel/Margin/VBox/TitleLabel
-@onready var resume_btn: Button = $Center/Panel/Margin/VBox/ResumeBtn
-@onready var save_btn: Button = $Center/Panel/Margin/VBox/SaveBtn
-@onready var load_btn: Button = $Center/Panel/Margin/VBox/LoadBtn
-@onready var skin_btn: Button = $Center/Panel/Margin/VBox/SkinBtn
-@onready var relaxed_btn: Button = $Center/Panel/Margin/VBox/RelaxedBtn
-@onready var touch_btn: Button = $Center/Panel/Margin/VBox/TouchBtn
-@onready var aim_btn: Button = $Center/Panel/Margin/VBox/AimBtn
-@onready var fullscreen_btn: Button = $Center/Panel/Margin/VBox/FullscreenBtn
-@onready var music_vol_btn: Button = $Center/Panel/Margin/VBox/MusicVolBtn
-@onready var sfx_vol_btn: Button = $Center/Panel/Margin/VBox/SfxVolBtn
+const HERO_TEX_MC2: Texture2D = preload("res://assets/art/hero/hero_mc2.png")
+const HERO_TEX_SLAVE: Texture2D = preload("res://assets/art/hero/hero_mc2_slave.png")
+const TWEEN_DUR: float = 0.12
+const COL_TOGGLE_ON: Color = Color(1.0, 0.93, 0.64, 1.0)
+const COL_TOGGLE_OFF: Color = Color(0.76, 0.70, 0.64, 1.0)
+
+const BLOCKING_MODAL_NAMES: Array[StringName] = [
+	&"InventoryMenu",
+	&"ShopMenu",
+	&"WorldMapMenu",
+	&"JournalMenu",
+	&"CookingMenu",
+	&"QuestOfferModal",
+	&"CaravanModal",
+	&"TitleScreen",
+]
+
+@onready var root_panel: Control = %Root
+@onready var panel_box: PanelContainer = %Panel
+@onready var title_label: Label = %TitleLabel
+@onready var close_btn: BaseButton = %CloseBtn
+@onready var session_portrait: TextureRect = %SessionPortrait
+@onready var session_name_label: Label = %SessionNameLabel
+@onready var session_loc_label: Label = %SessionLocLabel
+@onready var session_meta_label: Label = %SessionMetaLabel
+@onready var slot_preview_label: Label = %SlotPreviewLabel
+@onready var to_title_btn: Button = %ToTitleBtn
+@onready var resume_btn: Button = %ResumeBtn
+@onready var slot_btn: Button = %SlotBtn
+@onready var save_btn: Button = %SaveBtn
+@onready var load_btn: Button = %LoadBtn
+@onready var skin_btn: Button = %SkinBtn
+@onready var relaxed_btn: Button = %RelaxedBtn
+@onready var touch_btn: Button = %TouchBtn
+@onready var aim_btn: Button = %AimBtn
+@onready var quest_compass_btn: Button = %QuestCompassBtn
+@onready var _minimap_btn: Button = %MinimapBtn
+@onready var visual_quality_btn: Button = %VisualQualityBtn
+@onready var fullscreen_btn: Button = %FullscreenBtn
+@onready var music_vol_btn: Button = %MusicVolBtn
+@onready var sfx_vol_btn: Button = %SfxVolBtn
+@onready var music_bar: HudGradientBar = %MusicBar
+@onready var sfx_bar: HudGradientBar = %SfxBar
+@onready var _start_story_btn: Button = %StartStoryBtn
+
+var _portrait_atlas: AtlasTexture = null
+var _open_tween: Tween = null
+
+
+## Memformat teks pratinjau ringkas slot simpanan dari SaveService.get_slot_summary().
+static func format_slot_preview(slot: int, info: Dictionary) -> String:
+	if not bool(info.get("exists", false)):
+		return "Slot %d · %s" % [slot, TranslationServer.translate("ui_slot_empty")]
+	var lv: int = maxi(1, int(info.get("level", 1)))
+	var loc: String = str(info.get("location_name", ""))
+	if loc.is_empty():
+		loc = SaveService.map_display_name(str(info.get("location", GameStateStore.DEFAULT_MAP)))
+	var bak: String = " [Cadangan]" if bool(info.get("from_backup", false)) else ""
+	return "Slot %d · Lv.%d %s%s" % [slot, lv, loc, bak]
+
+
+## Memformat baris meta sesi (emas, hari, dan jam) dengan glyph aman lumina_pixel.fnt.
+static func format_session_meta(gold: int, world_day: int, world_hour: float) -> String:
+	var h: int = clampi(int(floorf(world_hour)), 0, 23)
+	var m: int = clampi(int(floorf((world_hour - floorf(world_hour)) * 60.0)), 0, 59)
+	return "%d G · H%d %02d:%02d" % [maxi(0, gold), maxi(1, world_day), h, m]
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
+
+	var face_at: AtlasTexture = AtlasTexture.new()
+	face_at.atlas = HERO_TEX_SLAVE
+	face_at.region = Rect2(20, 6, 24, 24)
+	_portrait_atlas = face_at
+	session_portrait.texture = _portrait_atlas
+
+	_apply_compact_button_styles()
+
 	resume_btn.pressed.connect(_close)
+	close_btn.pressed.connect(_close)
+	slot_btn.pressed.connect(_on_cycle_slot)
+	to_title_btn.pressed.connect(_on_return_to_title)
 	save_btn.pressed.connect(_on_save)
 	load_btn.pressed.connect(_on_load)
 	skin_btn.pressed.connect(_on_switch_skin)
 	relaxed_btn.pressed.connect(_on_toggle_relaxed)
 	touch_btn.pressed.connect(_on_toggle_touch)
 	aim_btn.pressed.connect(_on_toggle_aim)
+	quest_compass_btn.pressed.connect(_on_toggle_quest_compass)
+	_minimap_btn.pressed.connect(_on_toggle_minimap)
+	visual_quality_btn.pressed.connect(_on_toggle_visual_quality)
 	fullscreen_btn.pressed.connect(_on_toggle_fullscreen)
 	music_vol_btn.pressed.connect(_on_cycle_music_vol)
 	sfx_vol_btn.pressed.connect(_on_cycle_sfx_vol)
+	_start_story_btn.pressed.connect(_on_start_story)
+
+	if EventsBus.ref != null:
+		EventsBus.ref.skin_changed.connect(func(_id: StringName) -> void:
+			if visible:
+				_refresh_labels()
+		)
 	_refresh_labels()
+
+
+func _apply_compact_button_styles() -> void:
+	var compact_styles: Dictionary = {}
+	for st: String in ["normal", "hover", "pressed", "disabled"]:
+		var base_sb: StyleBox = get_theme_stylebox(st, "Button")
+		if base_sb != null:
+			var dup_sb: StyleBox = base_sb.duplicate()
+			if dup_sb is StyleBoxTexture:
+				var sb_tex: StyleBoxTexture = dup_sb as StyleBoxTexture
+				sb_tex.content_margin_left = 4.0
+				sb_tex.content_margin_right = 4.0
+				sb_tex.content_margin_top = 4.0 if st == "pressed" else 3.0
+				sb_tex.content_margin_bottom = 2.0 if st == "pressed" else 3.0
+				compact_styles[st] = sb_tex
+	if compact_styles.is_empty():
+		return
+	var targets: Array[Button] = [
+		_start_story_btn, slot_btn, save_btn, load_btn, to_title_btn,
+		skin_btn, relaxed_btn, touch_btn, aim_btn, quest_compass_btn,
+		_minimap_btn, visual_quality_btn, fullscreen_btn, music_vol_btn, sfx_vol_btn,
+	]
+	for btn: Button in targets:
+		if btn == null:
+			continue
+		for st: String in compact_styles.keys():
+			btn.add_theme_stylebox_override(st, compact_styles[st] as StyleBox)
+
+
+func _has_blocking_ui_open() -> bool:
+	if DialogueBox.ref != null and DialogueBox.ref.is_open():
+		return true
+	var ui_layer: Node = get_parent()
+	if ui_layer != null:
+		for modal_name: StringName in BLOCKING_MODAL_NAMES:
+			var modal_node: CanvasItem = ui_layer.get_node_or_null(NodePath(modal_name)) as CanvasItem
+			if modal_node != null and modal_node.visible:
+				return true
+	return false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -41,88 +157,230 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				_on_toggle_fullscreen()
 				return
-	if event.is_action_pressed(&"pause") and not SceneService.ref.is_busy():
-		get_viewport().set_input_as_handled()
+	var scene_busy: bool = SceneService.ref != null and SceneService.ref.is_busy()
+	# Saat DialogueBox aktif, tahan pintasan modal/jeda agar tidak menumpuk di atas dialog.
+	if not visible and DialogueBox.ref != null and DialogueBox.ref.is_open():
+		if (
+			event.is_action_pressed(&"pause")
+			or event.is_action_pressed(&"inventory")
+			or event.is_action_pressed(&"journal")
+			or event.is_action_pressed(&"world_map")
+		):
+			get_viewport().set_input_as_handled()
+			return
+	if event.is_action_pressed(&"pause") and not scene_busy:
 		if visible:
+			get_viewport().set_input_as_handled()
 			_close()
-		else:
+		elif not get_tree().paused and not _has_blocking_ui_open():
+			get_viewport().set_input_as_handled()
 			_open()
+	elif visible and event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close()
 
 
 func _open() -> void:
 	_refresh_labels()
 	visible = true
-	get_tree().paused = true
-	AudioService.ref.play_ui_id(&"ui_click")
+	if get_tree() != null:
+		get_tree().paused = true
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
+	_play_open_tween()
 	resume_btn.grab_focus()
 
 
+func _play_open_tween() -> void:
+	if _open_tween != null and _open_tween.is_valid():
+		_open_tween.kill()
+	if root_panel == null:
+		return
+	root_panel.pivot_offset = root_panel.custom_minimum_size * 0.5
+	if DisplayServer.get_name() == "headless":
+		root_panel.scale = Vector2.ONE
+		root_panel.modulate.a = 1.0
+		return
+	root_panel.scale = Vector2(0.94, 0.94)
+	root_panel.modulate.a = 0.0
+	_open_tween = create_tween()
+	_open_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_open_tween.set_parallel(true)
+	_open_tween.tween_property(root_panel, "scale", Vector2.ONE, TWEEN_DUR).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_open_tween.tween_property(root_panel, "modulate:a", 1.0, TWEEN_DUR * 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
 func _close() -> void:
-	AudioService.ref.play_ui_id(&"ui_click")
+	if _open_tween != null and _open_tween.is_valid():
+		_open_tween.kill()
+	if not visible:
+		return
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
 	visible = false
-	get_tree().paused = false
+	if get_tree() != null:
+		get_tree().paused = false
+
+
+func _apply_toggle_tint(btn: Button, is_on: bool) -> void:
+	if btn == null:
+		return
+	btn.add_theme_color_override("font_color", COL_TOGGLE_ON if is_on else COL_TOGGLE_OFF)
 
 
 func _refresh_labels() -> void:
 	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return
 	title_label.text = tr("ui_pause_title")
+	to_title_btn.text = tr("ui_to_title")
 	resume_btn.text = tr("ui_resume")
-	save_btn.text = tr("ui_save")
-	load_btn.text = tr("ui_load")
+
+	if _portrait_atlas != null:
+		_portrait_atlas.atlas = HERO_TEX_MC2 if gs.skin_id == &"mc2" else HERO_TEX_SLAVE
+	var p_name: String = gs.player_name if not gs.player_name.is_empty() else "Arka"
+	session_name_label.text = "%s · %s%d" % [p_name, tr("ui_level"), gs.level]
+	session_loc_label.text = SaveService.map_display_name(gs.current_map)
+	session_meta_label.text = format_session_meta(gs.gold, gs.world_day, gs.world_hour)
+
+	var cur_slot: int = SaveService.ref.active_slot if SaveService.ref != null else 1
+	var slot_info: Dictionary = SaveService.ref.get_slot_summary(cur_slot) if SaveService.ref != null else {"exists": false}
+	var has_cur: bool = bool(slot_info.get("exists", false))
+	slot_btn.text = "Slot %d%s" % [cur_slot, "*" if has_cur else ""]
+	slot_preview_label.text = format_slot_preview(cur_slot, slot_info)
+	save_btn.text = tr("ui_save_short")
+	load_btn.text = tr("ui_load_short")
+
 	var skin_key: String = "ui_skin_mc2" if gs.skin_id == &"mc2" else "ui_skin_mc2_slave"
 	skin_btn.text = tr("ui_switch_skin") % tr(skin_key)
-	var rel_key: String = "ui_on" if gs.relaxed_mode else "ui_off"
-	relaxed_btn.text = tr("ui_relaxed_mode") % tr(rel_key)
-	var touch_key: String = "ui_on" if gs.is_touch_enabled() else "ui_off"
-	touch_btn.text = tr("ui_touch_controls") % tr(touch_key)
+
+	var touch_on: bool = gs.is_touch_enabled()
+	relaxed_btn.text = tr("ui_relaxed_mode") % tr("ui_on" if gs.relaxed_mode else "ui_off")
+	touch_btn.text = tr("ui_touch_controls") % tr("ui_on" if touch_on else "ui_off")
 	aim_btn.text = tr("ui_aim_assist") % tr("ui_on" if gs.aim_assist else "ui_off")
+	quest_compass_btn.text = tr("ui_quest_compass") % tr("ui_on" if gs.quest_compass else "ui_off")
+	_minimap_btn.text = tr("ui_minimap_toggle") % tr("ui_on" if gs.show_minimap else "ui_off")
+	visual_quality_btn.text = tr("ui_visual_quality") % tr("ui_quality_high" if gs.visual_quality_high else "ui_quality_low")
 	var is_fs: bool = _is_fullscreen()
 	fullscreen_btn.text = "Layar Penuh: %s" % tr("ui_on" if is_fs else "ui_off")
+
 	music_vol_btn.text = tr("ui_music_vol") % ("%d%%" % roundi(gs.music_volume * 100.0))
 	sfx_vol_btn.text = tr("ui_sfx_vol") % ("%d%%" % roundi(gs.sfx_volume * 100.0))
+	music_bar.set_ratios(gs.music_volume, gs.music_volume)
+	sfx_bar.set_ratios(gs.sfx_volume, gs.sfx_volume)
+
+	_apply_toggle_tint(relaxed_btn, gs.relaxed_mode)
+	_apply_toggle_tint(touch_btn, touch_on)
+	_apply_toggle_tint(aim_btn, gs.aim_assist)
+	_apply_toggle_tint(quest_compass_btn, gs.quest_compass)
+	_apply_toggle_tint(_minimap_btn, gs.show_minimap)
+	_apply_toggle_tint(visual_quality_btn, gs.visual_quality_high)
+	_apply_toggle_tint(fullscreen_btn, is_fs)
+	_apply_toggle_tint(music_vol_btn, gs.music_volume > 0.01)
+	_apply_toggle_tint(sfx_vol_btn, gs.sfx_volume > 0.01)
+
+	_start_story_btn.text = tr("ui_start_prolog")
+	_start_story_btn.visible = gs.story_stage == 0
+
+
+func _on_cycle_slot() -> void:
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
+	if SaveService.ref != null:
+		SaveService.ref.active_slot = (SaveService.ref.active_slot % SaveService.MAX_SLOTS) + 1
+	_refresh_labels()
+
+
+func _on_return_to_title() -> void:
+	_close()
+	var ui_layer: Node = get_parent()
+	if ui_layer != null:
+		var ts: TitleScreen = ui_layer.get_node_or_null(^"TitleScreen") as TitleScreen
+		if ts != null:
+			ts.open_title()
 
 
 func _on_save() -> void:
-	AudioService.ref.play_ui_id(&"ui_click")
-	if SaveService.ref.save_slot(1):
-		EventsBus.ref.notification_requested.emit(tr("msg_saved"))
-	else:
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
+	var slot: int = SaveService.ref.active_slot if SaveService.ref != null else 1
+	if SaveService.ref != null and SaveService.ref.save_slot(slot):
+		if EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit("%s (Slot %d)" % [tr("msg_saved"), slot])
+	elif EventsBus.ref != null:
 		EventsBus.ref.notification_requested.emit(tr("msg_save_failed"))
+	_refresh_labels()
 
 
 func _on_load() -> void:
-	AudioService.ref.play_ui_id(&"ui_click")
-	if not SaveService.ref.has_slot(1):
-		EventsBus.ref.notification_requested.emit(tr("msg_no_save"))
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
+	if SaveService.ref == null:
 		return
-	if not SaveService.ref.load_slot(1):
-		EventsBus.ref.notification_requested.emit(tr("msg_load_failed"))
+	var slot: int = SaveService.ref.active_slot
+	if not SaveService.ref.has_slot(slot):
+		if EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit(tr("msg_no_save"))
+		return
+	if not SaveService.ref.load_slot(slot):
+		if EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit(tr("msg_load_failed"))
 		return
 	_close()
-	EventsBus.ref.notification_requested.emit(tr("msg_loaded"))
-	SceneService.ref.change_map(GameStateStore.ref.current_map, GameStateStore.ref.spawn_id, true)
+	if EventsBus.ref != null:
+		if SaveService.ref.last_load_recovered_from_backup:
+			EventsBus.ref.notification_requested.emit("Data dipulihkan dari cadangan (Slot %d)" % slot)
+		else:
+			EventsBus.ref.notification_requested.emit("%s (Slot %d)" % [tr("msg_loaded"), slot])
+	if SceneService.ref != null and GameStateStore.ref != null:
+		SceneService.ref.change_map(GameStateStore.ref.current_map, GameStateStore.ref.spawn_id, true)
 
 
 func _on_switch_skin() -> void:
-	AudioService.ref.play_ui_id(&"ui_click")
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
 	GameStateStore.ref.toggle_skin()
 	_refresh_labels()
 
 
 func _on_toggle_relaxed() -> void:
-	AudioService.ref.play_ui_id(&"ui_click")
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
 	GameStateStore.ref.toggle_relaxed_mode()
 	_refresh_labels()
 
 
 func _on_toggle_aim() -> void:
-	AudioService.ref.play_ui_id(&"ui_click")
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
 	GameStateStore.ref.toggle_aim_assist()
 	_refresh_labels()
 
 
+func _on_toggle_quest_compass() -> void:
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
+	GameStateStore.ref.toggle_quest_compass()
+	_refresh_labels()
+
+
+func _on_toggle_minimap() -> void:
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
+	GameStateStore.ref.toggle_minimap()
+	_refresh_labels()
+
+
+func _on_toggle_visual_quality() -> void:
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
+	GameStateStore.ref.toggle_visual_quality()
+	_refresh_labels()
+
+
 func _on_toggle_touch() -> void:
-	AudioService.ref.play_ui_id(&"ui_click")
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
 	GameStateStore.ref.toggle_touch_controls()
 	_refresh_labels()
 
@@ -137,7 +395,8 @@ func _is_fullscreen() -> bool:
 func _on_toggle_fullscreen() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	AudioService.ref.play_ui_id(&"ui_click")
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
 	if _is_fullscreen():
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	else:
@@ -154,12 +413,20 @@ func _next_vol_step(cur: float) -> float:
 
 
 func _on_cycle_music_vol() -> void:
-	AudioService.ref.play_ui_id(&"ui_click")
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
 	GameStateStore.ref.set_music_volume(_next_vol_step(GameStateStore.ref.music_volume))
 	_refresh_labels()
 
 
 func _on_cycle_sfx_vol() -> void:
-	AudioService.ref.play_ui_id(&"ui_click")
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
 	GameStateStore.ref.set_sfx_volume(_next_vol_step(GameStateStore.ref.sfx_volume))
 	_refresh_labels()
+
+
+func _on_start_story() -> void:
+	_close()
+	if StoryManager.ref != null:
+		StoryManager.ref.start_prolog()

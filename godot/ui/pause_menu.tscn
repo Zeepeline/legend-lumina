@@ -1,20 +1,17 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://ui/pause_menu.gd" id="1_pause"]
+[ext_resource type="Script" path="res://ui/hud_bar.gd" id="2_bar"]
+[ext_resource type="Texture2D" path="res://assets/art/hero/hero_mc2_slave.png" id="3_hero"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/seal_close.png" id="4_seal"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ic_coin.png" id="5_coin"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu"]
-bg_color = Color(0.08, 0.07, 0.06, 0.94)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.85, 0.72, 0.45, 0.88)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+[sub_resource type="AtlasTexture" id="AtlasTexture_face"]
+atlas = ExtResource("3_hero")
+region = Rect2(20, 6, 24, 24)
 
 [node name="PauseMenu" type="Control"]
+process_mode = 3
 visible = false
 layout_mode = 3
 anchors_preset = 15
@@ -31,7 +28,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.52)
+color = Color(0.024, 0.004, 0.02, 0.55)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -41,62 +38,359 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(210, 0)
+[node name="Root" type="Control" parent="Center"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(428, 244)
 layout_mode = 2
 
-[node name="Margin" type="MarginContainer" parent="Center/Panel"]
-layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 10
+[node name="Panel" type="PanelContainer" parent="Center/Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 16.0
+offset_right = 428.0
+offset_bottom = 244.0
 
-[node name="VBox" type="VBoxContainer" parent="Center/Panel/Margin"]
+[node name="MainHBox" type="HBoxContainer" parent="Center/Root/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Left" type="PanelContainer" parent="Center/Root/Panel/MainHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(154, 0)
+layout_mode = 2
+theme_type_variation = &"SlotPanel"
+
+[node name="VBox" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Left"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SessionCard" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Left/VBox"]
+layout_mode = 2
+theme_type_variation = &"ParchmentPanel"
+
+[node name="HBox" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Left/VBox/SessionCard"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="TitleLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+[node name="PortraitFrame" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Left/VBox/SessionCard/HBox"]
+custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
-text = "Jeda Permainan"
-horizontal_alignment = 1
+size_flags_vertical = 4
+theme_type_variation = &"SlotPanel"
 
-[node name="ResumeBtn" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="SessionPortrait" type="TextureRect" parent="Center/Root/Panel/MainHBox/Left/VBox/SessionCard/HBox/PortraitFrame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+texture = SubResource("AtlasTexture_face")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MetaVBox" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Left/VBox/SessionCard/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 1
+
+[node name="SessionNameLabel" type="Label" parent="Center/Root/Panel/MainHBox/Left/VBox/SessionCard/HBox/MetaVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadLabel"
+text = "Arka · Lv.1"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="SessionLocLabel" type="Label" parent="Center/Root/Panel/MainHBox/Left/VBox/SessionCard/HBox/MetaVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+text = "Desa Lumina"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="GoldRow" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Left/VBox/SessionCard/HBox/MetaVBox"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="CoinIcon" type="TextureRect" parent="Center/Root/Panel/MainHBox/Left/VBox/SessionCard/HBox/MetaVBox/GoldRow"]
+custom_minimum_size = Vector2(7, 7)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("5_coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SessionMetaLabel" type="Label" parent="Center/Root/Panel/MainHBox/Left/VBox/SessionCard/HBox/MetaVBox/GoldRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.55, 0.34, 0.07, 1)
+text = "40 G · H1 09:00"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="ResumeBtn" type="Button" parent="Center/Root/Panel/MainHBox/Left/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 21)
 layout_mode = 2
 text = "Lanjutkan"
 
-[node name="SaveBtn" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="StartStoryBtn" type="Button" parent="Center/Root/Panel/MainHBox/Left/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
 layout_mode = 2
-text = "Simpan (Slot 1)"
+text = "Mulai Prolog"
 
-[node name="LoadBtn" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="SaveCard" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Left/VBox"]
 layout_mode = 2
-text = "Muat (Slot 1)"
+theme_type_variation = &"ParchmentPanel"
 
-[node name="SkinBtn" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="VBox" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Left/VBox/SaveCard"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="SlotPreviewLabel" type="Label" parent="Center/Root/Panel/MainHBox/Left/VBox/SaveCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+text = "Slot 1 · Kosong"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="SaveRow" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Left/VBox/SaveCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="SlotBtn" type="Button" parent="Center/Root/Panel/MainHBox/Left/VBox/SaveCard/VBox/SaveRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 17)
+layout_mode = 2
+text = "Slot 1"
+
+[node name="SaveBtn" type="Button" parent="Center/Root/Panel/MainHBox/Left/VBox/SaveCard/VBox/SaveRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Simpan"
+
+[node name="LoadBtn" type="Button" parent="Center/Root/Panel/MainHBox/Left/VBox/SaveCard/VBox/SaveRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Muat"
+
+[node name="Spacer" type="Control" parent="Center/Root/Panel/MainHBox/Left/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ToTitleBtn" type="Button" parent="Center/Root/Panel/MainHBox/Left/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+text = "Judul"
+
+[node name="Right" type="VBoxContainer" parent="Center/Root/Panel/MainHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="GameplayCard" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Right"]
+layout_mode = 2
+theme_type_variation = &"ParchmentPanel"
+
+[node name="VBox" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Right/GameplayCard"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Header" type="Label" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox"]
+layout_mode = 2
+theme_type_variation = &"HeadLabel"
+text = "Permainan & Bantuan"
+
+[node name="SkinBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
 layout_mode = 2
 text = "Ganti Tokoh"
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="RelaxedBtn" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="Row1" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox"]
 layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="RelaxedBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox/Row1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+size_flags_horizontal = 3
 text = "Mode Santai"
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="TouchBtn" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="TouchBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox/Row1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Kontrol Sentuh"
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="AimBtn" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="Row2" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox"]
 layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="AimBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox/Row2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+size_flags_horizontal = 3
 text = "Bidik Bantu"
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="FullscreenBtn" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="QuestCompassBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox/Row2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
 layout_mode = 2
-text = "Layar Penuh: Aktif"
+size_flags_horizontal = 3
+text = "Arah Misi"
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="MusicVolBtn" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="DisplayCard" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Right"]
+layout_mode = 2
+theme_type_variation = &"ParchmentPanel"
+
+[node name="VBox" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Right/DisplayCard"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Header" type="Label" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox"]
+layout_mode = 2
+theme_type_variation = &"HeadLabel"
+text = "Tampilan & Navigasi"
+
+[node name="Row3" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="MinimapBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox/Row3"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Minimap"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="VisualQualityBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox/Row3"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Efek Suasana"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="FullscreenBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+text = "Layar Penuh"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="AudioCard" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Right"]
+layout_mode = 2
+theme_type_variation = &"ParchmentPanel"
+
+[node name="VBox" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Right/AudioCard"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Header" type="Label" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox"]
+layout_mode = 2
+theme_type_variation = &"HeadLabel"
+text = "Audio"
+
+[node name="AudioRow" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MusicCol" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox/AudioRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="MusicVolBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox/AudioRow/MusicCol"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
 layout_mode = 2
 text = "Musik: 75%"
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="SfxVolBtn" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="MusicBar" type="Control" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox/AudioRow/MusicCol"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+script = ExtResource("2_bar")
+bg_color = Color(0.24, 0.14, 0.1, 0.9)
+fill_top = Color(0.84, 0.6, 0.2, 1)
+fill_bottom = Color(0.62, 0.4, 0.11, 1)
+highlight = Color(0.98, 0.84, 0.46, 1)
+
+[node name="SfxCol" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox/AudioRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="SfxVolBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox/AudioRow/SfxCol"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 17)
 layout_mode = 2
 text = "SFX: 85%"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="SfxBar" type="Control" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox/AudioRow/SfxCol"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+script = ExtResource("2_bar")
+bg_color = Color(0.24, 0.14, 0.1, 0.9)
+fill_top = Color(0.24, 0.62, 0.72, 1)
+fill_bottom = Color(0.14, 0.42, 0.5, 1)
+highlight = Color(0.55, 0.86, 0.92, 1)
+
+[node name="TitlePlate" type="PanelContainer" parent="Center/Root"]
+layout_mode = 0
+offset_left = 8.0
+offset_right = 152.0
+offset_bottom = 19.0
+theme_type_variation = &"PlankPanel"
+
+[node name="TitleLabel" type="Label" parent="Center/Root/TitlePlate"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LightLabel"
+text = "Jeda Permainan"
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="CloseBtn" type="TextureButton" parent="Center/Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 410.0
+offset_top = 5.0
+offset_right = 430.0
+offset_bottom = 25.0
+focus_mode = 0
+texture_normal = ExtResource("4_seal")
+stretch_mode = 3
