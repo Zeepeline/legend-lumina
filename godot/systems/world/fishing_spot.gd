@@ -3,6 +3,7 @@ extends Area2D
 ## Titik memancing pixel-art cozy:
 ## riak air konsentris 1-px, bayangan ikan berenang lembut, dan cipratan air saat menangkap ikan.
 
+const IDLE_REDRAW_STEP: float = 1.0 / 15.0
 const CURIO_BOTTLE_KEYS: Array[String] = [
 	"curio_bottle_1",
 	"curio_bottle_2",
@@ -28,6 +29,9 @@ var _sweet_half: float = 0.17
 var _gold_half: float = 0.06
 var _session_timer: float = 0.0
 var _last_catch_info: Dictionary = {}
+var _on_screen: bool = true
+var _idle_accum: float = 0.0
+var _vis_notifier: VisibleOnScreenNotifier2D = null
 
 
 func get_last_catch_info() -> Dictionary:
@@ -42,6 +46,27 @@ func _ready() -> void:
 		ripple.visible = false
 	if legacy_bob != null:
 		legacy_bob.visible = false
+	_vis_notifier = VisibleOnScreenNotifier2D.new()
+	_vis_notifier.name = "VisNotifier"
+	_vis_notifier.rect = Rect2(-32.0, -32.0, 64.0, 64.0)
+	_vis_notifier.screen_entered.connect(_on_screen_entered)
+	_vis_notifier.screen_exited.connect(_on_screen_exited)
+	add_child(_vis_notifier)
+	_sync_process_state()
+
+
+func _on_screen_entered() -> void:
+	_on_screen = true
+	_sync_process_state()
+
+
+func _on_screen_exited() -> void:
+	_on_screen = false
+	_sync_process_state()
+
+
+func _sync_process_state() -> void:
+	set_process(_is_fishing or _catch_pulse > 0.0 or _on_screen)
 
 
 func is_fishing_active() -> bool:
@@ -56,12 +81,20 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _catch_pulse > 0.0:
 		_catch_pulse = maxf(0.0, _catch_pulse - delta)
+		if _catch_pulse <= 0.0:
+			_sync_process_state()
 	if _is_fishing:
 		_bar_t += delta * _bar_speed
 		_session_timer += delta
 		if _fisher == null or not is_instance_valid(_fisher) or _fisher.global_position.distance_to(global_position) > 46.0 or _session_timer > 6.5:
 			_cancel_fishing()
-	queue_redraw()
+	if _is_fishing or _catch_pulse > 0.0:
+		queue_redraw()
+		return
+	_idle_accum += delta
+	if _idle_accum >= IDLE_REDRAW_STEP:
+		_idle_accum = 0.0
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -203,9 +236,11 @@ func _spawn_splash(big: bool = false) -> void:
 
 func _cancel_fishing() -> void:
 	_is_fishing = false
+	_catch_pulse = 0.0
 	_fisher = null
 	z_index = 0
 	prompt_key = "prompt_fish"
+	_sync_process_state()
 	if EventsBus.ref != null:
 		EventsBus.ref.interact_prompt_changed.emit(prompt_key, false)
 
@@ -223,8 +258,9 @@ func start_cast(by: Node) -> void:
 	_session_timer = 0.0
 	prompt_key = "prompt_reel"
 	_catch_pulse = 0.35
+	_sync_process_state()
 	_spawn_splash(false)
-	if AudioService.ref != null:
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_footstep(&"water")
 	if _fisher != null:
 		var dir_to_water: Vector2 = global_position - _fisher.global_position
@@ -253,8 +289,9 @@ func resolve_reel_at(cursor_val: float) -> int:
 	var is_hit: bool = diff <= _sweet_half or (gs != null and gs.relaxed_mode)
 	if not is_hit:
 		_catch_pulse = 0.3
+		_sync_process_state()
 		_spawn_splash(false)
-		if AudioService.ref != null:
+		if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 			AudioService.ref.play_footstep(&"water")
 		if EventsBus.ref != null:
 			EventsBus.ref.notification_requested.emit(tr("msg_fish_miss"))
@@ -298,10 +335,11 @@ func resolve_reel_at(cursor_val: float) -> int:
 			}
 	_last_catch_info = sp_info
 	_catch_pulse = 0.95
+	_sync_process_state()
 	var curio_kind: StringName = roll_curio_bonus(is_perfect)
 	if get_parent() != null:
 		ExplorationJuiceFx.spawn_fishing_catch_arc(get_parent(), global_position, fisher_world, sp_tint, sp_legendary, curio_kind)
-	if AudioService.ref != null:
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"chest")
 	if EventsBus.ref != null:
 		if not sp_info.is_empty() and bool(sp_info.get("is_new", false)):

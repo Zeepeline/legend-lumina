@@ -62,6 +62,11 @@ func _ready() -> void:
 	call_deferred(&"_init_trial_if_needed")
 
 
+func _exit_tree() -> void:
+	if EventsBus.ref != null and EventsBus.ref.player_died.is_connected(_on_player_died):
+		EventsBus.ref.player_died.disconnect(_on_player_died)
+
+
 func _on_player_died() -> void:
 	_trial_active = false
 

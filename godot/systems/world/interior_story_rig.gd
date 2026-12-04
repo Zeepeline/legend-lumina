@@ -6,10 +6,13 @@ extends Node2D
 ##   podium Prasasti Kronik Cahaya, & partikel cahaya suci
 ## - elderhome: gulungan Peta Benua Lumina dengan 4 pin wilayah berkilau & cangkir teh hangat di meja tengah
 
+const REDRAW_STEP: float = 1.0 / 15.0
+
 var _room_id: StringName = &"inn"
 var _high_quality: bool = true
 var _candles_lit: bool = false
 var _t: float = 0.0
+var _redraw_accum: float = 0.0
 var _bursts: Array[Dictionary] = []
 var _interactables: Array[InteriorStoryInteractable] = []
 
@@ -85,13 +88,31 @@ func _ready() -> void:
 	if EventsBus.ref != null:
 		if EventsBus.ref.has_signal(&"day_changed") and not EventsBus.ref.day_changed.is_connected(_on_day_changed):
 			EventsBus.ref.day_changed.connect(_on_day_changed)
-	set_process(DisplayServer.get_name() != "headless")
+		if EventsBus.ref.has_signal(&"visual_quality_changed") and not EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
+			EventsBus.ref.visual_quality_changed.connect(_on_quality_changed)
+	_sync_process_state()
 
 
 func _exit_tree() -> void:
 	if EventsBus.ref != null:
 		if EventsBus.ref.has_signal(&"day_changed") and EventsBus.ref.day_changed.is_connected(_on_day_changed):
 			EventsBus.ref.day_changed.disconnect(_on_day_changed)
+		if EventsBus.ref.has_signal(&"visual_quality_changed") and EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
+			EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
+
+
+func _on_quality_changed(high: bool) -> void:
+	_high_quality = high
+	if _prop_layer != null:
+		_prop_layer.queue_redraw()
+	if _glow_layer != null:
+		_glow_layer.queue_redraw()
+	_sync_process_state()
+
+
+func _sync_process_state() -> void:
+	var active: bool = DisplayServer.get_name() != "headless" and (_high_quality or not _bursts.is_empty())
+	set_process(active)
 
 
 func _on_day_changed(_d: int, _dow: int) -> void:
@@ -114,6 +135,7 @@ func sync_story_state() -> void:
 
 func spawn_story_burst(pos: Vector2, col: Color) -> void:
 	_bursts.append({"pos": pos, "color": col, "t": 0.0, "dur": 1.0})
+	_sync_process_state()
 	if _glow_layer != null:
 		_glow_layer.queue_redraw()
 
@@ -188,6 +210,12 @@ func _process(delta: float) -> void:
 				b["t"] = nt
 				kept.append(b)
 		_bursts = kept
+		if _bursts.is_empty() and not _high_quality:
+			_sync_process_state()
+	_redraw_accum += delta
+	if _redraw_accum < REDRAW_STEP:
+		return
+	_redraw_accum = 0.0
 	if _prop_layer != null:
 		_prop_layer.queue_redraw()
 	if _glow_layer != null:

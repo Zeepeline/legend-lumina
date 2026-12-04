@@ -100,11 +100,18 @@ func _ready() -> void:
 	_start_story_btn.pressed.connect(_on_start_story)
 
 	if EventsBus.ref != null:
-		EventsBus.ref.skin_changed.connect(func(_id: StringName) -> void:
-			if visible:
-				_refresh_labels()
-		)
+		EventsBus.ref.skin_changed.connect(_on_skin_changed)
 	_refresh_labels()
+
+
+func _exit_tree() -> void:
+	if EventsBus.ref != null and EventsBus.ref.skin_changed.is_connected(_on_skin_changed):
+		EventsBus.ref.skin_changed.disconnect(_on_skin_changed)
+
+
+func _on_skin_changed(_id: StringName) -> void:
+	if visible:
+		_refresh_labels()
 
 
 func _apply_compact_button_styles() -> void:

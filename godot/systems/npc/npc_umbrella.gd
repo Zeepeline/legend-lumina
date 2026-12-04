@@ -9,6 +9,7 @@ const WOOD_HANDLE: Color = Color(0.52, 0.34, 0.18, 1.0)
 const WOOD_DARK: Color = Color(0.30, 0.18, 0.10, 1.0)
 const TRIM_CREAM: Color = Color(0.95, 0.90, 0.78, 0.96)
 const DROP_COL: Color = Color(0.76, 0.92, 1.0, 0.90)
+const REDRAW_STEP: float = 1.0 / 15.0
 
 const PALETTES: Array[Dictionary] = [
 	{"main": Color(0.76, 0.27, 0.23), "hi": Color(0.92, 0.48, 0.40), "sh": Color(0.50, 0.16, 0.14)}, # Merah terakota
@@ -26,6 +27,7 @@ var _phase: float = 0.0
 var _handle_side: float = 1.0
 var _shaft_len: float = 16.0
 var _bob_y: float = 0.0
+var _redraw_accum: float = 0.0
 
 
 func configure(npc_name: String, head_top_y: float) -> void:
@@ -64,12 +66,20 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var target: float = 1.0 if _target_open else 0.0
+	var settled_open: bool = _target_open and _open_ratio >= 0.999
 	_open_ratio = move_toward(_open_ratio, target, delta * 5.8)
 	if _open_ratio <= 0.001 and not _target_open:
 		_open_ratio = 0.0
 		visible = false
 		set_process(false)
 		return
+	if settled_open:
+		_redraw_accum += delta
+		if _redraw_accum < REDRAW_STEP:
+			return
+		_redraw_accum = 0.0
+	else:
+		_redraw_accum = 0.0
 	var t: float = float(Time.get_ticks_msec()) * 0.006 + _phase
 	_bob_y = roundf(sin(t * 2.2) * 0.9) if _walk_bob > 0.5 else roundf(sin(t * 0.8) * 0.3)
 	scale = Vector2(lerpf(0.28, 1.0, _open_ratio), lerpf(0.55, 1.0, _open_ratio))

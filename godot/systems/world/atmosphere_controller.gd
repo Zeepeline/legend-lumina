@@ -44,6 +44,17 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if EventsBus.ref != null:
+		if EventsBus.ref.map_changed.is_connected(_on_map_changed):
+			EventsBus.ref.map_changed.disconnect(_on_map_changed)
+		if EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
+			EventsBus.ref.time_of_day_changed.disconnect(_on_time_changed)
+		if EventsBus.ref.enemy_defeated.is_connected(_on_enemy_defeated):
+			EventsBus.ref.enemy_defeated.disconnect(_on_enemy_defeated)
+		if EventsBus.ref.has_signal(&"weather_changed") and EventsBus.ref.weather_changed.is_connected(_on_weather_changed):
+			EventsBus.ref.weather_changed.disconnect(_on_weather_changed)
+		if EventsBus.ref.has_signal(&"visual_quality_changed") and EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
+			EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
 	if ref == self:
 		ref = null
 

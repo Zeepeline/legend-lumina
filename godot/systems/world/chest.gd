@@ -24,6 +24,12 @@ func _ready() -> void:
 	_refresh_visual()
 
 
+func _exit_tree() -> void:
+	if EventsBus.ref != null and EventsBus.ref.has_signal(&"visual_quality_changed"):
+		if EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
+			EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
+
+
 func _on_quality_changed(_high: bool) -> void:
 	_refresh_visual()
 

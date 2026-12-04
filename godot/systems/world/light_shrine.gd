@@ -4,11 +4,16 @@ extends StaticBody2D
 ## Memulihkan penuh HP/MP/Stamina, mengisi ulang Botol Cahaya, & menyimpan petualangan di slot aktif.
 
 const AMBIENT_RANGE_SQ: float = 280.0 * 280.0
+const REDRAW_STEP: float = 1.0 / 15.0
 
 var shrine_id: StringName = &"shrine_default"
 var _time: float = 0.0
 var _check_cd: float = 0.0
+var _redraw_accum: float = 0.0
 var _near_player: bool = true
+var _on_screen: bool = true
+var _high_quality: bool = true
+var _vis_notifier: VisibleOnScreenNotifier2D = null
 
 
 func configure(id: StringName) -> void:
@@ -46,8 +51,43 @@ func _ready() -> void:
 	inter.interacted.connect(func(_by: Node) -> void: pray_at_shrine())
 	add_child(inter)
 
-	if DisplayServer.get_name() == "headless":
-		set_process(false)
+	_vis_notifier = VisibleOnScreenNotifier2D.new()
+	_vis_notifier.name = "VisNotifier"
+	_vis_notifier.rect = Rect2(-28.0, -42.0, 56.0, 56.0)
+	_vis_notifier.screen_entered.connect(_on_screen_entered)
+	_vis_notifier.screen_exited.connect(_on_screen_exited)
+	add_child(_vis_notifier)
+
+	_high_quality = GameStateStore.ref == null or GameStateStore.ref.visual_quality_high
+	if EventsBus.ref != null and EventsBus.ref.has_signal(&"visual_quality_changed"):
+		if not EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
+			EventsBus.ref.visual_quality_changed.connect(_on_quality_changed)
+	_sync_process_state()
+
+
+func _exit_tree() -> void:
+	if EventsBus.ref != null and EventsBus.ref.has_signal(&"visual_quality_changed"):
+		if EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
+			EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
+
+
+func _on_screen_entered() -> void:
+	_on_screen = true
+	_sync_process_state()
+
+
+func _on_screen_exited() -> void:
+	_on_screen = false
+	_sync_process_state()
+
+
+func _on_quality_changed(high: bool) -> void:
+	_high_quality = high
+	_sync_process_state()
+
+
+func _sync_process_state() -> void:
+	set_process(_high_quality and _on_screen)
 
 
 func _process(delta: float) -> void:
@@ -60,7 +100,10 @@ func _process(delta: float) -> void:
 	if not _near_player:
 		return
 	_time += delta
-	queue_redraw()
+	_redraw_accum += delta
+	if _redraw_accum >= REDRAW_STEP:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 
 func _draw() -> void:

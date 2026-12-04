@@ -8,6 +8,7 @@ const COL_BTN_NORMAL: Color = Color(0.925, 0.808, 0.675, 1.0)
 const COL_WARN_CONFIRM: Color = Color(1.0, 0.62, 0.48, 1.0)
 const TWEEN_DUR: float = 0.13
 const FIREFLY_COUNT: int = 18
+const AMBIENT_REDRAW_STEP: float = 1.0 / 20.0
 
 const BLOCKED_GAMEPLAY_ACTIONS: Array[StringName] = [
 	&"inventory",
@@ -43,6 +44,7 @@ var _confirm_delete_slot: int = 0
 var _confirm_overwrite_slot: int = 0
 var save_dir_override: String = ""
 var _t: float = 0.0
+var _redraw_accum: float = 0.0
 var _face_atlas: AtlasTexture = null
 var _panel_tween: Tween = null
 
@@ -122,7 +124,19 @@ func _ready() -> void:
 	if OS.has_feature("web") or OS.has_feature("mobile"):
 		quit_btn.visible = false
 	if EventsBus.ref != null:
-		EventsBus.ref.touch_controls_toggled.connect(func(_on: bool) -> void: _update_footer_hint())
+		EventsBus.ref.touch_controls_toggled.connect(_on_touch_toggled)
+
+
+func _exit_tree() -> void:
+	if EventsBus.ref != null and EventsBus.ref.touch_controls_toggled.is_connected(_on_touch_toggled):
+		EventsBus.ref.touch_controls_toggled.disconnect(_on_touch_toggled)
+	if _panel_tween != null and _panel_tween.is_valid():
+		_panel_tween.kill()
+	_panel_tween = null
+
+
+func _on_touch_toggled(_on: bool) -> void:
+	_update_footer_hint()
 
 
 func is_open() -> bool:
@@ -131,6 +145,10 @@ func is_open() -> bool:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_redraw_accum += delta
+	if _redraw_accum < AMBIENT_REDRAW_STEP:
+		return
+	_redraw_accum = 0.0
 	if ambient_fx != null:
 		ambient_fx.queue_redraw()
 	if banner_box != null:

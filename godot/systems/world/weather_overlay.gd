@@ -38,6 +38,11 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if EventsBus.ref != null:
+		if EventsBus.ref.map_changed.is_connected(_on_map_changed):
+			EventsBus.ref.map_changed.disconnect(_on_map_changed)
+		if EventsBus.ref.enemy_defeated.is_connected(_on_enemy_defeated):
+			EventsBus.ref.enemy_defeated.disconnect(_on_enemy_defeated)
 	if ref == self:
 		ref = null
 

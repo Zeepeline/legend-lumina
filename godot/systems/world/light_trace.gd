@@ -5,8 +5,10 @@ extends Area2D
 
 const CRYSTAL_TEX: Texture2D = preload("res://assets/art/interior/int_lumina_crystal.png")
 const SHIMMER_SHADER: Shader = preload("res://systems/world/shimmer_glow.gdshader")
+const REDRAW_STEP: float = 1.0 / 15.0
 
 var _time: float = 0.0
+var _redraw_accum: float = 0.0
 var _collected: bool = false
 var _crystal_spr: Sprite2D = null
 
@@ -54,12 +56,19 @@ func _ready() -> void:
 	add_child(inter)
 
 	body_entered.connect(_on_body_entered)
+	if DisplayServer.get_name() == "headless":
+		set_process(false)
 
 
 func _process(delta: float) -> void:
 	if _collected:
+		set_process(false)
 		return
 	_time += delta
+	_redraw_accum += delta
+	if _redraw_accum < REDRAW_STEP:
+		return
+	_redraw_accum = 0.0
 	if _crystal_spr != null:
 		_crystal_spr.position.y = -14.0 + roundf(sin(_time * 2.8) * 2.0)
 	queue_redraw()
@@ -107,6 +116,7 @@ func collect_trace() -> int:
 		queue_free()
 		return 0
 	_collected = true
+	set_process(false)
 	var recovered: int = gs.recover_lost_gold()
 	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"heal")

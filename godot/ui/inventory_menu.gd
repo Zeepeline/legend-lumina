@@ -254,7 +254,23 @@ func _ready() -> void:
 		EventsBus.ref.inventory_changed.connect(_rebuild_if_open)
 		EventsBus.ref.player_stats_changed.connect(_rebuild_if_open)
 		EventsBus.ref.skin_changed.connect(_on_skin_changed)
-		EventsBus.ref.touch_controls_toggled.connect(func(_on: bool) -> void: _update_hint())
+		EventsBus.ref.touch_controls_toggled.connect(_on_touch_toggled)
+	_update_hint()
+
+
+func _exit_tree() -> void:
+	if EventsBus.ref != null:
+		if EventsBus.ref.inventory_changed.is_connected(_rebuild_if_open):
+			EventsBus.ref.inventory_changed.disconnect(_rebuild_if_open)
+		if EventsBus.ref.player_stats_changed.is_connected(_rebuild_if_open):
+			EventsBus.ref.player_stats_changed.disconnect(_rebuild_if_open)
+		if EventsBus.ref.skin_changed.is_connected(_on_skin_changed):
+			EventsBus.ref.skin_changed.disconnect(_on_skin_changed)
+		if EventsBus.ref.touch_controls_toggled.is_connected(_on_touch_toggled):
+			EventsBus.ref.touch_controls_toggled.disconnect(_on_touch_toggled)
+
+
+func _on_touch_toggled(_on: bool) -> void:
 	_update_hint()
 
 

@@ -37,6 +37,8 @@ func configure(id_str: String, kind: String = "ore", style: String = "rock") -> 
 	node_id = id_str
 	vein_kind = kind
 	biome_style = style
+	if is_node_ready():
+		_restore_cooldown_state()
 
 
 func is_depleted() -> bool:
@@ -47,6 +49,14 @@ func hits_remaining() -> int:
 	return _hits_left
 
 
+func get_regen_remaining() -> float:
+	if not _depleted:
+		return 0.0
+	if GameStateStore.ref != null and not node_id.is_empty():
+		return GameStateStore.ref.get_world_cooldown_remaining(node_id)
+	return maxf(0.0, _regen_timer)
+
+
 func _ready() -> void:
 	add_to_group(&"mining_nodes")
 	_rng.randomize()
@@ -55,6 +65,7 @@ func _ready() -> void:
 	_build_visuals()
 	_build_physics()
 	set_process(false)
+	_restore_cooldown_state()
 
 
 func _build_visuals() -> void:
@@ -197,13 +208,45 @@ func _build_physics() -> void:
 	add_child(_interact)
 
 
+func _apply_depleted_visual() -> void:
+	if _crack_overlay != null:
+		_crack_overlay.queue_redraw()
+	if _accent_sprite != null:
+		_accent_sprite.visible = false
+	if _sprite != null:
+		_sprite.modulate = Color(0.62, 0.62, 0.66, 0.90)
+	if _interact != null:
+		_interact.prompt_key = "prompt_mine_depleted"
+
+
+func _restore_cooldown_state() -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null or node_id.is_empty():
+		return
+	var rem: float = gs.get_world_cooldown_remaining(node_id)
+	if rem > 0.0:
+		_depleted = true
+		_hits_left = 0
+		_regen_timer = rem
+		set_process(true)
+		_apply_depleted_visual()
+	elif gs.world_cooldowns.has(node_id):
+		gs.clear_world_cooldown(node_id)
+
+
 func _process(delta: float) -> void:
 	if not _depleted:
 		set_process(false)
 		return
-	_regen_timer -= delta
-	if _regen_timer <= 0.0:
-		respawn_vein()
+	var gs: GameStateStore = GameStateStore.ref
+	if gs != null and not node_id.is_empty():
+		_regen_timer = gs.get_world_cooldown_remaining(node_id)
+		if _regen_timer <= 0.0:
+			respawn_vein()
+	else:
+		_regen_timer -= delta
+		if _regen_timer <= 0.0:
+			respawn_vein()
 
 
 func _on_hurt(hb: Hitbox) -> void:
@@ -244,14 +287,7 @@ func mine_hit(power: int = 1) -> Dictionary:
 	_depleted = true
 	_regen_timer = REGEN_SECONDS
 	set_process(true)
-	if _crack_overlay != null:
-		_crack_overlay.queue_redraw()
-	if _accent_sprite != null:
-		_accent_sprite.visible = false
-	if _sprite != null:
-		_sprite.modulate = Color(0.62, 0.62, 0.66, 0.90)
-	if _interact != null:
-		_interact.prompt_key = "prompt_mine_depleted"
+	_apply_depleted_visual()
 	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"chest")
 
@@ -263,6 +299,8 @@ func mine_hit(power: int = 1) -> Dictionary:
 	var gold_gain: int = 5 if vein_kind == "crystal" else 3
 
 	if gs != null:
+		if not node_id.is_empty():
+			gs.set_world_cooldown(node_id, REGEN_SECONDS)
 		gs.add_item(item_id, qty)
 		if extra_ore > 0:
 			gs.add_item(&"ore", extra_ore)
@@ -291,6 +329,8 @@ func respawn_vein() -> void:
 	_hits_left = maxi(1, max_hits)
 	_regen_timer = 0.0
 	set_process(false)
+	if GameStateStore.ref != null and not node_id.is_empty():
+		GameStateStore.ref.clear_world_cooldown(node_id)
 	if _accent_sprite != null:
 		_accent_sprite.visible = true
 	if _sprite != null:

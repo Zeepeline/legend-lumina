@@ -98,12 +98,38 @@ func _ready() -> void:
 		_tab = "story"
 	if EventsBus.ref != null:
 		EventsBus.ref.quest_updated.connect(_rebuild_if_open)
-		EventsBus.ref.skill_changed.connect(func(_s: StringName) -> void: _rebuild_if_open())
+		EventsBus.ref.skill_changed.connect(_on_skill_changed)
 		EventsBus.ref.inventory_changed.connect(_rebuild_if_open)
 		EventsBus.ref.forge_craft_requested.connect(_on_forge_craft_requested)
 		EventsBus.ref.arcane_study_requested.connect(_on_arcane_study_requested)
 		EventsBus.ref.homestead_changed.connect(_rebuild_if_open)
-		EventsBus.ref.touch_controls_toggled.connect(func(_on: bool) -> void: _update_hint())
+		EventsBus.ref.touch_controls_toggled.connect(_on_touch_toggled)
+	_update_hint()
+
+
+func _exit_tree() -> void:
+	if EventsBus.ref != null:
+		if EventsBus.ref.quest_updated.is_connected(_rebuild_if_open):
+			EventsBus.ref.quest_updated.disconnect(_rebuild_if_open)
+		if EventsBus.ref.skill_changed.is_connected(_on_skill_changed):
+			EventsBus.ref.skill_changed.disconnect(_on_skill_changed)
+		if EventsBus.ref.inventory_changed.is_connected(_rebuild_if_open):
+			EventsBus.ref.inventory_changed.disconnect(_rebuild_if_open)
+		if EventsBus.ref.forge_craft_requested.is_connected(_on_forge_craft_requested):
+			EventsBus.ref.forge_craft_requested.disconnect(_on_forge_craft_requested)
+		if EventsBus.ref.arcane_study_requested.is_connected(_on_arcane_study_requested):
+			EventsBus.ref.arcane_study_requested.disconnect(_on_arcane_study_requested)
+		if EventsBus.ref.homestead_changed.is_connected(_rebuild_if_open):
+			EventsBus.ref.homestead_changed.disconnect(_rebuild_if_open)
+		if EventsBus.ref.touch_controls_toggled.is_connected(_on_touch_toggled):
+			EventsBus.ref.touch_controls_toggled.disconnect(_on_touch_toggled)
+
+
+func _on_skill_changed(_s: StringName) -> void:
+	_rebuild_if_open()
+
+
+func _on_touch_toggled(_on: bool) -> void:
 	_update_hint()
 
 

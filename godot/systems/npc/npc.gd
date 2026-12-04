@@ -2871,6 +2871,13 @@ func _find_map_root() -> Node2D:
 
 
 func _exit_tree() -> void:
+	if EventsBus.ref != null:
+		if EventsBus.ref.dialogue_finished.is_connected(_on_dialogue_finished):
+			EventsBus.ref.dialogue_finished.disconnect(_on_dialogue_finished)
+		if EventsBus.ref.player_stats_changed.is_connected(_update_role_badge):
+			EventsBus.ref.player_stats_changed.disconnect(_update_role_badge)
+		if EventsBus.ref.quest_updated.is_connected(_update_role_badge):
+			EventsBus.ref.quest_updated.disconnect(_update_role_badge)
 	if _life != null and not _life_spot.is_empty():
 		_life_set_seat_flag(false)
 		NpcLife.release(_life_map_key, _life_spot, get_instance_id())
