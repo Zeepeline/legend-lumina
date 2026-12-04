@@ -148,3 +148,32 @@ Setiap kali diminta membuat atau merevisi VFX:
    - **Lembar Breakdown Puncak (*Peak Frame Sheet*)** yang menampilkan tiap tahap secara berurutan.
 2. Tampilkan ke pengguna di dalam artifact markdown (`RequestFeedback: true`) dan tunggu persetujuan sebelum mengedit file game (`src/systems/combat_fx.js`, `src/gfx/textures.js`, dll.).
 
+---
+
+## 9. Cincin Angin 3D / *Rising Spiral Wind* (Hasil Bedah Frame-by-Frame `Wind.gif` Saint11)
+
+Berdasarkan bedah frame-by-frame langsung dari tutorial asli Pedro Medeiros (`Wind.gif`, 60 ms/frame), efek angin melingkar saat **Charge / Kumpul Tenaga**, **Merapal Sihir (`cast`)**, atau **Tebasan Putar** mengikuti 4 prinsip kunci:
+
+1. **Sinkronisasi Pose (*Anticipation → Burst*)**:
+   - **Windup (Frame 0–1)**: Karakter merunduk/mengambil ancang-ancang; **belum ada VFX sama sekali**.
+   - **Explosive Burst (Frame 2)**: Saat karakter melonjak berdiri/mengangkat tangan, gelombang angin langsung meledak keluar dari bawah kaki.
+2. **Bentuk Sabit Bergerigi → Pita Tipis → Serpihan (Bukan Elips Rata Polos)**:
+   - **Puncak (Frame 2–3)**: Sabit angin **lebar dan bergerigi (*jagged inner spikes*)** di sisi dalam, menyapu besar dari kiri-bawah ke kanan-bawah. Warna: **inti putih murni (`#FFFFFF`)** + **tepi abu-biru terang (`#C8D8E6`)**.
+   - **Transisi Spiral Naik (Frame 4–5)**: Pita menipis tajam dan **naik melingkar ke atas kepala** sambil memunculkan *secondary swirl* lebih kecil di bawah kaki.
+   - **Peluruhan (Frame 6–8)**: Pita pecah menjadi **3–4 serpihan melengkung kecil** yang melayang naik lalu tinggal 1–2 titik piksel sebelum hilang.
+3. **Pemisahan 2 Warna untuk Kedalaman 3D (*Two Colors for Depth*)**:
+   - **Bagian Belakang** (di balik badan/lengan): gunakan warna **abu-biru gelap (`#5A6988`)** pada layer belakang (`z_index < Torso`).
+   - **Bagian Depan** (di depan badan): gunakan **abu-biru terang (`#C8D8E6`)** + **putih murni (`#FFFFFF`)** pada layer depan (`z_index > Torso`).
+4. **Standar Piksel Godot**:
+   - Wajib **100% piksel tajam** (tanpa anti-aliasing, tanpa blur/alpha halus pada tepi), `Image.NEAREST`, kecepatan tinggi (`~55–60 ms/frame`).
+
+---
+
+## 10. Referensi Lanjutan Multi-Sumber
+
+Untuk resep lengkap elemen lain (**Impact**, **Explosion 4-Layer**, **Fire S-Wave**, **Water 2-Layer**, **Timing**, **Shape Language**, dan **Burn-Down Dissipation**) hasil riset multi-sumber (Saint11 + SLYNYRD + Real-Time 2D VFX), baca:
+- `references/vfx_mastery_bible.md`
+
+
+
+

@@ -14,12 +14,11 @@ Dokumen ini mencatat aset PNG yang sudah dipindahkan (`git mv`) dari `assets/img
 
 ## 2. Fase 2 — Wilayah Alam, Interior Desa, Seluruh `esh_*`, & Satwa Damai (68 File)
 
-- **Monsters `esh_*` (17):** `esh_bat.png`, `esh_bee.png`, `esh_frog.png`, `esh_gchief.png`, `esh_ghost.png`, `esh_gking.png`, `esh_golem.png`, `esh_mimic.png`, `esh_plant.png`, `esh_salam.png`, `esh_samurai.png`, `esh_shroom.png`, `esh_skel.png`, `esh_slaver_captain.png`, `esh_snake.png`, `esh_wisp.png`, `esh_witch.png`
+- **Monsters `esh_*` (15):** `esh_bat.png`, `esh_bee.png`, `esh_frog.png`, `esh_ghost.png`, `esh_golem.png`, `esh_mimic.png`, `esh_plant.png`, `esh_salam.png`, `esh_samurai.png`, `esh_shroom.png`, `esh_skel.png`, `esh_slaver_captain.png`, `esh_snake.png`, `esh_wisp.png`, `esh_witch.png`
 - **Animals (5):** `ani_deer.png`, `ani_duck.png`, `ani_owl.png`, `ani_rabbit.png`, `ani_squirrel.png`
-- **Goblin Camp (12):** `goblin_banner.png`, `goblin_cage.png`, `goblin_cauldron.png`, `goblin_forge.png`, `goblin_fortress.png`, `goblin_gate.png`, `goblin_hut.png`, `goblin_shrine.png`, `goblin_torch.png`, `goblin_totem.png`, `goblin_tower.png`, `goblin_wagon.png`
 - **Interior (10):** `int_room1.png`, `int_room2.png`, `int_room3.png`, `int_chest.png`, `int_bed_red.png`, `int_bed_blue.png`, `int_fireplace.png`, `int_workbench.png`, `int_bookshelf.png`, `int_table_flower.png`
 - **NPC (14):** `npc_inn.png`, `npc_mom.png`, `npc_priest.png`, `mila_sheet.png`, `npc_hunter.png`, `npc_joko.png`, `npc_wati.png`, `npc_darma.png`, `npc_bayu.png`, `npc_gun.png`, `npc_ratih.png`, `npc_hermit.png`, `npc_nila.png`, `npc_lestari.png`
-- **Buildings (3):** `sp_b_windmill.png`, `sp_b_shrine.png`, `fountain.png`
+- **Buildings (2):** `sp_b_windmill.png`, `fountain.png`
 - **Ground & Water (6):** `deco_water_dock.png`, `deco_water_boat.png`, `deco_water_lilypad.png`, `deco_water_lotus.png`, `deco_water_reeds_lush.png`, `gnd_hills_sprout.png`
 - **Props (1):** `bench.png`
 

@@ -22,7 +22,7 @@ Gunakan skill ini saat pemilik meminta audit UX, *wayfinding*, suasana *story*, 
      ```
    * **Mode malam hari:** tambahkan `TOUR_NIGHT=1` untuk menguji keterbacaan jalan & pencahayaan malam.
    * **Peta spesifik:** ganti `TOUR_MAP=village,kpasar` atau `TOUR_MAP=all`.
-   * Output tersimpan di `/tmp/gt/tour/tour_manifest.json` beserta PNG tiap titik `spawn`, `npc`, `shrine`, dan `boss`.
+   * Output tersimpan di `/tmp/gt/tour/tour_manifest.json` beserta PNG tiap titik `spawn`, `npc`, interaksi, dan `boss`.
 
 3. **Inspeksi Visual Prioritas oleh Antigravity:**
    * Baca `/tmp/gt/tour/tour_manifest.json` dan **prioritaskan titik yang memiliki `risk_flags`** (`enemy_near_npc`, `dense_trees`, `no_landmark`, `edge_of_map`), lalu buka screenshot PNG-nya dengan `read_file`.

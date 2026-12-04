@@ -1,63 +1,98 @@
-# Audit Keseimbangan & Kurva Level (T493)
+# Audit Keseimbangan Ekonomi, Senjata, & Bos — Legenda Lumina (Godot 4.7.2)
 
-Dokumen ini berisi hasil analisis kurva perkembangan level (EXP) pemain dan laju perolehan EXP dari musuh di tiap wilayah Benua Lumina.
+Dokumen ini merangkum audit & kalibrasi keseimbangan **T-30** pada mesin **Godot 4.7.2** (`godot/core/combat_math.gd`, `godot/core/craft_logic.gd`, `godot/data/{items,weapons,armors,enemies}/*.tres`).
+Alat audit otomatis:
 
----
-
-## 1. Rumus Kebutuhan EXP Naik Level
-Rumus kebutuhan EXP pemain (`src/core/state.js:94`):
-$$\text{need}(lv) = 12 \cdot lv + 6 \cdot (lv - 1)^2$$
-
-| Dari Level | Ke Level | EXP Dibutuhkan | Kumulatif EXP dari Lv 1 |
-|:---:|:---:|:---:|:---:|
-| 1 | 2 | 12 | 12 |
-| 2 | 3 | 30 | 42 |
-| 3 | 4 | 60 | 102 |
-| 4 | 5 | 102 | 204 |
-| 5 | 6 | 156 | 360 |
-| 6 | 7 | 222 | 582 |
-| 7 | 8 | 300 | 882 |
-| 8 | 9 | 390 | 1272 |
-| 9 | 10 | 492 | 1764 |
-| 10 | 11 | 606 | 2370 |
-| 11 | 12 | 732 | 3102 |
-| 12 | 13 | 870 | 3972 |
+```bash
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path godot --script res://tools/audit_balance.gd
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path godot --script res://tests/test_balance_economy.gd
+```
 
 ---
 
-## 2. Tabel Audit Kurva Level per Wilayah
+## 1. Rumus Naik Level & Pertumbuhan Stat Pemain
+Rumus EXP (`godot/core/combat_math.gd`):
 
-*Catatan: 1 Kunjungan dihitung membersihkan semua musuh standar di wilayah tersebut sekali putaran.*
+$$\text{exp\_to\_next}(lv) = 20 + 15(lv - 1) + 4(lv - 1)^2$$
 
-| Wilayah | Rekomendasi Level | Jumlah Musuh | EXP Rata-rata / Musuh | Total EXP per Kunjungan | Target Bab Berikutnya | EXP Naik ke Target | Estimasi Kunjungan | Evaluasi Alur |
-|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---|
-| **Hutan Lumina** (`forest`) | Lv 3 | 30 | 15.4 EXP | 461 EXP | Lv 4 (Hutan Dalam) | 60 EXP | **0.13 kunjungan** | ⚠️ Terlalu mudah (< 1) |
-| **Hutan Dalam** (`deepwood`) | Lv 4 | 18 | 21.0 EXP | 378 EXP | Lv 5 (Padang Angin) | 102 EXP | **0.27 kunjungan** | ⚠️ Terlalu mudah (< 1) |
-| **Padang Angin** (`meadow`) | Lv 5 | 24 | 28.1 EXP | 674 EXP | Lv 7 (Gua Batu) | 378 EXP (Lv 5→7) | **0.56 kunjungan** | ⚠️ Cepat (< 1) |
-| **Jalan Raya Lama** (`road`) | Lv 6 | 15 | 22.3 EXP | 335 EXP | Lv 7 (Gua Batu) | 222 EXP | **0.66 kunjungan** | Seimbang / Transisi |
-| **Gua Batu** (`cave`) | Lv 7 | 16 | 45.6 EXP | 730 EXP | Lv 8 (Rawa Senja) | 300 EXP | **0.41 kunjungan** | ⚠️ Cepat (< 1) |
-| **Rawa Senja** (`swamp`) | Lv 8 | 17 | 46.6 EXP | 792 EXP | Lv 10 (Puncak Beku) | 882 EXP (Lv 8→10) | **1.11 kunjungan** | ✅ Ideal (1 - 2) |
-| **Danau Cermin** (`lake`) | Lv 8 | 7 | 32.9 EXP | 230 EXP | Lv 10 (Puncak Beku) | 882 EXP | **3.83 kunjungan** | ⚠️ Terlalu grind (> 3) |
-| **Puncak Beku** (`snow`) | Lv 10 | 17 | 41.3 EXP | 702 EXP | Lv 12 (Kota Lumina) | 1338 EXP (Lv 10→12) | **1.91 kunjungan** | ✅ Ideal (1 - 2) |
+Setiap naik 1 level (`godot/autoload/game_state.gd`): `+12 Max HP`, `+4 Max MP`, `+5 Max Stamina`, `+2 ATK`, `+1 DEF`, `+1 MAG`, dan `+3 Poin Stat` bebas.
 
 ---
 
-## 3. Temuan Kunci
-1. **Danau Cermin (`lake`) Terlalu Sedikit Musuh / Grind Tinggi:**
-   * Di `lake`, hanya ada 7 musuh dengan total 230 EXP per sapuan. Jika pemain hanya mengandalkan Danau Cermin untuk bersiap ke Puncak Beku/Kota Lumina, butuh hampir 4 kali bolak-balik (3.83 kunjungan).
-2. **Awal Permainan (`forest` & `deepwood`) Terlalu Cepat Naik Level:**
-   * Satu kali jalan di Hutan Lumina memberikan 461 EXP, padahal untuk naik dari Lv 3 ke Lv 4 hanya butuh 60 EXP. Pemain langsung melesat ke Lv 5–6 sebelum menyelesaikan Bab 1.
-3. **Puncak Beku (`snow`) & Rawa Senja (`swamp`) Sudah Sangat Pas:**
-   * Rasio kunjungan berada di rentang 1.1 hingga 1.9 kunjungan untuk mencapai level tantangan berikutnya (tidak grind membosankan, namun tetap menantang).
+## 2. Cakupan 100% Sumber Material (Anti-Softlock)
+Seluruh material yang dibutuhkan `CraftLogic` (16 resep + tempa `+1`–`+3`), `HomesteadDatabase` (4 pemugaran rumah termasuk `gallery_wing`), dan `CookingDatabase` kini memiliki sumber aktif (**0 softlock**):
+
+| Material | Sumber Aktif | Catatan Kalibrasi T-30 |
+|:---|:---|:---|
+| `pelt` (*Bulu Hangat*) | `bat` (35%), `snake` (40%) — tersebar di 7 wilayah (`forest`, `deepwood`, `meadow`, `river`, `cave`, `swamp`, `snow`) | Menutup bug softlock lama (`0` sumber sebelumnya); membuka `gallery_wing`, 5 resep gear/jimat, & tempa zirah `+2`. |
+| `honey` (*Madu Hutan*) | `bee` (45%) + `DestructibleProp` | Naik dari 25% → 45% agar memasak & meramu lancar. |
+| `jelly` (*Jeli*) | `shroom` (30%), `frog` (40%) + `DestructibleProp` | Sumber awal konsisten di Hutan & Rawa. |
+| `tusk` (*Taring Babi*) | `boar` (55%) | Sumber senjata besi/kapak di Hutan & Padang. |
+| `ore` (*Bijih Besi*) | `golem` (70%), `slaver` (30%), `skel` (25%), `bandit_archer` (22%) | Tersebar di Gua, Hutan Dalam, & perkemahan bandit. |
+| `shard` (*Pecahan Kristal*) | `golemi` (60%), `salam` (25%), `golemk` (100%), `kryos` (100%) | Sumber bahan tier akhir & peningkatan Labu Lumina. |
+| `fish` (*Ikan Segar*) | `FishingSpot` (Danau, Sungai, Desa, Rawa) | Bahan `grilled_fish`, masakan hangat, & dapur rumah. |
 
 ---
 
-## 4. Usulan Penyesuaian (Untuk Diputuskan Pemilik / Claude)
-*(Sesuai instruksi T493, data `src/data/enemies.js` tidak diubah langsung dalam tugas ini).*
+## 3. Ekonomi Consumable & Resep Kerajinan
+Seluruh resep bebas rugi nilai guna dan bebas *infinite gold exploit* (jual hasil ≤ beli semua bahan di toko):
 
-1. **Danau Cermin (`lake`):**
-   * Tambahkan 3–4 monster air/rawa di pesisir selatan (misal: +3 `frog` / `wisp`) atau naikkan drop exp ikan monster, sehingga total EXP Danau Cermin mendekati ~450 EXP per kunjungan (rasio turun ke ~2 kunjungan).
-2. **Kepadatan Hutan Lumina (`forest`):**
-   * EXP Slime (4 EXP) sudah bagus, namun jumlah musuh (30 ekor) membuat total EXP awal membengkak. Alternatif: kurangi 5–8 musuh non-esensial di jalur utama desa agar Arka tidak overleveled sebelum menginjak Padang Angin.
-3. **Kurva Need Level Menengah:**
-   * Rumus $12 \cdot lv + 6 \cdot (lv-1)^2$ terasa sangat landai di Lv 1–4. Bisa dipertimbangkan penyesuaian dasar ke $18 \cdot lv + 8 \cdot (lv-1)^2$ jika ingin tempo awal lebih berbobot.
+| Item | Efek | Beli | Jual | Resep Kerajinan | Nilai Jual Bahan |
+|:---|:---|:---:|:---:|:---|:---:|
+| `bread_mila` | +45 HP | 14 G | 7 G | Toko Desa Lumina | — |
+| `potion` | +40 HP | 15 G | 7 G | `3 jelly` | 9 G |
+| `antidote` | +15 HP + Sembuh Status | 18 G | 9 G | `2 jelly + 1 honey` | 16 G |
+| `honey` | +30 HP, +12 MP | 22 G | 10 G | Drop `bee` (45%) | — |
+| `ether` | +25 MP | 24 G | 12 G | `1 shard + 2 jelly` | 18 G |
+| `grilled_fish` | +75 HP, +20 MP | 42 G | 21 G | `1 fish + 1 honey` | 17 G |
+| `hi_potion` | +120 HP | 46 G | 23 G | `2 potion + 1 honey` | 24 G |
+| `pelt` | Material | 14 G | 7 G | Drop `bat` & `snake` | — |
+
+### 3.1 Nilai Semua ItemData (T7)
+
+Tabel ini menyalin nilai langsung dari seluruh `godot/data/items/*.tres`. Nilai `0` dipertahankan apa adanya; harga beli `0` berarti item tidak dijual sebagai barang toko biasa.
+
+| ID item | `heal_amount` | `mp_amount` | `price` | `sell_price` |
+|:---|---:|---:|---:|---:|
+| `antidote` | 15 | 0 | 18 | 9 |
+| `bread_mila` | 45 | 0 | 14 | 7 |
+| `ether` | 0 | 25 | 24 | 12 |
+| `fish` | 25 | 0 | 14 | 7 |
+| `grilled_fish` | 75 | 20 | 42 | 21 |
+| `hi_potion` | 120 | 0 | 46 | 23 |
+| `honey` | 30 | 12 | 22 | 10 |
+| `jelly` | 0 | 0 | 0 | 3 |
+| `ore` | 0 | 0 | 0 | 9 |
+| `pelt` | 0 | 0 | 14 | 7 |
+| `potion` | 40 | 0 | 15 | 7 |
+| `shard` | 0 | 0 | 0 | 12 |
+| `tusk` | 0 | 0 | 0 | 7 |
+
+---
+
+## 4. Kurva DPS & Identitas 6 Senjata
+Evaluasi dasar pada Lv 5 (`base_atk = 18`, target `DEF = 6`, rata-rata kombo 3-hit `1.367×`):
+
+| Senjata | Harga | Avg Hit (+0) | DPS (+0) | DPS (+3) | Dmg/Stamina | Identitas |
+|:---|---:|---:|---:|---:|---:|:---|
+| `starter_sword` | 0 G | 28.4 | 88.8 | 132.9 | 4.06 | Pedang awal seimbang |
+| `iron_sword` | 60 G | 36.4 | 117.3 | 166.0 | 5.20 | Ayunan cepat hemat stamina |
+| `iron_spear` | 75 G | 41.0 | 120.6 | 167.0 | 5.47 | Jangkauan terpanjang (`26 px`) + kritis `14%` |
+| `steel_sword` | 140 G | 49.2 | 164.0 | 219.1 | 6.15 | DPS berkelanjutan cepat (`0.30s`) |
+| `battle_axe` | 190 G | **73.8** | 167.8 | 215.0 | 6.71 | *Burst* & *knockback* tertinggi (`185`, kritis `20%`) |
+| `crystal_sword` | 320 G | 67.6 | **233.1** | **296.1** | **8.45** | Senjata legendaris +4 MAG & atribut Suci |
+
+---
+
+## 5. Kurva Monotonik 7 Bos Bab 1–6 & Mob Puncak
+Seluruh mob non-bos (`golemi`: `HP 155, ATK 27, DEF 12`; `salam`: `HP 92, ATK 23, DEF 8`) kini tegas di bawah Bos Bab 5 (`witch`: `ATK 30, DEF 13`).
+
+| Bos | Bab | Rekomendasi | HP | ATK | DEF | EXP | Emas | Drop (100%) | HTK | HTD (Normal / Santai) |
+|:---|:---:|:---|---:|---:|---:|---:|---:|:---|---:|---:|
+| `squeen` | Bab 1–2 | Lv 3 · Pedang Awal | 170 | 15 | 4 | 75 | 45–60 G | `hi_potion` | 6.4 | 10.3 / 15.9 |
+| `gsnake` | Bab 2 | Lv 4 · Pedang Besi | 230 | 18 | 6 | 105 | 65–85 G | `hi_potion` | 6.1 | 11.2 / 17.3 |
+| `slaver_captain` | Bab 3 | Lv 5 · Tombak Besi +1 | 320 | 22 | 8 | 160 | 95–130 G | `hi_potion` | 6.2 | 10.8 / 16.7 |
+| `golemk` | Bab 3–4 | Lv 7 · Pedang Baja +1 | 450 | 25 | 11 | 230 | 145–175 G | `shard` | 6.6 | 12.6 / 19.4 |
+| `samurai` | Bab 4 | Lv 8 · Pedang Baja +2 | 520 | 27 | 11 | 310 | 180–230 G | `hi_potion` | 6.6 | 13.6 / 20.9 |
+| `witch` | Bab 5 | Lv 10 · Kapak Perang +2 | 620 | 30 | 13 | 420 | 240–280 G | `ether` | 5.0 | 13.7 / 21.0 |
+| `kryos` | Bab 6 | Lv 12 · Pedang Kristal +3 | 860 | 34 | 15 | 680 | 360–420 G | `shard` | 6.8 | 15.2 / 23.4 |

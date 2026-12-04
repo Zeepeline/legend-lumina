@@ -12,14 +12,46 @@
 
 ## Ringkasan Status Cerita Saat Ini (Baseline)
 
-- **Status Narasi**: **RESET KE TITIK 0 (BLANK CANVAS)**
-  - Seluruh skenario cerita lama (Bab 1–5, Morgath, Kryos, patok, mimpi buruk akar, arsip Akademi) dan dialog interaksi lama telah dinonaktifkan / dihapus total dari kode permainan.
-  - Dunia game saat ini beroperasi dalam mode **Sandbox Eksplorasi Bebas** tanpa quest lock dan tanpa dialog otomatis yang memblokir pemain.
-  - Membuka lembaran baru yang benar-benar bersih bagi pemilik dan Story Agent untuk merancang alur cerita, dialog, dan skenario baru dari awal.
+- **Status Narasi**: **PROLOG – BAB 5 TERINTEGRASI PENUH DI GODOT 4.7.2**
+  - Seluruh alur awal (*Survival* terdampar di Sungai Senja + kehidupan membumi di Desa Lumina + serbuan Pemburu Budak + sumpah di makam Mila) telah dirangkai secara logis dan kanonik dengan misteri Benua Lumina (`docs/BENUA_LUMINA.md`, `docs/GAME_DESIGN.md`, `docs/DUNIA_FANTASI.md`): kristal sebagai paku segel, Gua Batu, Morgath di Rawa Senja, Naga Es Kryos di Puncak Beku, investigasi tanpa bos di Kuil Penjaga Cahaya & Danau Cermin, pilihan pemain saat menghadapi Tetua Bram, hingga perjalanan ke Kota Lumina dan Arsip Akademi Cahaya.
+  - Mode **Eksplorasi Bebas (`story_stage == 0`)** tetap dipertahankan sebagai awal default agar pemain bebas berkeliling atau memulai Prolog kapan saja lewat **Pak Teguh** (Sungai Senja) maupun tombol **Mulai Cerita (Prolog)** di Menu Jeda.
+  - **Sumber data tunggal & 3 Lapis Tujuan**: `godot/core/story_database.gd` (`StoryDatabase`) + `godot/systems/story/story_manager.gd` (`StoryManager`), terhubung ke HUD, Jurnal (3 Lapis Tujuan + 11 Catatan Lore), Peta Benua, Papan Pengumuman, dan dialog reaksi NPC.
+  - **Pengujian otomatis headless**: `godot/tests/test_story_and_lore.gd` dan section 17 di `godot/tests/run_tests.gd`.
 
 ---
 
 ## Log Diskusi & Keputusan Cerita
+
+### [2026-12-04] Penyatuan Kanon Prolog–Bab 5, Jurnal 3 Lapis, & Pengujian Headless
+- **Status**: SELESAI DIIMPLEMENTASIKAN & TERUJI HEADLESS
+- **File Kode**: `godot/core/story_database.gd`, `godot/systems/story/story_manager.gd`, `godot/autoload/game_state.gd`, `godot/autoload/audio_manager.gd`, `godot/ui/hud.gd`, `godot/ui/journal_menu.gd`, `godot/ui/world_map.gd`, `godot/ui/world_map_canvas.gd`, `godot/ui/pause_menu.gd`, `godot/systems/npc/npc.gd`, `godot/systems/world/readable_prop.gd`, `godot/localization/lumina.csv`, `godot/tests/test_story_and_lore.gd`, `godot/tests/run_tests.gd`.
+- **Penjembatanan Lore Tanpa Kontradiksi (0 Tokoh/Lokasi Karangan Baru)**:
+  1. **Asal-usul MC & Bekas Belenggu**: Enam belas tahun silam, **Selene** (Penjaga Cahaya terakhir) menyegel ulang *"Yang Tertidur di Bawah Akar"* di bawah Desa Lumina lalu menghilang. Bayi bertanda cahaya sempat dijauhkan agar tidak diincar, namun kekacauan di jalur selatan memutus jejaknya hingga tumbuh terpisah dan jatuh ke tangan pemburu budak. Saat terdampar amnesia di Sungai Senja lalu tiba di Desa Lumina, tanda cahaya di pergelangan tangannya tertutup bekas luka belenggu besi (kemudian tertutup **pita merah Mila**) — menjelaskan secara wajar mengapa **Tetua Bram** tidak mengenalinya di awal Bab 1A.
+  2. **Skala Konflik Bertumbuh (Lokal → Benua)**: Serbuan Pemburu Budak di malam badai (Bab 1B) dan pemakaman Mila (Bab 1C) dimulai sebagai tragedi lokal yang membumi. Di tenda **Kapten Pemburu Budak** di Hutan Dalam (Bab 1D), ditemukan **Surat Kontrak Upeti** pesanan pekerja paksa sekaligus penjarahan **serpihan kristal** — menautkan ancaman lokal langsung ke rantai ekonomi kristal dan melemahnya paku segel benua.
+- **Peta Tahapan Cerita (`story_stage` 0–18) & Pacing**:
+  - **Stage 0**: Eksplorasi Bebas (dapat memulai Prolog via Pak Teguh atau Menu Jeda).
+  - **Stage 1–2 (Prolog — *Survival*)**: Terdampar di Sungai Senja → Mata Air Refleksi (penamaan) → buah liar, dahan kayu, ular tepi sungai → ke Desa Lumina lewat Hutan Lumina.
+  - **Stage 3–6 (Bab 1A — *Slice-of-Life*)**: Bertemu Tetua Bram → 3 ikat kayu bakar → pakaian desa (`mc2`) → bertemu Mila (menerima **Roti Hangat** `bread_mila`) → istirahat di depan rumah.
+  - **Stage 7 (Bab 1B — *Crisis Combat*)**: Malam badai hujan deras, serbuan Pemburu Budak, kematian Mila, lawan 2 Pemburu Budak → rebut **Pedang Besi** (`iron_sword`).
+  - **Stage 8 (Bab 1C — *Emotional / Non-Combat*)**: Pemakaman Mila di bawah pohon rindang timur laut desa & sumpah pita merah menutupi bekas belenggu.
+  - **Stage 9–11 (Bab 1D — *Tracking + Boss 1*)**: Temui Pemburu Raka & lacak 2 jejak di Hutan Lumina → serbu Markas Pemburu Budak di Hutan Dalam (Sambo + **Kapten Pemburu Budak**) → bebaskan warga, temukan Surat Kontrak Upeti, kilasan pertama tanda di tangan → lapor Tetua Bram.
+  - **Stage 12–13 (Bab 2 — *Exploration + Boss 2*)**: **Gua Batu** (tundukkan **Golem Purba** & baca prasasti paku segel tambang tua) → **Rawa Senja** (Pertapa Sura + hentikan **Morgath**, mantan murid Akademi; Morgath menyebut *"Dia di bawah akar"*, Pertapa Sura menyebut nama **Selene**).
+  - **Stage 14 (Bab 3 — *Journey + Boss 3*)**: **Puncak Beku** (Penjaga Nila + tenangkan **Naga Es Kryos** yang terbangun oleh bisikan bawah tanah + periksa **Relief Obor Kuno** bergambar wanita bertanda sama).
+  - **Stage 15–16 (Bab 4 — *Investigasi Tanpa Boss & Pilihan Pemain*)**: Kumpulkan 2 kesaksian di **Kuil Penjaga Cahaya** (Pendeta Elian, resonansi kristal) dan tepi **Danau Cermin** (Nenek Ratih, malam 16 tahun silam) → hadapi **Tetua Bram** dengan pilihan sikap (`"confront"` vs `"gentle"`), dicatat di flag `ch4_bram_choice` dan memengaruhi dialog serta isi catatan lore.
+  - **Stage 17–18 (Bab 5 — *Perjalanan Kota Besar & Arsip Tanpa Boss*)**: Susuri Jalan Raya Lama → **Gerbang Kota Lumina** (Kapten Bratasena) → Distrik Akademi → **Arsip Akademi Cahaya** (Arsiparis membuka gulungan Perang Akar / Kerajaan Aurel, catatan pengusiran Morgath, rantai perdagangan serpihan kristal Serikat Dagang, dan arah jejak terakhir Selene menuju jalur tambang timur sebagai benih Bab 6).
+- **Perbaikan Konsistensi & Bug**:
+  - Memperbaiki `GameStateStore.from_dict()` & `reset()` agar `story_stage` dan `player_name` tersimpan/termuat utuh.
+  - Memperbaiki koordinat properti cerita `StoryManager` agar selalu dikonversi ke koordinat global `BenuaWorld`.
+  - Menambahkan `AudioService.play_bgm_id()` & SFX `&"pickup"` agar cutscene Bab 1B tidak error saat mengganti musik.
+  - Memperbaiki arah geografis papan penunjuk (`sign_village_1`, `sign_road_1`, `sign_lake_1`, `sign_river_1`) sesuai `WorldLayout`, serta menyelaraskan deskripsi `sq_bandit_hutan_desc` dengan `enemy_squeen_name` (`Ratu Jamur`).
+  - Memisahkan pemicu kekalahan `slaver_captain` di `deepwood` vs `arena` agar pertempuran Arena tidak memicu atau mengunci progres Bab 1D.
+- **Tindak Lanjut / Checklist Teknis**:
+  - [x] `StoryDatabase` (19 stage, 3 lapis tujuan, 11 catatan lore, reaksi NPC, validator integritas)
+  - [x] `StoryManager` penuh (Prolog–Bab 5 + modal pilihan + fast-mode headless)
+  - [x] Integrasi HUD, Jurnal, WorldMap, NPC, ReadableProp, PauseMenu
+  - [x] Pengujian headless end-to-end (`test_story_and_lore.gd` & `run_tests.gd`)
+
+---
 
 *(Entri diskusi baru akan dicatat di bawah ini oleh Story Agent)*
 
