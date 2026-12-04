@@ -26,6 +26,7 @@ const INTERIOR_PATHS: Dictionary = {
 	"temple": "res://maps/interiors/temple.tscn",
 	"kinn": "res://maps/interiors/kinn.tscn",
 	"arsip": "res://maps/interiors/arsip.tscn",
+	"cathedral_hall": "res://maps/interiors/cathedral_hall.tscn",
 	"arena": "res://maps/interiors/arena.tscn",
 }
 
@@ -74,8 +75,9 @@ func _initialize() -> void:
 	_camera.enabled = true
 	root.add_child(_camera)
 	if _night_mode:
-		_night_mod = CanvasModulate.new()
-		_night_mod.color = Color(0.28, 0.30, 0.45, 1.0)
+		if GameStateStore.ref != null:
+			GameStateStore.ref.world_hour = 22.0
+		_night_mod = DayNightController.new()
 		root.add_child(_night_mod)
 
 
@@ -194,6 +196,13 @@ func _load_next_map() -> void:
 		return
 	_current_map = packed.instantiate() as Node2D
 	root.add_child(_current_map)
+	if _night_mode and _night_mod is DayNightController:
+		if GameStateStore.ref != null:
+			GameStateStore.ref.world_hour = 22.0
+		(_night_mod as DayNightController).call(&"_apply_tint", 22.0, false)
+		(_night_mod as DayNightController).call_deferred(&"_scan_street_lamps")
+		if EventsBus.ref != null:
+			EventsBus.ref.time_of_day_changed.emit(22.0)
 	_points.clear()
 	_point_idx = 0
 
@@ -215,8 +224,6 @@ func _gather_tour_points(node: Node, parent_pos: Vector2) -> void:
 			_points.append({"type": "spawn", "label": str(sp.spawn_id), "pos": cur_pos})
 	elif node is NpcActor:
 		_points.append({"type": "npc", "label": str(node.name).to_lower(), "pos": cur_pos})
-	elif node is ShrineProp:
-		_points.append({"type": "shrine", "label": str(node.name).to_lower(), "pos": cur_pos})
 	elif node is EnemyBase:
 		var en: EnemyBase = node as EnemyBase
 		if en.data != null and en.data.is_boss:
@@ -280,9 +287,6 @@ func _scan_visible_rec(
 			counts["landmark"] = int(counts["landmark"]) + 1
 		elif node is ChestProp:
 			out.append("chest:" + str(node.name))
-			counts["landmark"] = int(counts["landmark"]) + 1
-		elif node is ShrineProp:
-			out.append("shrine:" + str(node.name))
 			counts["landmark"] = int(counts["landmark"]) + 1
 		elif node is EnemyBase:
 			out.append("enemy:" + str(node.name))

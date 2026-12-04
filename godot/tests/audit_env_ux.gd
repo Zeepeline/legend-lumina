@@ -12,17 +12,23 @@ const LOW_STORY_DENSITY_THRESHOLD: float = 2.5
 
 const INTERIORS: Array[Dictionary] = [
 	{"id": "home", "name": "Rumah Pemain", "path": "res://maps/interiors/home.tscn"},
+	{"id": "home_gallery", "name": "Loteng Koleksi Arka", "path": "res://maps/interiors/home_gallery.tscn"},
 	{"id": "inn", "name": "Penginapan Desa", "path": "res://maps/interiors/inn.tscn"},
 	{"id": "elderhome", "name": "Rumah Tetua", "path": "res://maps/interiors/elderhome.tscn"},
 	{"id": "linahome", "name": "Rumah Lina", "path": "res://maps/interiors/linahome.tscn"},
 	{"id": "temple", "name": "Kuil Lumina", "path": "res://maps/interiors/temple.tscn"},
 	{"id": "kinn", "name": "Penginapan Kota", "path": "res://maps/interiors/kinn.tscn"},
 	{"id": "arsip", "name": "Gedung Arsip", "path": "res://maps/interiors/arsip.tscn"},
+	{"id": "cathedral_hall", "name": "Katedral Lumina", "path": "res://maps/interiors/cathedral_hall.tscn"},
 	{"id": "arena", "name": "Arena Latihan", "path": "res://maps/interiors/arena.tscn"},
+	{"id": "balai_dewan", "name": "Balai Dewan Kota", "path": "res://maps/interiors/balai_dewan.tscn"},
+	{"id": "garnisun_hall", "name": "Markas Garnisun", "path": "res://maps/interiors/garnisun_hall.tscn"},
+	{"id": "clinic_kitchen", "name": "Klinik Timur & Dapur", "path": "res://maps/interiors/clinic_kitchen.tscn"},
 ]
 
 var _ran: bool = false
 var _found_enemy_flags: Dictionary = {}
+var _found_runtime_flags: Dictionary = {}
 
 
 func _process(_delta: float) -> bool:
@@ -36,7 +42,7 @@ func _process(_delta: float) -> bool:
 	lines.append("- **Sightline Frame Awal (`480×270`)**: apakah ada NPC/portal/peti/landmark terlihat saat tiba di titik spawn.")
 	lines.append("- **Konflik Portal vs Interaksi (`< %d px`)**: risiko pemain tidak sengaja pindah map saat ingin berinteraksi." % int(PORTAL_CONFLICT_DIST))
 	lines.append("- **Zona Aman NPC vs Musuh (`< %d px`)**: risiko pemain diserang saat berbicara dengan NPC." % int(ENEMY_NPC_SAFE_DIST))
-	lines.append("- **Validasi Spawn**: konsistensi `WorldLayout.spawn_default` vs `SpawnPoint` `default` serta cek jatuh di petak air (`GroundWater`).")
+	lines.append("- **Validasi Spawn**: konsistensi `WorldLayout.spawn_default` vs `SpawnPoint` `default` serta cek jatuh di petak air (`GroundWater` & `GroundTerrain` non-jembatan).")
 	lines.append("- **Kedekatan Prop/Pohon ke NPC/Peti (`< %d px`)**: risiko visual tertutup atau jalur sempit." % int(PROP_CLUTTER_DIST))
 	lines.append("- **Dead-Zone (`480×270`) & Kepadatan Story**: layar kosong atau kepadatan `< %.1f` elemen/layar." % LOW_STORY_DENSITY_THRESHOLD)
 	lines.append("- **Cakupan `QuestDatabase`**: verifikasi target flag bos/musuh & path map di seluruh quest.")
@@ -68,14 +74,14 @@ func _process(_delta: float) -> bool:
 			reg_rect.size.y,
 			screens,
 			int(stats.get("npc_count", 0)),
-			int(stats.get("loot_shrine_count", 0)),
+			int(stats.get("interaction_count", 0)),
 			int(stats.get("enemy_count", 0)),
 			density,
 		])
 
 	lines.append("### Ringkasan Kepadatan Story Wilayah Luar")
 	lines.append("")
-	lines.append("| Wilayah | Ukuran (Layar 480×270) | NPC | Peti/Shrine/Spot | Musuh | Kepadatan Elemen/Layar |")
+	lines.append("| Wilayah | Ukuran (Layar 480×270) | NPC | Peti/Spot | Musuh | Kepadatan Elemen/Layar |")
 	lines.append("| --- | --- | ---: | ---: | ---: | ---: |")
 	for row: String in region_rows:
 		lines.append(row)
@@ -106,12 +112,17 @@ func _process(_delta: float) -> bool:
 	lines.append("**Total temuan audit: %d**" % total_issues)
 
 	var report_text: String = "\n".join(lines)
-	var out_path: String = "res://tests/ENV_UX_REPORT.md"
-	var f: FileAccess = FileAccess.open(out_path, FileAccess.WRITE)
-	if f != null:
-		f.store_string(report_text + "\n")
-		f.close()
-	print_rich("[b]Audit selesai. Total temuan: %d -> %s[/b]" % [total_issues, out_path])
+	var write_enabled: bool = OS.get_environment("AUDIT_WRITE") != "0"
+	var custom_out: String = OS.get_environment("AUDIT_OUT").strip_edges()
+	var out_path: String = custom_out if not custom_out.is_empty() else "res://tests/ENV_UX_REPORT.md"
+	if write_enabled:
+		var f: FileAccess = FileAccess.open(out_path, FileAccess.WRITE)
+		if f != null:
+			f.store_string(report_text + "\n")
+			f.close()
+		print_rich("[b]Audit selesai. Total temuan: %d -> %s[/b]" % [total_issues, out_path])
+	else:
+		print_rich("[b]Audit selesai (dry-run). Total temuan: %d[/b]" % total_issues)
 	quit(0)
 	return true
 
@@ -134,6 +145,11 @@ func _audit_map(
 	var root_node: Node2D = packed.instantiate() as Node2D
 	if root_node == null:
 		return 0
+	var audit_rid: StringName = WorldLayout.id_from_path(scene_path)
+	if WorldLayout.is_benua_id(audit_rid):
+		WorldSecretsSpawner.attach_to_region(root_node, audit_rid)
+	else:
+		WorldSecretsSpawner.attach_standalone_map(root_node, scene_path)
 
 	var spawns: Array[Dictionary] = []
 	var portals: Array[Dictionary] = []
@@ -142,11 +158,10 @@ func _audit_map(
 	var enemies: Array[Dictionary] = []
 	var story_elements: Array[Dictionary] = []
 	var obstacles: Array[Dictionary] = []
-	var water_layer: TileMapLayer = root_node.get_node_or_null("GroundWater") as TileMapLayer
 	var counters: Dictionary = {
 		"npc": 0,
 		"silent_npcs": [],
-		"loot_shrine": 0,
+		"interaction": 0,
 		"enemy": 0,
 	}
 
@@ -170,12 +185,10 @@ func _audit_map(
 		if not has_scene_default:
 			spawns.append({"id": &"default_layout", "pos": default_spawn})
 
-	if water_layer != null:
-		for sp: Dictionary in spawns:
-			var spos: Vector2 = sp["pos"] as Vector2
-			var cell: Vector2i = water_layer.local_to_map(water_layer.to_local(spos))
-			if water_layer.get_cell_source_id(cell) != -1:
-				findings.append("- **Spawn di Atas Air**: titik spawn `%s` %s berada di atas petak `GroundWater`." % [str(sp["id"]), str(spos)])
+	for sp: Dictionary in spawns:
+		var spos: Vector2 = sp["pos"] as Vector2
+		if is_spawn_in_water(root_node, spos, audit_rid):
+			findings.append("- **Spawn di Atas Air**: titik spawn `%s` %s berada di atas petak air tanpa jembatan." % [str(sp["id"]), str(spos)])
 
 	# 1. Sightline Frame Awal
 	for sp: Dictionary in spawns:
@@ -214,15 +227,18 @@ func _audit_map(
 					d, str(en["name"]), str(epos), str(npc["name"]), str(npos),
 				])
 
-	# 4. Kedekatan Prop/Pohon ke Interactable
+	# 4. Kedekatan Prop/Pohon ke Interactable (kecuali peti rahasia kanopi yang memang bersembunyi di bawah tajuk)
 	for it: Dictionary in interactables:
+		var it_name: String = str(it["name"])
+		if it_name.contains("CanopyChest"):
+			continue
 		var ipos: Vector2 = it["pos"] as Vector2
 		for ob: Dictionary in obstacles:
 			var opos: Vector2 = ob["pos"] as Vector2
 			var d: float = ipos.distance_to(opos)
 			if d < PROP_CLUTTER_DIST:
 				findings.append("- **Risiko Tertutup/Sempit** (%.1f px): `%s` %s sangat dekat dengan `%s` %s." % [
-					d, str(it["name"]), str(ipos), str(ob["name"]), str(opos),
+					d, it_name, str(ipos), str(ob["name"]), str(opos),
 				])
 
 	# 5. NPC tanpa dialog/toko/skill
@@ -262,7 +278,7 @@ func _audit_map(
 	out_stats["screens"] = screens_count
 	out_stats["story_count"] = story_elements.size()
 	out_stats["npc_count"] = int(counters["npc"])
-	out_stats["loot_shrine_count"] = int(counters["loot_shrine"])
+	out_stats["interaction_count"] = int(counters["interaction"])
 	out_stats["enemy_count"] = int(counters["enemy"])
 
 	if not findings.is_empty():
@@ -278,30 +294,148 @@ func _audit_map(
 	return findings.size()
 
 
-func _audit_quest_coverage(lines: Array[String]) -> int:
+static func is_point_on_bridge(root_node: Node2D, local_pos: Vector2, region_id: StringName) -> bool:
+	if BridgesData.LIST.has(region_id):
+		var rects: Array = BridgesData.LIST[region_id] as Array
+		for r_var: Variant in rects:
+			var br: Rect2i = r_var as Rect2i
+			if Rect2(Vector2(br.position), Vector2(br.size)).has_point(local_pos):
+				return true
+	if root_node != null:
+		for ch: Node in root_node.get_children():
+			if ch is Sprite2D and String(ch.name).begins_with("Bridge"):
+				var bspr: Sprite2D = ch as Sprite2D
+				if bspr.texture != null:
+					var bsz: Vector2 = bspr.texture.get_size() * bspr.scale
+					var bpos: Vector2 = bspr.position - (bsz * 0.5 if bspr.centered else Vector2.ZERO)
+					if Rect2(bpos, bsz).has_point(local_pos):
+						return true
+	return false
+
+
+static func is_spawn_in_water(root_node: Node2D, local_pos: Vector2, region_id: StringName = &"") -> bool:
+	if root_node == null:
+		return false
+	if is_point_on_bridge(root_node, local_pos, region_id):
+		return false
+	var water_layer: TileMapLayer = root_node.get_node_or_null("GroundWater") as TileMapLayer
+	if water_layer != null:
+		var wcell: Vector2i = water_layer.local_to_map(water_layer.to_local(local_pos))
+		if water_layer.get_cell_source_id(wcell) != -1:
+			return true
+	var gter: TileMapLayer = root_node.get_node_or_null("GroundTerrain") as TileMapLayer
+	if gter != null:
+		var tcell: Vector2i = Vector2i(floori(local_pos.x / 16.0), floori(local_pos.y / 16.0))
+		if gter.get_cell_source_id(tcell) != -1:
+			var ac: Vector2i = gter.get_cell_atlas_coords(tcell)
+			if ac.x >= 12 and (ac.y == 0 or ac.y == 1):
+				return true
+	return false
+
+
+static func collect_known_world_flags(enemy_flags: Dictionary = {}, runtime_flags: Dictionary = {}) -> Dictionary:
+	var known: Dictionary = enemy_flags.duplicate()
+	for rk: Variant in runtime_flags.keys():
+		known[str(rk)] = true
+	for entry: Dictionary in CollectionDatabase.ENTRIES:
+		var collection_flag: String = str(entry.get("flag", &""))
+		if not collection_flag.is_empty():
+			known[collection_flag] = true
+	for bk: String in FishingSpot.CURIO_BOTTLE_KEYS:
+		if not bk.is_empty():
+			known[bk] = true
+	for rs_var: Variant in WorldSecretsSpawner.RUNESTONES.values():
+		var rs: Dictionary = rs_var as Dictionary
+		var rfk: String = str(rs.get("flag", ""))
+		if not rfk.is_empty():
+			known[rfk] = true
+	for cc_var: Variant in WorldSecretsSpawner.CANOPY_CHESTS.values():
+		var cc: Dictionary = cc_var as Dictionary
+		var cck: String = str(cc.get("chest_id", &""))
+		if not cck.is_empty():
+			known["chest_" + cck] = true
+	for cfg_var: Variant in WorldEnvBinder.REGIONAL_CLUE_PROPS.values():
+		var cfg: Dictionary = cfg_var as Dictionary
+		var fk: String = str(cfg.get("flag_key", &""))
+		if not fk.is_empty():
+			known[fk] = true
+	var re: RegEx = RegEx.new()
+	re.compile("(?:set_flag\\(&\"|flags\\[\"|flag_to_set\\s*=\\s*&\"|persist_flag\\s*=\\s*&\")([a-zA-Z0-9_]+)\"")
+	var configure_re: RegEx = RegEx.new()
+	configure_re.compile("configure\\([^\\n\\)]*&\"([a-zA-Z0-9_]+)\"")
+	var scan_scripts: Array[String] = [
+		"res://systems/npc/npc.gd",
+		"res://autoload/game_state.gd",
+		"res://systems/world/world_prop_interactable.gd",
+		"res://systems/world/world_secrets_spawner.gd",
+		"res://systems/world/destructible_prop.gd",
+	]
+	for spath: String in scan_scripts:
+		var txt: String = FileAccess.get_file_as_string(spath)
+		for m: RegExMatch in re.search_all(txt):
+			known[m.get_string(1)] = true
+		for mc: RegExMatch in configure_re.search_all(txt):
+			known[mc.get_string(1)] = true
+	return known
+
+
+func _collect_known_world_flags() -> Dictionary:
+	return collect_known_world_flags(_found_enemy_flags, _found_runtime_flags)
+
+
+static func audit_quest_list(quests: Array, known_flags: Dictionary) -> Array[String]:
 	var q_findings: Array[String] = []
-	for q: Dictionary in QuestDatabase.QUESTS:
+	for q_var: Variant in quests:
+		var q: Dictionary = q_var as Dictionary
 		var qid: String = str(q.get("id", &""))
 		var kind: String = str(q.get("kind", ""))
 		var keys: Array = q.get("keys", []) as Array
 		if kind == "flag_any" or kind == "flag_all":
 			var missing: Array[String] = []
 			for fk: Variant in keys:
-				if not _found_enemy_flags.has(str(fk)):
-					missing.append(str(fk))
+				var fstr: String = str(fk)
+				if fstr.begins_with("env_"):
+					continue
+				if not known_flags.has(fstr):
+					missing.append(fstr)
 			if not missing.is_empty() and (kind == "flag_all" or missing.size() == keys.size()):
-				q_findings.append("- **Target misi tidak ditemukan** — misi `%s` membutuhkan penanda bos `%s`." % [
+				q_findings.append("- **Target misi tidak ditemukan** — misi `%s` membutuhkan penanda `%s`." % [
 					qid, ", ".join(missing),
 				])
-		elif kind == "visited_any":
+		elif kind == "flag_count":
+			var target_cnt: int = maxi(1, int(q.get("target", 1)))
+			var valid_cnt: int = 0
+			var missing_fc: Array[String] = []
+			for fk: Variant in keys:
+				var fstr: String = str(fk)
+				if fstr.begins_with("env_") or known_flags.has(fstr):
+					valid_cnt += 1
+				else:
+					missing_fc.append(fstr)
+			if valid_cnt < target_cnt:
+				q_findings.append("- **Target misi `flag_count` kurang** — misi `%s` butuh %d penanda valid, ditemukan %d (hilang: `%s`)." % [
+					qid, target_cnt, valid_cnt, ", ".join(missing_fc),
+				])
+		elif kind == "visited_any" or kind == "visited_all":
 			for mp: Variant in keys:
 				if not ResourceLoader.exists(str(mp)):
 					q_findings.append("- **Path Quest Tidak Valid**: quest `%s` merujuk `%s` yang tidak ditemukan." % [qid, str(mp)])
+		elif kind == "count_or_visited":
+			var vkeys: Array = q.get("visited_keys", []) as Array
+			for mp: Variant in vkeys:
+				if not ResourceLoader.exists(str(mp)):
+					q_findings.append("- **Path Quest Tidak Valid**: quest `%s` merujuk `%s` yang tidak ditemukan." % [qid, str(mp)])
+	return q_findings
+
+
+func _audit_quest_coverage(lines: Array[String]) -> int:
+	var known_flags: Dictionary = _collect_known_world_flags()
+	var q_findings: Array[String] = audit_quest_list(QuestDatabase.QUESTS, known_flags)
 
 	lines.append("## 3. Cakupan QuestDatabase")
 	lines.append("")
 	if q_findings.is_empty():
-		lines.append("Semua misi berbasis penanda bos atau kunjungan memiliki target yang tersedia.")
+		lines.append("Semua misi berbasis penanda bos, runtime, atau kunjungan memiliki target yang tersedia.")
 		lines.append("")
 	else:
 		for qf: String in q_findings:
@@ -312,7 +446,7 @@ func _audit_quest_coverage(lines: Array[String]) -> int:
 
 func _is_owned_interactable(node: Node) -> bool:
 	var p: Node = node.get_parent()
-	return p is NpcActor or p is ChestProp or p is ShrineProp or p is FishingSpot or p is BedInteractable
+	return p is NpcActor or p is ChestProp or p is FishingSpot or p is BedInteractable or p is MiningNode or p is LightShrine
 
 
 func _collect_nodes(
@@ -346,11 +480,17 @@ func _collect_nodes(
 		interactables.append(entry)
 		npcs.append(entry)
 		story_elements.append(entry)
-	elif node is ChestProp or node is ShrineProp or node is FishingSpot:
-		counters["loot_shrine"] = int(counters["loot_shrine"]) + 1
+	elif node is ChestProp or node is FishingSpot or node is MiningNode or node is LightShrine:
+		counters["interaction"] = int(counters["interaction"]) + 1
 		var entry: Dictionary = {"name": node.name, "pos": cur_pos}
 		interactables.append(entry)
 		story_elements.append(entry)
+	elif node is DestructibleProp:
+		var dp: DestructibleProp = node as DestructibleProp
+		if dp.persist_flag != &"":
+			_found_runtime_flags[str(dp.persist_flag)] = true
+		if dp.prop_kind == "cracked_wall":
+			story_elements.append({"name": node.name, "pos": cur_pos})
 	elif node is BedInteractable:
 		var entry: Dictionary = {"name": node.name, "pos": cur_pos}
 		interactables.append(entry)

@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://systems/player/player_rig.tscn" id="1_rig"]
+
+[node name="TestSlaverRig" type="Node2D"]
+
+[node name="Slaver" parent="." instance=ExtResource("1_rig")]
+position = Vector2(240, 150)
+skin = "slaver"
+weapon = "sword"
