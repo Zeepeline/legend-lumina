@@ -247,6 +247,13 @@ def paste_bridges(IMG):
             rects.append('Rect2i(%d, %d, %d, %d)' % (o['x'], o['y'], o['w'], o['h']))
         lines.append('\t&"%s": [%s],' % (k, ', '.join(rects)))
     lines.append('}')
+    lines.extend(['', 'const TEXTURES: Dictionary = {'])
+    for k, L in B.items():
+        if k not in IMG:
+            continue
+        textures = [repr(o['img'].split('/')[-1]) for o in L]
+        lines.append('\t&"%s": [%s],' % (k, ', '.join(textures)))
+    lines.append('}')
     open(BRIDGES_GD, 'w').write('\n'.join(lines) + '\n')
 
 
@@ -296,7 +303,10 @@ def flatten_grass(IMG, R):
     bx = min(r[0] for r in R.values()) - 900
     by = min(r[1] for r in R.values()) - 900
     for k, (x, y, w, h) in R.items():
-        if k == 'snow':
+        # Akademi memakai ubin krem terang yang sengaja dibuat khusus. Deteksi
+        # rumput generik tidak dapat membedakannya secara aman dari rumput,
+        # sehingga seluruh jalan kampus pernah tertimpa tekstur rumput.
+        if k in ('snow', 'kakademi'):
             continue
         a = IMG[k]
         r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)

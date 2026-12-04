@@ -1,0 +1,49 @@
+{
+  "species": "rabbit",
+  "cell": 32,
+  "ground_y": 29,
+  "shadow_rx": 7.0,
+  "shadow_ry": 2.8,
+  "walk_speed": 28.0,
+  "flee_speed": 56.0,
+  "dirs": [
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE",
+    "E",
+    "SE"
+  ],
+  "animations": {
+    "idle": {
+      "frames": 4,
+      "fps": 2.6,
+      "loop": true
+    },
+    "walk": {
+      "frames": 4,
+      "fps": 8.0,
+      "loop": true
+    }
+  },
+  "rows": {
+    "S_idle": 0,
+    "S_walk": 1,
+    "SW_idle": 2,
+    "SW_walk": 3,
+    "W_idle": 4,
+    "W_walk": 5,
+    "NW_idle": 6,
+    "NW_walk": 7,
+    "N_idle": 8,
+    "N_walk": 9,
+    "NE_idle": 10,
+    "NE_walk": 11,
+    "E_idle": 12,
+    "E_walk": 13,
+    "SE_idle": 14,
+    "SE_walk": 15
+  }
+}

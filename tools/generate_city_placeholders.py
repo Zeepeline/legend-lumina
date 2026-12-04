@@ -37,36 +37,6 @@ def draw_shadow(d: ImageDraw.ImageDraw, box):
     d.ellipse(box, fill=(20, 18, 28, 85))
 
 
-def make_tree_sakura():
-    im, d = new_img(80, 88)
-    draw_shadow(d, [16, 74, 64, 86])
-    # Trunk
-    d.polygon([(35, 80), (45, 80), (43, 48), (37, 48)], fill=(96, 62, 46, 255))
-    d.rectangle([38, 50, 41, 79], fill=(122, 82, 60, 255))
-    # Canopy clusters (dark -> mid -> light -> highlight)
-    clusters = [
-        (40, 34, 28, 22, (186, 86, 126, 255)),
-        (24, 42, 18, 15, (186, 86, 126, 255)),
-        (56, 42, 18, 15, (186, 86, 126, 255)),
-        (40, 28, 24, 18, (226, 124, 162, 255)),
-        (24, 38, 15, 12, (226, 124, 162, 255)),
-        (56, 38, 15, 12, (226, 124, 162, 255)),
-        (38, 22, 18, 13, (248, 174, 202, 255)),
-        (26, 33, 11, 9, (248, 174, 202, 255)),
-        (53, 33, 11, 9, (248, 174, 202, 255)),
-        (36, 18, 10, 6, (255, 218, 232, 255)),
-    ]
-    for cx, cy, rx, ry, col in clusters:
-        d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=col)
-    rng = random.Random(42)
-    for _ in range(28):
-        px = rng.randint(14, 66)
-        py = rng.randint(14, 52)
-        if im.getpixel((px, py))[3] > 0:
-            d.rectangle([px, py, px + 1, py + 1], fill=(255, 230, 240, 255))
-    add_outline(im).save(ART_NAT / "tree_sakura.png")
-
-
 def make_tree_wisteria():
     im, d = new_img(64, 76)
     draw_shadow(d, [14, 64, 50, 74])
@@ -363,7 +333,6 @@ def make_woodpile():
 
 
 def main():
-    make_tree_sakura()
     make_tree_wisteria()
     make_tree_pine()
     make_tavern()

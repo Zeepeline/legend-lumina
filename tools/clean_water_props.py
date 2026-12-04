@@ -21,7 +21,7 @@ PROP_PREFIXES = (
     'Stump', 'Log', 'Fern', 'Reed', 'Decor', 'Prop', 'Moss', 'Plant', 'SproutTree',
 )
 PROTECTED_KEYWORDS = (
-    'Npc', 'NPC', 'Enemy', 'Boss', 'Chest', 'Shrine', 'Portal', 'Door', 'Bridge',
+    'Npc', 'NPC', 'Enemy', 'Boss', 'Chest', 'Portal', 'Door', 'Bridge',
     'Fish', 'Sign', 'House', 'Inn', 'Temple', 'Gate', 'Wall', 'Tower', 'Stall',
     'Well', 'Camp', 'Fire', 'Lamp', 'Banner', 'Fence', 'Spawn', 'Grave', 'Spring',
 )

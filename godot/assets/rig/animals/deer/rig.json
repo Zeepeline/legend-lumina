@@ -1,0 +1,62 @@
+{
+  "species": "deer",
+  "cell": 48,
+  "ground_y": 44,
+  "shadow_rx": 12.0,
+  "shadow_ry": 4.5,
+  "walk_speed": 30.0,
+  "flee_speed": 64.0,
+  "dirs": [
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE",
+    "E",
+    "SE"
+  ],
+  "animations": {
+    "idle": {
+      "frames": 4,
+      "fps": 2.8,
+      "loop": true
+    },
+    "walk": {
+      "frames": 4,
+      "fps": 7.5,
+      "loop": true
+    },
+    "graze": {
+      "frames": 4,
+      "fps": 2.4,
+      "loop": true
+    }
+  },
+  "rows": {
+    "S_idle": 0,
+    "S_walk": 1,
+    "S_graze": 2,
+    "SW_idle": 3,
+    "SW_walk": 4,
+    "SW_graze": 5,
+    "W_idle": 6,
+    "W_walk": 7,
+    "W_graze": 8,
+    "NW_idle": 9,
+    "NW_walk": 10,
+    "NW_graze": 11,
+    "N_idle": 12,
+    "N_walk": 13,
+    "N_graze": 14,
+    "NE_idle": 15,
+    "NE_walk": 16,
+    "NE_graze": 17,
+    "E_idle": 18,
+    "E_walk": 19,
+    "E_graze": 20,
+    "SE_idle": 21,
+    "SE_walk": 22,
+    "SE_graze": 23
+  }
+}

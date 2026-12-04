@@ -42,7 +42,7 @@ def variant_a(base):
     icon(im, x + 68, 8, POT, PAL); shadow_text(im, x + 76, 7, '3')
     scroll_icon(im, 352, 20)
     shadow_text(im, 363, 21, 'Hutan Selatan', (240, 214, 150))
-    shadow_text(im, 363, 31, 'Kalahkan Raja Goblin', WHITE)
+    shadow_text(im, 363, 31, 'Kalahkan Kapten Bandit', WHITE)
     return im
 
 
@@ -71,7 +71,7 @@ def variant_b(base):
         px(im, x0 - 6 + k, y0 + 4 + 8, (0, 0, 0)) if False else None
     scroll_icon(im, x0 + 4, y0 + 4)
     text(im, x0 + 15, y0 + 4, 'Hutan Selatan', RED)
-    text(im, x0 + 15, y0 + 14, 'Kalahkan Raja Goblin', MAR)
+    text(im, x0 + 15, y0 + 14, 'Kalahkan Kapten Bandit', MAR)
     return im
 
 

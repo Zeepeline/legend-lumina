@@ -403,7 +403,7 @@ def build_layout() -> None:
     for p in mirror([(556, 542), (578, 550), (600, 542)]):
         tree("tall_dark", p, young=True)
     # --- lampu & panji ---
-    for p in mirror([(300, 190), (276, 300), (306, 488), (348, 618), (386, 834), (510, 392), (634, 476), (570, 786), (626, 800)]):
+    for p in mirror([(300, 190), (276, 300), (306, 488), (348, 618), (386, 834), (510, 392), (634, 476), (594, 804), (626, 800)]):
         spr(B + "sp_b_acad_lamp.png", p, (8, 6))
     for p in mirror([(646, 708), (628, 886)]):
         spr(ACA + "lamp_banner.png", p, (8, 6))
@@ -412,7 +412,7 @@ def build_layout() -> None:
         ("npc_mc_ac1", (680, 520), "down", 0.0), ("npc_mc_lestari", (730, 520), "left", 0.0), ("npc_mc_ac2", (660, 780), "down", 16.0),
         ("npc_mc_ac1", (290, 260), "right", 0.0), ("npc_mc_pm1", (1118, 260), "left", 0.0), ("npc_mc_girl", (440, 832), "down", 0.0),
         ("npc_mc_ac2", (320, 560), "down", 0.0), ("npc_mc_lestari", (1090, 470), "down", 14.0), ("npc_mc_bayu", (1000, 830), "down", 0.0),
-        ("npc_mc_ac1", (180, 460), "right", 12.0), ("npc_mc_pm1", (704, 470), "down", 0.0), ("npc_mc_ac2", (1228, 640), "down", 0.0),
+        ("npc_mc_ac1", (240, 460), "right", 12.0), ("npc_mc_pm1", (704, 470), "down", 0.0), ("npc_mc_ac2", (1228, 640), "down", 0.0),
     ]):
         npc("MuridAkademi%d" % (i + 2), "res://assets/art/npc/%s.png" % sheet, p, f, wnd)
     lab = campus_labels()

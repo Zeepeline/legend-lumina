@@ -25,10 +25,12 @@ def _crop(source: Image.Image) -> Image.Image:
 def _cluster_bush(
     foliage: list[tuple[int, int, int]],
     berry: tuple[int, int, int] | None = None,
+    frame_size: tuple[int, int] = (52, 30),
+    max_size: tuple[int, int] = (48, 27),
 ) -> Image.Image:
     source = _crop(Image.open(SOURCE))
-    frame_w, frame_h = 52, 30
-    ratio = min(48.0 / source.width, 27.0 / source.height)
+    frame_w, frame_h = frame_size
+    ratio = min(max_size[0] / source.width, max_size[1] / source.height)
     size = (max(1, round(source.width * ratio)), max(1, round(source.height * ratio)))
     small = source.resize(size, Image.Resampling.LANCZOS)
     result = Image.new("RGBA", size, (0, 0, 0, 0))
@@ -114,13 +116,11 @@ def _mushrooms() -> Image.Image:
 
 
 def _thick_grass(palette: tuple[tuple[int, int, int, int], ...]) -> Image.Image:
-    def draw(d: ImageDraw.ImageDraw) -> None:
-        for idx, x in enumerate(range(2, 31, 3)):
-            h = 5 + (idx * 3) % 7
-            color = palette[idx % len(palette)]
-            d.polygon([(x, 15), (x + 1, 15 - h), (x + 2, 15), (x + 4, 15 - max(3, h - 2)), (x + 3, 16)], fill=color)
-        d.rectangle((2, 15, 31, 17), fill=palette[0])
-    return _pixel_asset(34, 18, draw)
+    # Rumpun rumput lama memakai alas persegi panjang sehingga tampak seperti
+    # balok gelap. Pakai siluet semak berlapis yang sama dengan pepohonan agar
+    # batas bawahnya organik dan pencahayaan tetap datang dari kiri atas.
+    foliage: list[tuple[int, int, int]] = [color[:3] for color in palette]
+    return _cluster_bush(foliage, frame_size=(68, 36), max_size=(62, 31))
 
 
 def _clovers() -> Image.Image:
@@ -155,9 +155,11 @@ def main() -> None:
         "clutter_fallen_leaves.png": _fallen_leaves(),
         "clutter_branch.png": _branch(),
         "clutter_mushrooms.png": _mushrooms(),
-        "clutter_thick_grass.png": _thick_grass(((37, 74, 38, 255), (54, 102, 45, 255), (77, 129, 57, 255), (104, 154, 70, 255))),
-        "clutter_thick_grass_dark.png": _thick_grass(((26, 51, 32, 255), (39, 72, 39, 255), (54, 92, 46, 255), (72, 112, 55, 255))),
-        "clutter_thick_grass_dry.png": _thick_grass(((65, 69, 37, 255), (91, 98, 46, 255), (119, 126, 57, 255), (145, 151, 72, 255))),
+        # Paletnya mengikuti keluarga tree_big_* agar semak tidak terlihat
+        # berasal dari tileset lain saat diletakkan di bawah pepohonan.
+        "clutter_thick_grass.png": _thick_grass(((27, 48, 34, 255), (40, 68, 44, 255), (58, 94, 54, 255), (80, 122, 66, 255), (108, 150, 80, 255))),
+        "clutter_thick_grass_dark.png": _thick_grass(((19, 33, 25, 255), (28, 45, 31, 255), (40, 62, 39, 255), (55, 80, 47, 255), (74, 101, 57, 255))),
+        "clutter_thick_grass_dry.png": _thick_grass(((42, 57, 35, 255), (58, 80, 44, 255), (82, 108, 54, 255), (108, 138, 66, 255), (138, 168, 82, 255))),
         "clutter_clovers.png": _clovers(),
         "clutter_pebbles.png": _pebbles(),
     }
