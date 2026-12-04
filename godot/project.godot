@@ -173,3 +173,10 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 2d/snap/snap_2d_transforms_to_pixel=true
 2d/snap/snap_2d_vertices_to_pixel=true
+
+[shader_globals]
+
+player_world_pos={
+"type": "vec2",
+"value": Vector2(-9999, -9999)
+}

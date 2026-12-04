@@ -30,5 +30,5 @@ gold_min = 2
 gold_max = 5
 collision_radius = 7.0
 lunge_speed = 145.0
-drop_item_id = &""
-drop_chance = 0.0
+drop_item_id = &"pelt"
+drop_chance = 0.4

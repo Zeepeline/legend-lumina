@@ -13,26 +13,47 @@ func enter(_msg: Dictionary) -> void:
 	e.set_attack_hitbox(false)
 	e.hurtbox.set_invulnerable(true)
 	e.body_shape.set_deferred("disabled", true)
-	e.sprite.modulate = Color(1.8, 1.8, 1.8)
+	e.set_telegraph_glow(false)
+	e.clear_active_telegraph()
+	e.set_punishable(false)
+	e._sync_combat_fx()
 	e.notify_boss_hp(false)
 
 	if e.data != null:
 		var gold_gain: int = e.rng.randi_range(e.data.gold_min, e.data.gold_max)
 		var exp_gain: int = e.data.exp_reward
-		GameStateStore.ref.record_kill()
-		var levels_gained: int = GameStateStore.ref.grant_rewards(exp_gain, gold_gain)
-		EventsBus.ref.enemy_defeated.emit(e.data.id, exp_gain, gold_gain)
-		DamageNumber.spawn(e.get_parent(), e.global_position, "+%d EXP  +%d G" % [exp_gain, gold_gain], Color(1.0, 0.9, 0.45))
-		if not String(e.data.drop_item_id).is_empty() and e.rng.randf() < e.data.drop_chance:
-			GameStateStore.ref.add_item(e.data.drop_item_id, 1)
-			EventsBus.ref.notification_requested.emit(tr("msg_drop_item") % ItemDatabase.display_name(e.data.drop_item_id))
-		if e.data.is_boss and not String(e.data.boss_flag).is_empty():
-			GameStateStore.ref.set_flag(e.data.boss_flag, true)
-			EventsBus.ref.notification_requested.emit(tr("msg_boss_down") % tr(e.data.name_key))
-		if levels_gained > 0:
-			AudioService.ref.play_sfx_id(&"level_up")
-			EventsBus.ref.notification_requested.emit(tr("msg_level_up") % GameStateStore.ref.level)
+		var gs: GameStateStore = GameStateStore.ref
+		var levels_gained: int = 0
+		if gs != null:
+			gs.record_enemy_kill(e.data.id)
+			levels_gained = gs.grant_rewards(exp_gain, gold_gain)
+			# Set boss_flag SEBELUM enemy_defeated agar seluruh pendengar reaktivitas dunia langsung melihat bos sudah tumbang.
+			if e.data.is_boss and not String(e.data.boss_flag).is_empty():
+				gs.set_flag(e.data.boss_flag, true)
+				if EventsBus.ref != null:
+					EventsBus.ref.notification_requested.emit(tr("msg_boss_down") % tr(e.data.name_key))
+		if EventsBus.ref != null:
+			EventsBus.ref.enemy_defeated.emit(e.data.id, exp_gain, gold_gain)
+		var dropped_id: StringName = &""
+		if gs != null and not String(e.data.drop_item_id).is_empty() and e.rng.randf() < e.data.drop_chance:
+			dropped_id = e.data.drop_item_id
+			gs.add_item(dropped_id, 1)
+			if EventsBus.ref != null:
+				EventsBus.ref.notification_requested.emit(tr("msg_drop_item") % ItemDatabase.display_name(dropped_id))
+		if e.get_parent() != null:
+			DamageNumber.spawn_styled(e.get_parent(), e.global_position, "+%d EXP  +%d G" % [exp_gain, gold_gain], &"normal", Color(1.0, 0.9, 0.45))
+			if gold_gain > 0 or dropped_id != &"":
+				var pl: Node2D = e.find_player()
+				var loot_target: Vector2 = pl.global_position if (pl != null and is_instance_valid(pl)) else (e.global_position + Vector2(22.0, 4.0))
+				EnemyCombatFx.spawn_enemy_loot_drop(e.get_parent(), e.global_position + Vector2(0.0, -8.0), loot_target, gold_gain, dropped_id)
+		if gs != null and levels_gained > 0:
+			if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+				AudioService.ref.play_sfx_id(&"level_up")
+			if EventsBus.ref != null:
+				EventsBus.ref.notification_requested.emit(tr("msg_level_up") % gs.level)
 
-	var tw: Tween = e.create_tween()
-	tw.tween_property(e.sprite, "modulate:a", 0.0, 0.35)
-	tw.tween_callback(e.queue_free)
+	var tw: Tween = e.play_death_dissolve(0.38)
+	if tw != null:
+		tw.tween_callback(e.queue_free)
+	else:
+		e.queue_free()

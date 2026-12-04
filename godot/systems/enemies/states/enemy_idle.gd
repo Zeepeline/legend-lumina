@@ -20,6 +20,7 @@ func physics_update(delta: float) -> void:
 	if player != null and e.data != null:
 		var dist_to_player: float = e.global_position.distance_to(player.global_position)
 		if dist_to_player <= e.data.aggro_radius:
+			e.trigger_aggro_alert()
 			finished.emit(&"Chase", {})
 			return
 
@@ -36,6 +37,9 @@ func physics_update(delta: float) -> void:
 			_timer = e.rng.randf_range(1.0, 2.0)
 			e.play_anim(&"idle")
 
-	var spd: float = (e.data.move_speed * 0.45) if e.data != null else 20.0
-	e.velocity = _wander_dir * spd
-	e.move_and_slide()
+	var spd: float = (e.effective_speed() * 0.45) if e.data != null else 20.0
+	if _wander_dir != Vector2.ZERO and spd > 0.0:
+		e.velocity = _wander_dir * spd
+		e.move_and_slide()
+	else:
+		e.velocity = Vector2.ZERO

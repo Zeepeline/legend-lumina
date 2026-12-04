@@ -12,13 +12,16 @@ func enter(_msg: Dictionary) -> void:
 	var player: Node2D = e.find_player()
 	if player != null:
 		e.face_toward(player.global_position - e.global_position)
-	e.sprite.modulate = Color(1.35, 0.72, 0.72)
+	e.set_telegraph_glow(true)
+	e.spawn_attack_telegraph(_timer)
 	e.play_anim(&"wind")
 
 
 func exit() -> void:
 	var e: EnemyBase = actor as EnemyBase
-	e.sprite.modulate = e.base_tint()
+	e.clear_active_telegraph()
+	e.set_telegraph_glow(false)
+	e._apply_visual_tint(e.base_tint())
 
 
 func physics_update(delta: float) -> void:

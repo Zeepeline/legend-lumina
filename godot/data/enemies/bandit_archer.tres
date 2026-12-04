@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"bandit_archer"
+name_key = "enemy_bandit_archer_name"
+frame_size = Vector2i(48, 48)
+ai_type = "ranged"
+is_boss = false
+boss_flag = &""
+sprite_tint = Color(1, 1, 1, 1)
+sprite_scale = 1.0
+rig_skin = "bandit_archer"
+rig_weapon = "bow"
+projectile_color = Color(0.55, 0.31, 0.16, 1)
+projectile_kind = &"arrow"
+max_hp = 52
+attack = 17
+defense = 4
+move_speed = 48.0
+aggro_radius = 165.0
+attack_range = 108.0
+leash_radius = 230.0
+windup_sec = 0.45
+attack_sec = 0.30
+recover_sec = 0.72
+exp_reward = 38
+gold_min = 12
+gold_max = 22
+collision_radius = 8.0
+lunge_speed = 0.0
+drop_item_id = &"ore"
+drop_chance = 0.22

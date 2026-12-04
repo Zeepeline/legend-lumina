@@ -7,5 +7,6 @@ extends Resource
 @export var category: String = "consumable"
 @export var heal_amount: int = 0
 @export var mp_amount: int = 0
+@export var cures_status: bool = false
 @export var price: int = 0
 @export var sell_price: int = 0

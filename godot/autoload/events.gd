@@ -35,6 +35,32 @@ signal inventory_changed
 signal skill_changed(skill_id: StringName)
 @warning_ignore("unused_signal")
 signal quest_updated
+@warning_ignore("unused_signal")
+signal visual_quality_changed(high: bool)
+@warning_ignore("unused_signal")
+signal cooking_requested(station_title_key: String)
+@warning_ignore("unused_signal")
+signal quest_offer_requested(quest_id: StringName, giver_name: String)
+@warning_ignore("unused_signal")
+signal notice_board_requested(board_id: StringName, title_key: String, rumor_line_keys: PackedStringArray)
+@warning_ignore("unused_signal")
+signal forge_craft_requested
+@warning_ignore("unused_signal")
+signal arcane_study_requested
+@warning_ignore("unused_signal")
+signal homestead_changed
+@warning_ignore("unused_signal")
+signal weather_changed(mode: StringName)
+@warning_ignore("unused_signal")
+signal caravan_requested(origin_region_id: StringName, driver_name: String)
+@warning_ignore("unused_signal")
+signal minimap_toggled(enabled: bool)
+@warning_ignore("unused_signal")
+signal arena_board_requested
+@warning_ignore("unused_signal")
+signal status_effects_changed
+@warning_ignore("unused_signal")
+signal day_changed(world_day: int, day_of_week: int)
 
 
 func _enter_tree() -> void:

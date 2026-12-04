@@ -20,10 +20,25 @@ func enter(_msg: Dictionary) -> void:
 	_hitbox_on = false
 	_vfx_spawned = false
 
+	var wpn: WeaponData = p.current_weapon()
+	if p.melee_hitbox != null:
+		var equipped_empty: bool = GameStateStore.ref != null and GameStateStore.ref.equipped_weapon_id == &""
+		p.melee_hitbox.weapon_type = "unarmed" if equipped_empty else wpn.weapon_type
+		p.melee_hitbox.weapon_id = &"" if equipped_empty else wpn.id
+		p.melee_hitbox.element_id = &"holy" if (not equipped_empty and wpn.id == &"crystal_sword") else &""
 	var is_finisher: bool = p.combo_step >= 3
-	_duration = 0.38 if is_finisher else 0.26
-	_hit_start = 0.075 if is_finisher else 0.050
-	_hit_end = 0.22 if is_finisher else 0.15
+	if wpn.weapon_type == "axe":
+		_duration = 0.48 if is_finisher else 0.34
+		_hit_start = 0.13 if is_finisher else 0.085
+		_hit_end = 0.30 if is_finisher else 0.21
+	elif wpn.weapon_type == "spear":
+		_duration = 0.36 if is_finisher else 0.25
+		_hit_start = 0.065 if is_finisher else 0.045
+		_hit_end = 0.21 if is_finisher else 0.155
+	else:
+		_duration = 0.38 if is_finisher else 0.26
+		_hit_start = 0.075 if is_finisher else 0.050
+		_hit_end = 0.22 if is_finisher else 0.15
 
 	var dir_in: Vector2 = p.get_move_input()
 	if dir_in.length_squared() > 0.01:
@@ -33,6 +48,10 @@ func enter(_msg: Dictionary) -> void:
 		p.update_facing(assist)
 
 	var lunge_spd: float = 165.0 if is_finisher else 110.0
+	if wpn.weapon_type == "spear":
+		lunge_spd = 175.0 if is_finisher else 138.0
+	elif wpn.weapon_type == "axe":
+		lunge_spd = 180.0 if is_finisher else 95.0
 	p.velocity = p.facing * lunge_spd
 	p.play_directional_anim("atk%d" % p.combo_step, false)
 	if p.combat_anim != null and p.combat_anim.has_animation(StringName("atk%d" % p.combo_step)):
@@ -53,9 +72,15 @@ func physics_update(delta: float) -> void:
 	_elapsed += delta
 
 	if (Input.is_action_just_pressed(&"roll") or Input.is_action_just_pressed(&"sprint")) and p.try_start_roll():
+		p.consume_buffered_action()
 		return
-	if Input.is_action_just_pressed(&"attack") and _elapsed >= _duration * 0.45:
-		p.attack_buffered = true
+	if p.has_buffered_action(&"roll") and p.roll_cooldown <= 0.0 and p.try_start_roll():
+		p.consume_buffered_action()
+		return
+	if Input.is_action_just_pressed(&"attack"):
+		p.buffer_action(&"attack")
+		if _elapsed >= _duration * 0.45:
+			p.attack_buffered = true
 
 	if p.combat_anim == null:
 		if _elapsed >= _hit_start and not _vfx_spawned:
@@ -74,6 +99,8 @@ func physics_update(delta: float) -> void:
 	p.move_and_slide()
 
 	if _elapsed >= _duration:
+		if p.try_execute_buffered_action():
+			return
 		if p.attack_buffered and p.try_start_attack():
 			return
 		var dir: Vector2 = p.get_move_input()

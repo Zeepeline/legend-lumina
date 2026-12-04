@@ -25,12 +25,15 @@ func _ready() -> void:
 		return
 	if owner != null and not owner.is_node_ready():
 		await owner.ready
-	current = initial_state
-	current.enter({})
+	if current == null:
+		current = initial_state
+		current.enter({})
 
 
 func transition_to(target: StringName, msg: Dictionary = {}) -> void:
 	if _transitioning:
+		if current != null and StringName(current.name) == &"Dead" and target != &"Dead":
+			return
 		_queued.append([target, msg])
 		return
 	if not _states.has(target):
@@ -38,6 +41,8 @@ func transition_to(target: StringName, msg: Dictionary = {}) -> void:
 		return
 	_transitioning = true
 	var from: StringName = StringName(current.name) if current != null else &""
+	if target == &"Dead":
+		_queued.clear()
 	if current != null:
 		current.exit()
 	current = _states[target]
@@ -47,6 +52,9 @@ func transition_to(target: StringName, msg: Dictionary = {}) -> void:
 	if OS.is_debug_build():
 		var actor_label: String = String(actor.name) if actor != null else String(name)
 		print_verbose("[FSM] %s: %s -> %s" % [actor_label, from, target])
+	if is_in(&"Dead"):
+		_queued.clear()
+		return
 	if not _queued.is_empty():
 		var next: Array = _queued.pop_front()
 		var next_target: StringName = next[0]
@@ -56,6 +64,14 @@ func transition_to(target: StringName, msg: Dictionary = {}) -> void:
 
 func is_in(state_name: StringName) -> bool:
 	return current != null and StringName(current.name) == state_name
+
+
+func has_state(state_name: StringName) -> bool:
+	return _states.has(state_name)
+
+
+func current_state_name() -> StringName:
+	return StringName(current.name) if current != null else &""
 
 
 func _process(delta: float) -> void:

@@ -2249,8 +2249,8 @@
    "kind": "sprite",
    "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
    "pos": [
-    570,
-    786
+    594,
+    804
    ],
    "flip": false,
    "z": 0,
@@ -2384,8 +2384,8 @@
    "kind": "sprite",
    "tex": "res://assets/art/buildings/sp_b_acad_lamp.png",
    "pos": [
-    838,
-    786
+    814,
+    804
    ],
    "flip": false,
    "z": 0,
@@ -2592,7 +2592,7 @@
    "name": "MuridAkademi11",
    "sheet": "res://assets/art/npc/npc_mc_ac1.png",
    "pos": [
-    180,
+    240,
     460
    ],
    "facing": "right",

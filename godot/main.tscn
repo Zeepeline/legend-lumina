@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://main.gd" id="1_main"]
 [ext_resource type="Script" path="res://systems/world/day_night.gd" id="2_dn"]
@@ -14,6 +14,12 @@
 [ext_resource type="Script" path="res://systems/world/weather_overlay.gd" id="12_weather"]
 [ext_resource type="Script" path="res://systems/story/story_manager.gd" id="13_story"]
 [ext_resource type="Script" path="res://systems/world/cloud_shadows.gd" id="14_clouds"]
+[ext_resource type="Script" path="res://systems/world/interior_atmosphere.gd" id="15_interior_atmo"]
+[ext_resource type="Script" path="res://systems/world/atmosphere_controller.gd" id="16_atmo"]
+[ext_resource type="Script" path="res://ui/cooking_menu.gd" id="17_cook"]
+[ext_resource type="PackedScene" path="res://ui/title_screen.tscn" id="18_title"]
+[ext_resource type="Script" path="res://ui/quest_offer_modal.gd" id="19_qoffer"]
+[ext_resource type="Script" path="res://ui/caravan_modal.gd" id="20_caravan"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -25,6 +31,13 @@ script = ExtResource("2_dn")
 
 [node name="CloudShadows" type="Node2D" parent="WorldRoot"]
 script = ExtResource("14_clouds")
+
+[node name="InteriorAtmosphere" type="Node2D" parent="WorldRoot"]
+script = ExtResource("15_interior_atmo")
+
+[node name="AtmosphereLayer" type="CanvasLayer" parent="."]
+layer = 4
+script = ExtResource("16_atmo")
 
 [node name="WeatherLayer" type="CanvasLayer" parent="."]
 layer = 5
@@ -63,6 +76,17 @@ script = ExtResource("11_debug")
 
 [node name="StoryManager" type="Control" parent="UILayer"]
 script = ExtResource("13_story")
+
+[node name="CookingMenu" type="Control" parent="UILayer"]
+script = ExtResource("17_cook")
+
+[node name="QuestOfferModal" type="Control" parent="UILayer"]
+script = ExtResource("19_qoffer")
+
+[node name="CaravanModal" type="Control" parent="UILayer"]
+script = ExtResource("20_caravan")
+
+[node name="TitleScreen" parent="UILayer" instance=ExtResource("18_title")]
 
 [node name="FadeLayer" type="CanvasLayer" parent="."]
 layer = 20

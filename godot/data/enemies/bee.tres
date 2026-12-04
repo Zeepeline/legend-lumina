@@ -31,4 +31,4 @@ gold_max = 5
 collision_radius = 6.0
 lunge_speed = 160.0
 drop_item_id = &"honey"
-drop_chance = 0.25
+drop_chance = 0.45

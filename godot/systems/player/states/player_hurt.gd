@@ -12,14 +12,15 @@ func enter(_msg: Dictionary) -> void:
 	p.hurtbox.set_invulnerable(true)
 	p.velocity = p.pending_knockback
 	p.pending_knockback = Vector2.ZERO
-	p.sprite.modulate = Color(2.0, 0.85, 0.85, 0.85)
+	p.trigger_hurt_flash(0.13)
+	if p.get_parent() != null:
+		PlayerFeedbackFx.spawn_hurt_burst(p.get_parent(), p.global_position + Vector2(0.0, -10.0), p.velocity.normalized())
 	p.play_directional_anim("hurt", false)
 	p.shake_camera(3.0, 0.12)
 
 
 func exit() -> void:
 	var p: Player = actor as Player
-	p.sprite.modulate = Color(1.0, 1.0, 1.0, 0.75 if p.invuln_timer > 0.0 else 1.0)
 	p.velocity = Vector2.ZERO
 
 
@@ -29,4 +30,6 @@ func physics_update(delta: float) -> void:
 	p.velocity = p.velocity.move_toward(Vector2.ZERO, 600.0 * delta)
 	p.move_and_slide()
 	if _elapsed >= HURT_DURATION:
+		if p.try_execute_buffered_action():
+			return
 		finished.emit(&"Idle", {})

@@ -10,7 +10,7 @@ func enter(_msg: Dictionary) -> void:
 
 func physics_update(delta: float) -> void:
 	var p: Player = actor as Player
-	if p.stamina_delay <= 0.0:
+	if p.stamina_delay <= 0.0 and GameStateStore.ref != null:
 		GameStateStore.ref.regen_stamina(delta, 1.0)
 	if Input.is_action_just_pressed(&"interact") and p.try_interact():
 		return

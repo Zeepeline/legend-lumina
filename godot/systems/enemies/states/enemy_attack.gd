@@ -1,46 +1,116 @@
 class_name EnemyAttackState
 extends State
 
+const CHAIN_GAP_SEC: float = 0.22
+
 var _elapsed: float = 0.0
 var _atk_sec: float = 0.25
 var _rec_sec: float = 0.55
 var _hit_disabled: bool = false
+var _in_recovery: bool = false
+var _in_chain_gap: bool = false
+var _chain_gap_t: float = 0.0
+var _chain_total: int = 1
+var _strike_idx: int = 0
+var _projectile_fired: bool = false
 
 
 func enter(_msg: Dictionary) -> void:
 	var e: EnemyBase = actor as EnemyBase
-	_elapsed = 0.0
-	_hit_disabled = false
 	_atk_sec = e.data.attack_sec if e.data != null else 0.25
 	_rec_sec = e.data.recover_sec if e.data != null else 0.55
+	_chain_total = 2 if e.supports_chain_attack() else 1
+	_strike_idx = 0
+	_in_recovery = false
+	_in_chain_gap = false
+	_chain_gap_t = 0.0
+	_start_strike(e)
+
+
+func _start_strike(e: EnemyBase) -> void:
+	_elapsed = 0.0
+	_hit_disabled = false
+	_projectile_fired = false
 	var is_ranged: bool = e.data != null and e.data.ai_type == "ranged"
 	if is_ranged:
 		e.velocity = Vector2.ZERO
-		e.fire_ranged_projectile()
 		_hit_disabled = true
 	else:
 		var spd: float = e.data.lunge_speed if e.data != null else 150.0
 		e.velocity = e.facing * spd
 		e.set_attack_hitbox(true)
+		e.trigger_melee_boss_special(true)
 	e.play_anim(&"atk")
 
 
 func exit() -> void:
 	var e: EnemyBase = actor as EnemyBase
+	e.set_punishable(false)
+	e.clear_active_telegraph()
+	e.set_telegraph_glow(false)
 	e.set_attack_hitbox(false)
+	var is_ranged: bool = e.data != null and e.data.ai_type == "ranged"
+	if not is_ranged:
+		e.trigger_melee_boss_special(false)
 	e.velocity = Vector2.ZERO
 
 
 func physics_update(delta: float) -> void:
 	var e: EnemyBase = actor as EnemyBase
+	var is_ranged: bool = e.data != null and e.data.ai_type == "ranged"
+
+	# Jeda singkat antar-hantaman pada serangan berantai 2-hit (Bos Fase 2 & elit)
+	if _in_chain_gap:
+		_chain_gap_t -= delta
+		if _chain_gap_t <= 0.0:
+			_in_chain_gap = false
+			_strike_idx += 1
+			e.clear_active_telegraph()
+			e.set_telegraph_glow(false)
+			var pl_re: Node2D = e.find_player()
+			if pl_re != null:
+				e.face_toward(pl_re.global_position - e.global_position)
+			_start_strike(e)
+		return
+
+	# Fase recovery (+ jendela hukuman "BALAS!" setelah chain atau serangan bos)
+	if _in_recovery:
+		_elapsed += delta
+		var rec_dur: float = _rec_sec * 1.25 if _chain_total >= 2 else _rec_sec
+		if _elapsed >= rec_dur:
+			e.set_punishable(false)
+			finished.emit(&"Chase", {})
+		return
+
 	_elapsed += delta
-	if _elapsed >= _atk_sec and not _hit_disabled:
+	if is_ranged and not _projectile_fired and _elapsed >= 0.08 and e.hp > 0:
+		_projectile_fired = true
+		e.fire_ranged_projectile()
+	if _elapsed < _atk_sec:
+		if e.velocity != Vector2.ZERO:
+			e.move_and_slide()
+		return
+
+	# Hantaman saat ini tuntas
+	if not _hit_disabled:
 		_hit_disabled = true
 		e.set_attack_hitbox(false)
 		e.velocity = Vector2.ZERO
-		e.play_anim(&"idle")
-	elif _elapsed < _atk_sec and e.velocity != Vector2.ZERO:
-		e.move_and_slide()
+		e.trigger_melee_boss_special(false)
 
-	if _elapsed >= _atk_sec + _rec_sec:
-		finished.emit(&"Chase", {})
+	if _strike_idx + 1 < _chain_total and e.hp > 0:
+		_in_chain_gap = true
+		_chain_gap_t = CHAIN_GAP_SEC
+		var pl_next: Node2D = e.find_player()
+		if pl_next != null:
+			e.face_toward(pl_next.global_position - e.global_position)
+		e.set_telegraph_glow(true)
+		e.spawn_attack_telegraph(CHAIN_GAP_SEC, true)
+		e.play_anim(&"wind")
+		return
+
+	_in_recovery = true
+	_elapsed = 0.0
+	if _chain_total >= 2 or (e.data != null and e.data.is_boss):
+		e.set_punishable(true)
+	e.play_anim(&"idle")

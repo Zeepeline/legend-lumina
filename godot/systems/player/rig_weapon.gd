@@ -11,6 +11,15 @@ extends Sprite2D
 const CELL: float = 48.0
 const STEP_DEG: float = 15.0
 const N_ANGLES: int = 24
+const TIP_LENGTHS: Dictionary = {
+	"sword": 13.0,
+	"iron_sword": 13.0,
+	"starter_sword": 11.0,
+	"steel_sword": 14.5,
+	"crystal_sword": 15.0,
+	"iron_spear": 15.5,
+	"battle_axe": 13.5,
+}
 
 ## Sudut senjata relatif terhadap lengan bawah (radian, searah jarum jam). Dianimasikan.
 @export var pose_angle: float = PI:

@@ -2,6 +2,16 @@ class_name EnemyBase
 extends CharacterBody2D
 
 const PROJECTILE_SCENE: PackedScene = preload("res://systems/combat/projectile.tscn")
+const PLAYER_RIG_SCENE: PackedScene = preload("res://systems/player/player_rig.tscn")
+const PIXEL_KIT_RIG_SCENE: PackedScene = preload("res://systems/player/pixel_kit_rig.tscn")
+const COMBAT_SHADER: Shader = preload("res://systems/combat/combat_sprite.gdshader")
+const PIXEL_KIT_FEET_Y: float = -28.0
+const PIXEL_KIT_COMBO: Array[String] = ["jab", "cross", "uppercut", "chop"]
+const PIXEL_KIT_WEAPON_COMBO: Array[String] = ["chop", "cross", "jab"]
+const PIXEL_KIT_SKIN_UPGRADES: Dictionary = {
+	"slaver": "bandit_melee_v7",
+	"bandit_archer": "bandit_archer_v7",
+}
 
 @export var data: EnemyData
 
@@ -16,10 +26,73 @@ const PROJECTILE_SCENE: PackedScene = preload("res://systems/combat/projectile.t
 var hp: int = 50
 var max_hp: int = 50
 var phase2: bool = false
+var is_punishable: bool = false
 var home_pos: Vector2 = Vector2.ZERO
 var facing: Vector2 = Vector2.RIGHT
 var pending_knockback: Vector2 = Vector2.ZERO
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _rig: Node2D = null
+var _pixel_rig: PixelKitRig = null
+var _rig_combo_step: int = 0
+var _combat_mat: ShaderMaterial = null
+var _flash_tween: Tween = null
+var _hp_trail_fill: ColorRect = null
+var _hp_trail_tween: Tween = null
+var _combat_fx: EnemyCombatFx = null
+var _active_telegraph: EnemyCombatFx = null
+var _last_aggro_alert_ms: int = -10000
+const AI_CULL_DIST_SQ: float = 560.0 * 560.0
+const AI_CULL_CHECK_STEP: float = 0.35
+
+var active_statuses: Dictionary = {}
+var _status_tick_accum: Dictionary = {}
+var _status_vfx: EnemyStatusVfx = null
+var _ai_culled: bool = false
+var _ai_cull_timer: float = 0.0
+
+
+func _physics_process(delta: float) -> void:
+	if not active_statuses.is_empty() and state_machine != null and not state_machine.is_in(&"Dead"):
+		tick_statuses(delta)
+	_ai_cull_timer -= delta
+	if _ai_cull_timer <= 0.0:
+		_ai_cull_timer = AI_CULL_CHECK_STEP
+		_update_distance_culling()
+	if _ai_culled:
+		return
+	if _rig != null and _rig.has_method(&"tick_external_vfx"):
+		_rig.call(&"tick_external_vfx", delta, velocity.length() > 14.0, false)
+
+
+func _update_distance_culling() -> void:
+	var is_boss_enemy: bool = data != null and data.is_boss
+	if is_boss_enemy or not active_statuses.is_empty():
+		_set_ai_culled(false)
+		return
+	var player: Node2D = SceneService.ref.get_current_player() if SceneService.ref != null else null
+	if player == null or not is_instance_valid(player):
+		_set_ai_culled(false)
+		return
+	var far: bool = global_position.distance_squared_to(player.global_position) > AI_CULL_DIST_SQ
+	var can_sleep: bool = far and state_machine != null and (state_machine.is_in(&"Idle") or state_machine.is_in(&"Patrol"))
+	_set_ai_culled(can_sleep)
+
+
+func _set_ai_culled(culled: bool) -> void:
+	if _ai_culled == culled:
+		return
+	_ai_culled = culled
+	if culled:
+		velocity = Vector2.ZERO
+	var mode: ProcessMode = PROCESS_MODE_DISABLED if culled else PROCESS_MODE_INHERIT
+	if state_machine != null:
+		state_machine.process_mode = mode
+	if _rig != null:
+		_rig.process_mode = mode
+	if _status_vfx != null and is_instance_valid(_status_vfx):
+		_status_vfx.process_mode = mode
+	if _combat_fx != null and is_instance_valid(_combat_fx):
+		_combat_fx.process_mode = mode
 
 
 func _ready() -> void:
@@ -32,8 +105,108 @@ func _ready() -> void:
 		if bool(GameStateStore.ref.get_flag(data.boss_flag, false)):
 			queue_free()
 			return
+	_setup_hp_trail()
 	_setup_from_data()
 	_update_hp_bar()
+
+
+func _exit_tree() -> void:
+	clear_active_telegraph()
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	if _hp_trail_tween != null and _hp_trail_tween.is_valid():
+		_hp_trail_tween.kill()
+
+
+func _setup_hp_trail() -> void:
+	if hp_bar_bg == null or _hp_trail_fill != null:
+		return
+	_hp_trail_fill = ColorRect.new()
+	_hp_trail_fill.name = "HpBarTrail"
+	_hp_trail_fill.position = Vector2(1.0, 1.0)
+	_hp_trail_fill.size = Vector2(22.0, 2.0)
+	_hp_trail_fill.color = Color(1.0, 0.94, 0.72, 0.92)
+	hp_bar_bg.add_child(_hp_trail_fill)
+	hp_bar_bg.move_child(_hp_trail_fill, 0)
+
+
+func get_body_visual_height() -> float:
+	var sc: float = data.sprite_scale if data != null else 1.0
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		return _pixel_rig.get_visual_height() * sc
+	if _rig != null and is_instance_valid(_rig):
+		return 38.0 * sc
+	if data != null:
+		return float(data.frame_size.y) * sc
+	return 24.0
+
+
+func set_punishable(active: bool) -> void:
+	var want: bool = active and hp > 0 and (state_machine == null or not state_machine.is_in(&"Dead"))
+	if is_punishable == want:
+		return
+	is_punishable = want
+	_sync_combat_fx()
+
+
+func _sync_combat_fx() -> void:
+	var alive: bool = hp > 0 and (state_machine == null or not state_machine.is_in(&"Dead"))
+	var show_p2: bool = alive and phase2 and data != null and data.is_boss
+	var show_punish: bool = alive and is_punishable
+	if not show_p2 and not show_punish:
+		if _combat_fx != null and is_instance_valid(_combat_fx):
+			_combat_fx.sync_combat_state(false, false)
+		return
+	if _combat_fx == null or not is_instance_valid(_combat_fx):
+		var bid: StringName = data.id if data != null else &""
+		_combat_fx = EnemyCombatFx.create_aura_node(bid, get_body_visual_height())
+		add_child(_combat_fx)
+	_combat_fx.sync_combat_state(show_p2, show_punish, get_body_visual_height())
+
+
+func trigger_aggro_alert() -> void:
+	if get_parent() == null or hp <= 0:
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms - _last_aggro_alert_ms < 3200:
+		return
+	_last_aggro_alert_ms = now_ms
+	EnemyCombatFx.spawn_aggro_alert(get_parent(), self, get_body_visual_height())
+
+
+func clear_active_telegraph() -> void:
+	if _active_telegraph != null and is_instance_valid(_active_telegraph):
+		_active_telegraph.cancel()
+	_active_telegraph = null
+
+
+func spawn_attack_telegraph(duration: float, is_chain: bool = false) -> void:
+	clear_active_telegraph()
+	if data == null or get_parent() == null:
+		return
+	if data.is_boss and not is_chain:
+		spawn_boss_telegraph(duration)
+		return
+	var is_ranged: bool = data.ai_type == "ranged"
+	_active_telegraph = EnemyCombatFx.spawn_enemy_telegraph(
+		get_parent(),
+		self,
+		facing,
+		duration,
+		is_ranged,
+		is_chain,
+		get_body_visual_height()
+	)
+
+
+func supports_chain_attack() -> bool:
+	if data == null:
+		return false
+	if GameStateStore.ref != null and GameStateStore.ref.relaxed_mode:
+		return false
+	if data.is_boss and phase2:
+		return true
+	return data.id == &"slaver" or data.id == &"golem" or data.id == &"golemi"
 
 
 func _setup_from_data() -> void:
@@ -49,9 +222,70 @@ func _setup_from_data() -> void:
 	sprite.scale = Vector2(data.sprite_scale, data.sprite_scale)
 	sprite.modulate = data.sprite_tint
 	sprite.offset = Vector2(0.0, -float(data.frame_size.y) * 0.5)
-	if data.sprite_sheet != null:
+	if not data.rig_skin.is_empty():
+		sprite.visible = false
+		_setup_rig(data.rig_skin, data.rig_weapon, data.sprite_scale)
+		play_anim(&"idle")
+	elif data.sprite_sheet != null:
 		sprite.sprite_frames = _build_sprite_frames(data.sprite_sheet, data.frame_size)
 		play_anim(&"idle")
+	_ensure_combat_material()
+
+
+func _setup_rig(skin_name: String, weapon_name: String, sc: float) -> void:
+	if _rig != null and is_instance_valid(_rig):
+		_rig.queue_free()
+	_rig = null
+	_pixel_rig = null
+	var resolved_skin: String = str(PIXEL_KIT_SKIN_UPGRADES.get(skin_name, skin_name))
+	var meta_path: String = "res://assets/rig/%s/anim_meta.json" % resolved_skin
+	if FileAccess.file_exists(meta_path):
+		var pkr: PixelKitRig = PIXEL_KIT_RIG_SCENE.instantiate() as PixelKitRig
+		if pkr != null:
+			pkr.skin = resolved_skin
+			pkr.scale = Vector2(sc, sc)
+			pkr.position = Vector2(0.0, PIXEL_KIT_FEET_Y * sc)
+			pkr.modulate = base_tint()
+			add_child(pkr)
+			_pixel_rig = pkr
+			_rig = pkr
+			var vh: float = pkr.get_visual_height() * sc
+			if hp_bar_bg != null:
+				hp_bar_bg.offset_top = -(vh + 10.0)
+				hp_bar_bg.offset_bottom = -(vh + 6.0)
+			var shadow: Node2D = get_node_or_null(^"Shadow") as Node2D
+			if shadow != null:
+				match pkr.get_build_id():
+					"hulking":
+						shadow.scale = Vector2(1.58, 1.26) * sc
+					"heavy":
+						shadow.scale = Vector2(1.48, 1.22) * sc
+					"stout":
+						shadow.scale = Vector2(1.26, 1.16) * sc
+					"petite":
+						shadow.scale = Vector2(0.84, 0.90) * sc
+					_:
+						shadow.scale = Vector2(sc, sc)
+			return
+	var inst: Node2D = PLAYER_RIG_SCENE.instantiate() as Node2D
+	if inst == null:
+		return
+	inst.set(&"controlled", false)
+	inst.set(&"skin", skin_name)
+	inst.set(&"weapon", weapon_name)
+	inst.scale = Vector2(sc, sc)
+	if inst is CharacterBody2D:
+		(inst as CharacterBody2D).collision_layer = 0
+		(inst as CharacterBody2D).collision_mask = 0
+	var cam: Camera2D = inst.get_node_or_null(^"Camera2D") as Camera2D
+	if cam != null:
+		cam.enabled = false
+	add_child(inst)
+	_rig = inst
+	var rig_vh: float = 38.0 * sc
+	if hp_bar_bg != null:
+		hp_bar_bg.offset_top = -(rig_vh + 8.0)
+		hp_bar_bg.offset_bottom = -(rig_vh + 4.0)
 
 
 func _build_sprite_frames(tex: Texture2D, fsize: Vector2i) -> SpriteFrames:
@@ -84,6 +318,113 @@ func _build_sprite_frames(tex: Texture2D, fsize: Vector2i) -> SpriteFrames:
 
 
 func play_anim(anim_name: StringName) -> void:
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		_pixel_rig.face_vec(facing)
+		var has_melee_wpn: bool = data != null and data.ai_type != "ranged" and not data.rig_weapon.is_empty()
+		match anim_name:
+			&"wind":
+				if data != null and data.ai_type == "ranged":
+					if _pixel_rig.has_action("bow_shoot"):
+						_pixel_rig.hold_frame("bow_shoot", 7)
+					elif _pixel_rig.has_action("staff_cast"):
+						_pixel_rig.hold_frame("staff_cast", 7)
+					else:
+						_pixel_rig.hold_frame("cross", 3)
+				else:
+					var combo_arr: Array[String] = PIXEL_KIT_WEAPON_COMBO if has_melee_wpn else PIXEL_KIT_COMBO
+					var next_act: String = combo_arr[_rig_combo_step % combo_arr.size()]
+					var wind_f: int = 2
+					match next_act:
+						"cross":
+							wind_f = 3
+						"uppercut":
+							wind_f = 4
+						"chop":
+							wind_f = 5
+					_pixel_rig.hold_frame(next_act, wind_f)
+			&"atk":
+				if data != null and data.ai_type == "ranged":
+					_pixel_rig.playback_speed = 1.15 if phase2 else 1.0
+					if _pixel_rig.has_action("bow_shoot"):
+						_pixel_rig.play_from_frame("bow_shoot", 8)
+					elif _pixel_rig.has_action("staff_cast"):
+						_pixel_rig.play_from_frame("staff_cast", 8)
+					else:
+						_pixel_rig.restart("cross")
+				else:
+					var combo_arr: Array[String] = PIXEL_KIT_WEAPON_COMBO if has_melee_wpn else PIXEL_KIT_COMBO
+					var step_idx: int = _rig_combo_step % combo_arr.size()
+					var atk_act: String = combo_arr[step_idx]
+					_rig_combo_step = (_rig_combo_step + 1) % combo_arr.size()
+					_pixel_rig.playback_speed = 1.15 if phase2 else 1.0
+					_pixel_rig.play(atk_act)
+					if has_melee_wpn and get_parent() != null and DisplayServer.get_name() != "headless":
+						var accent_id: StringName = &"crystal_sword" if (data != null and data.id == &"samurai") else &"iron_sword"
+						SlashVfx.spawn_weapon_accent(get_parent(), global_position + Vector2(0.0, -12.0), facing, step_idx + 1, "sword", accent_id)
+			&"hurt":
+				_pixel_rig.playback_speed = 1.0
+				_pixel_rig.play("idle")
+				var sc_cur: float = data.sprite_scale if data != null else 1.0
+				var base_pos: Vector2 = Vector2(0.0, PIXEL_KIT_FEET_Y * sc_cur)
+				_pixel_rig.position = base_pos - facing.normalized() * 2.5
+				if get_tree() != null:
+					var tw_h: Tween = _pixel_rig.create_tween()
+					tw_h.tween_property(_pixel_rig, "position", base_pos, 0.14)
+			&"move":
+				_pixel_rig.playback_speed = 1.15 if phase2 else 1.0
+				_pixel_rig.play("run" if phase2 else "walk")
+			_:
+				_pixel_rig.playback_speed = 1.0
+				_pixel_rig.play("idle")
+		return
+	if _rig != null and is_instance_valid(_rig):
+		if data != null and data.ai_type == "ranged":
+			var ranged_side_dir: Vector2 = Vector2(1.0 if facing.x >= 0.0 else -1.0, 0.0)
+			if _rig.has_method(&"face"):
+				_rig.call(&"face", ranged_side_dir)
+			if anim_name == &"wind" and _rig.has_method(&"play_ranged_windup"):
+				_rig.call(&"play_ranged_windup")
+				return
+			if anim_name == &"atk" and _rig.has_method(&"play_ranged_attack"):
+				_rig.call(&"play_ranged_attack")
+				return
+		if anim_name == &"atk":
+			# Selalu hadapkan mob ke samping (kiri/kanan) saat menyerang agar memakai animasi side yang paling tegas
+			var side_dir: Vector2 = Vector2(1.0 if facing.x >= 0.0 else -1.0, 0.0)
+			if _rig.has_method(&"face"):
+				_rig.call(&"face", side_dir)
+			var is_wpn: bool = data != null and not data.rig_weapon.is_empty()
+			var is_heavy: bool = _rig_combo_step == 2
+			var pose: String = "slash" if is_wpn else "punch"
+			if _rig_combo_step == 1:
+				pose += "2"
+			elif is_heavy:
+				pose += "3"
+			_rig_combo_step = (_rig_combo_step + 1) % 3
+			if _rig.has_method(&"play_pose"):
+				_rig.call(&"play_pose", pose)
+			if not is_wpn and _rig.has_method(&"_spawn_punch_fx"):
+				_rig.call(&"_spawn_punch_fx", is_heavy)
+			return
+		var target_pose: String = "idle"
+		match anim_name:
+			&"move":
+				target_pose = "walk"
+			&"hurt":
+				target_pose = "hurt"
+			&"wind":
+				if data != null and not data.rig_weapon.is_empty() and _rig.has_method(&"hold_weapon_windup"):
+					var w_side: Vector2 = Vector2(1.0 if facing.x >= 0.0 else -1.0, 0.0)
+					if _rig.has_method(&"face"):
+						_rig.call(&"face", w_side)
+					_rig.call(&"hold_weapon_windup")
+					return
+				target_pose = "boxing_idle" if (data != null and data.rig_weapon.is_empty()) else "idle"
+			&"idle", &"alert":
+				target_pose = "boxing_idle" if (data != null and data.rig_weapon.is_empty()) else "idle"
+		if _rig.has_method(&"play_pose"):
+			_rig.call(&"play_pose", target_pose)
+		return
 	if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(anim_name):
 		if sprite.animation != anim_name or not sprite.is_playing():
 			sprite.play(anim_name)
@@ -93,7 +434,11 @@ func face_toward(dir: Vector2) -> void:
 	if dir.length_squared() < 0.01:
 		return
 	facing = dir.normalized()
-	if absf(facing.x) > 0.05:
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		_pixel_rig.face_vec(facing)
+	elif _rig != null and is_instance_valid(_rig) and _rig.has_method(&"face"):
+		_rig.call(&"face", facing)
+	elif absf(facing.x) > 0.05:
 		sprite.flip_h = facing.x < 0.0
 
 
@@ -104,7 +449,8 @@ func find_player() -> Node2D:
 func effective_speed() -> float:
 	if data == null:
 		return 40.0
-	return data.move_speed * (1.25 if phase2 else 1.0)
+	var st_mult: float = StatusEffects.speed_multiplier_for(active_statuses)
+	return data.move_speed * (1.25 if phase2 else 1.0) * st_mult
 
 
 func effective_attack() -> int:
@@ -114,11 +460,106 @@ func effective_attack() -> int:
 
 
 func base_tint() -> Color:
-	if data == null:
-		return Color.WHITE
-	if phase2:
-		return data.sprite_tint * Color(1.18, 0.78, 0.78)
-	return data.sprite_tint
+	var c: Color = Color.WHITE
+	if data != null:
+		c = data.sprite_tint * Color(1.18, 0.78, 0.78) if phase2 else data.sprite_tint
+	if not active_statuses.is_empty():
+		c = c * StatusEffects.dominant_tint(active_statuses)
+	return c
+
+
+func apply_status(status_id: StringName, duration: float = -1.0) -> bool:
+	if state_machine != null and state_machine.is_in(&"Dead"):
+		return false
+	if not StatusEffects.is_valid_status(status_id):
+		return false
+	var dur: float = duration if duration > 0.0 else StatusEffects.default_duration(status_id)
+	if data != null and data.is_boss:
+		dur *= 0.75
+	var was_active: bool = float(active_statuses.get(status_id, 0.0)) > 0.0
+	active_statuses[status_id] = maxf(float(active_statuses.get(status_id, 0.0)), dur)
+	if not was_active:
+		_status_tick_accum[status_id] = 0.0
+		var sp: Dictionary = StatusEffects.get_spec(status_id)
+		if get_parent() != null:
+			var stack_off: float = float(maxi(0, active_statuses.size() - 1)) * 9.0
+			var label_y: float = (hp_bar_bg.offset_top - 16.0 - stack_off) if hp_bar_bg != null else (-26.0 - stack_off)
+			DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, label_y), String(sp["short_label"]), sp["color"] as Color)
+	_apply_visual_tint(base_tint())
+	_sync_status_vfx()
+	return true
+
+
+func _sync_status_vfx() -> void:
+	if active_statuses.is_empty() or hp <= 0 or (state_machine != null and state_machine.is_in(&"Dead")):
+		if _status_vfx != null and is_instance_valid(_status_vfx):
+			_status_vfx.clear_all()
+		return
+	if _status_vfx == null or not is_instance_valid(_status_vfx):
+		_status_vfx = EnemyStatusVfx.new()
+		add_child(_status_vfx)
+	var body_h: float = 24.0
+	var badge_y: float = -34.0
+	var sc: float = data.sprite_scale if data != null else 1.0
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		body_h = _pixel_rig.get_visual_height() * sc
+	elif _rig != null and is_instance_valid(_rig):
+		body_h = 38.0 * sc
+	elif data != null:
+		body_h = float(data.frame_size.y) * sc
+	if hp_bar_bg != null:
+		badge_y = minf(hp_bar_bg.offset_top - 8.0, -(body_h + 10.0))
+	else:
+		badge_y = -(body_h + 14.0)
+	_status_vfx.sync_statuses(active_statuses, badge_y, body_h)
+
+
+func has_status(status_id: StringName) -> bool:
+	return float(active_statuses.get(status_id, 0.0)) > 0.0
+
+
+func tick_statuses(delta: float) -> Array[Dictionary]:
+	var ticks: Array[Dictionary] = []
+	if active_statuses.is_empty() or delta <= 0.0 or hp <= 0:
+		return ticks
+	var expired: Array[StringName] = []
+	var visual_dirty: bool = false
+	for k: Variant in active_statuses.keys():
+		var sid: StringName = k as StringName
+		var rem: float = float(active_statuses[sid]) - delta
+		var sp: Dictionary = StatusEffects.get_spec(sid)
+		var interval: float = float(sp.get("tick_interval", 0.0))
+		var tdmg: int = int(sp.get("enemy_tick_dmg", 0))
+		if interval > 0.0 and tdmg > 0:
+			var acc: float = float(_status_tick_accum.get(sid, 0.0)) + delta
+			while acc >= interval and hp > 0:
+				acc -= interval
+				hp = maxi(0, hp - tdmg)
+				_update_hp_bar()
+				if data != null and data.is_boss:
+					notify_boss_hp(hp > 0)
+				if get_parent() != null:
+					DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -8.0), str(tdmg), sp["color"] as Color)
+				ticks.append({"id": sid, "damage": tdmg})
+				if hp <= 0 and state_machine != null and not state_machine.is_in(&"Dead"):
+					active_statuses.clear()
+					_status_tick_accum.clear()
+					_sync_status_vfx()
+					state_machine.transition_to(&"Dead")
+					return ticks
+			_status_tick_accum[sid] = acc
+		if rem <= 0.0:
+			expired.append(sid)
+			visual_dirty = true
+		else:
+			active_statuses[sid] = rem
+	for ex: StringName in expired:
+		active_statuses.erase(ex)
+		_status_tick_accum.erase(ex)
+	if visual_dirty:
+		_apply_visual_tint(base_tint())
+		_sync_status_vfx()
+	return ticks
 
 
 func set_attack_hitbox(enabled: bool) -> void:
@@ -126,6 +567,9 @@ func set_attack_hitbox(enabled: bool) -> void:
 		return
 	hitbox.damage = effective_attack()
 	hitbox.knockback = 135.0
+	var atk_st: Dictionary = StatusEffects.enemy_attack_status(data.id)
+	hitbox.status_effect = atk_st.get("id", &"") as StringName if not atk_st.is_empty() else &""
+	hitbox.status_duration = float(atk_st.get("duration", 0.0)) if not atk_st.is_empty() else 0.0
 	hitbox.position = Vector2(0.0, -8.0) + facing * 14.0
 	hitbox.set_active(enabled)
 
@@ -133,18 +577,174 @@ func set_attack_hitbox(enabled: bool) -> void:
 func fire_ranged_projectile() -> void:
 	if data == null or get_parent() == null:
 		return
+	var base_dir: Vector2 = facing.normalized()
+	if base_dir.length_squared() < 0.01:
+		base_dir = Vector2.RIGHT
+	if data.is_boss and data.id == &"witch":
+		var angles_w: PackedFloat32Array = PackedFloat32Array([-18.0, 0.0, 18.0]) if not phase2 else PackedFloat32Array([-32.0, -16.0, 0.0, 16.0, 32.0])
+		for deg: float in angles_w:
+			_spawn_single_projectile(
+				base_dir.rotated(deg_to_rad(deg)),
+				122.0 if phase2 else 112.0,
+				effective_attack(),
+				data.projectile_kind,
+				data.projectile_color,
+				1.75
+			)
+		return
+	if data.is_boss and data.id == &"kryos":
+		var angles_k: PackedFloat32Array = PackedFloat32Array([-16.0, 0.0, 16.0]) if not phase2 else PackedFloat32Array([-28.0, -14.0, 0.0, 14.0, 28.0])
+		var k_kind: StringName = &"ice_shard" if data.projectile_kind == &"orb" else data.projectile_kind
+		for deg_k: float in angles_k:
+			_spawn_single_projectile(
+				base_dir.rotated(deg_to_rad(deg_k)),
+				156.0 if phase2 else 142.0,
+				effective_attack(),
+				k_kind,
+				data.projectile_color,
+				1.80
+			)
+		if phase2:
+			trigger_aoe_burst(58.0, roundi(float(effective_attack()) * 0.85), Color(0.62, 0.92, 1.0, 0.85))
+		return
+	_spawn_single_projectile(
+		base_dir,
+		115.0,
+		effective_attack(),
+		data.projectile_kind,
+		data.projectile_color,
+		1.65
+	)
+
+
+func _spawn_single_projectile(
+	dir: Vector2,
+	spd: float,
+	dmg: int,
+	p_kind: StringName,
+	p_col: Color,
+	life: float = 1.65
+) -> Projectile:
+	if get_parent() == null:
+		return null
 	var proj: Projectile = PROJECTILE_SCENE.instantiate() as Projectile
 	proj.source = self
-	proj.direction = facing.normalized()
-	proj.speed = 115.0
-	proj.lifetime = 1.65
-	proj.damage = effective_attack()
+	proj.direction = dir.normalized()
+	proj.speed = spd
+	proj.lifetime = life
+	proj.damage = dmg
 	proj.knockback = 85.0
-	proj.orb_color = data.projectile_color
+	proj.orb_color = p_col
+	proj.kind = p_kind
+	var p_st: Dictionary = StatusEffects.enemy_attack_status(data.id if data != null else &"", p_kind)
+	if not p_st.is_empty():
+		proj.status_effect = p_st["id"] as StringName
+		proj.status_duration = float(p_st["duration"])
 	proj.collision_layer = 32
 	proj.collision_mask = 3
-	proj.position = global_position + Vector2(0.0, -12.0) + facing * 10.0
+	var spawn_y: float = -12.0
+	if _pixel_rig != null:
+		if data != null and data.id == &"witch":
+			spawn_y = -20.0
+		elif p_kind == &"arrow":
+			spawn_y = -16.0
+	proj.position = position + Vector2(0.0, spawn_y) + proj.direction * 10.0
 	get_parent().add_child(proj)
+	return proj
+
+
+func spawn_boss_telegraph(duration: float) -> void:
+	if data == null or not data.is_boss or get_parent() == null:
+		return
+	var dir: Vector2 = facing.normalized()
+	if dir.length_squared() < 0.01:
+		dir = Vector2.RIGHT
+
+	if data.id == &"golemk":
+		SlashVfx.spawn_boss_telegraph(get_parent(), position, &"circle", dir, duration, {
+			"radius": 66.0 if phase2 else 52.0,
+			"fill_col": Color(0.95, 0.28, 0.16, 0.45),
+			"border_col": Color(1.0, 0.46, 0.20, 0.95),
+			"flash_col": Color(1.0, 0.96, 0.72, 1.0),
+		})
+	elif data.id == &"witch" or data.id == &"kryos":
+		var is_ice: bool = data.id == &"kryos"
+		SlashVfx.spawn_boss_telegraph(get_parent(), position, &"cone", dir, duration, {
+			"half_rad": deg_to_rad(30.0 if phase2 else 20.0),
+			"reach": 115.0,
+			"inner_ring_rad": 58.0 if (is_ice and phase2) else 0.0,
+			"fill_col": Color(0.16, 0.58, 0.96, 0.48) if is_ice else Color(0.80, 0.28, 0.96, 0.45),
+			"border_col": Color(0.32, 0.80, 1.0, 0.96) if is_ice else Color(0.96, 0.56, 1.0, 0.95),
+			"flash_col": Color(0.92, 0.98, 1.0, 1.0) if is_ice else Color(1.0, 0.94, 0.82, 1.0),
+		})
+	else:
+		# Koridor terjang lurus piksel dengan panah >>> untuk bos melee (samurai, slaver_captain, gsnake, squeen)
+		var dash_len: float = maxf(48.0, data.lunge_speed * data.attack_sec + 18.0)
+		SlashVfx.spawn_boss_telegraph(get_parent(), position, &"line", dir, duration, {
+			"dash_len": dash_len,
+			"half_width": 14.0,
+			"fill_col": Color(0.95, 0.24, 0.18, 0.44),
+			"border_col": Color(1.0, 0.40, 0.22, 0.95),
+			"flash_col": Color(1.0, 0.95, 0.72, 1.0),
+		})
+
+
+func trigger_melee_boss_special(at_start: bool) -> void:
+	if data == null or not data.is_boss or get_parent() == null:
+		return
+	var dir: Vector2 = facing.normalized()
+	if dir.length_squared() < 0.01:
+		dir = Vector2.RIGHT
+	if at_start:
+		SlashVfx.spawn_boss_dash_dust(get_parent(), position, dir, false)
+	elif data.id != &"golemk":
+		SlashVfx.spawn_boss_dash_dust(get_parent(), position, dir, true)
+	if at_start and data.id == &"samurai":
+		var blade_angles: PackedFloat32Array = PackedFloat32Array([0.0]) if not phase2 else PackedFloat32Array([-14.0, 0.0, 14.0])
+		for deg_s: float in blade_angles:
+			_spawn_single_projectile(
+				dir.rotated(deg_to_rad(deg_s)),
+				165.0 if phase2 else 150.0,
+				roundi(float(effective_attack()) * 0.85),
+				&"wind_blade",
+				Color(0.76, 0.98, 1.0, 0.95),
+				1.15
+			)
+	elif not at_start and data.id == &"golemk":
+		var quake_rad: float = 66.0 if phase2 else 52.0
+		trigger_aoe_burst(quake_rad, effective_attack(), Color(0.86, 0.72, 0.48, 0.88))
+		if phase2:
+			for i_r: int in 4:
+				var r_dir: Vector2 = Vector2.RIGHT.rotated(TAU * float(i_r) / 4.0 + PI * 0.25)
+				_spawn_single_projectile(
+					r_dir,
+					118.0,
+					roundi(float(effective_attack()) * 0.80),
+					&"rock",
+					Color(0.62, 0.52, 0.40, 1.0),
+					1.35
+				)
+
+
+func trigger_aoe_burst(radius: float, dmg: int, fx_color: Color) -> void:
+	var parent: Node = get_parent()
+	if parent == null:
+		return
+	# T-27: Cincin kejut piksel ganda + asap pendaratan & kerikil memantul (0 Line2D!)
+	SlashVfx.spawn_boss_slam_vfx(parent, position, radius, fx_color)
+
+	var pl: Player = find_player() as Player
+	if pl != null and is_instance_valid(pl):
+		var dist: float = pl.global_position.distance_to(global_position)
+		if dist <= radius and pl.hurtbox != null and pl.hurtbox.monitoring:
+			var aoe_hb: Hitbox = Hitbox.new()
+			aoe_hb.source = self
+			aoe_hb.damage = maxi(1, dmg)
+			aoe_hb.knockback = 155.0
+			aoe_hb.global_position = global_position
+			pl.hurtbox.hurt.emit(aoe_hb)
+			aoe_hb.free()
+		pl.shake_camera(2.2, 0.14)
 
 
 func notify_boss_hp(active: bool) -> void:
@@ -155,10 +755,22 @@ func notify_boss_hp(active: bool) -> void:
 func _update_hp_bar() -> void:
 	if hp <= 0 or hp >= max_hp or (data != null and data.is_boss):
 		hp_bar_bg.visible = false
+		if _hp_trail_fill != null and hp >= max_hp:
+			_hp_trail_fill.size.x = 22.0
 		return
 	hp_bar_bg.visible = true
 	var ratio: float = clampf(float(hp) / float(maxi(1, max_hp)), 0.0, 1.0)
-	hp_bar_fill.size.x = 22.0 * ratio
+	var target_w: float = 22.0 * ratio
+	hp_bar_fill.size.x = target_w
+	if _hp_trail_fill != null:
+		if _hp_trail_tween != null and _hp_trail_tween.is_valid():
+			_hp_trail_tween.kill()
+		if _hp_trail_fill.size.x > target_w and is_inside_tree():
+			_hp_trail_tween = create_tween()
+			_hp_trail_tween.tween_interval(0.08)
+			_hp_trail_tween.tween_property(_hp_trail_fill, "size:x", target_w, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		else:
+			_hp_trail_fill.size.x = target_w
 
 
 func _on_hurtbox_hurt(incoming: Hitbox) -> void:
@@ -169,45 +781,171 @@ func _on_hurtbox_hurt(incoming: Hitbox) -> void:
 	var push_dir: Vector2 = (global_position - incoming.global_position).normalized()
 	if push_dir.length_squared() < 0.01:
 		push_dir = -facing
-	apply_direct_damage(dmg, incoming.is_crit, push_dir * incoming.knockback)
 	var pl: Player = incoming.source as Player
+	var w_type: String = incoming.weapon_type
+	var elem_id: StringName = incoming.element_id
+	if elem_id == &"" and incoming.status_effect != &"":
+		elem_id = incoming.status_effect
+	if w_type.is_empty() and pl != null and incoming == pl.melee_hitbox:
+		var wpn: WeaponData = pl.current_weapon()
+		var eq_empty: bool = GameStateStore.ref != null and GameStateStore.ref.equipped_weapon_id == &""
+		w_type = "unarmed" if eq_empty else wpn.weapon_type
+		if elem_id == &"" and not eq_empty and wpn.id == &"crystal_sword":
+			elem_id = &"holy"
+	apply_direct_damage(dmg, incoming.is_crit, push_dir * incoming.knockback, w_type, elem_id)
+	if hp > 0 and incoming.status_effect != &"":
+		apply_status(incoming.status_effect, incoming.status_duration)
 	if pl != null:
 		var heavy: bool = incoming.is_crit or pl.combo_step >= 3
 		HitStop.apply(get_tree(), 0.07 if heavy else 0.045)
 		pl.shake_camera(2.0 if heavy else 1.2, 0.08)
+		if incoming == pl.melee_hitbox:
+			pl.grant_melee_mp_on_hit(incoming.is_crit, global_position + Vector2(0.0, -10.0))
 
 
-func apply_direct_damage(dmg: int, is_crit_hit: bool, knockback_vec: Vector2) -> void:
+func apply_direct_damage(
+	dmg: int,
+	is_crit_hit: bool,
+	knockback_vec: Vector2,
+	weapon_type: String = "",
+	element_id: StringName = &""
+) -> void:
 	if state_machine.is_in(&"Dead"):
 		return
-	hp = maxi(0, hp - maxi(1, dmg))
+	var effective_dmg: int = maxi(1, dmg)
+	var was_punish: bool = is_punishable
+	if was_punish:
+		effective_dmg = maxi(effective_dmg + 1, roundi(float(effective_dmg) * 1.25))
+		set_punishable(false)
+	hp = maxi(0, hp - effective_dmg)
 	_update_hp_bar()
 
 	if data != null and data.is_boss:
 		if not phase2 and hp > 0 and hp <= int(float(max_hp) * 0.5):
 			phase2 = true
-			sprite.modulate = base_tint()
-			AudioService.ref.play_sfx_id(&"boss_roar")
-			EventsBus.ref.notification_requested.emit(tr("msg_boss_phase2") % tr(data.name_key))
+			_apply_visual_tint(base_tint())
+			_sync_combat_fx()
+			if get_parent() != null:
+				EnemyCombatFx.spawn_phase2_enrage(get_parent(), global_position, data.id)
+			var pl_boss: Player = find_player() as Player
+			if pl_boss != null and is_instance_valid(pl_boss) and pl_boss.global_position.distance_to(global_position) <= 260.0:
+				pl_boss.shake_camera(2.8, 0.16)
+			if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+				AudioService.ref.play_sfx_id(&"boss_roar")
+			if EventsBus.ref != null:
+				EventsBus.ref.notification_requested.emit(tr("msg_boss_phase2") % tr(data.name_key))
 		notify_boss_hp(hp > 0)
 
-	SlashVfx.spawn_impact(get_parent(), global_position + Vector2(0.0, -10.0), is_crit_hit)
+	var hit_dir: Vector2 = knockback_vec.normalized() if knockback_vec.length_squared() > 0.01 else -facing
+	var show_crit: bool = is_crit_hit or was_punish
+	SlashVfx.spawn_impact(get_parent(), global_position + Vector2(0.0, -10.0), show_crit, hit_dir, weapon_type, element_id)
 	_flash_white()
-	var popup_col: Color = Color(1.0, 0.88, 0.35) if is_crit_hit else Color.WHITE
-	DamageNumber.spawn(get_parent(), global_position, str(maxi(1, dmg)), popup_col)
-	AudioService.ref.play_sfx_id(&"crit" if is_crit_hit else &"hit")
+	if was_punish:
+		var punish_y: float = (hp_bar_bg.offset_top + 10.0) if (hp_bar_bg != null and hp_bar_bg.visible) else -28.0
+		DamageNumber.spawn_styled(get_parent(), global_position + Vector2(0.0, punish_y), "BALAS! %d" % effective_dmg, &"crit")
+	elif is_crit_hit:
+		DamageNumber.spawn_styled(get_parent(), global_position, str(effective_dmg), &"crit")
+	else:
+		DamageNumber.spawn(get_parent(), global_position, str(effective_dmg), Color.WHITE)
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_sfx_id(&"crit" if show_crit else &"hit")
 
 	pending_knockback = knockback_vec
 	if hp <= 0:
+		clear_active_telegraph()
+		set_punishable(false)
+		active_statuses.clear()
+		_status_tick_accum.clear()
+		_sync_status_vfx()
+		_sync_combat_fx()
 		state_machine.transition_to(&"Dead")
 	else:
 		state_machine.transition_to(&"Hurt")
 
 
+func _ensure_combat_material() -> ShaderMaterial:
+	if _combat_mat == null:
+		_combat_mat = ShaderMaterial.new()
+		_combat_mat.shader = COMBAT_SHADER
+	if sprite != null and is_instance_valid(sprite):
+		sprite.material = _combat_mat
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		_pixel_rig.set_sprite_material(_combat_mat)
+	return _combat_mat
+
+
+func set_telegraph_glow(active: bool) -> void:
+	var mat: ShaderMaterial = _ensure_combat_material()
+	mat.set_shader_parameter(&"rim_amount", 0.95 if active else 0.0)
+	if active:
+		mat.set_shader_parameter(&"rim_color", Color(1.0, 0.40, 0.18, 1.0))
+	if _rig != null and _pixel_rig == null and is_instance_valid(_rig):
+		_rig.modulate = Color(1.35, 0.72, 0.65, 1.0) if active else base_tint()
+
+
+static func death_vfx_archetype(enemy_id: StringName) -> StringName:
+	match enemy_id:
+		&"frog", &"shroom", &"plant", &"squeen", &"gsnake", &"snake":
+			return &"slime"
+		&"skel":
+			return &"bone"
+		&"ghost", &"wisp", &"witch":
+			return &"spirit"
+		&"golem", &"golemk", &"mimic":
+			return &"stone"
+		&"golemi":
+			return &"ice_stone"
+		&"kryos":
+			return &"frost"
+		&"salam":
+			return &"ember"
+		_:
+			return &"beast"
+
+
+func play_death_dissolve(duration: float = 0.38) -> Tween:
+	var mat: ShaderMaterial = _ensure_combat_material()
+	mat.set_shader_parameter(&"rim_amount", 0.0)
+	mat.set_shader_parameter(&"flash_amount", 0.85)
+	mat.set_shader_parameter(&"dissolve_t", 0.0)
+	if get_parent() != null:
+		var eid: StringName = data.id if data != null else &"boar"
+		var is_b: bool = data != null and data.is_boss
+		SlashVfx.spawn_enemy_death_vfx(get_parent(), position + Vector2(0.0, -10.0), death_vfx_archetype(eid), is_b)
+	var tw: Tween = create_tween()
+	tw.tween_method(_set_shader_flash, 0.85, 0.0, 0.08)
+	tw.tween_method(_set_shader_dissolve, 0.0, 1.0, duration)
+	return tw
+
+
+func _set_shader_flash(v: float) -> void:
+	if _combat_mat != null:
+		_combat_mat.set_shader_parameter(&"flash_amount", v)
+
+
+func _set_shader_dissolve(v: float) -> void:
+	if _combat_mat != null:
+		_combat_mat.set_shader_parameter(&"dissolve_t", v)
+
+
+func _apply_visual_tint(col: Color) -> void:
+	if sprite != null and is_instance_valid(sprite):
+		sprite.modulate = col
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		_pixel_rig.modulate = col
+	elif _rig != null and is_instance_valid(_rig):
+		_rig.modulate = col
+
+
 func _flash_white() -> void:
-	if sprite == null or not is_instance_valid(sprite) or get_tree() == null:
+	if get_tree() == null:
 		return
-	sprite.modulate = Color(4.0, 4.0, 4.0, 1.0)
-	await get_tree().create_timer(0.055, true, false, true).timeout
-	if is_instance_valid(sprite):
-		sprite.modulate = base_tint()
+	var mat: ShaderMaterial = _ensure_combat_material()
+	mat.set_shader_parameter(&"flash_amount", 1.0)
+	if _rig != null and _pixel_rig == null and is_instance_valid(_rig) and _rig.has_method(&"flash_white"):
+		_rig.call(&"flash_white", _rig)
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	_flash_tween = create_tween()
+	_flash_tween.tween_interval(0.055)
+	_flash_tween.tween_method(_set_shader_flash, 1.0, 0.0, 0.06)

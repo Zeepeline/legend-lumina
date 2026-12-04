@@ -21,6 +21,8 @@ var facing: Vector2 = Vector2.DOWN
 var combo_step: int = 0
 var combo_window: float = 0.0
 var attack_buffered: bool = false
+var _buffered_action: StringName = &""
+var _buffer_timer: float = 0.0
 var attack_hold_time: float = 0.0
 var roll_cooldown: float = 0.0
 var fireball_cooldown: float = 0.0
@@ -30,6 +32,9 @@ const AIM_RANGE: float = 60.0
 
 var invuln_timer: float = 0.0
 var pending_knockback: Vector2 = Vector2.ZERO
+var _hurt_flash_t: float = 0.0
+var _last_seen_level: int = 1
+var _status_fx: PlayerFeedbackFx = null
 
 var _shake_amp: float = 0.0
 var _shake_time: float = 0.0
@@ -39,12 +44,22 @@ var _interactables: Array[Area2D] = []
 var _rig: Node2D = null
 var _footstep_distance: float = 0.0
 var _last_footstep_position: Vector2 = Vector2.ZERO
+var _step_side_alt: bool = false
+var _is_sitting: bool = false
+var _last_shader_pos: Vector2 = Vector2(-9999.0, -9999.0)
+var _interact_poll_t: float = 0.0
+var _last_prompt_text: String = ""
+var _last_prompt_visible: bool = false
+var _focused_interactable: Area2D = null
+var _focus_marker: Polygon2D = null
 
 
 func _ready() -> void:
 	_rng.randomize()
 	_last_footstep_position = global_position
+	_sync_player_shader_pos(true)
 	_setup_rig()
+	_setup_focus_marker()
 	_apply_skin(GameStateStore.ref.skin_id)
 	_setup_torch_light()
 	_refresh_torch_visibility(GameStateStore.ref.world_hour)
@@ -55,12 +70,65 @@ func _ready() -> void:
 	EventsBus.ref.skin_changed.connect(_apply_skin)
 	EventsBus.ref.dialogue_requested.connect(_on_dialogue_requested)
 	EventsBus.ref.dialogue_finished.connect(_on_dialogue_finished)
+	EventsBus.ref.quest_updated.connect(_refresh_interact_prompt)
 	EventsBus.ref.time_of_day_changed.connect(_refresh_torch_visibility)
+	_last_seen_level = GameStateStore.ref.level if GameStateStore.ref != null else 1
 	EventsBus.ref.inventory_changed.connect(_sync_rig_weapon)
-	EventsBus.ref.player_stats_changed.connect(_sync_rig_weapon)
+	EventsBus.ref.player_stats_changed.connect(_on_player_stats_changed)
+
+
+func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set(&"player_world_pos", Vector2(-9999.0, -9999.0))
+	if EventsBus.ref != null:
+		if EventsBus.ref.skin_changed.is_connected(_apply_skin):
+			EventsBus.ref.skin_changed.disconnect(_apply_skin)
+		if EventsBus.ref.dialogue_requested.is_connected(_on_dialogue_requested):
+			EventsBus.ref.dialogue_requested.disconnect(_on_dialogue_requested)
+		if EventsBus.ref.dialogue_finished.is_connected(_on_dialogue_finished):
+			EventsBus.ref.dialogue_finished.disconnect(_on_dialogue_finished)
+		if EventsBus.ref.quest_updated.is_connected(_refresh_interact_prompt):
+			EventsBus.ref.quest_updated.disconnect(_refresh_interact_prompt)
+		if EventsBus.ref.time_of_day_changed.is_connected(_refresh_torch_visibility):
+			EventsBus.ref.time_of_day_changed.disconnect(_refresh_torch_visibility)
+		if EventsBus.ref.inventory_changed.is_connected(_sync_rig_weapon):
+			EventsBus.ref.inventory_changed.disconnect(_sync_rig_weapon)
+		if EventsBus.ref.player_stats_changed.is_connected(_on_player_stats_changed):
+			EventsBus.ref.player_stats_changed.disconnect(_on_player_stats_changed)
+
+
+func trigger_hurt_flash(dur: float = 0.13) -> void:
+	_hurt_flash_t = maxf(0.0, dur)
+	if _hurt_flash_t > 0.0:
+		var flash_col: Color = Color(2.2, 0.72, 0.72, 0.96)
+		if sprite != null:
+			sprite.modulate = flash_col
+		if _rig != null:
+			_rig.modulate = flash_col
+
+
+func _on_player_stats_changed() -> void:
+	_sync_rig_weapon()
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return
+	if gs.level > _last_seen_level:
+		_last_seen_level = gs.level
+		if get_parent() != null and is_inside_tree():
+			PlayerFeedbackFx.spawn_level_up(get_parent(), self)
+			DamageNumber.spawn_styled(get_parent(), global_position + Vector2(0.0, -10.0), "LV.%d!" % gs.level, &"level_up")
+	elif gs.level < _last_seen_level:
+		_last_seen_level = gs.level
+
+
+func _sync_player_shader_pos(force: bool = false) -> void:
+	var target: Vector2 = global_position + Vector2(0.0, -10.0)
+	if force or target.distance_squared_to(_last_shader_pos) > 0.25:
+		_last_shader_pos = target
+		RenderingServer.global_shader_parameter_set(&"player_world_pos", target)
 
 
 func _physics_process(delta: float) -> void:
+	_sync_player_shader_pos()
 	_update_footsteps()
 	if _smoothing_restore_frames > 0:
 		_smoothing_restore_frames -= 1
@@ -83,11 +151,36 @@ func _physics_process(delta: float) -> void:
 		torch_light.energy = base_e + 0.04 * sin(Time.get_ticks_msec() * 0.008)
 	if stamina_delay > 0.0:
 		stamina_delay = maxf(0.0, stamina_delay - delta)
+	if _hurt_flash_t > 0.0:
+		_hurt_flash_t = maxf(0.0, _hurt_flash_t - delta)
 	if invuln_timer > 0.0:
 		invuln_timer = maxf(0.0, invuln_timer - delta)
 		if invuln_timer <= 0.0 and not state_machine.is_in(&"Roll") and not state_machine.is_in(&"Dead"):
 			hurtbox.set_invulnerable(false)
-			sprite.modulate.a = 1.0
+	var gs_mod: GameStateStore = GameStateStore.ref
+	if sprite != null:
+		var target_mod: Color = Color.WHITE
+		if _hurt_flash_t > 0.0:
+			# Kilat kena pukul merah-putih tegas — tidak pernah ditimpa status tint!
+			target_mod = Color(2.2, 0.72, 0.72, 0.96)
+		elif state_machine.is_in(&"Roll"):
+			target_mod = Color(0.88, 0.96, 1.08, 0.76)
+		else:
+			var st_tint: Color = StatusEffects.dominant_tint(gs_mod.active_statuses) if (gs_mod != null and gs_mod.has_any_status()) else Color.WHITE
+			var alpha_val: float = 1.0
+			if invuln_timer > 0.0 and not state_machine.is_in(&"Dead"):
+				# Kedipan kebal (i-frame blink) berirama tiap 0,075 dtk agar jendela aman terbaca seketika
+				alpha_val = 0.48 if (int(floorf(invuln_timer / 0.075)) % 2 == 0) else 0.96
+			target_mod = Color(st_tint.r, st_tint.g, st_tint.b, alpha_val)
+		sprite.modulate = target_mod
+	# Sinkronisasi lazy aura status elemental di tubuh Arka (0 beban saat sehat)
+	if gs_mod != null and gs_mod.has_any_status():
+		if _status_fx == null:
+			_status_fx = PlayerFeedbackFx.create_status_aura()
+			add_child(_status_fx)
+		_status_fx.sync_statuses(gs_mod.active_statuses)
+	elif _status_fx != null and _status_fx.has_active_status_vfx():
+		_status_fx.sync_statuses({})
 	if _shake_time > 0.0:
 		_shake_time = maxf(0.0, _shake_time - delta)
 		camera.offset = Vector2(
@@ -106,6 +199,18 @@ func _physics_process(delta: float) -> void:
 		var hold_ratio: float = clampf((attack_hold_time - 0.14) / 0.28, 0.0, 1.0) if attack_hold_time >= 0.14 else 0.0
 		_rig.call("update_charge_hold", hold_ratio)
 
+	if _buffer_timer > 0.0:
+		_buffer_timer = maxf(0.0, _buffer_timer - delta)
+		if _buffer_timer <= 0.0:
+			_buffered_action = &""
+	if state_machine.is_in(&"Attack") or state_machine.is_in(&"Roll") or state_machine.is_in(&"Charge") or state_machine.is_in(&"Hurt"):
+		if Input.is_action_just_pressed(&"roll") or (Input.is_action_just_pressed(&"sprint") and is_in_combat()):
+			buffer_action(&"roll")
+		elif Input.is_action_just_pressed(&"attack"):
+			buffer_action(&"attack")
+		elif Input.is_action_just_pressed(&"skill"):
+			buffer_action(&"skill")
+
 	if state_machine.is_in(&"Idle") or state_machine.is_in(&"Move") or state_machine.is_in(&"Attack"):
 		if Input.is_action_pressed(&"attack"):
 			attack_hold_time += delta
@@ -116,6 +221,13 @@ func _physics_process(delta: float) -> void:
 			attack_hold_time = 0.0
 	else:
 		attack_hold_time = 0.0
+
+	if not _interactables.is_empty() or _last_prompt_visible:
+		_interact_poll_t += delta
+		if _interact_poll_t >= 0.08:
+			_interact_poll_t = 0.0
+			_refresh_interact_prompt()
+		_update_focus_marker()
 
 
 func current_weapon() -> WeaponData:
@@ -129,45 +241,180 @@ func _update_footsteps() -> void:
 		_footstep_distance = 0.0
 		return
 	_footstep_distance += traveled
-	if _footstep_distance < 25.0:
+	var is_run: bool = velocity.length() > move_speed * 1.05
+	var stride: float = 21.0 if is_run else 25.0
+	if _footstep_distance < stride:
 		return
-	_footstep_distance = fmod(_footstep_distance, 25.0)
+	_footstep_distance = fmod(_footstep_distance, stride)
+	var surf: StringName = _surface_underfoot()
 	if AudioService.ref != null:
-		AudioService.ref.play_footstep(_surface_underfoot())
+		AudioService.ref.play_footstep(surf, is_run)
+	_spawn_surface_step_fx(surf)
+
+
+static func classify_terrain_atlas(ac: Vector2i) -> StringName:
+	if ac.x >= 12 and (ac.y == 0 or ac.y == 1):
+		return &"water"
+	if ac.y == 0 and ac.x >= 0 and ac.x < 4:
+		return &"grass"
+	if ac.y == 0 and ac.x >= 4 and ac.x < 8:
+		return &"dirt"
+	if ac.y == 0 and ac.x >= 8 and ac.x < 12:
+		return &"sand"
+	if (ac.y == 1 and ac.x >= 0 and ac.x < 4) or (ac.y == 9 and ac.x >= 0 and ac.x < 8):
+		return &"stone"
+	if ac.y == 1 and ac.x >= 4 and ac.x < 8:
+		return &"snow"
+	if ac.y == 1 and ac.x >= 8 and ac.x < 12:
+		return &"swamp"
+	return &"dirt"
 
 
 func _surface_underfoot() -> StringName:
-	var parent_node: Node = get_parent()
-	if parent_node == null:
+	return detect_surface_at(global_position)
+
+
+static func _is_cave_drip_puddle(local_pos: Vector2) -> bool:
+	for pd_v: Dictionary in CaveAtmosphereFx.DRIP_PUDDLES:
+		var pc: Vector2 = pd_v["pos"] as Vector2
+		var prx: float = float(pd_v["rx"]) + 3.0
+		var pry: float = float(pd_v["ry"]) + 3.0
+		var pdx: float = (local_pos.x - pc.x) / maxf(1.0, prx)
+		var pdy: float = (local_pos.y - pc.y) / maxf(1.0, pry)
+		if (pdx * pdx + pdy * pdy) <= 1.0:
+			return true
+	return false
+
+
+func detect_surface_at(world_pos: Vector2, map_context: Node = null) -> StringName:
+	var search_root: Node = map_context
+	if search_root == null:
+		var gs: GameStateStore = GameStateStore.ref
+		if gs != null and gs.is_indoor:
+			var base_in: String = gs.current_map.get_file().get_basename().to_lower()
+			if base_in == "arena":
+				return &"sand" if Rect2(96.0, 86.0, 256.0, 178.0).has_point(world_pos) else &"stone"
+			if base_in in ["temple", "arsip", "cathedral_hall", "balai_dewan", "garnisun_hall"]:
+				return &"stone"
+			return &"wood"
+		if gs != null and gs.is_dark_cave:
+			return &"water" if _is_cave_drip_puddle(world_pos) else &"stone"
+		var parent_node: Node = get_parent()
+		if parent_node == null:
+			return &"dirt"
+		if parent_node.name == &"Chunks":
+			var target_rid: StringName = WorldLayout.region_at(world_pos)
+			for ch: Node in parent_node.get_children():
+				if ch is Node2D and str(ch.get_meta("region_id", "")) == str(target_rid) and target_rid != &"":
+					search_root = ch
+					break
+			if search_root == null:
+				for ch2: Node in parent_node.get_children():
+					var rid2: StringName = StringName(str(ch2.get_meta("region_id", "")))
+					if WorldLayout.is_benua_id(rid2) and WorldLayout.get_rect(rid2).has_point(Vector2i(world_pos)):
+						search_root = ch2
+						break
+		elif parent_node.name == &"YSorted" and parent_node.get_parent() != null:
+			search_root = parent_node.get_parent()
+		else:
+			search_root = parent_node
+	if search_root == null:
 		return &"dirt"
-	var search_root: Node = parent_node
-	if parent_node.name == &"YSorted" and parent_node.get_parent() != null:
-		search_root = parent_node.get_parent()
-	var layers: Array[Node] = search_root.find_children("Ground*", "TileMapLayer", true, false)
-	for wanted_name: String in ["GroundTerrain", "GroundWater", "GroundSand", "GroundGrass", "GroundDirt"]:
-		for node: Node in layers:
-			if node.name != wanted_name or not node is TileMapLayer:
-				continue
-			var layer: TileMapLayer = node as TileMapLayer
-			var cell: Vector2i = layer.local_to_map(layer.to_local(global_position))
-			var tile_data: TileData = layer.get_cell_tile_data(cell)
-			if tile_data == null:
-				continue
+
+	var root_2d: Node2D = search_root as Node2D
+	var local_pos: Vector2 = world_pos
+	if root_2d != null:
+		local_pos = root_2d.to_local(world_pos) if root_2d.is_inside_tree() else (world_pos - root_2d.position)
+
+	# 1) Jembatan kayu resmi (BridgesData), dermaga DockBoatRig, & sprite Bridge* -> suara papan kayu
+	var rid_cur: StringName = StringName(str(search_root.get_meta("region_id", search_root.name)).to_lower())
+	if BridgesData.LIST.has(rid_cur):
+		var br_list: Array = BridgesData.LIST[rid_cur] as Array
+		for br_v: Variant in br_list:
+			if Rect2(br_v as Rect2i).has_point(local_pos):
+				return &"wood"
+	var ys_node: Node = search_root.get_node_or_null("YSorted")
+	for container_b: Node in [search_root, ys_node]:
+		if container_b == null:
+			continue
+		for ch_b: Node in container_b.get_children():
+			if ch_b is DockBoatRig:
+				var dbr: DockBoatRig = ch_b as DockBoatRig
+				var pr: Rect2 = dbr.get_pier_local_rect()
+				if pr.size.x > 0.0 and pr.has_point(local_pos - dbr.position):
+					return &"wood"
+			elif ch_b is Sprite2D and ch_b.name.begins_with("Bridge"):
+				var bspr: Sprite2D = ch_b as Sprite2D
+				if bspr.texture != null:
+					var bsz: Vector2 = bspr.texture.get_size() * bspr.scale
+					var bpos: Vector2 = bspr.position - (bsz * 0.5 if bspr.centered else Vector2.ZERO)
+					if Rect2(bpos, bsz).has_point(local_pos):
+						return &"wood"
+
+	# 1b) Genangan air hujan aktif di luar ruangan (kecuali salju) -> percikan air dangkal
+	if rid_cur != &"snow" and WeatherOverlay.ref != null:
+		var wet_now: float = WeatherOverlay.ref.get_wetness()
+		if RainPuddles.is_puddle_at(world_pos, wet_now):
+			return &"water"
+
+	var cell: Vector2i = Vector2i(floori(local_pos.x / 16.0), floori(local_pos.y / 16.0))
+
+	# 2) Petak ladang kebun warga -> tanah gembur
+	for farm_name: String in ["FarmSoil", "GroundFarm"]:
+		var farm_tml: TileMapLayer = search_root.get_node_or_null(farm_name) as TileMapLayer
+		if farm_tml != null and farm_tml.get_cell_source_id(cell) != -1:
+			return &"dirt"
+
+	# 3) GroundTerrain (TileSet lumina_overworld.tres)
+	var gter: TileMapLayer = search_root.get_node_or_null("GroundTerrain") as TileMapLayer
+	if gter != null and gter.get_cell_source_id(cell) != -1:
+		var ac: Vector2i = gter.get_cell_atlas_coords(cell)
+		var chunk_id: String = str(search_root.get_meta("region_id", search_root.name)).to_lower()
+		if chunk_id == "kakademi" and not (ac.y == 0 and ac.x < 4):
+			return &"stone"
+		return classify_terrain_atlas(ac)
+
+	# 4) Fallback layer lama (cave, training_glade, dsb.)
+	if bool(search_root.get_meta("is_dark_cave", false)):
+		return &"water" if _is_cave_drip_puddle(local_pos) else &"stone"
+	for wanted_name: String in ["GroundWater", "GroundSand", "GroundGrass", "GroundDirt"]:
+		var layer: TileMapLayer = search_root.get_node_or_null(wanted_name) as TileMapLayer
+		if layer == null or not layer.visible:
+			continue
+		var tile_data: TileData = layer.get_cell_tile_data(cell)
+		if tile_data == null:
+			continue
+		if layer.tile_set != null and layer.tile_set.get_custom_data_layer_by_name("footstep") >= 0:
 			var custom_surface: Variant = tile_data.get_custom_data("footstep")
 			if custom_surface is StringName and custom_surface != &"":
 				return custom_surface as StringName
 			if custom_surface is String and not String(custom_surface).is_empty():
 				return StringName(custom_surface)
-			match wanted_name:
-				"GroundWater":
-					return &"water"
-				"GroundSand":
-					return &"sand"
-				"GroundGrass":
-					return &"grass"
-				_:
-					return &"dirt"
+		match wanted_name:
+			"GroundWater":
+				return &"water"
+			"GroundSand":
+				return &"sand"
+			"GroundGrass":
+				return &"grass"
+			_:
+				return &"dirt"
 	return &"dirt"
+
+
+func _spawn_surface_step_fx(surface: StringName) -> void:
+	if DisplayServer.get_name() == "headless" or get_parent() == null:
+		return
+	_step_side_alt = not _step_side_alt
+	var is_run: bool = velocity.length() > move_speed * 1.05
+	var move_dir: Vector2 = velocity.normalized() if velocity.length_squared() > 1.0 else facing
+	FootstepFx.spawn_step(get_parent(), global_position, move_dir, surface, is_run, _step_side_alt)
+
+
+func spawn_roll_dust() -> void:
+	if DisplayServer.get_name() == "headless" or get_parent() == null:
+		return
+	FootstepFx.spawn_dash_burst(get_parent(), global_position, facing, _surface_underfoot())
 
 
 func is_in_combat() -> bool:
@@ -236,12 +483,17 @@ func play_directional_anim(prefix: String, use_8_dir: bool = false) -> void:
 		_rig.call("face", facing)
 		if prefix.begins_with("atk"):
 			var step_idx: int = clampi(combo_step - 1, 0, 2)
+			var wpn_cur: WeaponData = current_weapon()
 			var spd: float = 1.45 if step_idx >= 2 else 1.54
+			if wpn_cur.weapon_type == "axe":
+				spd = 1.14 if step_idx >= 2 else 1.20
+			elif wpn_cur.weapon_type == "spear":
+				spd = 1.48 if step_idx >= 2 else 1.62
 			_rig.call("play_attack_step", step_idx, spd)
 		elif prefix == "dead":
 			_rig.call("play_pose", "die")
 		elif prefix.begins_with("cast"):
-			_rig.call("play_pose", "pickup")
+			_rig.call("play_pose", "cast")
 		elif prefix in ["idle", "walk", "run", "roll", "hurt", "talk"]:
 			_rig.call("play_pose", prefix)
 		return
@@ -296,6 +548,11 @@ func try_cast_skill() -> bool:
 		sk_id = &"fire"
 		sk = SkillDatabase.get_skill(sk_id)
 	var cost_mp: int = int(sk.get("mp_cost", CombatMath.MP_FIREBALL))
+	if gs.active_archetype_id == &"mist_stalker" and (sk_id == &"venom" or sk_id == &"nova"):
+		cost_mp = maxi(3, cost_mp - 1)
+	var charm_disc: int = gs.charm_mp_discount()
+	if charm_disc > 0:
+		cost_mp = maxi(3, cost_mp - charm_disc)
 	if not gs.spend_mp(cost_mp):
 		EventsBus.ref.notification_requested.emit(tr("msg_no_mp"))
 		return false
@@ -308,14 +565,21 @@ func try_cast_skill() -> bool:
 	var col: Color = sk.get("color", Color(1.0, 0.56, 0.16)) as Color
 
 	if sk_id == &"fire":
+		SlashVfx.spawn_skill_vfx(get_parent(), global_position + Vector2(0.0, -10.0) + facing * 10.0, sk_id, 18.0, col)
 		var proj: Projectile = PROJECTILE_SCENE.instantiate() as Projectile
 		proj.source = self
 		proj.direction = facing.normalized()
 		proj.speed = 165.0
 		proj.lifetime = 1.15
 		proj.damage = CombatMath.compute_magic_damage(gs.total_magic(), 0, power * t_mult, _rng)
+		if gs.active_archetype_id == &"ember_blade":
+			proj.damage = roundi(float(proj.damage) * 1.15)
 		proj.knockback = 95.0
 		proj.orb_color = col
+		var fire_st: Dictionary = StatusEffects.skill_inflicted_status(&"fire")
+		if not fire_st.is_empty():
+			proj.status_effect = fire_st["id"] as StringName
+			proj.status_duration = float(fire_st["duration"])
 		proj.collision_layer = 16
 		proj.collision_mask = 5
 		proj.position = global_position + Vector2(0.0, -10.0) + facing * 12.0
@@ -324,17 +588,21 @@ func try_cast_skill() -> bool:
 		return true
 
 	var rad: float = float(sk.get("radius", 60.0)) * (1.0 + 0.1 * float(tier - 1))
-	SlashVfx.spawn_aoe_ring(get_parent(), global_position + Vector2(0.0, -8.0), rad, col)
+	SlashVfx.spawn_skill_vfx(get_parent(), global_position + Vector2(0.0, -8.0), sk_id, rad, col)
 
 	if sk_id == &"heal":
 		var heal_amt: int = maxi(15, roundi(float(gs.total_max_hp()) * 0.24 * t_mult) + roundi(float(gs.total_magic()) * 1.2))
 		var gained: int = gs.heal_player(heal_amt)
+		gs.clear_all_statuses()
 		AudioService.ref.play_sfx_id(&"heal")
+		if get_parent() != null:
+			PlayerFeedbackFx.spawn_flask_heal(get_parent(), self)
 		if gained > 0:
-			DamageNumber.spawn(get_parent(), global_position, "+%d" % gained, Color(0.45, 0.95, 0.55))
+			DamageNumber.spawn_styled(get_parent(), global_position, "+%d HP" % gained, &"heal")
 		return true
 
 	AudioService.ref.play_sfx_id(&"fireball")
+	var sk_elem: StringName = &"freeze" if sk_id == &"nova" else (&"poison" if sk_id == &"venom" else (&"holy" if sk_id == &"holy" else &""))
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		if not (node is EnemyBase):
 			continue
@@ -353,14 +621,20 @@ func try_cast_skill() -> bool:
 		var push_dir: Vector2 = (en.global_position - global_position).normalized()
 		if push_dir.length_squared() < 0.01:
 			push_dir = facing
-		en.apply_direct_damage(dmg, is_spirit_bonus, push_dir * 90.0)
+		en.apply_direct_damage(dmg, is_spirit_bonus, push_dir * 90.0, "", sk_elem)
+		var sk_st: Dictionary = StatusEffects.skill_inflicted_status(sk_id)
+		if not sk_st.is_empty() and en.hp > 0:
+			en.apply_status(sk_st["id"] as StringName, float(sk_st["duration"]))
 	return true
 
 
 func try_start_roll() -> bool:
 	if roll_cooldown > 0.0:
 		return false
-	if not GameStateStore.ref.spend_stamina(CombatMath.STAMINA_ROLL):
+	var roll_cost: float = CombatMath.STAMINA_ROLL
+	if GameStateStore.ref != null and GameStateStore.ref.active_archetype_id == &"mist_stalker":
+		roll_cost *= 0.80
+	if not GameStateStore.ref.spend_stamina(roll_cost):
 		EventsBus.ref.notification_requested.emit(tr("msg_tired"))
 		return false
 	stamina_delay = CombatMath.STAMINA_REGEN_DELAY
@@ -378,7 +652,9 @@ func try_heal() -> bool:
 	var gained: int = GameStateStore.ref.use_flask()
 	if gained > 0:
 		AudioService.ref.play_sfx_id(&"heal")
-		DamageNumber.spawn(get_parent(), global_position, "+%d" % gained, Color(0.45, 0.95, 0.55))
+		if get_parent() != null:
+			PlayerFeedbackFx.spawn_flask_heal(get_parent(), self)
+		DamageNumber.spawn_styled(get_parent(), global_position, "+%d HP" % gained, &"heal")
 		return true
 	return false
 
@@ -393,17 +669,47 @@ func try_interact() -> bool:
 	return false
 
 
+func begin_sitting(seat_position: Vector2, direction: Vector2 = Vector2.DOWN) -> void:
+	if _is_sitting:
+		return
+	_is_sitting = true
+	velocity = Vector2.ZERO
+	global_position = seat_position
+	update_facing(direction)
+	state_machine.transition_to(&"Locked")
+	var body_shape: CollisionShape2D = get_node_or_null(^"CollisionShape2D") as CollisionShape2D
+	if body_shape != null:
+		body_shape.set_deferred(&"disabled", true)
+	if _rig != null:
+		_rig.call("face", facing)
+		_rig.call("play_pose", "sit")
+
+
+func end_sitting(exit_position: Vector2) -> void:
+	if not _is_sitting:
+		return
+	_is_sitting = false
+	global_position = exit_position
+	var body_shape: CollisionShape2D = get_node_or_null(^"CollisionShape2D") as CollisionShape2D
+	if body_shape != null:
+		body_shape.set_deferred(&"disabled", false)
+	state_machine.transition_to(&"Idle")
+
+
 func activate_melee_hitbox(step: int) -> void:
 	var wpn: WeaponData = current_weapon()
+	var crit_total: float = clampf(wpn.crit_chance + (GameStateStore.ref.total_crit_bonus() if GameStateStore.ref != null else 0.0), 0.0, 0.85)
 	var dmg_res: Dictionary = CombatMath.compute_damage(
 		GameStateStore.ref.total_attack(),
 		0,
 		step,
 		wpn.damage_mult,
-		wpn.crit_chance,
+		crit_total,
 		_rng
 	)
 	melee_hitbox.damage = dmg_res["amount"]
+	if step >= 3 and GameStateStore.ref != null and GameStateStore.ref.active_archetype_id == &"ember_blade":
+		melee_hitbox.damage = roundi(float(melee_hitbox.damage) * 1.15)
 	melee_hitbox.is_crit = dmg_res["is_crit"]
 	melee_hitbox.knockback = wpn.knockback * CombatMath.combo_knockback_multiplier(step)
 	var shape_circle: CircleShape2D = melee_shape.shape as CircleShape2D
@@ -422,6 +728,8 @@ func activate_spin_hitbox() -> void:
 		_rng
 	)
 	melee_hitbox.damage = dmg_res["amount"]
+	if GameStateStore.ref != null and GameStateStore.ref.active_archetype_id == &"ember_blade":
+		melee_hitbox.damage = roundi(float(melee_hitbox.damage) * 1.15)
 	melee_hitbox.is_crit = dmg_res["is_crit"]
 	melee_hitbox.knockback = wpn.knockback * 2.0
 	var shape_circle: CircleShape2D = melee_shape.shape as CircleShape2D
@@ -435,13 +743,80 @@ func deactivate_melee_hitbox() -> void:
 	melee_hitbox.set_active(false)
 
 
+## R-06: Input buffer 0,14 dtk lintas state agar klik serang/guling/jurus tepat sebelum animasi selesai tidak hilang.
+func buffer_action(action_name: StringName, window: float = CombatMath.INPUT_BUFFER_WINDOW) -> void:
+	if action_name == &"":
+		return
+	_buffered_action = action_name
+	_buffer_timer = maxf(0.01, window)
+
+
+func has_buffered_action(action_name: StringName = &"") -> bool:
+	if _buffer_timer <= 0.0 or _buffered_action == &"":
+		return false
+	if action_name == &"":
+		return true
+	return _buffered_action == action_name
+
+
+func consume_buffered_action() -> StringName:
+	if _buffer_timer <= 0.0:
+		_buffered_action = &""
+		return &""
+	var act: StringName = _buffered_action
+	_buffered_action = &""
+	_buffer_timer = 0.0
+	return act
+
+
+func try_execute_buffered_action() -> bool:
+	if not has_buffered_action():
+		return false
+	var act: StringName = _buffered_action
+	if act == &"roll":
+		if try_start_roll():
+			consume_buffered_action()
+			return true
+		return false
+	if act == &"attack":
+		consume_buffered_action()
+		return try_start_attack()
+	if act == &"skill":
+		consume_buffered_action()
+		return try_cast_skill()
+	consume_buffered_action()
+	return false
+
+
+## R-06: Ritme "Pedang Isi MP" — pukulan melee yang mengenai musuh memulihkan MP + memunculkan partikel serap MP.
+func grant_melee_mp_on_hit(is_crit_hit: bool, target_pos: Vector2) -> int:
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return 0
+	var is_spin: bool = state_machine != null and state_machine.is_in(&"Charge")
+	var want: int = CombatMath.compute_melee_mp_gain(combo_step, is_crit_hit, is_spin)
+	var gained: int = gs.restore_mp(want)
+	if gained > 0 and get_parent() != null:
+		SlashVfx.spawn_mp_siphon(get_parent(), target_pos, self, gained)
+		if gained >= 3 or gs.mp <= int(float(gs.max_mp) * 0.65):
+			DamageNumber.spawn_styled(get_parent(), global_position + Vector2(0.0, -14.0), "+%d MP" % gained, &"mp")
+	return gained
+
+
 func spawn_slash_fx(step: int) -> void:
+	var wpn_fx: WeaponData = current_weapon()
+	var fx_pos: Vector2 = global_position + Vector2(0.0, -12.0)
 	if _rig == null:
-		var fx_pos: Vector2 = global_position + Vector2(0.0, -12.0) + facing * 12.0
-		SlashVfx.spawn_swing(get_parent(), fx_pos, facing, step)
+		SlashVfx.spawn_swing(get_parent(), fx_pos + facing * 12.0, facing, step)
+	else:
+		var wtype: String = wpn_fx.weapon_type if (GameStateStore.ref != null and GameStateStore.ref.equipped_weapon_id != &"") else "unarmed"
+		SlashVfx.spawn_weapon_accent(get_parent(), fx_pos, facing, step, wtype)
 	AudioService.ref.play_sfx_id(&"swing")
+	if wpn_fx.weapon_type == "axe":
+		shake_camera(3.2 if step >= 3 else 1.2, 0.12 if step >= 3 else 0.06)
 	if step >= 3:
-		shake_camera(2.5, 0.10)
+		if wpn_fx.weapon_type != "axe":
+			shake_camera(2.5, 0.10)
 		DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -12.0), tr("msg_combo"), Color(1.0, 0.88, 0.4))
 
 
@@ -554,12 +929,28 @@ func _refresh_torch_visibility(hour: float) -> void:
 func _rig_weapon_for_equipped() -> String:
 	if GameStateStore.ref == null or GameStateStore.ref.equipped_weapon_id == &"":
 		return ""
-	return "sword"
+	return String(GameStateStore.ref.equipped_weapon_id)
+
+
+func _rig_armor_for_equipped() -> String:
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return ""
+	var aid: String = String(gs.equipped_armor_id)
+	# Jika memakai zirah berat/kulit/rantai, tampilkan zirah tersebut;
+	# jika memakai cloth_tunic atau kosong, ikuti skin_id: mc2 = Tunik Merah pengelana, mc2_slave = Pakaian Tawanan!
+	if aid in ["leather_vest", "iron_chainmail", "stone_armor"]:
+		return aid
+	if gs.skin_id == &"mc2":
+		return "tunic_red"
+	return ""
 
 
 func _sync_rig_weapon() -> void:
 	if _rig != null:
 		_rig.call("set_weapon", _rig_weapon_for_equipped())
+		if _rig.has_method("set_armor"):
+			_rig.call("set_armor", _rig_armor_for_equipped())
 
 
 func _setup_rig() -> void:
@@ -568,6 +959,7 @@ func _setup_rig() -> void:
 		return
 	_rig.set("controlled", false)
 	_rig.set("weapon", _rig_weapon_for_equipped())
+	_rig.set("armor_id", _rig_armor_for_equipped())
 	var col: CollisionShape2D = _rig.get_node_or_null(^"CollisionShape2D") as CollisionShape2D
 	if col != null:
 		col.disabled = true
@@ -580,32 +972,90 @@ func _setup_rig() -> void:
 
 
 func _apply_skin(skin_id: StringName) -> void:
-	if sprite == null:
-		return
-	sprite.sprite_frames = HeroSprites.get_frames(skin_id)
+	if sprite != null:
+		sprite.sprite_frames = HeroSprites.get_frames(skin_id)
+	_sync_rig_weapon()
 	play_directional_anim("idle", false)
+
+
+func _setup_focus_marker() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_focus_marker = Polygon2D.new()
+	_focus_marker.name = "InteractFocusMarker"
+	_focus_marker.top_level = true
+	_focus_marker.z_index = 90
+	_focus_marker.color = Color(1.0, 0.90, 0.42, 0.92)
+	_focus_marker.polygon = PackedVector2Array([
+		Vector2(-3.5, -5.0),
+		Vector2(3.5, -5.0),
+		Vector2(0.0, 0.0),
+	])
+	_focus_marker.visible = false
+	add_child(_focus_marker)
+
+
+func _update_focus_marker() -> void:
+	if _focus_marker == null:
+		return
+	if _focused_interactable == null or not is_instance_valid(_focused_interactable) or not _focused_interactable.is_visible_in_tree():
+		_focus_marker.visible = false
+		return
+	var bob: float = sin(Time.get_ticks_msec() * 0.008) * 1.8
+	var y_off: float = -22.0
+	var p: Node = _focused_interactable.get_parent()
+	if p is NpcActor:
+		y_off = -38.0
+	_focus_marker.global_position = _focused_interactable.global_position + Vector2(0.0, y_off + bob)
+	_focus_marker.visible = true
+
+
+func get_focused_interactable() -> Area2D:
+	return _nearest_interactable()
 
 
 func _nearest_interactable() -> Area2D:
 	var best: Area2D = null
-	var best_d: float = INF
+	var best_score: float = INF
+	var clean_idx: int = _interactables.size() - 1
+	while clean_idx >= 0:
+		if not is_instance_valid(_interactables[clean_idx]):
+			_interactables.remove_at(clean_idx)
+		clean_idx -= 1
+	var face_dir: Vector2 = facing.normalized() if facing.length_squared() > 0.001 else Vector2.DOWN
 	for area: Area2D in _interactables:
-		if not is_instance_valid(area):
+		if not is_instance_valid(area) or not area.monitorable or not area.is_visible_in_tree():
 			continue
-		var d: float = global_position.distance_squared_to(area.global_position)
-		if d < best_d:
-			best_d = d
+		var diff: Vector2 = area.global_position - global_position
+		var dist: float = diff.length()
+		var align: float = face_dir.dot(diff / dist) if dist > 1.0 else 1.0
+		var score: float = dist - align * 10.0
+		if score < best_score:
+			best_score = score
 			best = area
 	return best
 
 
 func _refresh_interact_prompt() -> void:
 	var nearest: Area2D = _nearest_interactable()
+	_focused_interactable = nearest
 	if nearest == null:
-		EventsBus.ref.interact_prompt_changed.emit("", false)
+		if _last_prompt_visible or not _last_prompt_text.is_empty():
+			_last_prompt_visible = false
+			_last_prompt_text = ""
+			EventsBus.ref.interact_prompt_changed.emit("", false)
+		_update_focus_marker()
 		return
-	var prompt_key: String = str(nearest.get("prompt_key"))
-	EventsBus.ref.interact_prompt_changed.emit(prompt_key, true)
+	var prompt_text: String = ""
+	if nearest.has_method("get_prompt_text"):
+		prompt_text = str(nearest.call("get_prompt_text"))
+	else:
+		prompt_text = str(nearest.get("prompt_key"))
+	if prompt_text != _last_prompt_text or not _last_prompt_visible:
+		_last_prompt_text = prompt_text
+		_last_prompt_visible = true
+		EventsBus.ref.interact_prompt_changed.emit(prompt_text, true)
+	_update_focus_marker()
 
 
 func _on_interact_area_entered(area: Area2D) -> void:
@@ -630,7 +1080,9 @@ func _on_hurtbox_hurt(hitbox: Hitbox) -> void:
 	)
 	GameStateStore.ref.damage_player(dmg)
 	AudioService.ref.play_sfx_id(&"hit")
-	DamageNumber.spawn(get_parent(), global_position, "-%d" % dmg, Color(1.0, 0.42, 0.42))
+	DamageNumber.spawn_styled(get_parent(), global_position, "-%d" % dmg, &"player_hit")
+	if GameStateStore.ref.hp > 0 and hitbox.status_effect != &"":
+		GameStateStore.ref.apply_status(hitbox.status_effect, hitbox.status_duration)
 	var push_dir: Vector2 = (global_position - hitbox.global_position).normalized()
 	if push_dir.length_squared() < 0.01:
 		push_dir = -facing
@@ -650,3 +1102,4 @@ func _on_dialogue_requested(data: DialogueData) -> void:
 func _on_dialogue_finished(_id: StringName) -> void:
 	if state_machine.is_in(&"Locked"):
 		state_machine.transition_to(&"Idle")
+	_refresh_interact_prompt()

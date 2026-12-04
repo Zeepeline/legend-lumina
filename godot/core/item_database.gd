@@ -30,6 +30,7 @@ const ITEMS: Array[ItemData] = [
 	preload("res://data/items/shard.tres"),
 	preload("res://data/items/fish.tres"),
 	preload("res://data/items/grilled_fish.tres"),
+	preload("res://data/items/antidote.tres"),
 ]
 
 
@@ -98,6 +99,8 @@ static func entry_kind(id: StringName) -> String:
 		return "weapon"
 	if has_armor(id):
 		return "armor"
+	if CharmDatabase.has_charm(id):
+		return "charm"
 	if get_item(id) != null:
 		return "item"
 	return ""
@@ -114,6 +117,9 @@ static func display_name(id: StringName) -> String:
 	for a: ArmorData in ARMORS:
 		if a.id == id:
 			return TranslationServer.translate(a.name_key)
+	var ch: Dictionary = CharmDatabase.get_charm(id)
+	if not ch.is_empty():
+		return TranslationServer.translate(String(ch["name_key"]))
 	var it: ItemData = get_item(id)
 	if it != null:
 		return TranslationServer.translate(it.name_key)
@@ -127,6 +133,9 @@ static func buy_price(id: StringName) -> int:
 	for a: ArmorData in ARMORS:
 		if a.id == id:
 			return a.price
+	var ch: Dictionary = CharmDatabase.get_charm(id)
+	if not ch.is_empty():
+		return int(ch.get("price", 0))
 	var it: ItemData = get_item(id)
 	return it.price if it != null else 0
 
@@ -138,5 +147,8 @@ static func sell_price(id: StringName) -> int:
 	for a: ArmorData in ARMORS:
 		if a.id == id:
 			return a.sell_price
+	var ch: Dictionary = CharmDatabase.get_charm(id)
+	if not ch.is_empty():
+		return int(ch.get("sell_price", 0))
 	var it: ItemData = get_item(id)
 	return it.sell_price if it != null else 0

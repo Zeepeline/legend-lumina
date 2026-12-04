@@ -11,6 +11,10 @@ const STAMINA_REGEN_PER_SEC: float = 36.0
 const FLASK_HEAL_RATIO: float = 0.45
 const RELAXED_STAMINA_MULT: float = 0.5
 const RELAXED_DAMAGE_MULT: float = 0.65
+const MELEE_MP_GAIN_BASE: int = 2
+const MELEE_MP_GAIN_FINISHER: int = 3
+const MELEE_MP_GAIN_CRIT_BONUS: int = 1
+const INPUT_BUFFER_WINDOW: float = 0.14
 
 
 static func combo_multiplier(combo_step: int) -> float:
@@ -83,12 +87,26 @@ static func compute_enemy_damage(
 
 
 static func stamina_cost(base_cost: float, relaxed_mode: bool) -> float:
+	if base_cost <= 0.0:
+		return 0.0
 	var mult: float = RELAXED_STAMINA_MULT if relaxed_mode else 1.0
-	return maxf(1.0, float(roundi(base_cost * mult)))
+	var scaled: float = base_cost * mult
+	# Biaya kontinu per-frame (seperti sprint: delta * 7.5 < 1.0) tidak boleh di-clamp ke 1.0/frame.
+	if base_cost < 1.0:
+		return scaled
+	return maxf(1.0, float(roundi(scaled)))
 
 
 static func compute_flask_heal(max_hp: int) -> int:
 	return maxi(1, roundi(float(max_hp) * FLASK_HEAL_RATIO))
+
+
+## R-06: Ritme "Pedang Isi MP" — pukulan jarak dekat memulihkan +2 MP (+3 untuk finisher/putar, +1 jika kritis).
+static func compute_melee_mp_gain(combo_step: int, is_crit: bool, is_spin: bool = false) -> int:
+	var gain: int = MELEE_MP_GAIN_FINISHER if (combo_step >= 3 or is_spin) else MELEE_MP_GAIN_BASE
+	if is_crit:
+		gain += MELEE_MP_GAIN_CRIT_BONUS
+	return gain
 
 
 static func exp_to_next_level(level: int) -> int:

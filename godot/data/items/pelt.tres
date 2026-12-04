@@ -10,5 +10,5 @@ description_key = "item_pelt_desc"
 category = "material"
 heal_amount = 0
 mp_amount = 0
-price = 0
-sell_price = 6
+price = 14
+sell_price = 7

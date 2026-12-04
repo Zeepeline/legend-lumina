@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1_script")
-id = &"shrine_rest"
-speaker_key = "map_training_glade"
-line_keys = PackedStringArray("dlg_shrine_1", "dlg_shrine_2")
+id = &"lumberjack_greet"
+speaker_key = "npc_lumberjack_name"
+line_keys = PackedStringArray("dlg_lumberjack_1", "dlg_lumberjack_2")

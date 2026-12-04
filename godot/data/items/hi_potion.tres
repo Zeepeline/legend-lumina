@@ -10,5 +10,5 @@ description_key = "item_hi_potion_desc"
 category = "consumable"
 heal_amount = 120
 mp_amount = 0
-price = 32
-sell_price = 16
+price = 46
+sell_price = 23

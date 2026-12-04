@@ -10,13 +10,12 @@ func enter(_msg: Dictionary) -> void:
 	e.set_attack_hitbox(false)
 	e.velocity = e.pending_knockback
 	e.pending_knockback = Vector2.ZERO
-	e.sprite.modulate = Color(2.2, 2.2, 2.2)
 	e.play_anim(&"hurt")
 
 
 func exit() -> void:
 	var e: EnemyBase = actor as EnemyBase
-	e.sprite.modulate = e.base_tint()
+	e._apply_visual_tint(e.base_tint())
 	e.velocity = Vector2.ZERO
 
 

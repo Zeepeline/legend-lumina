@@ -4,6 +4,11 @@ extends Area2D
 @export var damage: int = 10
 @export var knockback: float = 120.0
 @export var is_crit: bool = false
+@export var status_effect: StringName = &""
+@export var status_duration: float = 0.0
+@export var weapon_type: String = ""
+@export var weapon_id: StringName = &""
+@export var element_id: StringName = &""
 
 var source: Node2D = null
 var _hit_ids: Dictionary = {}

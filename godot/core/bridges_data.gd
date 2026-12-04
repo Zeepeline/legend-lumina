@@ -11,3 +11,12 @@ const LIST: Dictionary = {
 	&"snow": [Rect2i(664, 832, 192, 48)],
 	&"meadow": [Rect2i(584, 464, 192, 48), Rect2i(936, 792, 48, 144)],
 }
+
+const TEXTURES: Dictionary = {
+	&"lake": ['lake_0.png'],
+	&"forest": ['forest_0.png'],
+	&"river": ['river_0.png', 'river_1.png', 'river_2.png', 'river_3.png'],
+	&"swamp": ['swamp_0.png'],
+	&"snow": ['snow_0.png'],
+	&"meadow": ['snow_0.png', 'river_1.png'],
+}

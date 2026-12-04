@@ -16,7 +16,16 @@ const DIR_PIVOTS: Dictionary = {
 	"north": {"ax_b": -6.0, "ax_f": 6.0, "lx_b": -4.0, "lx_f": 4.0},
 }
 
-## Karakter yang dipakai rig: "" = tokoh utama; selain itu folder godot/assets/rig/<skin>/ hasil
+const BASE_TORSO_TEX: Texture2D = preload("res://assets/char_parts_fill.png")
+const ARMOR_TORSO_MAP: Dictionary = {
+	"tunic_red": "res://assets/char_parts_armor_tunic_red.png",
+	"cloth_tunic": "res://assets/char_parts_armor_tunic_red.png",
+	"leather_vest": "res://assets/char_parts_armor_leather.png",
+	"iron_chainmail": "res://assets/char_parts_armor_chain.png",
+	"stone_armor": "res://assets/char_parts_armor_stone.png",
+}
+
+@export var armor_id: String = ""
 ## tools/rig/cut_character.py + bake_rig_parts.py --char (parts_fill.png, limbs_rot.png, rig.json).
 @export var skin: String = ""
 ## false = tidak membaca masukan pemain (NPC); animasi diputar lewat play_pose()/face().
@@ -70,6 +79,7 @@ var _punch_fx_frames: Array[Texture2D] = []
 var _punch_fx_vert_frames: Array[Texture2D] = []
 var _ground_wind_frames: Array[Texture2D] = []
 var _charge_ring: Sprite2D = null
+var _charge_aura: SlashVfx.ChargeAuraNode = null
 var _spin_t: float = -1.0
 var _spin_base_facing: Vector2 = Vector2.DOWN
 var _puff_timer: float = 0.0
@@ -96,6 +106,8 @@ func _ready() -> void:
 	_build_ground_wind_frames()
 	_trail = RigTrail.new()
 	rig.add_child(_trail)
+	if skin == "" and armor_id != "":
+		set_armor(armor_id)
 	if weapon != "":
 		_equip(weapon)
 	if anim.has_animation("idle"):
@@ -149,6 +161,8 @@ func trigger_hit_feedback(target: CanvasItem = null, heavy: bool = false) -> voi
 func is_slash_active(anim_name: String, t: float) -> bool:
 	if anim_name == "charge_spin":
 		return t >= 0.03 and t <= 0.27
+	if anim_name.begins_with("thrust"):
+		return t >= 0.10 and t <= 0.23
 	if anim_name.begins_with("slash"):
 		if anim_name.begins_with("slash3"):
 			return t >= 0.20 and t <= 0.31
@@ -167,35 +181,71 @@ func get_punch_arm_nodes(anim_name: String) -> Array[Node2D]:
 	return [sh, sh.get_node(^"Forearm") as Node2D]
 
 
+func set_armor(new_armor_id: String) -> void:
+	armor_id = new_armor_id
+	if skin != "" or not is_node_ready() or torso == null:
+		return
+	var tex_path: String = String(ARMOR_TORSO_MAP.get(armor_id, ""))
+	if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
+		var atex: Texture2D = ResourceLoader.load(tex_path) as Texture2D
+		if atex != null:
+			torso.texture = atex
+			return
+	torso.texture = BASE_TORSO_TEX
+
+
 func set_weapon(weapon_name: String) -> void:
 	if weapon == weapon_name:
 		return
 	if _weapon_node != null and is_instance_valid(_weapon_node):
-		_weapon_node.queue_free()
+		_weapon_node.visible = false
+		_weapon_node.texture = null
+		_weapon_node.material = null
 	_weapon_node = null
 	if _trail != null and is_instance_valid(_trail):
-		_trail.queue_free()
-	_trail = null
+		_trail.clear()
+	else:
+		_trail = RigTrail.new()
+		if is_node_ready():
+			rig.add_child(_trail)
 	weapon = weapon_name
 	if weapon != "" and is_node_ready():
 		_equip(weapon)
 
 
 func _equip(weapon_name: String) -> void:
-	var tex: Texture2D = ResourceLoader.load("res://assets/rig/weapons/%s_rot.png" % weapon_name) as Texture2D
+	var tex_path: String = "res://assets/rig/weapons/%s_rot.png" % weapon_name
+	if not ResourceLoader.exists(tex_path):
+		tex_path = "res://assets/rig/weapons/sword_rot.png"
+	var tex: Texture2D = ResourceLoader.load(tex_path) as Texture2D
 	if tex == null:
 		push_warning("senjata rig '%s' tidak ada" % weapon_name)
 		return
-	_weapon_node = RigWeapon.new()
-	_weapon_node.name = "Weapon"
+	_weapon_node = arm_front.get_node_or_null(^"Forearm/Weapon") as RigWeapon
+	if _weapon_node == null:
+		_weapon_node = RigWeapon.new()
+		_weapon_node.name = "Weapon"
+		(arm_front.get_node(^"Forearm") as Node).add_child(_weapon_node)
 	_weapon_node.texture = tex
+	_weapon_node.tip_length = float(RigWeapon.TIP_LENGTHS.get(weapon_name, 13.0))
 	_weapon_node.show_behind_parent = true   # gagang tertutup kepalan
 	_weapon_node.visible = _is_attacking
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = RigLimb.OUTLINE_SHADER
 	_weapon_node.material = mat
-	(arm_front.get_node(^"Forearm") as Node).add_child(_weapon_node)
+	if _trail != null and is_instance_valid(_trail):
+		_trail.configure_weapon(weapon_name)
 	_reset_limb_scale_and_y()
+
+
+func _weapon_type_for(wname: String) -> String:
+	if wname == "battle_axe":
+		return "axe"
+	if wname == "iron_spear":
+		return "spear"
+	if wname.is_empty():
+		return "unarmed"
+	return "sword"
 
 
 func _apply_skin(skin_name: String) -> void:
@@ -236,10 +286,11 @@ func play_pose(base: String) -> void:
 		a = get_run_anim_for_dir(_current_dir_name)
 	else:
 		a = get_base_anim_for_dir(base, _current_dir_name)
-	if anim.has_animation(a) and anim.current_animation != a:
+	if anim.has_animation(a) and (anim.current_animation != a or not anim.is_playing()):
 		_reset_limb_scale_and_y()
 		anim.speed_scale = 1.0
 		anim.play(a)
+		anim.seek(0.0, true)
 
 
 ## Dipanggil oleh Player eksternal untuk memutar animasi tebasan kombo (step 0..2) sesuai durasi serang.
@@ -256,6 +307,42 @@ func play_attack_step(step: int, speed_mult: float = 1.5) -> void:
 		anim.seek(0.0, true)
 		if _weapon_node == null and an.begins_with("punch"):
 			_spawn_punch_fx(an.begins_with("punch3"))
+		elif an.begins_with("thrust"):
+			_spawn_thrust_fx()
+		elif weapon == "battle_axe" and step >= 2:
+			_spawn_ground_wind()
+
+
+func hold_weapon_windup() -> void:
+	if _weapon_node != null:
+		_weapon_node.visible = true
+	var an: String = get_punch_anim_for_dir(_current_dir_name, 0)
+	if anim.has_animation(an):
+		_reset_limb_scale_and_y()
+		if _trail != null:
+			_trail.clear()
+		anim.play(an)
+		anim.seek(0.08, true)
+		anim.speed_scale = 0.0
+
+
+func _fx_parent() -> Node:
+	var p: Node = get_parent()
+	if p != null and p.is_in_group(&"player") and p.get_parent() != null:
+		return p.get_parent()
+	return p
+
+
+func _spawn_thrust_fx() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var host: Node = _fx_parent()
+	if host == null:
+		return
+	var dir_n: Vector2 = _facing.normalized()
+	var z_ord: int = -1 if _facing.y < -0.3 else 3
+	var spawn_pos: Vector2 = global_position + Vector2(0.0, -13.0) + dir_n * 5.0
+	SlashVfx.spawn_thrust(host, spawn_pos, dir_n, z_ord)
 
 
 ## Dipanggil oleh Player eksternal tiap physics frame untuk memperbarui smear pedang, putaran charge, & kepulan debu per langkah.
@@ -276,7 +363,7 @@ func sync_external(delta: float, is_attacking: bool, is_running: bool, is_lungin
 	_tick_run_puff(delta, is_running, is_lunging)
 
 
-## Putar animasi tebasan putar 360° + gelombang angin tanah di kaki.
+## Putar animasi tebasan putar 360° + spiral angin 3D Saint11 (lapis belakang & depan) + gelombang angin tanah.
 func play_charge_spin() -> void:
 	update_charge_hold(0.0)
 	_spin_base_facing = _facing
@@ -289,14 +376,24 @@ func play_charge_spin() -> void:
 		anim.play(&"charge_spin")
 		anim.seek(0.0, true)
 	_spawn_ground_wind()
+	SlashVfx.spawn_charge_spin(_fx_parent(), global_position + Vector2(0.0, -4.0), _display, _weapon_type_for(weapon), StringName(weapon))
 
 
-## Tampilkan/perbesar cincin angin tanah di bawah kaki saat menahan tombol serang (hold_ratio 0..1).
+## Tampilkan/perbesar cincin angin tanah + garis konvergensi STREAK + kilau + saat charge penuh.
 func update_charge_hold(hold_ratio: float) -> void:
 	if hold_ratio <= 0.01:
 		if _charge_ring != null and is_instance_valid(_charge_ring):
 			_charge_ring.visible = false
+		if _charge_aura != null and is_instance_valid(_charge_aura):
+			_charge_aura.hold_ratio = 0.0
+			_charge_aura.visible = false
 		return
+	if _charge_aura == null or not is_instance_valid(_charge_aura):
+		_charge_aura = SlashVfx.create_charge_aura()
+		add_child(_charge_aura)
+	_charge_aura.set_weapon_style(weapon)
+	_charge_aura.hold_ratio = hold_ratio
+	_charge_aura.visible = true
 	if _ground_wind_frames.is_empty():
 		return
 	if _charge_ring == null or not is_instance_valid(_charge_ring):
@@ -307,9 +404,17 @@ func update_charge_hold(hold_ratio: float) -> void:
 		add_child(_charge_ring)
 	_charge_ring.visible = true
 	_charge_ring.texture = _ground_wind_frames[1 if hold_ratio >= 0.65 else 0]
-	var sc: float = lerpf(0.65, 1.35, hold_ratio)
+	var max_sc: float = 1.52 if weapon == "battle_axe" else (1.25 if weapon == "iron_spear" else 1.38)
+	var sc: float = lerpf(0.65, max_sc, hold_ratio)
 	_charge_ring.scale = Vector2(sc, sc)
-	_charge_ring.modulate = Color(1.0, 1.0, 1.0, lerpf(0.45, 0.92, hold_ratio))
+	var ring_tint: Color = Color.WHITE
+	if weapon == "battle_axe":
+		ring_tint = Color(1.0, 0.91, 0.68, 1.0)
+	elif weapon == "crystal_sword":
+		ring_tint = Color(0.76, 0.96, 1.0, 1.0)
+	elif weapon == "iron_spear":
+		ring_tint = Color(0.88, 0.96, 1.0, 1.0)
+	_charge_ring.modulate = Color(ring_tint.r, ring_tint.g, ring_tint.b, lerpf(0.45, 0.94, hold_ratio))
 
 
 func _tick_run_puff(delta: float, is_running: bool, is_lunging: bool) -> void:
@@ -587,8 +692,18 @@ func get_run_anim_for_dir(dir_name: String) -> String:
 ## step 0 = jab, 1 = straight (tangan satunya), 2 = uppercut (penutup).
 ## Dengan pedang: step 0 = tebas ke bawah, 1 = tebasan menyapu/naik, 2 = tebasan berat.
 func get_punch_anim_for_dir(dir_name: String, step: int = 0) -> String:
-	var base: String = "slash" if weapon != "" else "punch"
-	var prefix: String = base if step <= 0 else "%s%d" % [base, step + 1]
+	var prefix: String = ""
+	if weapon == "":
+		prefix = "punch" if step <= 0 else "punch%d" % (step + 1)
+	elif weapon == "iron_spear":
+		if step == 0:
+			prefix = "thrust"
+		elif step == 1:
+			prefix = "thrust2"
+		else:
+			prefix = "slash2"
+	else:
+		prefix = "slash" if step <= 0 else "slash%d" % (step + 1)
 	match dir_name:
 		"south":
 			return prefix + "_front"
@@ -981,7 +1096,8 @@ func _spawn_ground_wind() -> void:
 
 
 func _on_animation_finished(anim_name: StringName) -> void:
-	if not (String(anim_name).begins_with("punch") or String(anim_name).begins_with("slash")):
+	var an_s: String = String(anim_name)
+	if not (an_s.begins_with("punch") or an_s.begins_with("slash") or an_s.begins_with("thrust")):
 		return
 	_is_attacking = false
 	if _weapon_node != null:
@@ -1044,6 +1160,8 @@ func get_base_anim_for_dir(base: String, dir_name: String) -> String:
 	# serong atas: varian yang menyembunyikan tangan kanan di balik badan (kalau ada)
 	if dir_name == "north_west" and ap.has_animation(base + "_up"):
 		return base + "_up"
+	if dir_name == "north" and ap.has_animation(base + "_back"):
+		return base + "_back"
 	# Depan/belakang pakai varian _front bila ada; kalau belum dibuat (mis. work_sell), pakai varian
 	# samping — jangan sampai play_pose diam-diam tidak memutar apa pun dan NPC tampak membeku.
 	if dir_name in ["south", "north"] and ap.has_animation(base + "_front"):

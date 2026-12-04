@@ -10,7 +10,10 @@ extends Resource
 @export var boss_flag: StringName = &""
 @export var sprite_tint: Color = Color.WHITE
 @export var sprite_scale: float = 1.0
+@export var rig_skin: String = ""
+@export var rig_weapon: String = ""
 @export var projectile_color: Color = Color(0.62, 0.92, 0.45)
+@export var projectile_kind: StringName = &"orb"
 @export var max_hp: int = 50
 @export var attack: int = 15
 @export var defense: int = 4
