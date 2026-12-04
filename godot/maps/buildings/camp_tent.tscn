@@ -6,14 +6,14 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_5lhg2"]
 size = Vector2(66, 28)
 
-[node name="Camp Tent" type="StaticBody2D" unique_id=1671099198]
+[node name="Camp Tent" type="StaticBody2D"]
 collision_mask = 0
 script = ExtResource("1_36n58")
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1304770455]
+[node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource("2_ug7vb")
 offset = Vector2(0, -34)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1995131833]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -16)
 shape = SubResource("RectangleShape2D_5lhg2")

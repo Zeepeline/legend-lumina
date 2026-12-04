@@ -20,6 +20,7 @@ const TH: Array = [0.0, 0.05, 0.20, 0.30]   # kena pukul: diam – terhentak –
 const TD: Array = [0.0, 0.15, 0.35, 0.6, 0.8]   # mati: goyah – berlutut – merosot – diam
 const TL: Array = [0.0, 0.06, 0.14, 0.30, 0.40]   # guling: merunduk – menggulung – meluncur – bangkit
 const TP: Array = [0.0, 0.12, 0.30, 0.45]
+const TCAST: Array = [0.0, 0.07, 0.24, 0.36]   # merapal sihir: siaga – ulur tangan salurkan mana – lepas – kembali
 const TS: Array = [0.0, 0.08, 0.12, 0.16, 0.26, 0.34]   # tebas: santai – ancang – tebas – kena – tahan – kembali
 const TS3: Array = [0.0, 0.12, 0.17, 0.21, 0.32, 0.42]   # tebasan berat
 # Pola serangan senjata (SLYNYRD Pixelblog 56): ancang-ancang DITAHAN → tebas cepat (jejak) → tahan di ujung
@@ -494,6 +495,44 @@ var ANIMS: Dictionary = {
 		["Torso/ArmFront:pose_angle", TP, [0.0, 0.15, 0.15, 0.0]],
 		["Torso/ArmFront:position:y", TP, [-5, -2, -2, -5]],
 	]],
+	# ---- merapal mantra / jurus sihir (5 arah, tanpa membungkuk ke tanah!) ----
+	"cast": [0.36, false, [   # samping & serong bawah: kuda-kuda kokoh, tangan depan menjulur lurus menyalurkan mana
+		["Torso:position:x", TCAST, [0, -1, -1, 0]],
+		["Torso:position:y", TCAST, [-17, -16, -16, -17]],
+		["Torso/Head:position:x", TCAST, [0, -1, -1, 0]],
+		["Torso/LegFront:position:x", TCAST, [2, 0, 0, 2]],
+		["Torso/LegBack:position:x", TCAST, [-1, 1, 1, -1]],
+		["Torso/ArmFront:pose_angle", TCAST, [0.0, 1.48, 1.42, 0.0]],
+		["Torso/ArmFront/Forearm:pose_angle", TCAST, [0.0, 0.12, 0.18, 0.0]],
+		["Torso/ArmBack:pose_angle", TCAST, [0.0, -0.35, -0.30, 0.0]],
+		["Torso/ArmBack/Forearm:pose_angle", TCAST, [0.0, 0.85, 0.80, 0.0]],
+	]],
+	"cast_up": [0.36, false, [   # serong atas: tangan kanan di depan badan WAJIB tertutup badan!
+		["Torso:position:x", TCAST, [0, -1, -1, 0]],
+		["Torso:position:y", TCAST, [-17, -16, -16, -17]],
+		["Torso/Head:position:x", TCAST, [0, -1, -1, 0]],
+		["Torso/LegFront:position:x", TCAST, [4, 2, 2, 4]],
+		["Torso/LegBack:position:x", TCAST, [-3, -2, -2, -3]],
+		["Torso/ArmFront:pose_angle", TCAST, [0.0, 1.38, 1.32, 0.0]],
+		["Torso/ArmFront/Forearm:pose_angle", TCAST, [0.0, 0.15, 0.18, 0.0]],
+		["Torso/ArmFront:show_behind_parent", [0.0], [true], "diskrit"],
+		["Torso/ArmBack:pose_angle", TCAST, [0.0, 0.35, 0.30, 0.0]],
+	]],
+	"cast_front": [0.36, false, [   # menghadap kamera (selatan): kedua telapak terangkat di depan dada merapal cahaya
+		["Torso:position:y", TCAST, [-17, -16, -16, -17]],
+		["Torso/ArmFront:pose_angle", TCAST, [0.0, -0.52, -0.48, 0.0]],
+		["Torso/ArmFront/Forearm:pose_angle", TCAST, [0.0, -0.65, -0.60, 0.0]],
+		["Torso/ArmBack:pose_angle", TCAST, [0.0, 0.52, 0.48, 0.0]],
+		["Torso/ArmBack/Forearm:pose_angle", TCAST, [0.0, 0.65, 0.60, 0.0]],
+		["Torso/ArmBack:show_behind_parent", [0.0, 0.04, 0.32], [true, false, true], "diskrit"],
+	]],
+	"cast_back": [0.36, false, [   # membelakangi kamera (utara): kedua tangan merapal di depan badan (tertutup punggung!)
+		["Torso:position:y", TCAST, [-17, -16, -16, -17]],
+		["Torso/ArmFront:pose_angle", TCAST, [0.0, -0.42, -0.38, 0.0]],
+		["Torso/ArmBack:pose_angle", TCAST, [0.0, 0.42, 0.38, 0.0]],
+		["Torso/ArmFront:show_behind_parent", [0.0], [true], "diskrit"],
+		["Torso/ArmBack:show_behind_parent", [0.0], [true], "diskrit"],
+	]],
 	# ---- duduk (kusir gerobak / bangku): pinggul turun 5 px (titik tanah rig tetap = 6 px di bawah pinggul,
 	# HorseCart menaruh pinggul di bangku), paha mendatar ke depan, betis menggantung, kedua tangan memegang tali
 	# kekang di depan perut. Tampak depan/belakang: betis dilipat di balik paha (paha menghadap kamera tak bisa
@@ -750,6 +789,103 @@ var ANIMS: Dictionary = {
 		["Torso/ArmBack/Forearm:pose_angle", TC, [0.0, 1.8, 2.0, 2.0, 1.8, 0.0]],
 		["Torso/ArmFront/Forearm/Weapon:pose_angle", TC, [2.74, 3.14, 3.14, 3.14, 3.14, 2.74]],
 	]],
+	# ---- tusukan tombak (thrust & thrust2): ancang-ancang tarik ke pinggang → tusuk lurus memanjang → tahan → kembali ----
+	"thrust_side": [0.4, false, [
+		["Torso:position:x", TS7, [0, 1.4, 1.8, -2.6, -3.4, -3.2, 0]],
+		["Torso:position:y", TS7, [-17, -16.4, -16.2, -15.6, -15.4, -15.6, -17]],
+		["Torso/LegFront:position:x", TS7, [-1, -0.5, 0.0, -3.5, -4.2, -4.0, -1]],
+		["Torso/LegBack:position:x", TS7, [1, 1.5, 1.8, 2.8, 3.2, 3.0, 1]],
+		["Torso/ArmFront:position:x", TS7, [-1, 1.5, 2.2, -2.0, -2.8, -2.5, -1]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -0.45, -0.55, 1.42, 1.54, 1.50, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 2.02, 2.12, 0.15, 0.03, 0.07, 0]],
+		["Torso/ArmBack:pose_angle", TS7, [0, 0.35, 0.45, -0.45, -0.55, -0.50, 0]],
+		["Torso/ArmBack/Forearm:pose_angle", TS7, [0, 1.65, 1.80, 1.20, 1.05, 1.10, 0]],
+		["Torso/Head:position:x", TS7, [0, 0.8, 1.0, -1.5, -2.0, -1.8, 0]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [3.64, 3.14, 3.14, 3.14, 3.14, 3.14, 3.64]],
+	]],
+	"thrust2_side": [0.4, false, [
+		["Torso:position:x", TS7, [0, 1.8, 2.2, -3.2, -4.0, -3.6, 0]],
+		["Torso:position:y", TS7, [-17, -16.2, -16.0, -15.2, -15.0, -15.2, -17]],
+		["Torso/LegFront:position:x", TS7, [-1, -0.4, 0.2, -4.0, -4.8, -4.4, -1]],
+		["Torso/LegBack:position:x", TS7, [1, 1.6, 2.0, 3.2, 3.6, 3.4, 1]],
+		["Torso/ArmFront:position:x", TS7, [-1, 1.8, 2.5, -2.5, -3.4, -3.0, -1]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -0.50, -0.60, 1.48, 1.56, 1.52, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 2.07, 2.17, 0.09, 0.01, 0.05, 0]],
+		["Torso/ArmBack:pose_angle", TS7, [0, 0.40, 0.50, -0.55, -0.65, -0.60, 0]],
+		["Torso/ArmBack/Forearm:pose_angle", TS7, [0, 1.70, 1.85, 1.15, 1.00, 1.05, 0]],
+		["Torso/Head:position:x", TS7, [0, 1.0, 1.2, -1.8, -2.3, -2.0, 0]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [3.64, 3.14, 3.14, 3.14, 3.14, 3.14, 3.64]],
+	]],
+	"thrust_front": [0.4, false, [
+		["Torso:position:y", TS7, [-17, -17.8, -18.2, -15.6, -15.0, -15.2, -17]],
+		["Torso/LegFront:position:y", TS7, [6, 5.5, 5.4, 6.4, 6.6, 6.4, 6]],
+		["Torso/ArmFront:position:y", TS7, [-5.0, -6.2, -6.6, -3.6, -3.0, -3.2, -5.0]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -0.22, -0.28, 0.0, 0.0, 0.0, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 0.22, 0.28, 0.0, 0.0, 0.0, 0]],
+		["Torso/ArmBack:pose_angle", TS7, [0, -0.35, -0.45, 0.25, 0.35, 0.30, 0]],
+		["Torso/Head:position:y", TS7, [-9, -9.0, -9.0, -8.3, -8.0, -8.2, -9]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [2.74, 3.14, 3.14, 3.14, 3.14, 3.14, 2.74]],
+	]],
+	"thrust2_front": [0.4, false, [
+		["Torso:position:y", TS7, [-17, -18.0, -18.5, -15.2, -14.6, -14.8, -17]],
+		["Torso/LegFront:position:y", TS7, [6, 5.4, 5.2, 6.6, 6.8, 6.6, 6]],
+		["Torso/ArmFront:position:y", TS7, [-5.0, -6.4, -6.8, -3.2, -2.6, -2.8, -5.0]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -0.25, -0.32, 0.0, 0.0, 0.0, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 0.25, 0.32, 0.0, 0.0, 0.0, 0]],
+		["Torso/ArmBack:pose_angle", TS7, [0, -0.40, -0.50, 0.30, 0.40, 0.35, 0]],
+		["Torso/Head:position:y", TS7, [-9, -9.0, -9.0, -8.1, -7.8, -8.0, -9]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [2.74, 3.14, 3.14, 3.14, 3.14, 3.14, 2.74]],
+	]],
+	"thrust_back": [0.4, false, [
+		["Torso:position:y", TS7, [-17, -16.0, -15.6, -18.0, -18.6, -18.4, -17]],
+		["Torso/ArmFront:position:y", TS7, [-5.0, -4.0, -3.8, -6.2, -6.8, -6.5, -5.0]],
+		["Torso/ArmFront:pose_angle", TS7, [0, 2.65, 2.55, 3.14, 3.14, 3.14, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 0.49, 0.59, 0.0, 0.0, 0.0, 0]],
+		["Torso/ArmFront:show_behind_parent", [0.0, 0.03, 0.36], [false, true, false], "diskrit"],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [2.84, 3.14, 3.14, 3.14, 3.14, 3.14, 2.84]],
+	]],
+	"thrust2_back": [0.4, false, [
+		["Torso:position:y", TS7, [-17, -15.8, -15.4, -18.4, -19.0, -18.6, -17]],
+		["Torso/ArmFront:position:y", TS7, [-5.0, -3.8, -3.6, -6.5, -7.2, -6.8, -5.0]],
+		["Torso/ArmFront:pose_angle", TS7, [0, 2.60, 2.50, 3.14, 3.14, 3.14, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 0.54, 0.64, 0.0, 0.0, 0.0, 0]],
+		["Torso/ArmFront:show_behind_parent", [0.0, 0.03, 0.36], [false, true, false], "diskrit"],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [2.84, 3.14, 3.14, 3.14, 3.14, 3.14, 2.84]],
+	]],
+	"thrust_diag_down": [0.4, false, [
+		["Torso:position:x", TS7, [0, 1.0, 1.4, -1.8, -2.4, -2.2, 0]],
+		["Torso:position:y", TS7, [-17, -17.4, -17.6, -15.6, -15.2, -15.4, -17]],
+		["Torso/ArmFront:position:x", TS7, [6, 7.2, 7.6, 4.2, 3.6, 3.8, 6]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -0.35, -0.45, 0.90, 0.96, 0.94, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 1.30, 1.40, 0.05, 0.0, 0.02, 0]],
+		["Torso/Head:position:x", TS7, [0, 0.5, 0.8, -1.0, -1.4, -1.2, 0]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [3.54, 3.14, 3.14, 3.14, 3.14, 3.14, 3.54]],
+	]],
+	"thrust2_diag_down": [0.4, false, [
+		["Torso:position:x", TS7, [0, 1.2, 1.6, -2.2, -2.8, -2.5, 0]],
+		["Torso:position:y", TS7, [-17, -17.6, -17.8, -15.2, -14.8, -15.0, -17]],
+		["Torso/ArmFront:position:x", TS7, [6, 7.4, 7.8, 3.8, 3.2, 3.5, 6]],
+		["Torso/ArmFront:pose_angle", TS7, [0, -0.40, -0.50, 0.92, 0.98, 0.95, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 1.35, 1.45, 0.04, 0.0, 0.02, 0]],
+		["Torso/Head:position:x", TS7, [0, 0.6, 0.9, -1.2, -1.6, -1.4, 0]],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [3.54, 3.14, 3.14, 3.14, 3.14, 3.14, 3.54]],
+	]],
+	"thrust_diag_up": [0.4, false, [
+		["Torso:position:x", TS7, [0, 1.0, 1.4, -1.8, -2.4, -2.2, 0]],
+		["Torso:position:y", TS7, [-17, -16.4, -16.2, -17.6, -18.0, -17.8, -17]],
+		["Torso/ArmFront:pose_angle", TS7, [0, 1.15, 1.05, 2.15, 2.22, 2.18, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 1.05, 1.15, 0.05, 0.0, 0.02, 0]],
+		["Torso/ArmFront:show_behind_parent", [0.0, 0.03, 0.36], [false, true, false], "diskrit"],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [2.74, 3.14, 3.14, 3.14, 3.14, 3.14, 2.74]],
+	]],
+	"thrust2_diag_up": [0.4, false, [
+		["Torso:position:x", TS7, [0, 1.2, 1.6, -2.2, -2.8, -2.5, 0]],
+		["Torso:position:y", TS7, [-17, -16.2, -16.0, -17.8, -18.4, -18.0, -17]],
+		["Torso/ArmFront:pose_angle", TS7, [0, 1.10, 1.00, 2.18, 2.25, 2.20, 0]],
+		["Torso/ArmFront/Forearm:pose_angle", TS7, [0, 1.10, 1.20, 0.04, 0.0, 0.02, 0]],
+		["Torso/ArmFront:show_behind_parent", [0.0, 0.03, 0.36], [false, true, false], "diskrit"],
+		["Torso/ArmFront/Forearm/Weapon:pose_angle", TS7, [2.74, 3.14, 3.14, 3.14, 3.14, 3.14, 2.74]],
+	]],
 	# ---- animasi aktivitas profesi NPC ----
 	"work_farm": [0.9, true, [
 		["Torso:position:y", [0.0, 0.45, 0.90], [-15.0, -13.0, -15.0]],
@@ -774,6 +910,7 @@ var ANIMS: Dictionary = {
 
 
 func _init() -> void:
+	NpcRigGestures.populate(ANIMS)
 	# Punggung menutupi kedua tangan saat berlari menjauhi kamera.
 	ANIMS["run_diag_up"] = (ANIMS["run_diag"] as Array).duplicate(true)
 	for run_name: String in ["run_back", "run_diag_up"]:
@@ -785,6 +922,8 @@ func _init() -> void:
 	var root_node: Node = packed.instantiate()
 	var ap: AnimationPlayer = root_node.get_node("AnimationPlayer") as AnimationPlayer
 	var lib: AnimationLibrary = ap.get_animation_library(&"")
+	for existing_name: StringName in lib.get_animation_list():
+		lib.remove_animation(existing_name)
 	for anim_name: String in ANIMS.keys():
 		var spec: Array = ANIMS[anim_name]
 		lib.add_animation(StringName(anim_name), _build(anim_name, float(spec[0]), bool(spec[1]), spec[2] as Array))
@@ -810,7 +949,7 @@ func _build(anim_name: String, length: float, looped: bool, tracks: Array) -> An
 		var discrete: bool = tr.size() > 3
 		a.value_track_set_update_mode(ti, Animation.UPDATE_DISCRETE if discrete else Animation.UPDATE_CONTINUOUS)
 		var interp: Animation.InterpolationType = Animation.INTERPOLATION_LINEAR
-		if discrete or anim_name.begins_with("slash"):
+		if discrete or anim_name.begins_with("slash") or anim_name.begins_with("thrust"):
 			interp = Animation.INTERPOLATION_NEAREST
 		a.track_set_interpolation_type(ti, interp)
 		var times: Array = tr[1]

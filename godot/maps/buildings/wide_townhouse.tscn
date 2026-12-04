@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_bp10b"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_wide_townhouse.png" id="2_jl46r"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_a013c"]
+size = Vector2(124, 46)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_o5ls6"]
+size = Vector2(136, 120)
+
+[node name="Wide Townhouse" type="StaticBody2D"]
+collision_mask = 0
+script = ExtResource("1_bp10b")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_jl46r")
+offset = Vector2(0, -87)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -25)
+shape = SubResource("RectangleShape2D_a013c")
+
+[node name="FadeArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea"]
+position = Vector2(0, -110)
+shape = SubResource("RectangleShape2D_o5ls6")

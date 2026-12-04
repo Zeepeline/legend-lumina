@@ -1,95 +1,219 @@
 class_name AmbientAnimal
 extends CharacterBody2D
+## Satwa liar & satwa jinak di seluruh wilayah Benua Lumina.
+## Memakai AnimalRig 8-arah penuh dengan animasi spesifik spesies (jalan skeletal rusa,
+## merumput, lompatan kelinci, lari tupai, lenggok bebek, dan kepakan/kedipan burung hantu).
+## Jika pemain mendekat dengan tenang (tidak berlari cepat / berguling / menyerang), satwa
+## dapat dielus [E] untuk reaksi senang, partikel hati piksel, dan sedikit pemulihan tenaga!
 
-const TEX_RABBIT: Texture2D = preload("res://assets/art/animals/ani_rabbit.png")
-const TEX_SQUIRREL: Texture2D = preload("res://assets/art/animals/ani_squirrel.png")
-const TEX_DUCK: Texture2D = preload("res://assets/art/animals/ani_duck.png")
-const TEX_OWL: Texture2D = preload("res://assets/art/animals/ani_owl.png")
-const TEX_DEER: Texture2D = preload("res://assets/art/animals/ani_deer.png")
+const INITIAL_DIRS: Array[String] = ["S", "SW", "SE", "W", "E"]
+const PET_REWARD_COOLDOWN: float = 25.0
 
 @export_enum("rabbit", "squirrel", "duck", "owl", "deer") var species: String = "rabbit"
 
 @onready var sprite: AnimatedSprite2D = $Sprite
+@onready var legacy_shadow: Polygon2D = get_node_or_null("Shadow") as Polygon2D
+@onready var col_shape: CollisionShape2D = get_node_or_null("CollisionShape2D") as CollisionShape2D
+
+var rig: AnimalRig = null
 
 var _home: Vector2 = Vector2.ZERO
 var _move_dir: Vector2 = Vector2.ZERO
+var _fleeing: bool = false
 var _timer: float = 1.0
+var _pet_pause: float = 0.0
+var _pet_reward_cd: float = 0.0
+var _pet_interactable: Interactable = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	_rng.randomize()
+	add_to_group(&"animals")
 	_home = global_position
-	_setup_frames()
+	_setup_rig()
+	_setup_pet_interactable()
 
 
-func _setup_frames() -> void:
-	var tex: Texture2D = TEX_RABBIT
-	match species:
-		"squirrel":
-			tex = TEX_SQUIRREL
-		"duck":
-			tex = TEX_DUCK
-		"owl":
-			tex = TEX_OWL
-		"deer":
-			tex = TEX_DEER
-	var cw: int = tex.get_width() / 4
-	var ch: int = tex.get_height()
-	sprite.offset = Vector2(0.0, -float(ch) * 0.5)
+func _setup_rig() -> void:
+	if sprite != null:
+		sprite.visible = false
+	if legacy_shadow != null:
+		legacy_shadow.visible = false
 
-	var sf: SpriteFrames = SpriteFrames.new()
-	if sf.has_animation(&"default"):
-		sf.remove_animation(&"default")
-	sf.add_animation(&"idle")
-	sf.set_animation_speed(&"idle", 3.0)
-	sf.set_animation_loop(&"idle", true)
-	for c: int in 2:
-		var at: AtlasTexture = AtlasTexture.new()
-		at.atlas = tex
-		at.region = Rect2(c * cw, 0, cw, ch)
-		sf.add_frame(&"idle", at)
+	rig = AnimalRig.new()
+	rig.name = "AnimalRig"
+	rig.species = species
+	add_child(rig)
+	rig.face_code(INITIAL_DIRS[_rng.randi_range(0, INITIAL_DIRS.size() - 1)])
+	rig.play("idle")
 
-	sf.add_animation(&"move")
-	sf.set_animation_speed(&"move", 7.0)
-	sf.set_animation_loop(&"move", true)
-	for c: int in 4:
-		var at: AtlasTexture = AtlasTexture.new()
-		at.atlas = tex
-		at.region = Rect2(c * cw, 0, cw, ch)
-		sf.add_frame(&"move", at)
+	if col_shape != null and col_shape.shape is CircleShape2D:
+		var circle: CircleShape2D = (col_shape.shape as CircleShape2D).duplicate() as CircleShape2D
+		if species == "deer":
+			circle.radius = 7.5
+			col_shape.position = Vector2(0.0, -4.0)
+		else:
+			circle.radius = 5.0
+			col_shape.position = Vector2(0.0, -3.0)
+		col_shape.shape = circle
 
-	sprite.sprite_frames = sf
-	sprite.play(&"idle")
+
+func _setup_pet_interactable() -> void:
+	_pet_interactable = Interactable.new()
+	_pet_interactable.name = "PetInteractable"
+	_pet_interactable.prompt_key = "prompt_pet"
+	_pet_interactable.collision_layer = 64
+	_pet_interactable.collision_mask = 0
+	var cs: CollisionShape2D = CollisionShape2D.new()
+	cs.name = "CollisionShape2D"
+	var sh: CircleShape2D = CircleShape2D.new()
+	sh.radius = 22.0 if species == "deer" else 19.0
+	cs.shape = sh
+	cs.position = Vector2(0.0, -4.0)
+	_pet_interactable.add_child(cs)
+	_pet_interactable.interacted.connect(_on_petted)
+	add_child(_pet_interactable)
+
+
+func _is_player_startling(player: Node2D) -> bool:
+	if player is CharacterBody2D:
+		var cb: CharacterBody2D = player as CharacterBody2D
+		if cb.velocity.length() > 112.0:
+			return true
+	var sm: Node = player.get_node_or_null("StateMachine")
+	if sm != null and sm.has_method("is_in"):
+		if bool(sm.call("is_in", &"Attack")) or bool(sm.call("is_in", &"Charge")) or bool(sm.call("is_in", &"Roll")):
+			return true
+	return false
+
+
+func pet_animal(by: Node) -> void:
+	_on_petted(by)
+
+
+func _on_petted(by: Node) -> void:
+	if (DialogueBox.ref != null and DialogueBox.ref.is_open()) or (get_tree() != null and get_tree().paused):
+		return
+	if rig == null:
+		return
+	_fleeing = false
+	_move_dir = Vector2.ZERO
+	_pet_pause = 1.65
+	_timer = 2.0
+	if by is Node2D:
+		var toward: Vector2 = (by as Node2D).global_position - global_position
+		if toward.length_squared() > 0.01:
+			rig.face(toward)
+	rig.play("idle")
+	rig.play_pet_happy()
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_sfx_id(&"pet_happy")
+
+	var gs: GameStateStore = GameStateStore.ref
+	if gs != null and _pet_reward_cd <= 0.0:
+		_pet_reward_cd = PET_REWARD_COOLDOWN
+		var prev_sta: float = gs.stamina
+		gs.stamina = minf(gs.max_stamina, gs.stamina + 14.0)
+		var gained_sta: bool = gs.stamina > prev_sta + 0.01
+		var healed: bool = gs.hp < gs.total_max_hp()
+		if healed:
+			gs.heal_player(2)
+		if EventsBus.ref != null:
+			EventsBus.ref.player_stats_changed.emit()
+		if (healed or gained_sta) and by is Node2D and get_parent() != null and DisplayServer.get_name() != "headless":
+			var pop: String = "+2 HP" if healed else "+14 STA"
+			var col: Color = Color(0.98, 0.56, 0.68) if healed else Color(0.76, 0.96, 0.66)
+			DamageNumber.spawn(get_parent(), (by as Node2D).global_position + Vector2(0.0, -24.0), pop, col)
+
+	if EventsBus.ref != null:
+		var msg_key: String = "msg_pet_%s" % species
+		EventsBus.ref.notification_requested.emit(tr(msg_key))
+
+
+const CULL_DIST_SQ: float = 480.0 * 480.0
+const CULL_CHECK_STEP: float = 0.40
+
+var _cull_sleep: bool = false
+var _cull_timer: float = 0.0
 
 
 func _physics_process(delta: float) -> void:
-	var player: Node2D = get_tree().get_first_node_in_group(&"player") as Node2D
-	if player != null and global_position.distance_to(player.global_position) < 42.0:
-		_move_dir = (global_position - player.global_position).normalized()
-		_timer = 0.7
+	if rig == null:
+		return
+	if _pet_reward_cd > 0.0:
+		_pet_reward_cd = maxf(0.0, _pet_reward_cd - delta)
+	if _cull_sleep:
+		_cull_timer -= delta
+		if _cull_timer > 0.0:
+			return
+		_cull_timer = CULL_CHECK_STEP
+	var player: Node2D = SceneService.ref.get_current_player() if SceneService.ref != null else null
+	if player == null and is_inside_tree():
+		player = get_tree().get_first_node_in_group(&"player") as Node2D
+	var dist_sq: float = INF
+	if player != null and is_instance_valid(player):
+		dist_sq = global_position.distance_squared_to(player.global_position)
+	if dist_sq > CULL_DIST_SQ and not _fleeing and _pet_pause <= 0.0:
+		if not _cull_sleep:
+			_cull_sleep = true
+			_cull_timer = CULL_CHECK_STEP
+			velocity = Vector2.ZERO
+			rig.set_process(false)
+		return
+	if _cull_sleep:
+		_cull_sleep = false
+		rig.set_process(true)
+	if _pet_pause > 0.0:
+		_pet_pause -= delta
+		velocity = Vector2.ZERO
+		if rig.get_anim_name() == "walk":
+			rig.play("idle")
+		return
+
+	var dist_to_player: float = sqrt(dist_sq) if dist_sq < INF else INF
+
+	var scare_dist: float = 54.0 if species == "deer" else 42.0
+	if player != null and dist_to_player < scare_dist and _is_player_startling(player):
+		var was_fleeing: bool = _fleeing
+		_fleeing = true
+		var away: Vector2 = global_position - player.global_position
+		_move_dir = away.normalized() if away.length_squared() > 0.01 else Vector2.RIGHT
+		_timer = 0.85
+		if not was_fleeing:
+			rig.emit_flee_dust()
+	elif player != null and dist_to_player < 34.0 and not _fleeing:
+		# Pemain mendekat dengan tenang: satwa berhenti sebentar dan menoleh penasaran agar mudah dielus!
+		_move_dir = Vector2.ZERO
+		var toward: Vector2 = player.global_position - global_position
+		if toward.length_squared() > 0.01:
+			rig.face(toward)
 	else:
 		_timer -= delta
 		if _timer <= 0.0:
+			_fleeing = false
 			if _move_dir == Vector2.ZERO:
 				var to_home: Vector2 = _home - global_position
-				if to_home.length() > 56.0:
+				if to_home.length() > 64.0:
 					_move_dir = to_home.normalized()
 				else:
 					_move_dir = Vector2.from_angle(_rng.randf_range(0.0, TAU))
-				_timer = _rng.randf_range(0.7, 1.4)
+				_timer = _rng.randf_range(0.8, 1.7)
 			else:
 				_move_dir = Vector2.ZERO
-				_timer = _rng.randf_range(1.2, 2.8)
+				_timer = _rng.randf_range(1.6, 3.4)
+				if species == "deer" and rig.has_anim("graze") and _rng.randf() < 0.48:
+					rig.play("graze")
+				else:
+					rig.play("idle")
 
 	if _move_dir != Vector2.ZERO:
-		velocity = _move_dir * 32.0
+		var spd: float = rig.get_flee_speed() if _fleeing else rig.get_walk_speed()
+		velocity = _move_dir * spd
 		move_and_slide()
-		if absf(_move_dir.x) > 0.05:
-			sprite.flip_h = _move_dir.x < 0.0
-		if sprite.animation != &"move":
-			sprite.play(&"move")
+		rig.face(_move_dir)
+		rig.play("walk", 1.45 if _fleeing else 1.0)
 	else:
 		velocity = Vector2.ZERO
-		if sprite.animation != &"idle":
-			sprite.play(&"idle")
+		if rig.get_anim_name() == "walk":
+			rig.play("idle")

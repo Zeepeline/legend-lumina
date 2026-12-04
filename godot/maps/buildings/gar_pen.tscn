@@ -6,14 +6,14 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_mq8qg"]
 size = Vector2(92, 34)
 
-[node name="Gar Pen" type="StaticBody2D" unique_id=1142461386]
+[node name="Gar Pen" type="StaticBody2D"]
 collision_mask = 0
 script = ExtResource("1_s4uhu")
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=10039077]
+[node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource("2_ilpua")
 offset = Vector2(0, -49.5)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=532402969]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -19)
 shape = SubResource("RectangleShape2D_mq8qg")

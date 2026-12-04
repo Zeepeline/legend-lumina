@@ -5,13 +5,13 @@ const SPROUT_TREE_SCENE: PackedScene = preload("res://systems/world/sprout_tree.
 const NPC_SCENE: PackedScene = preload("res://systems/npc/npc.tscn")
 const ENEMY_SCENE: PackedScene = preload("res://systems/enemies/enemy_base.tscn")
 const PORTAL_SCENE: PackedScene = preload("res://systems/world/portal.tscn")
-const SHRINE_SCENE: PackedScene = preload("res://systems/world/shrine.tscn")
 const CHEST_SCENE: PackedScene = preload("res://systems/world/chest.tscn")
 const ANIMAL_SCENE: PackedScene = preload("res://systems/world/ambient_animal.tscn")
 const FISHING_SPOT_SCENE: PackedScene = preload("res://systems/world/fishing_spot.tscn")
 const BUILDING_SCRIPT: Script = preload("res://systems/world/building_prop.gd")
 const SPAWN_SCRIPT: Script = preload("res://systems/world/spawn_point.gd")
 const BED_SCRIPT: Script = preload("res://systems/world/bed_interactable.gd")
+const SEAT_SCRIPT: Script = preload("res://systems/world/seat_interactable.gd")
 
 ## Pemetaan 47 signature bitmask (N,E,S,W,NE,SE,SW,NW) ke koordinat atlas gnd_edge_sprout.png (Source 1).
 const EDGE_SIG_MAP: Dictionary = {
@@ -32,6 +32,8 @@ const EDGE_SIG_MAP: Dictionary = {
 
 
 static func load_res(path: String) -> Resource:
+	if not ResourceLoader.exists(path):
+		return null
 	return ResourceLoader.load(path)
 
 
@@ -797,6 +799,24 @@ static func add_scaled_prop(
 	body.add_child(col)
 	col.owner = scene_root
 
+	var lower_path: String = tex_path.to_lower()
+	if lower_path.contains("bench") or lower_path.contains("chair") or lower_path.contains("stool"):
+		var seat: Area2D = Area2D.new()
+		seat.name = "SeatInteractable"
+		seat.collision_layer = 64
+		seat.collision_mask = 0
+		seat.position = Vector2.ZERO
+		seat.set_script(SEAT_SCRIPT)
+		body.add_child(seat)
+		seat.owner = scene_root
+		var seat_shape: CollisionShape2D = CollisionShape2D.new()
+		seat_shape.name = "CollisionShape2D"
+		var seat_circle: CircleShape2D = CircleShape2D.new()
+		seat_circle.radius = maxf(18.0, col_sz.x * 0.55)
+		seat_shape.shape = seat_circle
+		seat.add_child(seat_shape)
+		seat_shape.owner = scene_root
+
 
 static func add_atlas_prop(
 	parent: Node,
@@ -1082,15 +1102,13 @@ static func _spawn_biome_deco(ysorted: Node2D, root: Node, biome: StringName, ki
 		elif kind < 7:
 			tex_path = "res://assets/art/nature/clutter_fallen_leaves.png"
 		elif kind < 9:
-			tex_path = "res://assets/art/nature/clutter_mushrooms.png"
+			tex_path = "res://assets/art/nature/clutter_fallen_leaves.png"
 		else:
 			tex_path = "res://assets/art/nature/clutter_branch.png"
 	elif biome == &"swamp":
 		if kind < 3:
 			tex_path = "res://assets/art/nature/bush_swamp.png"
 			col_sz = Vector2(22, 8)
-		elif kind < 6:
-			tex_path = "res://assets/art/nature/clutter_mushrooms.png"
 		elif kind < 8:
 			tex_path = "res://assets/art/nature/clutter_thick_grass_dark.png"
 		else:
@@ -1116,25 +1134,35 @@ static func _spawn_biome_deco(ysorted: Node2D, root: Node, biome: StringName, ki
 			tex_path = "res://assets/art/nature/rock_small.png"
 			col_sz = Vector2(18, 8)
 		else:
-			tex_path = "res://assets/art/nature/clutter_mushrooms.png"
+			tex_path = "res://assets/art/nature/clutter_clovers.png"
 	if col_sz != Vector2.ZERO:
 		z_off = 0
 	add_scaled_prop(ysorted, root, "NatDeco_%d" % idx, tex_path, pos, sc, col_sz, z_off)
 
 
 static func _spawn_water_deco(root: Node2D, biome: StringName, idx: int, pos: Vector2) -> void:
+	var tex_path: String = ""
+	var prop_scale: float = 0.5
 	if biome == &"snow":
-		add_scaled_prop(root, root, "WaterDeco_%d" % idx, "res://assets/art/ground/deco_water_rock_small.png", pos, 0.55, Vector2.ZERO, -8)
-		return
-	var k: int = idx % 4
-	if k == 0:
-		add_scaled_prop(root, root, "WaterDeco_%d" % idx, "res://assets/art/ground/deco_water_reeds_lush.png", pos, 0.55, Vector2.ZERO, -8)
-	elif k == 1:
-		add_scaled_prop(root, root, "WaterDeco_%d" % idx, "res://assets/art/ground/deco_water_lilypad.png", pos, 0.48, Vector2.ZERO, -8)
-	elif k == 2:
-		add_scaled_prop(root, root, "WaterDeco_%d" % idx, "res://assets/art/ground/deco_water_lotus.png", pos, 0.50, Vector2.ZERO, -8)
+		tex_path = "res://assets/art/ground/deco_water_rock_small.png"
+		prop_scale = 0.55
+	elif idx % 4 == 0:
+		tex_path = "res://assets/art/ground/deco_water_reeds_lush.png"
+		prop_scale = 0.55
+	elif idx % 4 == 1:
+		tex_path = "res://assets/art/ground/deco_water_lilypad.png"
+		prop_scale = 0.48
+	elif idx % 4 == 2:
+		tex_path = "res://assets/art/ground/deco_water_lotus.png"
+		prop_scale = 0.50
 	else:
-		add_scaled_prop(root, root, "WaterDeco_%d" % idx, "res://assets/art/ground/deco_water_rock_med.png", pos, 0.45, Vector2.ZERO, -8)
+		tex_path = "res://assets/art/ground/deco_water_rock_med.png"
+		prop_scale = 0.45
+	# Beberapa peta lama tidak menyertakan paket dekorasi air opsional. Jangan
+	# membuat build dunia menghasilkan resource error; air tetap valid tanpa prop.
+	if not ResourceLoader.exists(tex_path):
+		return
+	add_scaled_prop(root, root, "WaterDeco_%d" % idx, tex_path, pos, prop_scale, Vector2.ZERO, -8)
 
 
 static func _is_clear_grass_block(grid: Array[bool], water_grid: Array[bool], cols: int, rows: int, cx: int, cy: int, rad: int) -> bool:
@@ -1260,12 +1288,19 @@ static func add_animal(ysorted: Node2D, root: Node, node_name: String, species: 
 	a.owner = root
 
 
-static func add_shrine(ysorted: Node2D, root: Node, pos: Vector2) -> void:
-	var sh: ShrineProp = SHRINE_SCENE.instantiate() as ShrineProp
-	sh.name = "LightShrine"
-	sh.position = pos
-	ysorted.add_child(sh)
-	sh.owner = root
+static func add_nature_prop(
+	ysorted: Node2D,
+	root: Node,
+	node_name: String,
+	kind: String,
+	pos: Vector2
+) -> void:
+	var np: NatureProp = NatureProp.new()
+	np.name = node_name
+	np.prop_kind = kind
+	np.position = pos
+	ysorted.add_child(np)
+	np.owner = root
 
 
 static func add_fishing_spot(root: Node, node_name: String, pos: Vector2) -> void:
@@ -1349,6 +1384,25 @@ static func add_bed(root: Node, node_name: String, pos: Vector2) -> void:
 
 static func save_scene(root: Node, path: String) -> void:
 	var packed: PackedScene = PackedScene.new()
-	packed.pack(root)
-	ResourceSaver.save(packed, path)
+	var pack_error: Error = packed.pack(root)
+	assert(pack_error == OK, "Gagal mengemas scene generator: %s" % path)
+	var save_error: Error = ResourceSaver.save(packed, path)
+	assert(save_error == OK, "Gagal menyimpan scene generator: %s" % path)
 	root.free()
+	_strip_generated_node_ids(path)
+
+
+## Godot memberi setiap Node baru `unique_id` acak saat PackedScene disimpan. ID editor ini
+## tidak dipakai runtime, tetapi membuat seluruh hasil generator berubah pada setiap proses.
+## Hapus hanya atribut tersebut setelah penyimpanan agar keluaran generator deterministik.
+static func _strip_generated_node_ids(path: String) -> void:
+	var input: FileAccess = FileAccess.open(path, FileAccess.READ)
+	assert(input != null, "Gagal membaca ulang scene generator: %s" % path)
+	var source: String = input.get_as_text()
+	input.close()
+	var node_id_pattern: RegEx = RegEx.create_from_string(" unique_id=\\d+")
+	var stable_source: String = node_id_pattern.sub(source, "", true)
+	var output: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	assert(output != null, "Gagal menulis scene generator deterministik: %s" % path)
+	output.store_string(stable_source)
+	output.close()

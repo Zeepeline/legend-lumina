@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_5wmim"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_garden_shed.png" id="2_jqoyu"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_0cudq"]
+size = Vector2(76, 30)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ab46a"]
+size = Vector2(88, 56)
+
+[node name="Garden Shed" type="StaticBody2D"]
+collision_mask = 0
+script = ExtResource("1_5wmim")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_jqoyu")
+offset = Vector2(0, -47)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -17)
+shape = SubResource("RectangleShape2D_0cudq")
+
+[node name="FadeArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea"]
+position = Vector2(0, -62)
+shape = SubResource("RectangleShape2D_ab46a")

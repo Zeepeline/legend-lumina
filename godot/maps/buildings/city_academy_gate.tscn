@@ -10,18 +10,18 @@ region = Rect2(288, 288, 288, 288)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ywe1j"]
 size = Vector2(230.4, 280)
 
-[node name="City Academy Gate" type="StaticBody2D" unique_id=94620594]
+[node name="City Academy Gate" type="StaticBody2D"]
 collision_mask = 0
 script = ExtResource("1_58xjn")
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1894832757]
+[node name="Sprite2D" type="Sprite2D" parent="."]
 texture = SubResource("AtlasTexture_0vcoi")
 offset = Vector2(0, -144)
 
-[node name="FadeArea" type="Area2D" parent="." unique_id=745030282]
+[node name="FadeArea" type="Area2D" parent="."]
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea" unique_id=328983410]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea"]
 position = Vector2(0, -144)
 shape = SubResource("RectangleShape2D_ywe1j")

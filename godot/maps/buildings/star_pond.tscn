@@ -6,14 +6,14 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vqg87"]
 size = Vector2(110, 52)
 
-[node name="Star Pond" type="StaticBody2D" unique_id=414336494]
+[node name="Star Pond" type="StaticBody2D"]
 collision_mask = 0
 script = ExtResource("1_wm4bw")
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=864078562]
+[node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource("2_ogaax")
 offset = Vector2(0, -44.5)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1617437071]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -28)
 shape = SubResource("RectangleShape2D_vqg87")

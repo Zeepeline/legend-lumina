@@ -23,7 +23,16 @@ func _init() -> void:
 		return
 
 	var target_regions: Array[String] = REGIONS
-	if OS.get_environment("ONLY_CITY") == "1":
+	var only_map_env: String = OS.get_environment("ONLY_MAP").strip_edges()
+	if not only_map_env.is_empty():
+		var filtered: Array[String] = []
+		for part: String in only_map_env.split(",", false):
+			var p: String = part.strip_edges()
+			if REGIONS.has(p):
+				filtered.append(p)
+		if not filtered.is_empty():
+			target_regions = filtered
+	elif OS.get_environment("ONLY_CITY") == "1":
 		target_regions = ["kgate", "kpasar", "kakademi", "kbawah", "kpermukiman"]
 	for rid: String in target_regions:
 		_convert_region(rid, ts)
@@ -49,11 +58,18 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 	var cols: int = img.get_width() / 16
 	var rows: int = img.get_height() / 16
 
-	# 1) Kumpulkan zona aman (bangunan, NPC, peti, kuil, jembatan, spawn) — DILARANG ADA AIR
+	# 1) Kumpulkan zona aman (bangunan, NPC, jadwal NPC, peti, kuil, portal, spawn) — DILARANG ADA AIR
 	var protected: Array[bool] = []
 	protected.resize(cols * rows)
 	protected.fill(false)
-	_mark_protected_nodes(root, protected, cols, rows)
+	_mark_protected_nodes(root, protected, cols, rows, rid)
+
+	# Jika peta memiliki sumber asli sebelum seam_ground (khusus swamp yang airnya ditimpa hijau), muat sebagai referensi air.
+	var swamp_src_img: Image = null
+	if rid == "swamp":
+		var swamp_src_abs: String = ProjectSettings.globalize_path("res://../tools/ground_src/gnd_swamp_custom.png")
+		if FileAccess.file_exists(swamp_src_abs):
+			swamp_src_img = Image.load_from_file(swamp_src_abs)
 
 	# 2) Klasifikasi awal: 0=grass/background, 1=cobble biasa,
 	# 2=water, 3=paving jalan kota terang.
@@ -69,11 +85,22 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 			var gv: float = mean_rgb.y
 			var bv: float = mean_rgb.z
 			var is_w: bool = bv > rv + 15.0 and bv > 130.0 and gv > 110.0 and rv < 175.0
+			if rid == "snow":
+				is_w = bv > rv + 22.0 and bv > 140.0 and rv < 195.0
+			elif rid == "swamp" and swamp_src_img != null:
+				var sw_rgb: Vector3 = _cell_mean_rgb(swamp_src_img, c, r)
+				is_w = is_w or (sw_rgb.z > sw_rgb.x and sw_rgb.z > 112.0)
 			var is_dirt: bool = rv > 120.0 and rv > gv + 18.0 and gv > 80.0 and bv < 120.0 and rv - bv > 60.0
 			var is_cobble: bool = absf(rv - gv) < 16.0 and (rv - bv) > 2.0 and (rv - bv) < 30.0 and rv > 115.0 and rv < 220.0
 			var chroma: float = maxf(rv, maxf(gv, bv)) - minf(rv, minf(gv, bv))
 			var lightness: float = (rv + gv + bv) / 3.0
 			var is_light_city_road: bool = is_city and chroma < 34.0 and lightness >= 180.0 and rv > bv + 4.0
+			if rid == "kakademi":
+				# Jalan batu krem Akademi (rv > gv > bv) & kavling batu abu (gv <= rv + 6) adalah batu, bukan rumput
+				if rv > gv + 2.0 and lightness >= 155.0:
+					is_light_city_road = true
+				elif gv <= rv + 6.0 and lightness >= 95.0:
+					is_cobble = true
 			if is_w and not protected[r * cols + c] and not is_city:
 				kind[r * cols + c] = 2
 			elif is_light_city_road:
@@ -98,31 +125,96 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 				clean_w[r * cols + c] = 0
 	kind = clean_w
 
-	# 3b) Sambungkan mulut sungai Danau Cermin (lake kanan-bawah) <-> Hutan Lumina (forest kiri-atas)
+	# 3b) Sambungkan 5 mulut sungai lintas wilayah sesuai koordinat ubin global WorldLayout
+	# (lake<->forest, forest<->river, snow<->meadow, meadow<->river, river<->swamp)
 	if rid == "lake":
 		for r: int in range(maxi(0, rows - 22), mini(rows, rows - 16)):
 			for c: int in range(maxi(0, cols - 6), cols):
-				kind[r * cols + c] = 2
+				if not protected[r * cols + c]:
+					kind[r * cols + c] = 2
 	elif rid == "forest":
 		for r: int in range(0, mini(rows, 6)):
 			for c: int in range(0, mini(cols, 6)):
-				kind[r * cols + c] = 2
+				if not protected[r * cols + c]:
+					kind[r * cols + c] = 2
 		# Sambungkan sungai Hutan Lumina ke tepi kanan (row 31..34) agar bertemu tepat dengan sungai di Region_river
 		for c: int in range(maxi(0, cols - 20), cols):
 			var t_f: float = float(c - (cols - 20)) / 19.0
 			var mid_r: int = int(round(lerpf(39.0, 32.0, t_f)))
 			for dr: int in [-1, 0, 1, 2]:
 				var rr: int = clampi(mid_r + dr, 0, rows - 1)
-				kind[rr * cols + c] = 2
+				if not protected[rr * cols + c]:
+					kind[rr * cols + c] = 2
+	elif rid == "snow":
+		# Mulut selatan sungai es Puncak Beku (gx=249+47..51=296..300) bertemu utara Padang Angin
+		for r: int in range(maxi(0, rows - 5), rows):
+			for c: int in range(47, mini(cols, 52)):
+				if not protected[r * cols + c]:
+					kind[r * cols + c] = 2
+	elif rid == "meadow":
+		# Mulut utara Padang Angin (gx=251+45..49=296..300) bertemu selatan Puncak Beku
+		for r: int in range(0, mini(rows, 5)):
+			for c: int in range(45, mini(cols, 50)):
+				if not protected[r * cols + c]:
+					kind[r * cols + c] = 2
+		# Mulut tenggara Padang Angin (c=72..81 -> gx=329..332 di r=rows-1) bertemu utara Jalur Sungai Senja
+		for r: int in range(maxi(0, rows - 5), rows):
+			var t_m: float = float(r - (rows - 5)) / 4.0
+			var mid_c: int = int(round(lerpf(74.0, 79.0, t_m)))
+			for dc: int in [-1, 0, 1, 2]:
+				var cc: int = clampi(mid_c + dc, 0, cols - 1)
+				if not protected[r * cols + cc]:
+					kind[r * cols + cc] = 2
 	elif rid == "river":
-		# Pastikan mulut kiri Region_river (col 0..5, row 31..34) menyambung tepat ke tepi kanan Region_forest
+		# Mulut kiri Region_river (col 0..5, row 31..34) menyambung tepat ke tepi kanan Region_forest
 		for r: int in range(31, mini(rows, 35)):
 			for c: int in range(0, mini(cols, 6)):
-				kind[r * cols + c] = 2
+				if not protected[r * cols + c]:
+					kind[r * cols + c] = 2
+		# Mulut utara anak sungai (col 62..66 -> gx=329..333) menyambung ke tenggara Padang Angin
+		for r: int in range(0, mini(rows, 5)):
+			for c: int in range(62, mini(cols, 67)):
+				if not protected[r * cols + c]:
+					kind[r * cols + c] = 2
 		# Sambungkan aliran sungai utama yang terputus di antara tikungan barat & jembatan timur (col 68..91, row 39..41)
 		for r: int in range(mini(rows - 1, 39), mini(rows, 42)):
 			for c: int in range(mini(cols - 1, 68), mini(cols, 91)):
-				kind[r * cols + c] = 2
+				if not protected[r * cols + c]:
+					kind[r * cols + c] = 2
+		# Mulut kanan Region_river (col cols-6..cols-1, row 35..39) menyambung ke barat Rawa Senja
+		for r: int in range(35, mini(rows, 40)):
+			for c: int in range(maxi(0, cols - 6), cols):
+				if not protected[r * cols + c]:
+					kind[r * cols + c] = 2
+	elif rid == "swamp":
+		# Mulut barat Rawa Senja (col 0..5, row 35..39) menyambung ke timur Jalur Sungai Senja
+		for r: int in range(35, mini(rows, 40)):
+			for c: int in range(0, mini(cols, 6)):
+				if not protected[r * cols + c]:
+					kind[r * cols + c] = 2
+
+	# 3b-jembatan) Tanam node Bridge_* dari BridgesData jika belum ada di scene
+	var rid_sn: StringName = StringName(rid)
+	if BridgesData.LIST.has(rid_sn):
+		var br_list: Array = BridgesData.LIST[rid_sn] as Array
+		var tex_list: Array = BridgesData.TEXTURES.get(rid_sn, []) as Array
+		for bi: int in br_list.size():
+			var bname: String = "Bridge_%d" % bi
+			var bnode: Sprite2D = root.get_node_or_null(bname) as Sprite2D
+			var br_rect: Rect2i = br_list[bi] as Rect2i
+			if bi < tex_list.size():
+				var btex: Texture2D = ResourceLoader.load("res://assets/art/bridges/%s" % str(tex_list[bi])) as Texture2D
+				if btex != null:
+					if bnode == null:
+						bnode = Sprite2D.new()
+						bnode.name = bname
+						root.add_child(bnode)
+						bnode.owner = root
+					bnode.texture = btex
+					bnode.centered = false
+					bnode.position = Vector2(br_rect.position)
+					bnode.scale = Vector2(br_rect.size) / btex.get_size()
+					bnode.z_index = -5
 
 	# 3c) Pastikan aliran sungai menyambung mulus di bawah setiap jembatan kayu (Bridge_*)
 	for ch: Node in root.get_children():
@@ -232,7 +324,7 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 	var bare_ground: Array[bool] = _apply_bare_ground_triggers(
 		root, kind, protected, cols, rows, rid, is_city
 	)
-	var removed_road_trees: int = _remove_trees_on_roads(root, kind, cols, rows, is_city)
+	var removed_road_trees: int = _remove_trees_on_roads(root, kind, bare_ground, cols, rows, is_city or rid == "village")
 	root.set_meta(&"trees_removed_from_roads", removed_road_trees)
 	var bare_count: int = 0
 	for is_bare: bool in bare_ground:
@@ -240,9 +332,23 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 			bare_count += 1
 	root.set_meta(&"bare_ground_patch_count", bare_count)
 
-	# 4) Hapus GroundSprite PNG lama & kosongkan GroundWater lama
-	var old_spr: Node = root.get_node_or_null("GroundSprite")
-	if old_spr != null:
+	# 4) Sembunyikan layer lama & hapus GroundSprite PNG lama (kecuali kakademi yang memakai peta batu krem & curbs 3D khusus)
+	for legacy_layer_name: String in ["GroundDirt", "GroundSand", "GroundGrass"]:
+		var legacy_tml: CanvasItem = root.get_node_or_null(legacy_layer_name) as CanvasItem
+		if legacy_tml != null:
+			legacy_tml.visible = false
+	var old_spr: Sprite2D = root.get_node_or_null("GroundSprite") as Sprite2D
+	if rid == "kakademi":
+		if old_spr == null:
+			old_spr = Sprite2D.new()
+			old_spr.name = "GroundSprite"
+			old_spr.centered = false
+			old_spr.position = Vector2.ZERO
+			root.add_child(old_spr)
+			old_spr.owner = root
+		old_spr.texture = ResourceLoader.load("res://assets/art/ground/gnd_%s_custom.png" % rid) as Texture2D
+		old_spr.z_index = -5
+	elif old_spr != null:
 		root.remove_child(old_spr)
 		old_spr.free()
 	var old_water: TileMapLayer = root.get_node_or_null("GroundWater") as TileMapLayer
@@ -276,7 +382,7 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 	edge_layer.tile_set = ts
 	edge_layer.z_index = -7
 	edge_layer.visible = true
-	edge_layer.modulate = Color.WHITE
+	edge_layer.modulate = Color(1.05, 1.18, 1.52, 1.0) if rid == "snow" else Color.WHITE
 	edge_layer.clear()
 
 	# Tandai ubin mana yang rumput hijau (untuk menyalakan tepian bergerigi di jalan/pasir tetangganya)
@@ -333,9 +439,19 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 					terrain.set_cell(Vector2i(c, r), 0, Vector2i(gv_idx, 0))
 					is_grass_cell[r * cols + c] = true
 
+	# Kumpulkan petak ladang (FarmSoil / GroundFarm) agar tidak ditimpa GroundEdge / GroundDeco
+	var is_farm_cell: Dictionary = {}
+	for farm_name: String in ["FarmSoil", "GroundFarm"]:
+		var farm_tml: TileMapLayer = root.get_node_or_null(farm_name) as TileMapLayer
+		if farm_tml != null:
+			for fc: Vector2i in farm_tml.get_used_cells():
+				is_farm_cell[fc] = true
+
 	# Lukis pinggiran rumput bergerigi (Baris 4) & tepian pantai pasir-sungai (Baris 5) dengan variasi flip acak
 	for r: int in rows:
 		for c: int in cols:
+			if is_farm_cell.has(Vector2i(c, r)):
+				continue
 			var h: int = abs((c * 37 + r * 73 + c * r * 11))
 			if kind[r * cols + c] == 2:
 				# Tepian pantai (Baris 5) pada ubin air yang menyentuh daratan/pasir
@@ -460,6 +576,8 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 
 	for r: int in rows:
 		for c: int in cols:
+			if is_farm_cell.has(Vector2i(c, r)):
+				continue
 			var idx: int = r * cols + c
 			var h: int = abs((c * 53 + r * 97 + c * r * 17))
 			# 1) Worn Paths di depan pintu rumah / sumur (boleh di zona protected bangunan)
@@ -503,14 +621,8 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 					elif (h % 100) < 6:
 						deco_layer.set_cell(Vector2i(c, r), 0, Vector2i(9 + (h % 4), 7))
 
-	var out_ps: PackedScene = PackedScene.new()
-	out_ps.pack(root)
-	var save_err: Error = ResourceSaver.save(out_ps, scene_path)
-	root.free()
-	if save_err != OK:
-		push_error("Gagal menyimpan %s: %d" % [scene_path, save_err])
-	else:
-		print_rich("  [color=cyan]%s.tscn[/color] -> TileMapLayer (%dx%d ubin)" % [rid, cols, rows])
+	MapBuilderHelper.save_scene(root, scene_path)
+	print_rich("  [color=cyan]%s.tscn[/color] -> TileMapLayer (%dx%d ubin)" % [rid, cols, rows])
 
 
 func _cell_mean_rgb(img: Image, cell_x: int, cell_y: int) -> Vector3:
@@ -529,11 +641,12 @@ func _cell_mean_rgb(img: Image, cell_x: int, cell_y: int) -> Vector3:
 func _remove_trees_on_roads(
 	root: Node2D,
 	kind: Array[int],
+	bare_ground: Array[bool],
 	cols: int,
 	rows: int,
-	is_city: bool
+	skip_removal: bool
 ) -> int:
-	if is_city:
+	if skip_removal:
 		return 0
 	var ysorted: Node = root.get_node_or_null("YSorted")
 	if ysorted == null:
@@ -546,7 +659,8 @@ func _remove_trees_on_roads(
 		var cell: Vector2i = Vector2i(int(floor(pos.x / 16.0)), int(floor(pos.y / 16.0)))
 		if cell.x < 0 or cell.x >= cols or cell.y < 0 or cell.y >= rows:
 			continue
-		if kind[cell.y * cols + cell.x] == 1:
+		var idx: int = cell.y * cols + cell.x
+		if kind[idx] == 1 and not bare_ground[idx]:
 			remove_list.append(child)
 	for child: Node in remove_list:
 		ysorted.remove_child(child)
@@ -600,7 +714,7 @@ func _apply_bare_ground_triggers(
 			elif _name_has_any(lower_name, ["camp", "tent", "fire", "forge", "cage", "palisade", "wagon", "fortress", "hut"]):
 				radius = Vector2i(2, 2)
 			# Kondisi tanah di sekitar benda berat atau titik yang sering didatangi.
-			elif _name_has_any(lower_name, ["rock", "log", "stump", "chest", "shrine"]):
+			elif _name_has_any(lower_name, ["rock", "log", "stump", "chest"]):
 				radius = Vector2i(2, 1)
 
 			if radius != Vector2i.ZERO:
@@ -688,7 +802,7 @@ func _ground_hash(a: int, b: int, seed_value: int) -> int:
 	return value ^ (value >> 16)
 
 
-func _mark_protected_nodes(root: Node2D, protected: Array[bool], cols: int, rows: int) -> void:
+func _mark_protected_nodes(root: Node2D, protected: Array[bool], cols: int, rows: int, rid: String) -> void:
 	var ysorted: Node = root.get_node_or_null("YSorted")
 	if ysorted != null:
 		for ch: Node in ysorted.get_children():
@@ -700,25 +814,40 @@ func _mark_protected_nodes(root: Node2D, protected: Array[bool], cols: int, rows
 			if nm.begins_with("NatTree") or nm.begins_with("BorderTree") or nm.begins_with("NatDeco"):
 				continue
 			var rad: int = 3 if (nm.contains("House") or nm.contains("Inn") or nm.contains("Temple") or nm.contains("Gate") or nm.contains("Fort") or nm.contains("Academy")) else 1
-			var cx: int = int(n2.position.x / 16.0)
-			var cy: int = int(n2.position.y / 16.0)
-			for dy: int in range(-rad, rad + 1):
-				for dx: int in range(-rad, rad + 1):
-					var rr: int = cy + dy
-					var cc: int = cx + dx
-					if rr >= 0 and rr < rows and cc >= 0 and cc < cols:
-						protected[rr * cols + cc] = true
+			_protect_cell(protected, cols, rows, n2.position, rad)
+			if ch is NpcActor and NpcScheduleDatabase.SCHEDULES.has(nm):
+				for raw_slot: Variant in NpcScheduleDatabase.SCHEDULES[nm] as Array:
+					var slot: Dictionary = raw_slot as Dictionary
+					if slot.has("pos"):
+						_protect_cell(protected, cols, rows, slot["pos"] as Vector2, 1)
+					for wp: Variant in slot.get("waypoints", []) as Array:
+						_protect_cell(protected, cols, rows, wp as Vector2, 1)
+
+	for spot_var: Variant in NpcLifeSpotDatabase.get_spots(rid):
+		var spot: Dictionary = spot_var as Dictionary
+		for key: String in ["slots", "approach", "points"]:
+			for pt_var: Variant in spot.get(key, []) as Array:
+				_protect_cell(protected, cols, rows, pt_var as Vector2, 1)
+		if spot.has("door"):
+			_protect_cell(protected, cols, rows, spot["door"] as Vector2, 1)
+
+	for ch_root: Node in root.get_children():
+		if ch_root is Portal:
+			_protect_cell(protected, cols, rows, (ch_root as Node2D).position, 2)
 
 	var spawns: Node = root.get_node_or_null("SpawnPoints")
 	if spawns != null:
 		for sp: Node in spawns.get_children():
 			if sp is Node2D:
-				var sp2: Node2D = sp as Node2D
-				var cx: int = int(sp2.position.x / 16.0)
-				var cy: int = int(sp2.position.y / 16.0)
-				for dy: int in range(-2, 3):
-					for dx: int in range(-2, 3):
-						var rr: int = cy + dy
-						var cc: int = cx + dx
-						if rr >= 0 and rr < rows and cc >= 0 and cc < cols:
-							protected[rr * cols + cc] = true
+				_protect_cell(protected, cols, rows, (sp as Node2D).position, 2)
+
+
+func _protect_cell(protected: Array[bool], cols: int, rows: int, pos: Vector2, rad: int) -> void:
+	var cx: int = int(pos.x / 16.0)
+	var cy: int = int(pos.y / 16.0)
+	for dy: int in range(-rad, rad + 1):
+		for dx: int in range(-rad, rad + 1):
+			var rr: int = cy + dy
+			var cc: int = cx + dx
+			if rr >= 0 and rr < rows and cc >= 0 and cc < cols:
+				protected[rr * cols + cc] = true

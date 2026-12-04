@@ -117,7 +117,7 @@ func _refine(rid: String) -> void:
 	out.pack(root)
 	ResourceSaver.save(out, path)
 	root.free()
-	print("%s: %d sel paving berubah, %d jalan pintu, %d pohon/semak dibuang, %d pot bunga" % [rid, changed.size(), paths_added, removed, pots])
+	print_rich("%s: %d sel paving berubah, %d jalan pintu, %d pohon/semak dibuang, %d pot bunga" % [rid, changed.size(), paths_added, removed, pots])
 
 
 # ---------------------------------------------------------------- helpers

@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_bg6km"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_yard_pergola.png" id="2_ea56j"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_c51lq"]
+size = Vector2(92, 32)
+
+[node name="Yard Pergola" type="StaticBody2D"]
+collision_mask = 0
+script = ExtResource("1_bg6km")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_ea56j")
+offset = Vector2(0, -53)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -18)
+shape = SubResource("RectangleShape2D_c51lq")

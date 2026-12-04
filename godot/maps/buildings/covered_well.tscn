@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_hkvnq"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_covered_well.png" id="2_aqial"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_i7sa7"]
+size = Vector2(54, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_khdkf"]
+size = Vector2(66, 66)
+
+[node name="Covered Well" type="StaticBody2D"]
+collision_mask = 0
+script = ExtResource("1_hkvnq")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_aqial")
+offset = Vector2(0, -51)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -16)
+shape = SubResource("RectangleShape2D_i7sa7")
+
+[node name="FadeArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea"]
+position = Vector2(0, -65)
+shape = SubResource("RectangleShape2D_khdkf")

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dhb6rxcqldv2r"]
+
+[ext_resource type="Script" path="res://tools/pixel_rig_kit_v7_headfix/demo.gd" id="1_dn6k2"]
+
+[node name="PixelRigDemo" type="Node2D" unique_id=178421112]
+script = ExtResource("1_dn6k2")

@@ -13,22 +13,22 @@ size = Vector2(204, 44)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_qjvtm"]
 size = Vector2(216, 236)
 
-[node name="City Academy Dorm" type="StaticBody2D" unique_id=945143930]
+[node name="City Academy Dorm" type="StaticBody2D"]
 collision_mask = 0
 script = ExtResource("1_o5r7i")
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=2003326068]
+[node name="Sprite2D" type="Sprite2D" parent="."]
 texture = SubResource("AtlasTexture_nqd2p")
 offset = Vector2(0, -144)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1073175394]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -24)
 shape = SubResource("RectangleShape2D_apjrv")
 
-[node name="FadeArea" type="Area2D" parent="." unique_id=1979110777]
+[node name="FadeArea" type="Area2D" parent="."]
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea" unique_id=2097406954]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea"]
 position = Vector2(0, -166)
 shape = SubResource("RectangleShape2D_qjvtm")

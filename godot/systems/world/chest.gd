@@ -1,6 +1,10 @@
 class_name ChestProp
 extends StaticBody2D
 
+const SHIMMER_SHADER: Shader = preload("res://systems/world/shimmer_glow.gdshader")
+const TEX_CLOSED: Texture2D = preload("res://assets/art/interior/int_chest.png")
+const TEX_OPEN: Texture2D = preload("res://assets/art/interior/int_chest_open.png")
+
 @export var chest_id: StringName = &"chest_01"
 @export var reward_item_id: StringName = &"potion"
 @export var reward_qty: int = 1
@@ -9,16 +13,54 @@ extends StaticBody2D
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var interactable: Interactable = $Interactable
 
+var _shimmer_mat: ShaderMaterial = null
+
 
 func _ready() -> void:
 	interactable.prompt_key = "prompt_chest"
 	interactable.interacted.connect(_on_interacted)
+	if EventsBus.ref != null and EventsBus.ref.has_signal(&"visual_quality_changed"):
+		EventsBus.ref.visual_quality_changed.connect(_on_quality_changed)
+	_refresh_visual()
+
+
+func _on_quality_changed(_high: bool) -> void:
 	_refresh_visual()
 
 
 func _refresh_visual() -> void:
 	var opened: bool = bool(GameStateStore.ref.get_flag(chest_id, false))
-	sprite.modulate = Color(0.55, 0.52, 0.48, 0.85) if opened else Color.WHITE
+	if opened:
+		sprite.texture = TEX_OPEN
+		sprite.offset = Vector2(0.0, -15.5)
+		sprite.modulate = Color(0.92, 0.90, 0.88, 1.0)
+	else:
+		sprite.texture = TEX_CLOSED
+		sprite.offset = Vector2(0.0, -13.5)
+		sprite.modulate = Color.WHITE
+	var high: bool = GameStateStore.ref == null or GameStateStore.ref.visual_quality_high
+	if opened or not high:
+		sprite.material = null
+	else:
+		if _shimmer_mat == null:
+			_shimmer_mat = ShaderMaterial.new()
+			_shimmer_mat.shader = SHIMMER_SHADER
+			_shimmer_mat.set_shader_parameter(&"shine_color", Color(1.0, 0.95, 0.72, 1.0))
+			_shimmer_mat.set_shader_parameter(&"shine_strength", 0.50)
+			_shimmer_mat.set_shader_parameter(&"cycle_seconds", 4.0)
+			_shimmer_mat.set_shader_parameter(&"phase_offset", float(abs(String(chest_id).hash()) % 400) / 100.0)
+		sprite.material = _shimmer_mat
+
+
+func _play_open_pop() -> void:
+	# Animasi rig engsel tutup peti: sedikit mengempis lalu melenting membuka tutup + pilar cahaya & ikon hadiah!
+	var tw: Tween = create_tween()
+	tw.tween_property(sprite, "scale", Vector2(1.12, 0.86), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(_refresh_visual)
+	tw.tween_property(sprite, "scale", Vector2(0.94, 1.12), 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_SINE)
+	if get_parent() != null:
+		ExplorationJuiceFx.spawn_chest_reveal(get_parent(), global_position + Vector2(0.0, -14.0), reward_item_id, reward_gold)
 
 
 func _on_interacted(_by: Node) -> void:
@@ -27,8 +69,9 @@ func _on_interacted(_by: Node) -> void:
 		EventsBus.ref.notification_requested.emit(tr("msg_chest_empty"))
 		return
 	gs.set_flag(chest_id, true)
-	_refresh_visual()
-	AudioService.ref.play_sfx_id(&"chest")
+	_play_open_pop()
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_sfx_id(&"chest")
 
 	var parts: PackedStringArray = PackedStringArray()
 	if not String(reward_item_id).is_empty() and reward_qty > 0:
@@ -42,4 +85,5 @@ func _on_interacted(_by: Node) -> void:
 		parts.append("%d %s" % [reward_gold, tr("ui_gold")])
 	var summary: String = ", ".join(parts)
 	EventsBus.ref.notification_requested.emit(tr("msg_chest_open") % summary)
-	DamageNumber.spawn(get_parent(), global_position, "+%s" % summary, Color(1.0, 0.88, 0.35))
+	if get_parent() != null and DisplayServer.get_name() != "headless":
+		DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -38.0), "+%s" % summary, Color(1.0, 0.88, 0.35))

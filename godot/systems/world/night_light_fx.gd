@@ -4,6 +4,7 @@ extends RefCounted
 
 static var _grad_tex: Texture2D = null
 static var _unshaded_mat: CanvasItemMaterial = null
+static var _additive_mat: CanvasItemMaterial = null
 static var _window_cache: Dictionary = {}
 
 
@@ -15,6 +16,101 @@ static func night_factor(hour: float) -> float:
 	if hour >= 5.0 and hour < 6.5:
 		return 1.0 - (hour - 5.0) / 1.5
 	return 0.0
+
+
+## Klasifikasi pola lampu bangunan:
+## - "all_night": penginapan, kedai, kuil, katedral, barak, akademi, asrama — hangat sepanjang malam.
+## - "shop": toko, bengkel, pasar, roti, apotek, klinik, balai — redup setelah jam tutup malam (~21.0–22.5).
+## - "home": rumah warga — menyala bertahap saat senja, lalu sebagian meredup saat jam tidur larut (~22.2–00.5).
+static func classify_building_light_profile(path: String, node_name: String = "") -> String:
+	var lp: String = (path + "|" + node_name).to_lower()
+	for kw: String in [
+		"inn", "tavern", "temple", "cathedral", "church", "barracks", "gar_hall",
+		"acad", "dorm", "guild", "archive", "library", "arena_hall", "bld_main", "bld_canteen",
+	]:
+		if lp.contains(kw):
+			return "all_night"
+	for kw: String in [
+		"shop", "bakery", "apothecary", "blacksmith", "smith", "bld_forge", "auction",
+		"clinic", "lab", "balai_dewan", "dewan", "council", "carpenter", "industrial",
+	]:
+		if lp.contains(kw):
+			return "shop"
+	return "home"
+
+
+## Faktor cahaya bangunan per individu (0..1): menyala bergantian saat senja, menghangat saat hujan siang,
+## dan meredup bertahap saat larut malam sesuai profil bangunan.
+static func building_light_factor(hour: float, seed_key: String, profile: String = "home", rain_intensity: float = 0.0) -> float:
+	var h: float = fposmod(hour, 24.0)
+	var hv: int = absi(seed_key.hash())
+	var f1: float = float(hv % 1000) / 1000.0
+	var f2: float = float((hv / 97) % 1000) / 1000.0
+
+	# Stagger senja: -0.35 .. +0.85 jam dari 17.50 (17:09 sampai 18:21), ramp 0.65 jam
+	var dusk_start: float = 17.5 + lerpf(-0.35, 0.85, f1)
+	var dusk_end: float = dusk_start + 0.65
+	# Stagger fajar: padam bertahap 05:10 .. 06:45
+	var dawn_start: float = 5.15 + lerpf(0.0, 0.70, f2)
+	var dawn_end: float = dawn_start + 0.85
+
+	var base_k: float = 0.0
+	if h >= dusk_end or h < dawn_start:
+		base_k = 1.0
+	elif h >= dusk_start and h < dusk_end:
+		base_k = (h - dusk_start) / (dusk_end - dusk_start)
+	elif h >= dawn_start and h < dawn_end:
+		base_k = 1.0 - (h - dawn_start) / (dawn_end - dawn_start)
+
+	# Redup larut malam agar desa/kota terasa punya ritme tidur alami
+	if profile == "home" and base_k > 0.0:
+		var is_night_owl: bool = (hv % 5) == 0
+		var sleep_floor: float = 0.52 if is_night_owl else lerpf(0.12, 0.28, f2)
+		var sleep_start: float = 22.1 + lerpf(0.0, 1.6, f1)
+		var sleep_end: float = sleep_start + 0.75
+		var wake_start: float = 4.6 + lerpf(0.0, 0.55, f2)
+		var wake_end: float = wake_start + 0.55
+		var night_mult: float = 1.0
+		if h >= sleep_end or h < wake_start:
+			night_mult = sleep_floor
+		elif h >= sleep_start and h < sleep_end:
+			night_mult = lerpf(1.0, sleep_floor, (h - sleep_start) / (sleep_end - sleep_start))
+		elif h >= wake_start and h < wake_end:
+			night_mult = lerpf(sleep_floor, 0.78, (h - wake_start) / (wake_end - wake_start))
+		base_k *= night_mult
+	elif profile == "shop" and base_k > 0.0:
+		var close_start: float = 20.8 + lerpf(0.0, 1.3, f1)
+		var close_end: float = close_start + 0.7
+		var open_start: float = 5.6 + lerpf(0.0, 0.5, f2)
+		var shop_floor: float = 0.20
+		var shop_mult: float = 1.0
+		if h >= close_end or h < open_start:
+			shop_mult = shop_floor
+		elif h >= close_start and h < close_end:
+			shop_mult = lerpf(1.0, shop_floor, (h - close_start) / (close_end - close_start))
+		base_k *= shop_mult
+
+	# Hujan siang/sore: jendela menyala hangat lembut agar kota tetap terasa nyaman
+	var ri: float = clampf(rain_intensity, 0.0, 1.0)
+	if ri > 0.12:
+		var rain_floor: float = ri * (0.62 if profile == "all_night" else (0.54 if profile == "shop" else 0.46))
+		base_k = maxf(base_k, rain_floor)
+
+	return clampf(base_k, 0.0, 1.0)
+
+
+## Variasi tipis rona kuning hangat jendela per rumah (lilin, madu, amber).
+static func building_warm_tint(seed_key: String) -> Color:
+	var idx: int = absi(seed_key.hash()) % 4
+	match idx:
+		0:
+			return Color(1.0, 0.88, 0.52, 1.0) # Emas madu
+		1:
+			return Color(1.0, 0.81, 0.44, 1.0) # Amber lilin
+		2:
+			return Color(1.0, 0.92, 0.64, 1.0) # Krim hangat
+		_:
+			return Color(1.0, 0.77, 0.42, 1.0) # Perapian senja
 
 
 static func radial_light_texture() -> Texture2D:
@@ -40,9 +136,22 @@ static func unshaded_material() -> CanvasItemMaterial:
 	return _unshaded_mat
 
 
+static func additive_light_material() -> CanvasItemMaterial:
+	if _additive_mat == null:
+		_additive_mat = CanvasItemMaterial.new()
+		_additive_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_additive_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	return _additive_mat
+
+
 static func is_lit_building_path(path: String) -> bool:
 	var lp: String = path.to_lower()
-	for kw: String in ["house", "inn", "blacksmith", "temple", "acad", "dorm", "shop", "guild", "tavern"]:
+	for kw: String in [
+		"house", "inn", "blacksmith", "temple", "acad", "bld_", "dorm", "shop", "guild", "tavern",
+		"cathedral", "church", "balai_dewan", "dewan", "council", "manor", "bakery", "apothecary",
+		"carpenter", "barracks", "gar_hall", "library", "canteen", "clinic", "lab", "auction",
+		"archive", "smith", "city_", "industrial", "arena_hall", "garden_shed",
+	]:
 		if lp.contains(kw):
 			return true
 	return false
@@ -52,26 +161,123 @@ static func window_glow_for(tex: Texture2D) -> Texture2D:
 	if tex == null:
 		return null
 	var key: String = tex.resource_path
+	if tex is AtlasTexture and (tex as AtlasTexture).atlas != null:
+		key = "%s@%s" % [(tex as AtlasTexture).atlas.resource_path, str((tex as AtlasTexture).region)]
 	if not key.is_empty() and _window_cache.has(key):
 		return _window_cache[key] as Texture2D
 	var img: Image = tex.get_image()
 	if img == null:
 		return null
+	if img.is_compressed():
+		img.decompress()
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
 	var w: int = img.get_width()
 	var h: int = img.get_height()
-	var out: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var min_y: int = int(float(h) * 0.42)
+	var total_px: int = w * h
+	var src_bytes: PackedByteArray = img.get_data()
+	var cand: PackedByteArray = PackedByteArray()
+	cand.resize(total_px)
+	var solid: PackedByteArray = PackedByteArray()
+	solid.resize(total_px)
+	for idx: int in total_px:
+		var bi: int = idx << 2
+		var a_b: int = src_bytes[bi + 3]
+		if a_b >= 64:
+			solid[idx] = 1
+		if a_b < 217:
+			continue
+		var r_b: int = src_bytes[bi]
+		var g_b: int = src_bytes[bi + 1]
+		var b_b: int = src_bytes[bi + 2]
+		var v_b: int = maxi(r_b, maxi(g_b, b_b))
+		var blue_pane: bool = b_b > r_b + 10 and b_b * 100 >= g_b * 88 and v_b >= 36 and v_b < 220
+		var stained_pane: bool = r_b > g_b + 13 and b_b > g_b + 8 and v_b >= 30 and v_b <= 72
+		if blue_pane or stained_pane:
+			cand[idx] = 1
+
+	var vis: PackedByteArray = PackedByteArray()
+	vis.resize(total_px)
+	var out_bytes: PackedByteArray = PackedByteArray()
+	out_bytes.resize(total_px * 4)
+	var min_allowed_y: int = int(float(h) * 0.44)
+	var max_allowed_y: int = int(float(h) * 0.93)
+	var min_allowed_x: int = int(float(w) * 0.14)
+	var max_allowed_x: int = int(float(w) * 0.86)
 	var found: bool = false
-	for y: int in range(min_y, h):
-		for x: int in w:
-			var c: Color = img.get_pixel(x, y)
-			if c.a < 0.8:
+	var queue: PackedInt32Array = PackedInt32Array()
+
+	for sy: int in range(min_allowed_y, max_allowed_y):
+		var row_base: int = sy * w
+		for sx: int in range(min_allowed_x, max_allowed_x):
+			var start_idx: int = row_base + sx
+			if cand[start_idx] == 0 or vis[start_idx] != 0:
 				continue
-			# Kaca jendela bernuansa biru/abu-biru sejuk pada dinding bangunan
-			if c.b > c.r + 0.06 and c.b >= c.g * 0.92 and c.v > 0.24 and c.v < 0.88:
-				out.set_pixel(x, y, Color(1.0, 0.88, 0.44, 0.92))
-				found = true
-	var res: Texture2D = ImageTexture.create_from_image(out) if found else null
+			queue.clear()
+			queue.append(start_idx)
+			vis[start_idx] = 1
+			var head_i: int = 0
+			var touches_transp: bool = false
+			var min_x: int = sx
+			var max_x: int = sx
+			var min_y: int = sy
+			var max_y: int = sy
+			while head_i < queue.size():
+				var cur_idx: int = queue[head_i]
+				head_i += 1
+				var cx: int = cur_idx % w
+				var cy: int = cur_idx / w
+				if cx < min_x:
+					min_x = cx
+				if cx > max_x:
+					max_x = cx
+				if cy < min_y:
+					min_y = cy
+				if cy > max_y:
+					max_y = cy
+				if cx < 3 or cx >= w - 3 or cy < 3 or cy >= h - 3:
+					touches_transp = true
+				elif solid[cy * w + (cx - 3)] == 0 or solid[cy * w + (cx + 3)] == 0 or solid[(cy - 3) * w + cx] == 0 or solid[(cy + 3) * w + cx] == 0:
+					touches_transp = true
+				for dy: int in range(-1, 2):
+					for dx: int in range(-1, 2):
+						if dx == 0 and dy == 0:
+							continue
+						var nx: int = cx + dx
+						var ny: int = cy + dy
+						if nx < 0 or nx >= w or ny < 0 or ny >= h:
+							touches_transp = true
+							continue
+						var nidx: int = ny * w + nx
+						if solid[nidx] == 0:
+							touches_transp = true
+							continue
+						if cand[nidx] != 0 and vis[nidx] == 0:
+							vis[nidx] = 1
+							queue.append(nidx)
+			if touches_transp:
+				continue
+			if min_y < min_allowed_y or max_y > max_allowed_y or min_x < min_allowed_x or max_x > max_allowed_x:
+				continue
+			var area: int = queue.size()
+			var bw: int = max_x - min_x + 1
+			var bh: int = max_y - min_y + 1
+			if area < 5 or area > 180 or bw < 2 or bw > 22 or bh < 3 or bh > 28:
+				continue
+			if float(bw) / float(bh) > 3.2 or float(bh) / float(bw) > 4.5:
+				continue
+			for pidx: int in queue:
+				var obi: int = pidx << 2
+				out_bytes[obi] = 255
+				out_bytes[obi + 1] = 224
+				out_bytes[obi + 2] = 112
+				out_bytes[obi + 3] = 235
+			found = true
+
+	var res: Texture2D = null
+	if found:
+		var out: Image = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, out_bytes)
+		res = ImageTexture.create_from_image(out)
 	if not key.is_empty():
 		_window_cache[key] = res
 	return res

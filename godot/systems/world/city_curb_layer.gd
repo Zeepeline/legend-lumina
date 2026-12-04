@@ -41,19 +41,17 @@ var clear_erasers_action: Callable = clear_eraser_areas
 		tampilkan_area_penghapus = value
 		queue_redraw()
 
-const SHADOW_COLOR: Color = Color("514a43")
-const STONE_COLOR: Color = Color("aaa297")
-const HIGHLIGHT_COLOR: Color = Color("d5cbb8")
-const STONE_LENGTH: float = 9.0
-const MODULE_LENGTH: float = 10.0
+const SHADOW_COLOR: Color = Color("524a42")
+const JOINT_COLOR: Color = Color("80776c")
+const STONE_COLOR: Color = Color("b6ada0")
+const HIGHLIGHT_COLOR: Color = Color("ded6c7")
+const MODULE_LENGTH: float = 8.0
 const ROAD_ATLAS_ROW: int = 9
 const PAVING_ATLAS_ROW: int = 1
 const CITY_VARIANT_COUNT: int = 4
 
 
 func _ready() -> void:
-	# Scene lama sudah menyimpan segmennya. Scene baru (mis. Akademi) boleh
-	# membangun preview pertamanya langsung dari GroundTerrain.
 	if curb_segments.is_empty():
 		rebuild_from_ground_terrain()
 	else:
@@ -66,7 +64,8 @@ func rebuild_from_ground_terrain() -> void:
 		return
 	var ground: TileMapLayer = parent_node.get_node_or_null("GroundTerrain") as TileMapLayer
 	if ground == null or ground.tile_set == null:
-		push_warning("CityCurbs membutuhkan sibling GroundTerrain")
+		if curb_segments.is_empty():
+			push_warning("CityCurbs membutuhkan GroundTerrain atau curb_segments tersimpan")
 		return
 
 	var used_rect: Rect2i = ground.get_used_rect()
@@ -76,7 +75,7 @@ func rebuild_from_ground_terrain() -> void:
 	var tile_size: Vector2i = ground.tile_set.tile_size
 	var rebuilt: PackedVector2Array = PackedVector2Array()
 
-	# Batas horizontal antara baris paving jalan putih dan trotoar abu-abu.
+	# Batas horizontal semua permukaan kota tepat pada grid 16x16 GroundTerrain.
 	for row: int in range(used_rect.position.y + 1, used_rect.end.y):
 		var run_start: int = -1
 		for col: int in range(used_rect.position.x, used_rect.end.x + 1):
@@ -84,7 +83,7 @@ func rebuild_from_ground_terrain() -> void:
 			if col < used_rect.end.x:
 				var above: int = _ground_kind(ground, Vector2i(col, row - 1))
 				var below: int = _ground_kind(ground, Vector2i(col, row))
-				is_boundary = (above == 2 and below == 1) or (above == 1 and below == 2)
+				is_boundary = _is_curb_boundary(above, below)
 			if is_boundary and run_start < 0:
 				run_start = col
 			elif not is_boundary and run_start >= 0:
@@ -92,7 +91,7 @@ func rebuild_from_ground_terrain() -> void:
 				rebuilt.append(ground.position + Vector2(col * tile_size.x, row * tile_size.y))
 				run_start = -1
 
-	# Batas vertikal antara kolom paving jalan putih dan trotoar abu-abu.
+	# Batas vertikal semua permukaan kota tepat pada grid 16x16 GroundTerrain.
 	for col: int in range(used_rect.position.x + 1, used_rect.end.x):
 		var run_start: int = -1
 		for row: int in range(used_rect.position.y, used_rect.end.y + 1):
@@ -100,7 +99,7 @@ func rebuild_from_ground_terrain() -> void:
 			if row < used_rect.end.y:
 				var left: int = _ground_kind(ground, Vector2i(col - 1, row))
 				var right: int = _ground_kind(ground, Vector2i(col, row))
-				is_boundary = (left == 2 and right == 1) or (left == 1 and right == 2)
+				is_boundary = _is_curb_boundary(left, right)
 			if is_boundary and run_start < 0:
 				run_start = row
 			elif not is_boundary and run_start >= 0:
@@ -165,15 +164,39 @@ func _ground_kind(ground: TileMapLayer, cell: Vector2i) -> int:
 	return 0
 
 
+func _is_curb_boundary(first: int, second: int) -> bool:
+	return first != second and (first > 0 or second > 0)
+
+
 func _draw() -> void:
+	var corners: Dictionary = {}
+	var drawn: PackedVector2Array = PackedVector2Array()
 	for idx: int in range(0, curb_segments.size() - 1, 2):
 		var fragments: PackedVector2Array = _subtract_eraser_areas(curb_segments[idx], curb_segments[idx + 1])
-		for fragment_idx: int in range(0, fragments.size() - 1, 2):
-			_draw_curb_segment(fragments[fragment_idx], fragments[fragment_idx + 1])
-	# Curb manual digambar terakhir sehingga bisa dipakai untuk mengembalikan
-	# potongan tertentu setelah area penghapus dibuat.
+		for f_idx: int in range(0, fragments.size() - 1, 2):
+			drawn.append(fragments[f_idx])
+			drawn.append(fragments[f_idx + 1])
 	for idx: int in range(0, manual_segments.size() - 1, 2):
-		_draw_curb_segment(manual_segments[idx], manual_segments[idx + 1])
+		drawn.append(manual_segments[idx])
+		drawn.append(manual_segments[idx + 1])
+
+	# Pass 1: Bayangan dasar tipis di sisi bawah/kanan agar tidak menimpa badan batu tetangga
+	for idx: int in range(0, drawn.size() - 1, 2):
+		_draw_curb_shadow(drawn[idx], drawn[idx + 1])
+		corners[Vector2i(roundi(drawn[idx].x), roundi(drawn[idx].y))] = true
+		corners[Vector2i(roundi(drawn[idx + 1].x), roundi(drawn[idx + 1].y))] = true
+
+	# Pass 2: Badan batu kapur hangat + sorotan tepi kiri/atas + nat setiap 8 px (2 batu per ubin 16 px)
+	for idx: int in range(0, drawn.size() - 1, 2):
+		_draw_curb_body(drawn[idx], drawn[idx + 1])
+
+	# Pass 3: Batu penutup sudut 4x4 rapi di setiap pertemuan sudut L / T
+	for k: Variant in corners.keys():
+		var pt: Vector2i = k as Vector2i
+		draw_rect(Rect2(float(pt.x - 1), float(pt.y - 1), 3.0, 3.0), STONE_COLOR)
+		draw_rect(Rect2(float(pt.x - 1), float(pt.y - 1), 2.0, 1.0), HIGHLIGHT_COLOR)
+		draw_rect(Rect2(float(pt.x - 1), float(pt.y), 1.0, 1.0), HIGHLIGHT_COLOR)
+
 	if Engine.is_editor_hint() and tampilkan_area_penghapus:
 		for area: Rect2 in eraser_areas:
 			draw_rect(area, Color(0.9, 0.18, 0.16, 0.18), true)
@@ -203,7 +226,6 @@ func _subtract_eraser_areas(start: Vector2, finish: Vector2) -> PackedVector2Arr
 
 
 func _segment_rect_interval(start: Vector2, finish: Vector2, area: Rect2) -> Vector2:
-	# Liang-Barsky: menghasilkan interval t pada garis yang berada di dalam area.
 	var delta: Vector2 = finish - start
 	var enter: float = 0.0
 	var exit: float = 1.0
@@ -230,25 +252,44 @@ func _segment_rect_interval(start: Vector2, finish: Vector2, area: Rect2) -> Vec
 	return Vector2(clampf(enter, 0.0, 1.0), clampf(exit, 0.0, 1.0))
 
 
-func _draw_curb_segment(start: Vector2, finish: Vector2) -> void:
-	var delta: Vector2 = finish - start
-	var length: float = delta.length()
+func _draw_curb_shadow(start: Vector2, finish: Vector2) -> void:
+	if start.distance_to(finish) < 2.0:
+		return
+	var is_horiz: bool = absf(finish.y - start.y) <= absf(finish.x - start.x)
+	if is_horiz:
+		var x0: float = roundf(minf(start.x, finish.x)) - 1.0
+		var x1: float = roundf(maxf(start.x, finish.x)) + 2.0
+		var y: float = roundf(start.y)
+		draw_rect(Rect2(x0, y - 2.0, x1 - x0, 5.0), SHADOW_COLOR)
+	else:
+		var y0: float = roundf(minf(start.y, finish.y)) - 1.0
+		var y1: float = roundf(maxf(start.y, finish.y)) + 2.0
+		var x: float = roundf(start.x)
+		draw_rect(Rect2(x - 2.0, y0, 5.0, y1 - y0), SHADOW_COLOR)
+
+
+func _draw_curb_body(start: Vector2, finish: Vector2) -> void:
+	var length: float = start.distance_to(finish)
 	if length < 2.0:
 		return
-	var direction: Vector2 = delta / length
-	draw_line(start + Vector2(0.0, 2.0), finish + Vector2(0.0, 2.0), SHADOW_COLOR, 6.0, false)
-	var cursor: float = 0.0
-	while cursor < length:
-		var stone_end: float = minf(cursor + STONE_LENGTH, length)
-		if stone_end - cursor >= 2.0:
-			var stone_start: Vector2 = start + direction * cursor
-			var stone_finish: Vector2 = start + direction * stone_end
-			draw_line(stone_start, stone_finish, STONE_COLOR, 4.0, false)
-			draw_line(
-				stone_start + Vector2(0.0, -1.0),
-				stone_finish + Vector2(0.0, -1.0),
-				HIGHLIGHT_COLOR,
-				1.0,
-				false
-			)
-		cursor += MODULE_LENGTH
+	var is_horiz: bool = absf(finish.y - start.y) <= absf(finish.x - start.x)
+	if is_horiz:
+		var x0: float = roundf(minf(start.x, finish.x)) - 1.0
+		var x1: float = roundf(maxf(start.x, finish.x)) + 1.0
+		var y: float = roundf(start.y)
+		draw_rect(Rect2(x0, y - 1.0, x1 - x0, 3.0), STONE_COLOR)
+		draw_rect(Rect2(x0, y - 1.0, x1 - x0, 1.0), HIGHLIGHT_COLOR)
+		var jx: float = ceilf((x0 + 2.0) / MODULE_LENGTH) * MODULE_LENGTH
+		while jx < x1 - 2.0:
+			draw_rect(Rect2(jx, y - 1.0, 1.0, 3.0), JOINT_COLOR)
+			jx += MODULE_LENGTH
+	else:
+		var y0: float = roundf(minf(start.y, finish.y)) - 1.0
+		var y1: float = roundf(maxf(start.y, finish.y)) + 1.0
+		var x: float = roundf(start.x)
+		draw_rect(Rect2(x - 1.0, y0, 3.0, y1 - y0), STONE_COLOR)
+		draw_rect(Rect2(x - 1.0, y0, 1.0, y1 - y0), HIGHLIGHT_COLOR)
+		var jy: float = ceilf((y0 + 2.0) / MODULE_LENGTH) * MODULE_LENGTH
+		while jy < y1 - 2.0:
+			draw_rect(Rect2(x - 1.0, jy, 3.0, 1.0), JOINT_COLOR)
+			jy += MODULE_LENGTH

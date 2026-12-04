@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_08wyc"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_corner_l_house.png" id="2_bonqb"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dwnmf"]
+size = Vector2(114, 46)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_l8hsl"]
+size = Vector2(126, 120)
+
+[node name="Corner L House" type="StaticBody2D"]
+collision_mask = 0
+script = ExtResource("1_08wyc")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_bonqb")
+offset = Vector2(0, -87)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -25)
+shape = SubResource("RectangleShape2D_dwnmf")
+
+[node name="FadeArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea"]
+position = Vector2(0, -110)
+shape = SubResource("RectangleShape2D_l8hsl")

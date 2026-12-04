@@ -6,14 +6,14 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_12fvp"]
 size = Vector2(480, 26)
 
-[node name="Citywall R" type="StaticBody2D" unique_id=1842243422]
+[node name="Citywall R" type="StaticBody2D"]
 collision_mask = 0
 script = ExtResource("1_c5o6m")
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1720319817]
+[node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource("2_jr0tk")
 offset = Vector2(0, -33)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1345090108]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -15)
 shape = SubResource("RectangleShape2D_12fvp")

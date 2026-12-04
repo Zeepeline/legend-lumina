@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_qsohi"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_market_pavilion.png" id="2_bwq4d"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wnfjc"]
+size = Vector2(88, 32)
+
+[node name="Market Pavilion" type="StaticBody2D"]
+collision_mask = 0
+script = ExtResource("1_qsohi")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_bwq4d")
+offset = Vector2(0, -51)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -18)
+shape = SubResource("RectangleShape2D_wnfjc")

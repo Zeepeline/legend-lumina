@@ -1,0 +1,293 @@
+class_name HomesteadController
+extends Node2D
+## Pengendali Markas Rumah Arka (Pilar 3 & 4 GAME_DESIGN.md):
+## Merender fasilitas pemugaran 1:1 pixel-perfect tanpa scaling pecahan (Bengkel, Dapur Rempah,
+## Studi Mantra), cermin ganti pakaian, serta menghadirkan kunjungan Sekutu Setia (Rank >= 2).
+
+const BOX_TEX: Texture2D = preload("res://assets/art/interior/int_box_small.png")
+const HONEY_TEX: Texture2D = preload("res://assets/art/ui/ic_item_honey.png")
+const SHARD_TEX: Texture2D = preload("res://assets/art/ui/ic_item_shard.png")
+const LOFT_LADDER_TEX: Texture2D = preload("res://assets/art/interior/prop_loft_ladder.png")
+const SHIMMER_SHADER: Shader = preload("res://systems/world/shimmer_glow.gdshader")
+const NPC_SCENE_PATH: String = "res://systems/npc/npc.tscn"
+const REDRAW_STEP: float = 0.066
+
+var _time: float = 0.0
+var _redraw_accum: float = 0.0
+var _study_crystal: Sprite2D = null
+var _has_kitchen: bool = false
+var _has_workshop: bool = false
+var _has_study: bool = false
+var _has_gallery: bool = false
+
+
+func _ready() -> void:
+	name = "HomesteadController"
+	y_sort_enabled = true
+	if EventsBus.ref != null:
+		if not EventsBus.ref.homestead_changed.is_connected(_rebuild_homestead):
+			EventsBus.ref.homestead_changed.connect(_rebuild_homestead)
+		if EventsBus.ref.has_signal(&"visual_quality_changed") and not EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
+			EventsBus.ref.visual_quality_changed.connect(_on_quality_changed)
+	_rebuild_homestead()
+
+
+func _exit_tree() -> void:
+	if EventsBus.ref != null:
+		if EventsBus.ref.homestead_changed.is_connected(_rebuild_homestead):
+			EventsBus.ref.homestead_changed.disconnect(_rebuild_homestead)
+		if EventsBus.ref.has_signal(&"visual_quality_changed") and EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
+			EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
+
+
+func _on_quality_changed(_high: bool) -> void:
+	_update_process_state()
+	queue_redraw()
+
+
+func _update_process_state() -> void:
+	var high: bool = GameStateStore.ref == null or GameStateStore.ref.visual_quality_high
+	set_process(high and (_has_kitchen or _has_workshop or _has_study or _has_gallery))
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_redraw_accum += delta
+	if _redraw_accum < REDRAW_STEP:
+		return
+	_redraw_accum = 0.0
+	if _study_crystal != null and is_instance_valid(_study_crystal):
+		_study_crystal.position.y = 30.0 + roundf(sin(_time * 2.4) * 1.0)
+	if _has_kitchen or _has_workshop or _has_study or _has_gallery:
+		queue_redraw()
+
+
+func _draw() -> void:
+	if _has_kitchen:
+		# Kepulan uap hangat piksel 1-px dari perapian & hidangan meja
+		for i: int in 3:
+			var p: float = fmod(_time * 0.55 + float(i) * 0.33, 1.0)
+			var sx: float = roundf(36.0 + sin(p * TAU + float(i)) * 2.0)
+			var sy: float = roundf(36.0 - p * 8.0)
+			draw_rect(Rect2(sx, sy, 1.0, 1.0), Color(1.0, 0.96, 0.88, (1.0 - p) * 0.55))
+	if _has_workshop:
+		var pulse_w: float = 0.5 + 0.5 * sin(_time * 3.2)
+		draw_rect(Rect2(21.0, 54.0, 2.0, 1.0), Color(1.0, 0.88, 0.44, 0.50 + pulse_w * 0.40))
+	if _has_study:
+		var cy: float = _study_crystal.position.y if _study_crystal != null else 30.0
+		ExplorationJuiceFx.draw_pixel_filled_ellipse(self, Vector2(68.0, cy), 7.0, 7.0, Color(0.45, 0.92, 1.0, 0.18 + 0.08 * sin(_time * 2.8)))
+	if _has_gallery:
+		var pulse_g: float = 0.5 + 0.5 * sin(_time * 2.4)
+		draw_rect(Rect2(83.0, 12.0, 8.0, 4.0), Color(1.0, 0.88, 0.52, 0.28 + pulse_g * 0.22))
+
+
+func _rebuild_homestead() -> void:
+	_study_crystal = null
+	for ch: Node in get_children():
+		ch.queue_free()
+
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		set_process(false)
+		return
+
+	_has_workshop = gs.has_homestead_upgrade(&"workshop")
+	_has_kitchen = gs.has_homestead_upgrade(&"kitchen")
+	_has_study = gs.has_homestead_upgrade(&"arcane_study")
+	_has_gallery = gs.has_homestead_upgrade(&"gallery_wing")
+	_update_process_state()
+
+	_spawn_wardrobe_spot()
+	if _has_workshop:
+		_spawn_workshop_station()
+	if _has_kitchen:
+		_spawn_kitchen_decor()
+	if _has_study:
+		_spawn_study_station()
+	if _has_gallery:
+		_spawn_gallery_ladder()
+	_spawn_visiting_ally(gs)
+	queue_redraw()
+
+
+func _spawn_wardrobe_spot() -> void:
+	var ia: Interactable = Interactable.new()
+	ia.name = "HomeWardrobeSpot"
+	ia.position = Vector2(98.0, 71.0)
+	ia.prompt_key = "prompt_home_wardrobe"
+	ia.collision_layer = 64
+	ia.collision_mask = 0
+	var cs: CollisionShape2D = CollisionShape2D.new()
+	var sh: CircleShape2D = CircleShape2D.new()
+	sh.radius = 12.0
+	cs.shape = sh
+	ia.add_child(cs)
+	ia.interacted.connect(_on_toggle_outfit)
+	add_child(ia)
+
+
+func _on_toggle_outfit(_by: Node) -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return
+	var next_skin: StringName = gs.toggle_skin()
+	if AudioService.ref != null:
+		AudioService.ref.play_sfx_id(&"heal")
+	var outfit_name: String = tr("skin_tunic_red") if next_skin == &"mc2" else tr("skin_tunic_village")
+	if EventsBus.ref != null:
+		EventsBus.ref.notification_requested.emit(tr("msg_outfit_changed") % outfit_name)
+
+
+func _spawn_workshop_station() -> void:
+	var box_spr: Sprite2D = Sprite2D.new()
+	box_spr.name = "WorkshopToolbox"
+	box_spr.texture = BOX_TEX
+	box_spr.position = Vector2(22.0, 61.0)
+	add_child(box_spr)
+
+	var ia: Interactable = Interactable.new()
+	ia.name = "HomeWorkshopSpot"
+	ia.position = Vector2(28.0, 62.0)
+	ia.prompt_key = "prompt_home_workshop"
+	ia.collision_layer = 64
+	ia.collision_mask = 0
+	var cs: CollisionShape2D = CollisionShape2D.new()
+	var sh: CircleShape2D = CircleShape2D.new()
+	sh.radius = 13.0
+	cs.shape = sh
+	ia.add_child(cs)
+	ia.interacted.connect(func(_by: Node) -> void:
+		if EventsBus.ref != null:
+			EventsBus.ref.forge_craft_requested.emit()
+	)
+	add_child(ia)
+
+
+func _spawn_kitchen_decor() -> void:
+	var jar: Sprite2D = Sprite2D.new()
+	jar.name = "KitchenSpiceRack"
+	jar.texture = HONEY_TEX
+	jar.position = Vector2(44.0, 61.0)
+	add_child(jar)
+
+
+func _spawn_study_station() -> void:
+	_study_crystal = Sprite2D.new()
+	_study_crystal.name = "StudyFocusCrystal"
+	_study_crystal.texture = SHARD_TEX
+	_study_crystal.position = Vector2(68.0, 30.0)
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = SHIMMER_SHADER
+	mat.set_shader_parameter(&"shine_color", Color(0.85, 0.99, 1.0, 1.0))
+	mat.set_shader_parameter(&"shine_strength", 0.78)
+	mat.set_shader_parameter(&"cycle_seconds", 2.6)
+	mat.set_shader_parameter(&"band_width", 0.22)
+	mat.set_shader_parameter(&"pulse_strength", 0.18)
+	_study_crystal.material = mat
+	add_child(_study_crystal)
+
+	var ia: Interactable = Interactable.new()
+	ia.name = "HomeArcaneStudySpot"
+	ia.position = Vector2(68.0, 48.0)
+	ia.prompt_key = "prompt_home_study"
+	ia.collision_layer = 64
+	ia.collision_mask = 0
+	var cs: CollisionShape2D = CollisionShape2D.new()
+	var sh: CircleShape2D = CircleShape2D.new()
+	sh.radius = 13.0
+	cs.shape = sh
+	ia.add_child(cs)
+	ia.interacted.connect(func(_by: Node) -> void:
+		if EventsBus.ref != null:
+			EventsBus.ref.arcane_study_requested.emit()
+	)
+	add_child(ia)
+
+
+func _spawn_gallery_ladder() -> void:
+	var lad: Sprite2D = Sprite2D.new()
+	lad.name = "HomeLoftLadder"
+	lad.texture = LOFT_LADDER_TEX
+	lad.centered = false
+	lad.position = Vector2(81.0, 10.0)
+	lad.z_index = -1
+	add_child(lad)
+
+	var p: Portal = Portal.new()
+	p.name = "ToGallery"
+	p.position = Vector2(87.0, 42.0)
+	p.collision_layer = 0
+	p.collision_mask = 2
+	p.target_map = "res://maps/interiors/home_gallery.tscn"
+	p.target_spawn_id = &"default"
+	var cs: CollisionShape2D = CollisionShape2D.new()
+	var sh: RectangleShape2D = RectangleShape2D.new()
+	sh.size = Vector2(10.0, 6.0)
+	cs.shape = sh
+	p.add_child(cs)
+	var fx: DoorThresholdFx = DoorThresholdFx.new()
+	p.add_child(fx)
+	add_child(p)
+
+
+func _spawn_visiting_ally(gs: GameStateStore) -> void:
+	var ally: Dictionary = BondDatabase.best_visiting_ally(gs.npc_bonds)
+	if ally.is_empty():
+		return
+	var ps: PackedScene = ResourceLoader.load(NPC_SCENE_PATH) as PackedScene
+	if ps == null:
+		return
+	var guest: NpcActor = ps.instantiate() as NpcActor
+	if guest == null:
+		return
+	var aid_str: String = String(ally["id"])
+	guest.name = "HomeAllyVisitor"
+	guest.position = Vector2(84.0, 76.0)
+	guest.facing_dir = "left"
+	guest.is_tavern_guest = true
+	guest.npc_name_key = str(ally["name_key"])
+	guest.rig_skin = str(ally.get("rig_skin", ""))
+	var sp_path: String = str(ally.get("sprite_path", ""))
+	if not sp_path.is_empty() and ResourceLoader.exists(sp_path):
+		guest.sprite_sheet = ResourceLoader.load(sp_path) as Texture2D
+	gs.flags["met_" + guest.npc_name_key] = true
+
+	var dlg: DialogueData = DialogueData.new()
+	dlg.id = StringName("home_visit_" + aid_str.to_lower())
+	dlg.speaker_key = guest.npc_name_key
+	dlg.line_keys = PackedStringArray([str(ally["visit_line_key"])])
+	guest.dialogue = dlg
+	add_child(guest)
+
+	if guest.interactable != null:
+		var gift_id: StringName = ally["daily_gift"] as StringName
+		var name_k: String = guest.npc_name_key
+		guest.interactable.interacted.connect(func(_by: Node) -> void:
+			_try_grant_visitor_care_pack(aid_str, name_k, gift_id)
+		)
+
+
+static func compute_care_pack_window(world_day: int, world_hour: float, play_time_sec: float) -> int:
+	var day_idx: int = maxi(1, world_day)
+	var block_idx: int = clampi(int(floorf(fposmod(world_hour, 24.0) / 8.0)), 0, 2)
+	var rt_slot: int = int(floorf(maxf(0.0, play_time_sec) / 300.0))
+	return (day_idx * 3 + block_idx) * 10000 + rt_slot
+
+
+func _try_grant_visitor_care_pack(aid_str: String, name_key: String, gift_id: StringName) -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return
+	var slot_key: String = "home_pack_%s" % aid_str
+	var cur_window: int = compute_care_pack_window(gs.world_day, gs.world_hour, gs.play_time_sec)
+	var prev_window: int = int(gs.flags.get(slot_key, -999))
+	if cur_window == prev_window:
+		return
+	gs.flags[slot_key] = cur_window
+	gs.add_item(gift_id, 1)
+	if AudioService.ref != null:
+		AudioService.ref.play_sfx_id(&"chest")
+	if EventsBus.ref != null:
+		EventsBus.ref.notification_requested.emit(
+			tr("msg_ally_home_gift") % [tr(name_key), ItemDatabase.display_name(gift_id)]
+		)

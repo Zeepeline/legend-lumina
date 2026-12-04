@@ -6,6 +6,8 @@ extends StaticBody2D
 
 const ROOF_SHADER: Shader = preload("res://systems/world/roof_recolor.gdshader")
 const KIT_TEX: Texture2D = preload("res://assets/art/buildings/building_kit.png")
+static var _roof_mat_cache: Dictionary = {}
+static var _porch_add_mat: CanvasItemMaterial = null
 
 const BASE_TEXTURES: Array[String] = [
 	"res://assets/art/buildings/sp_house_red_cottage.png",    # 0: Cottage Lebar (atap miring + cerobong)
@@ -69,19 +71,57 @@ var _col_shape: CollisionShape2D = null
 var _fade_area: Area2D = null
 var _fade_shape: CollisionShape2D = null
 var _target_alpha: float = 1.0
+var _glow_sprites: Array[Sprite2D] = []
+var _porch_glow: Sprite2D = null
+var _light_tween: Tween = null
+var _light_seed: String = ""
+var _light_profile: String = "home"
+var _light_tint: Color = Color(1.0, 0.86, 0.48, 1.0)
 
 
 func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 0
+	_light_seed = "%s|%d|%d" % [String(name), int(roundf(position.x / 8.0)), int(roundf(position.y / 8.0))]
+	var base_p: String = BASE_TEXTURES[clampi(base_variant, 0, BASE_TEXTURES.size() - 1)]
+	_light_profile = "shop" if shop_sign != ShopSign.NONE else NightLightFx.classify_building_light_profile(base_p, String(name))
+	if shop_sign == ShopSign.TAVERN:
+		_light_profile = "all_night"
+	_light_tint = NightLightFx.building_warm_tint(_light_seed)
 	_rebuild()
+	if not Engine.is_editor_hint():
+		set_process(false)
+		if EventsBus.ref != null:
+			if not EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
+				EventsBus.ref.time_of_day_changed.connect(_on_time_changed)
+			if EventsBus.ref.has_signal(&"weather_changed") and not EventsBus.ref.weather_changed.is_connected(_on_weather_changed):
+				EventsBus.ref.weather_changed.connect(_on_weather_changed)
+		if GameStateStore.ref != null:
+			_apply_night_factor_immediate(_compute_light_factor(GameStateStore.ref.world_hour))
+
+
+func _exit_tree() -> void:
+	if Engine.is_editor_hint():
+		return
+	if _light_tween != null and is_instance_valid(_light_tween):
+		_light_tween.kill()
+		_light_tween = null
+	if EventsBus.ref != null:
+		if EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
+			EventsBus.ref.time_of_day_changed.disconnect(_on_time_changed)
+		if EventsBus.ref.has_signal(&"weather_changed") and EventsBus.ref.weather_changed.is_connected(_on_weather_changed):
+			EventsBus.ref.weather_changed.disconnect(_on_weather_changed)
 
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or _visuals == null:
+		set_process(false)
 		return
 	if not is_equal_approx(_visuals.modulate.a, _target_alpha):
 		_visuals.modulate.a = lerpf(_visuals.modulate.a, _target_alpha, minf(1.0, delta * 10.0))
+	else:
+		_visuals.modulate.a = _target_alpha
+		set_process(false)
 
 
 func _ensure_containers() -> void:
@@ -119,11 +159,13 @@ func _ensure_containers() -> void:
 func _on_fade_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		_target_alpha = 0.45
+		set_process(true)
 
 
 func _on_fade_exited(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		_target_alpha = 1.0
+		set_process(true)
 
 
 func _roof_palette(rc: RoofColor) -> Array[Color]:
@@ -145,6 +187,8 @@ func _roof_palette(rc: RoofColor) -> Array[Color]:
 func _make_roof_material() -> ShaderMaterial:
 	if roof_color == RoofColor.ORIGINAL:
 		return null
+	if not Engine.is_editor_hint() and _roof_mat_cache.has(roof_color):
+		return _roof_mat_cache[roof_color] as ShaderMaterial
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = ROOF_SHADER
 	var pal: Array[Color] = _roof_palette(roof_color)
@@ -153,6 +197,8 @@ func _make_roof_material() -> ShaderMaterial:
 	mat.set_shader_parameter("col_dark", pal[0])
 	mat.set_shader_parameter("col_mid", pal[1])
 	mat.set_shader_parameter("col_hi", pal[2])
+	if not Engine.is_editor_hint():
+		_roof_mat_cache[roof_color] = mat
 	return mat
 
 
@@ -173,12 +219,69 @@ func _add_bldg_sprite(tex: Texture2D, pos: Vector2, mirrored: bool, mat: ShaderM
 	if mat != null:
 		spr.material = mat
 	_visuals.add_child(spr)
+	if not Engine.is_editor_hint():
+		var wtex: Texture2D = NightLightFx.window_glow_for(tex)
+		if wtex != null:
+			var glow: Sprite2D = Sprite2D.new()
+			glow.name = "WindowGlow"
+			glow.texture = wtex
+			glow.flip_h = mirrored
+			glow.offset = spr.offset
+			glow.material = NightLightFx.unshaded_material()
+			var k: float = _compute_light_factor(GameStateStore.ref.world_hour) if GameStateStore.ref != null else 0.0
+			var wg_tint: Color = Color.WHITE.lerp(_light_tint, 0.35)
+			glow.modulate = Color(wg_tint.r, wg_tint.g, wg_tint.b, k * 0.92)
+			glow.visible = glow.modulate.a > 0.01
+			spr.add_child(glow)
+			_glow_sprites.append(glow)
+
+
+func _compute_light_factor(hour: float) -> float:
+	var rain_w: float = WeatherOverlay.ref.get_rain_intensity() if WeatherOverlay.ref != null else 0.0
+	if WeatherOverlay.ref != null and WeatherOverlay.ref.weather_mode == &"rain" and rain_w < 0.25:
+		rain_w = maxf(rain_w, 0.35)
+	return NightLightFx.building_light_factor(hour, _light_seed, _light_profile, rain_w)
+
+
+func _on_weather_changed(_mode: StringName) -> void:
+	if GameStateStore.ref != null:
+		_on_time_changed(GameStateStore.ref.world_hour)
+
+
+func _apply_night_factor_immediate(k: float) -> void:
+	var vis_on: bool = k > 0.02
+	for glow: Sprite2D in _glow_sprites:
+		if is_instance_valid(glow):
+			glow.modulate.a = k * 0.92
+			glow.visible = vis_on
+	if _porch_glow != null and is_instance_valid(_porch_glow):
+		_porch_glow.modulate.a = k * 0.32
+		_porch_glow.visible = vis_on
+
+
+func _on_time_changed(hour: float) -> void:
+	if _glow_sprites.is_empty() and (_porch_glow == null or not is_instance_valid(_porch_glow)):
+		return
+	var k: float = _compute_light_factor(hour)
+	var is_on: bool = k > 0.02
+	if _light_tween != null and _light_tween.is_valid():
+		_light_tween.kill()
+	_light_tween = create_tween().set_parallel(true)
+	for glow: Sprite2D in _glow_sprites:
+		if is_instance_valid(glow):
+			glow.visible = is_on or glow.modulate.a > 0.01
+			_light_tween.tween_property(glow, "modulate:a", k * 0.92, 1.1)
+	if _porch_glow != null and is_instance_valid(_porch_glow):
+		_porch_glow.visible = is_on or _porch_glow.modulate.a > 0.01
+		_light_tween.tween_property(_porch_glow, "modulate:a", k * 0.32, 1.1)
 
 
 func _rebuild() -> void:
 	if not is_inside_tree():
 		return
 	_ensure_containers()
+	_glow_sprites.clear()
+	_porch_glow = null
 	for ch: Node in _visuals.get_children():
 		ch.queue_free()
 
@@ -244,6 +347,24 @@ func _rebuild() -> void:
 		s_spr.position = Vector2(total_w * 0.24 * (-1.0 if flip_h else 1.0), -30.0)
 		s_spr.z_index = 3
 		_visuals.add_child(s_spr)
+
+	# Bias cahaya hangat beranda depan (additive unshaded — nol beban shadow untuk Android)
+	if not Engine.is_editor_hint():
+		_porch_glow = Sprite2D.new()
+		_porch_glow.name = "PorchGlow"
+		_porch_glow.texture = NightLightFx.radial_light_texture()
+		_porch_glow.position = Vector2(0.0, -14.0)
+		_porch_glow.scale = Vector2(0.58, 0.42)
+		_porch_glow.z_index = 4
+		if _porch_add_mat == null:
+			_porch_add_mat = CanvasItemMaterial.new()
+			_porch_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			_porch_add_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		_porch_glow.material = _porch_add_mat
+		var pk: float = _compute_light_factor(GameStateStore.ref.world_hour) if GameStateStore.ref != null else 0.0
+		_porch_glow.modulate = Color(_light_tint.r, _light_tint.g, _light_tint.b, pk * 0.32)
+		_porch_glow.visible = pk > 0.02
+		_visuals.add_child(_porch_glow)
 
 	# Collision & RoofFadeArea otomatis sesuai ukuran gabungan
 	var col_rect: RectangleShape2D = RectangleShape2D.new()

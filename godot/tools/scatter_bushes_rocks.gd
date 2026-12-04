@@ -15,11 +15,19 @@ var _total_clutter: int = 0
 func _init() -> void:
 	var total_bushes: int = 0
 	var total_rocks: int = 0
-	for rid: String in REGIONS:
+	var only_map: String = OS.get_environment("ONLY_MAP")
+	var target_regions: Array[String] = REGIONS
+	if only_map != "":
+		target_regions = []
+		for p: String in only_map.split(",", false):
+			var s: String = p.strip_edges()
+			if s in REGIONS:
+				target_regions.append(s)
+	for rid: String in target_regions:
 		var res: Vector2i = _scatter_region(rid)
 		total_bushes += res.x
 		total_rocks += res.y
-	print_rich("[color=green]Selesai! Total %d semak, %d clutter bawah pohon, & %d batu organik disebar di 14 peta luar.[/color]" % [total_bushes, _total_clutter, total_rocks])
+	print_rich("[color=green]Selesai! Total %d semak, %d clutter bawah pohon, & %d batu organik disebar di %d peta luar.[/color]" % [total_bushes, _total_clutter, total_rocks, target_regions.size()])
 	quit(0)
 
 
@@ -110,8 +118,9 @@ func _scatter_region(rid: String) -> Vector2i:
 				placed.append(pos)
 				clutter_count += 1
 
-	# 3) Batu tepi sungai/danau (klaster Big/River + Small di daratan tepat di samping air)
-	if not is_city:
+	# 3) Batu tepi sungai/danau — khusus open-world (bukan permukiman/desa/kota)
+	var is_settlement: bool = is_city or rid == "village"
+	if not is_settlement:
 		var bank_candidates: Array[Vector2i] = []
 		for r: int in range(used.position.y + 2, used.position.y + rows - 2, 2):
 			for c: int in range(used.position.x + 2, used.position.x + cols - 2, 2):
@@ -137,8 +146,8 @@ func _scatter_region(rid: String) -> Vector2i:
 				placed.append(sub_pos)
 				rock_count += 1
 
-	# 4) Klaster batu alam di pinggir hutan / padang / salju (jarang & berkelompok Big + Small)
-	if not is_city:
+	# 4) Klaster batu alam di wilayah open-world (bukan permukiman)
+	if not is_settlement:
 		var rock_target: int = maxi(2, int(trees.size() * 0.06))
 		var attempts: int = rock_target * 6
 		var clusters: int = 0
@@ -164,10 +173,7 @@ func _scatter_region(rid: String) -> Vector2i:
 					placed.append(sp)
 					rock_count += 1
 
-	var out_ps: PackedScene = PackedScene.new()
-	out_ps.pack(root)
-	ResourceSaver.save(out_ps, path)
-	root.free()
+	MapBuilderHelper.save_scene(root, path)
 	_total_clutter += clutter_count
 	print_rich("  [color=cyan]%s.tscn[/color] -> %d semak, %d clutter, %d batu" % [rid, bush_count, clutter_count, rock_count])
 	return Vector2i(bush_count, rock_count)
@@ -193,11 +199,20 @@ func _pick_bush_kind(rid: String, rng: RandomNumberGenerator) -> String:
 
 
 func _pick_rock_kind(rid: String, rng: RandomNumberGenerator) -> String:
+	var roll: float = rng.randf()
 	if rid == "snow":
-		return "rock_snow"
-	if rid == "forest" or rid == "deepwood" or rid == "swamp":
-		return "rock_moss" if rng.randf() < 0.7 else "rock_big"
-	return "rock_big"
+		return "rock_snow" if roll < 0.78 else "rock_boulder"
+	if rid == "forest" or rid == "deepwood" or rid == "swamp" or rid == "lake":
+		if roll < 0.25:
+			return "rock_moss_big"
+		return "rock_moss" if roll < 0.75 else "rock_big"
+	if rid == "road" or rid == "meadow":
+		if roll < 0.22:
+			return "rock_boulder"
+		return "rock_dry" if roll < 0.60 else "rock_big"
+	if roll < 0.20:
+		return "rock_boulder"
+	return "rock_big" if roll < 0.70 else "rock_river"
 
 
 func _pick_clutter_kind(rid: String, rng: RandomNumberGenerator) -> String:
@@ -205,30 +220,26 @@ func _pick_clutter_kind(rid: String, rng: RandomNumberGenerator) -> String:
 	if rid == "snow":
 		return "branch" if roll < 0.58 else "pebbles"
 	if rid == "swamp":
-		if roll < 0.40:
-			return "thick_grass_dark"
-		return "mushrooms" if roll < 0.76 else "branch"
+		return "thick_grass_dark" if roll < 0.65 else "branch"
 	if rid == "deepwood":
-		if roll < 0.34:
+		if roll < 0.42:
 			return "fallen_leaves"
-		if roll < 0.58:
+		if roll < 0.78:
 			return "thick_grass_dark"
-		return "mushrooms_glow" if roll < 0.82 else "branch"
+		return "branch"
 	if rid == "forest":
-		if roll < 0.34:
+		if roll < 0.42:
 			return "fallen_leaves"
-		if roll < 0.58:
+		if roll < 0.78:
 			return "thick_grass_dark"
-		return "mushrooms" if roll < 0.82 else "branch"
+		return "branch"
 	if rid == "road":
 		return "thick_grass_dry" if roll < 0.55 else ("branch" if roll < 0.78 else "fallen_leaves")
-	if roll < 0.40:
+	if roll < 0.45:
 		return "thick_grass"
-	if roll < 0.66:
+	if roll < 0.75:
 		return "fallen_leaves"
-	if roll < 0.84:
-		return "clovers"
-	return "mushrooms"
+	return "clovers"
 
 
 func _is_walkable_nature(terrain: TileMapLayer, cell: Vector2i) -> bool:

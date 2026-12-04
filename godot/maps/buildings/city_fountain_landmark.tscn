@@ -41,14 +41,14 @@ animations = [{
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_b1w8g"]
 size = Vector2(154, 58)
 
-[node name="City Fountain Landmark" type="StaticBody2D" unique_id=1237109662]
+[node name="City Fountain Landmark" type="StaticBody2D"]
 collision_mask = 0
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1920316465]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 sprite_frames = SubResource("SpriteFrames_04pnc")
 autoplay = "default"
 offset = Vector2(0, -96)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1483955539]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -33)
 shape = SubResource("RectangleShape2D_b1w8g")

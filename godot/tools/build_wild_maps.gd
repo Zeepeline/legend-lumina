@@ -15,6 +15,52 @@ static func build_all(ts: TileSet, buildings: Dictionary) -> void:
 	_build_road(ts, buildings)
 
 
+static func build_selected(ts: TileSet, buildings: Dictionary, targets: PackedStringArray) -> void:
+	for raw_name: String in targets:
+		var t: String = raw_name.strip_edges()
+		match t:
+			"training_glade":
+				_build_training_glade(ts)
+			"forest":
+				_build_forest(ts)
+			"meadow":
+				_build_meadow(ts, buildings)
+			"lake":
+				_build_lake(ts, buildings)
+			"cave":
+				_build_cave(ts)
+			"swamp":
+				_build_swamp(ts)
+			"snow":
+				_build_snow(ts)
+			"deepwood":
+				_build_deepwood(ts, buildings)
+			"river":
+				_build_river(ts, buildings)
+			"road":
+				_build_road(ts, buildings)
+
+
+static func _add_bandit_camp(ysorted: Node2D, root: Node) -> void:
+	## Markas bandit utama di Hutan Dalam. Semua bangunan memakai set generik
+	## manusia agar dapat dipakai ulang tanpa menambah aset ras musuh baru.
+	const CAMP_CENTER: Vector2 = Vector2(1020.0, 1340.0)
+	const CAMP_DIR: String = "res://assets/art/buildings/bandit_camp/"
+	MapBuilderHelper.add_prop(ysorted, root, "CampBandit_LeaderTent", CAMP_DIR + "bandit_leader_tent.png", CAMP_CENTER + Vector2(0.0, -92.0), Vector2(76.0, 28.0))
+	MapBuilderHelper.add_prop(ysorted, root, "CampBandit_Campfire", CAMP_DIR + "bandit_campfire.png", CAMP_CENTER + Vector2(0.0, 8.0), Vector2(18.0, 12.0))
+	MapBuilderHelper.add_prop(ysorted, root, "CampBandit_HutW", CAMP_DIR + "bandit_hut.png", CAMP_CENTER + Vector2(-118.0, -18.0), Vector2(36.0, 18.0))
+	MapBuilderHelper.add_prop(ysorted, root, "CampBandit_HutE", CAMP_DIR + "bandit_hut.png", CAMP_CENTER + Vector2(118.0, -18.0), Vector2(36.0, 18.0))
+	MapBuilderHelper.add_prop(ysorted, root, "CampBandit_TowerW", CAMP_DIR + "bandit_tower.png", CAMP_CENTER + Vector2(-56.0, 108.0), Vector2(24.0, 16.0))
+	MapBuilderHelper.add_prop(ysorted, root, "CampBandit_TowerE", CAMP_DIR + "bandit_tower.png", CAMP_CENTER + Vector2(56.0, 108.0), Vector2(24.0, 16.0))
+	for dx: float in [-128.0, -64.0, 64.0, 128.0]:
+		MapBuilderHelper.add_prop(ysorted, root, "CampBandit_PalN_%d" % int(dx), CAMP_DIR + "bandit_palisade_h.png", CAMP_CENTER + Vector2(dx, -126.0), Vector2(60.0, 10.0))
+	for dx: float in [-124.0, 124.0]:
+		MapBuilderHelper.add_prop(ysorted, root, "CampBandit_PalS_%d" % int(dx), CAMP_DIR + "bandit_palisade_h.png", CAMP_CENTER + Vector2(dx, 118.0), Vector2(60.0, 10.0))
+	for dy: float in [-76.0, -20.0, 36.0, 88.0]:
+		MapBuilderHelper.add_prop(ysorted, root, "CampBandit_PalW_%d" % int(dy), CAMP_DIR + "bandit_palisade_v.png", CAMP_CENTER + Vector2(-162.0, dy), Vector2(12.0, 50.0))
+		MapBuilderHelper.add_prop(ysorted, root, "CampBandit_PalE_%d" % int(dy), CAMP_DIR + "bandit_palisade_v.png", CAMP_CENTER + Vector2(162.0, dy), Vector2(12.0, 50.0))
+
+
 static func _build_training_glade(ts: TileSet) -> void:
 	var m: Dictionary = MapBuilderHelper.create_outdoor_base("TrainingGlade", ts, 40, 30)
 	var root: Node2D = m["root"]
@@ -31,7 +77,6 @@ static func _build_training_glade(ts: TileSet) -> void:
 	MapBuilderHelper.apply_grass_autotile(grass, grid, 40, 30)
 
 	MapBuilderHelper.add_tree_ring(ysorted, root, 640, 480, 74, "big_dark", "tall_dark", [Rect2(260, 0, 120, 100)])
-	MapBuilderHelper.add_shrine(ysorted, root, Vector2(238, 165))
 	MapBuilderHelper.add_enemy(ysorted, root, "BoarWest", "boar", Vector2(190, 310))
 	MapBuilderHelper.add_enemy(ysorted, root, "BoarEast", "boar", Vector2(425, 295))
 	MapBuilderHelper.add_enemy(ysorted, root, "SlaverScout", "slaver", Vector2(332, 365))
@@ -62,25 +107,6 @@ static func _build_forest(ts: TileSet) -> void:
 		[Rect2i(22, 32, 8, 12), Rect2i(2, 42, 8, 8)]
 	)
 
-	# Markas Goblin + palisade
-	MapBuilderHelper.add_prop(ysorted, root, "GoblinFortress", "res://assets/art/goblin/goblin_fortress.png", Vector2(1110, 200), Vector2(150, 48))
-	MapBuilderHelper.add_prop(ysorted, root, "GoblinCage", "res://assets/art/goblin/goblin_cage.png", Vector2(1168, 165), Vector2(44, 22))
-	MapBuilderHelper.add_prop(ysorted, root, "GoblinGate", "res://assets/art/goblin/goblin_gate.png", Vector2(930, 340), Vector2(0, 0), 1)
-	MapBuilderHelper.add_prop(ysorted, root, "GoblinTowerW", "res://assets/art/goblin/goblin_tower.png", Vector2(885, 315), Vector2(30, 18))
-	MapBuilderHelper.add_prop(ysorted, root, "GoblinTowerE", "res://assets/art/goblin/goblin_tower.png", Vector2(1185, 270), Vector2(30, 18))
-	MapBuilderHelper.add_prop(ysorted, root, "GoblinForge", "res://assets/art/goblin/goblin_forge.png", Vector2(955, 275), Vector2(48, 22))
-	MapBuilderHelper.add_prop(ysorted, root, "GoblinHut1", "res://assets/art/goblin/goblin_hut.png", Vector2(920, 225), Vector2(56, 24))
-	MapBuilderHelper.add_prop(ysorted, root, "GoblinHut2", "res://assets/art/goblin/goblin_hut.png", Vector2(985, 195), Vector2(56, 24))
-	MapBuilderHelper.add_prop(ysorted, root, "GoblinShrine", "res://assets/art/goblin/goblin_shrine.png", Vector2(1065, 255), Vector2(48, 22))
-	MapBuilderHelper.add_prop(ysorted, root, "GoblinCauldron", "res://assets/art/goblin/goblin_cauldron.png", Vector2(1030, 295), Vector2(42, 20))
-	MapBuilderHelper.add_prop(ysorted, root, "GoblinWagon", "res://assets/art/goblin/goblin_wagon.png", Vector2(1135, 348), Vector2(36, 14))
-	MapBuilderHelper.add_prop(ysorted, root, "GoblinTorch", "res://assets/art/goblin/goblin_torch.png", Vector2(905, 355), Vector2(10, 8))
-	MapBuilderHelper.add_prop(ysorted, root, "GoblinBanner", "res://assets/art/goblin/goblin_banner.png", Vector2(888, 342), Vector2(10, 8))
-	MapBuilderHelper.add_prop(ysorted, root, "GoblinTotem", "res://assets/art/goblin/goblin_totem.png", Vector2(945, 368), Vector2(12, 8))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "ForestPalisadeW", "res://assets/art/props/gpt_palisade_wall_long.png", Vector2(842, 322), 0.52, Vector2(64, 18))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "ForestPalisadeB", "res://assets/art/props/gpt_palisade_barricade.png", Vector2(1015, 385), 0.52, Vector2(36, 16))
-
-	MapBuilderHelper.add_shrine(ysorted, root, Vector2(640, 1065))
 	MapBuilderHelper.add_fishing_spot(root, "ForestFish", Vector2(215, 600))
 	MapBuilderHelper.add_npc(ysorted, root, "PemburuRaka", "npc_hunter_name", "res://assets/art/npc/npc_mc_hunter.png", "res://data/dialogues/hunter_greet.tres", Vector2(540, 115), "down")
 	MapBuilderHelper.add_chest(ysorted, root, "ForestChest1", &"forest_c1", &"hi_potion", 1, 45, Vector2(1060, 320))
@@ -93,10 +119,6 @@ static func _build_forest(ts: TileSet) -> void:
 	MapBuilderHelper.add_animal(ysorted, root, "RabbitForest1", "rabbit", Vector2(420, 175))
 	MapBuilderHelper.add_animal(ysorted, root, "RabbitForest2", "rabbit", Vector2(820, 920))
 
-	MapBuilderHelper.add_enemy(ysorted, root, "BossGoblinChief", "gchief", Vector2(1010, 320))
-	MapBuilderHelper.add_enemy(ysorted, root, "BossSlaverCapt", "slaver_captain", Vector2(290, 645))
-	MapBuilderHelper.add_enemy(ysorted, root, "Slaver1", "slaver", Vector2(245, 665))
-	MapBuilderHelper.add_enemy(ysorted, root, "Slaver2", "slaver", Vector2(335, 685))
 	MapBuilderHelper.add_enemy(ysorted, root, "BoarF1", "boar", Vector2(490, 230))
 	MapBuilderHelper.add_enemy(ysorted, root, "BoarF2", "boar", Vector2(760, 460))
 	MapBuilderHelper.add_enemy(ysorted, root, "BatF1", "bat", Vector2(440, 390))
@@ -156,9 +178,8 @@ static func _build_meadow(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "MeadowDock", "res://assets/art/ground/deco_water_dock.png", Vector2(640, 818), 0.72, Vector2(56, 22))
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "MeadowBoat", "res://assets/art/ground/deco_water_boat.png", Vector2(700, 785), 0.65, Vector2(40, 18))
 	MapBuilderHelper.add_prop(ysorted, root, "MeadowBench", "res://assets/art/props/bench.png", Vector2(280, 845), Vector2(40, 10))
-	MapBuilderHelper.add_prop(ysorted, root, "CaveEntrance", "res://assets/art/buildings/sp_b_shrine.png", Vector2(1200, 180), Vector2(76, 22))
+	MapBuilderHelper.add_prop(ysorted, root, "CaveEntrance", "res://assets/art/buildings/sp_b_mine_entrance.png", Vector2(1200, 180), Vector2(76, 22))
 
-	MapBuilderHelper.add_shrine(ysorted, root, Vector2(460, 425))
 	MapBuilderHelper.add_npc(ysorted, root, "PakJoko", "npc_joko_name", "res://assets/art/npc/npc_mc_joko.png", "res://data/dialogues/joko_greet.tres", Vector2(340, 290), "down", 20.0)
 	MapBuilderHelper.add_npc(ysorted, root, "Wati", "npc_wati_name", "res://assets/art/npc/npc_mc_wati.png", "res://data/dialogues/wati_greet.tres", Vector2(185, 290), "down", 18.0)
 	MapBuilderHelper.add_npc(ysorted, root, "Darma", "npc_darma_name", "res://assets/art/npc/npc_mc_darma.png", "res://data/dialogues/darma_greet.tres", Vector2(520, 290), "left")
@@ -222,7 +243,6 @@ static func _build_lake(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "Reeds1", "res://assets/art/ground/deco_water_reeds_lush.png", Vector2(855, 560), 0.62, Vector2.ZERO, -2)
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "RockClusterL", "res://assets/art/ground/deco_water_rock_cluster.png", Vector2(210, 420), 0.65, Vector2(36, 18))
 
-	MapBuilderHelper.add_shrine(ysorted, root, Vector2(1035, 465))
 	MapBuilderHelper.add_fishing_spot(root, "LakeFish", Vector2(880, 495))
 	MapBuilderHelper.add_npc(ysorted, root, "PakGun", "npc_gun_name", "res://assets/art/npc/npc_gun.png", "res://data/dialogues/gun_greet.tres", Vector2(930, 175), "left")
 	MapBuilderHelper.add_npc(ysorted, root, "NenekRatih", "npc_ratih_name", "res://assets/art/npc/npc_ratih.png", "res://data/dialogues/ratih_greet.tres", Vector2(1045, 560), "left")
@@ -236,7 +256,7 @@ static func _build_lake(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(1120, 500))
 	MapBuilderHelper.add_spawn(spawns, root, "FromVillage", &"from_village", Vector2(1348, 500))
 	MapBuilderHelper.add_spawn(spawns, root, "FromRoad", &"from_road", Vector2(820, 64))
-	MapBuilderHelper.add_spawn(spawns, root, "FromTemple", &"from_temple", Vector2(980, 520))
+	MapBuilderHelper.add_spawn(spawns, root, "FromTemple", &"from_temple", Vector2(945, 524))
 
 	MapBuilderHelper.add_portal(root, "ToVillage", Vector2(1394, 500), "res://maps/village.tscn", &"from_lake", Vector2(22, 56))
 	MapBuilderHelper.add_portal(root, "ToRoad", Vector2(820, 14), "res://maps/road.tscn", &"from_lake")
@@ -283,7 +303,8 @@ static func _build_cave(ts: TileSet) -> void:
 	for cpos: Vector2 in [
 		Vector2(140, 690), Vector2(410, 620), Vector2(300, 350), Vector2(610, 230), Vector2(890, 380)
 	]:
-		MapBuilderHelper.add_atlas_prop(ysorted, root, "CaveRock", rock_tex, Rect2(128, 18, 16, 12), 2.0, cpos, Vector2(24, 10))
+		if rock_tex != null:
+			MapBuilderHelper.add_atlas_prop(ysorted, root, "CaveRock", rock_tex, Rect2(128, 18, 16, 12), 2.0, cpos, Vector2(24, 10))
 		var lt: PointLight2D = PointLight2D.new()
 		lt.name = "CrystalLight_%d" % int(cpos.x)
 		lt.position = cpos
@@ -304,7 +325,6 @@ static func _build_cave(ts: TileSet) -> void:
 		root.add_child(lt)
 		lt.owner = root
 
-	MapBuilderHelper.add_shrine(ysorted, root, Vector2(180, 780))
 	MapBuilderHelper.add_chest(ysorted, root, "CaveChest1", &"cave_g1", &"stone_armor", 1, 0, Vector2(960, 410))
 	MapBuilderHelper.add_chest(ysorted, root, "CaveChest2", &"cave_g2", &"hi_potion", 2, 80, Vector2(860, 790))
 	MapBuilderHelper.add_chest(ysorted, root, "CaveChest3", &"cave_g3", &"ether", 2, 60, Vector2(620, 260))
@@ -342,8 +362,6 @@ static func _build_swamp(ts: TileSet) -> void:
 
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "SwampLotus", "res://assets/art/ground/deco_water_lotus.png", Vector2(660, 480), 0.65, Vector2.ZERO, -5)
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "SwampGrass1", "res://assets/art/nature/clutter_thick_grass_dark.png", Vector2(465, 360), 1.0, Vector2.ZERO, -2)
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "SwampMush1", "res://assets/art/nature/clutter_mushrooms.png", Vector2(540, 310), 1.0, Vector2.ZERO, -2)
-	MapBuilderHelper.add_shrine(ysorted, root, Vector2(435, 300))
 	MapBuilderHelper.add_fishing_spot(root, "SwampFish", Vector2(560, 445))
 	MapBuilderHelper.add_npc(ysorted, root, "PertapaSura", "npc_hermit_name", "res://assets/art/npc/npc_hermit.png", "res://data/dialogues/hermit_greet.tres", Vector2(490, 290), "down", 0.0, &"", "", [], &"venom", 0)
 	MapBuilderHelper.add_chest(ysorted, root, "SwampChest1", &"swamp_s1", &"hi_potion", 2, 70, Vector2(960, 556))
@@ -382,11 +400,19 @@ static func _build_snow(ts: TileSet) -> void:
 		[Rect2i(32, 26, 16, 12), Rect2i(32, 48, 16, 12), Rect2i(34, 62, 14, 13)]
 	)
 
-	MapBuilderHelper.add_shrine(ysorted, root, Vector2(596, 1040))
 	MapBuilderHelper.add_npc(ysorted, root, "PenjagaNila", "npc_nila_name", "res://assets/art/npc/npc_nila.png", "res://data/dialogues/nila_greet.tres", Vector2(565, 1080), "down", 0.0, &"", "", [], &"nova", 0)
 	MapBuilderHelper.add_chest(ysorted, root, "SnowChest1", &"snow_n1", &"hi_potion", 2, 60, Vector2(180, 1020))
 	MapBuilderHelper.add_chest(ysorted, root, "SnowChest2", &"snow_n2", &"ether", 2, 80, Vector2(1060, 980))
 	MapBuilderHelper.add_chest(ysorted, root, "SnowChest3", &"snow_n3", &"iron_spear", 1, 200, Vector2(640, 150))
+
+	# Pos Lentera Pendakian Barat & Satwa Tebing Timur (mengisi layar tengah 1,1 secara organik)
+	MapBuilderHelper.add_prop(ysorted, root, "SnowBenchRest", "res://assets/art/props/benchWood.png", Vector2(520, 425), Vector2(26, 8))
+	MapBuilderHelper.add_prop(ysorted, root, "SnowLampClimb", "res://assets/art/props/lampPost.png", Vector2(554, 398), Vector2(10, 6))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "SnowRockW1", "rock_snow", Vector2(498, 362))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "SnowBushW1", "bush_snow", Vector2(542, 352))
+	MapBuilderHelper.add_animal(ysorted, root, "OwlSnow1", "owl", Vector2(895, 365))
+	MapBuilderHelper.add_animal(ysorted, root, "RabbitSnow1", "rabbit", Vector2(915, 455))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "SnowBushE1", "bush_snow", Vector2(886, 418))
 
 	MapBuilderHelper.add_enemy(ysorted, root, "BossKryos", "kryos", Vector2(640, 225))
 	MapBuilderHelper.add_enemy(ysorted, root, "GolemIce1", "golemi", Vector2(560, 600))
@@ -399,7 +425,11 @@ static func _build_snow(ts: TileSet) -> void:
 	MapBuilderHelper.add_portal(root, "ToMeadow", Vector2(640, 1186), "res://maps/meadow.tscn", &"from_snow")
 
 	MapBuilderHelper.add_open_tree_border(ysorted, root, &"snow", 1280, 1200, 92, "snow", "snow_tall", [], true)
-	MapBuilderHelper.populate_nature_and_deco(m, &"snow", &"snow")
+	MapBuilderHelper.populate_nature_and_deco(
+		m, &"snow", &"snow",
+		[Vector2(520, 425)],
+		[Rect2(485, 340, 90, 110)]
+	)
 	MapBuilderHelper.add_open_borders(root, &"snow")
 	MapBuilderHelper.save_scene(root, "res://maps/snow.tscn")
 
@@ -418,34 +448,20 @@ static func _build_deepwood(ts: TileSet, buildings: Dictionary) -> void:
 		[Rect2i(70, 38, 22, 22), Rect2i(136, 22, 14, 26)]
 	)
 
-	var ruin: Node2D = (buildings["shrine_ruin"] as PackedScene).instantiate() as Node2D
-	ruin.name = "AurelRuin"
-	ruin.position = Vector2(560, 310)
-	ysorted.add_child(ruin)
-	ruin.owner = root
-
-	MapBuilderHelper.add_prop(ysorted, root, "DwGoblinFort", "res://assets/art/goblin/goblin_fortress.png", Vector2(440, 1340), Vector2(150, 48))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwOrcGate", "res://assets/art/buildings/gpt_orc_gate.png", Vector2(540, 1500), 0.72, Vector2(96, 24))
-	MapBuilderHelper.add_prop(ysorted, root, "DwGoblinShrine", "res://assets/art/goblin/goblin_shrine.png", Vector2(610, 1385), Vector2(48, 22))
-	MapBuilderHelper.add_prop(ysorted, root, "DwGoblinTower", "res://assets/art/goblin/goblin_tower.png", Vector2(360, 1420), Vector2(30, 18))
-	MapBuilderHelper.add_prop(ysorted, root, "DwGoblinHut", "res://assets/art/goblin/goblin_hut.png", Vector2(640, 1445), Vector2(56, 24))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwPalisadeBanner", "res://assets/art/props/gpt_palisade_post_banner.png", Vector2(420, 1505), 0.50, Vector2(32, 16))
+	_add_bandit_camp(ysorted, root)
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwMoss1", "res://assets/art/nature/clutter_thick_grass_dark.png", Vector2(680, 430), 1.0, Vector2.ZERO, -5)
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwMoss2", "res://assets/art/nature/deepwood_moss_island_2.png", Vector2(1740, 1280), 1.0, Vector2.ZERO, -5)
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwMoss3", "res://assets/art/nature/clutter_thick_grass_dark.png", Vector2(1420, 620), 1.0, Vector2.ZERO, -5)
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwMoss4", "res://assets/art/nature/deepwood_moss_island_2.png", Vector2(960, 1040), 1.0, Vector2.ZERO, -5)
 
-	MapBuilderHelper.add_shrine(ysorted, root, Vector2(560, 375))
 	MapBuilderHelper.add_npc(ysorted, root, "Sambo", "npc_sambo_name", "res://assets/art/npc/npc_mc_darma.png", "res://data/dialogues/sambo_greet.tres", Vector2(1310, 810), "down")
-	# Micro-landmark: Perkemahan Penjelajah Sambo (obor, jamur, semak ungu)
-	MapBuilderHelper.add_prop(ysorted, root, "DwCampTorch", "res://assets/art/goblin/goblin_torch.png", Vector2(1272, 798), Vector2(10, 8))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwCampShroom", "res://assets/art/nature/clutter_mushrooms.png", Vector2(1352, 822), 1.1, Vector2.ZERO, -4)
+	# Micro-landmark: Perkemahan Penjelajah Sambo (obor, semak beri)
+	MapBuilderHelper.add_prop(ysorted, root, "DwCampFire", "res://assets/art/buildings/bandit_camp/bandit_campfire.png", Vector2(1272, 798), Vector2(18, 12))
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwCampBushP", "res://assets/art/nature/bush_berry.png", Vector2(1258, 836), 1.0, Vector2(18, 8))
 	# Lorong rahasia & peti tersembunyi di celah utara (ala Secret Woods)
 	MapBuilderHelper.add_chest(ysorted, root, "DwSecretChest", &"dw_secret", &"hi_potion", 2, 180, Vector2(1460, 215))
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwSecretBush1", "res://assets/art/nature/bush_berry.png", Vector2(1425, 225), 1.0, Vector2(18, 8))
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwSecretBush2", "res://assets/art/nature/bush_berry.png", Vector2(1495, 225), 1.0, Vector2(18, 8))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwSecretShroom", "res://assets/art/nature/clutter_mushrooms.png", Vector2(1460, 244), 1.2, Vector2.ZERO, -4)
 	MapBuilderHelper.add_chest(ysorted, root, "DwChest1", &"dw_c1", &"crystal_sword", 1, 120, Vector2(560, 420))
 	MapBuilderHelper.add_chest(ysorted, root, "DwChest2", &"dw_c2", &"iron_chainmail", 1, 0, Vector2(1940, 1390))
 	MapBuilderHelper.add_chest(ysorted, root, "DwChest3", &"dw_c3", &"hi_potion", 2, 100, Vector2(340, 1510))
@@ -457,7 +473,11 @@ static func _build_deepwood(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_animal(ysorted, root, "RabbitDw1", "rabbit", Vector2(1480, 1180))
 	MapBuilderHelper.add_animal(ysorted, root, "OwlDw3", "owl", Vector2(460, 880))
 
-	MapBuilderHelper.add_enemy(ysorted, root, "BossGKing", "gking", Vector2(520, 1410))
+	MapBuilderHelper.add_enemy(ysorted, root, "BossBanditCaptain", "slaver_captain", Vector2(1020, 1298))
+	MapBuilderHelper.add_enemy(ysorted, root, "BanditCampW", "slaver", Vector2(950, 1370))
+	MapBuilderHelper.add_enemy(ysorted, root, "BanditCampE", "slaver", Vector2(1090, 1370))
+	MapBuilderHelper.add_enemy(ysorted, root, "BanditCampGate", "slaver", Vector2(1020, 1442))
+	MapBuilderHelper.add_enemy(ysorted, root, "BanditArcher", "bandit_archer", Vector2(1125, 1290))
 	MapBuilderHelper.add_enemy(ysorted, root, "BossSQueen", "squeen", Vector2(1820, 1340))
 	MapBuilderHelper.add_enemy(ysorted, root, "GhostDw1", "ghost", Vector2(640, 410))
 	MapBuilderHelper.add_enemy(ysorted, root, "GhostDw2", "ghost", Vector2(1180, 620))
@@ -484,7 +504,6 @@ static func _build_deepwood(ts: TileSet, buildings: Dictionary) -> void:
 		[Vector2(2280, 305), "giant"], [Vector2(2205, 312), "tall_dark"], [Vector2(2130, 302), "giant"],
 		[Vector2(2210, 496), "tall_dark"], [Vector2(2135, 508), "giant"],
 		[Vector2(1405, 275), "giant"], [Vector2(1515, 275), "giant"], [Vector2(1460, 145), "giant"],
-		[Vector2(1040, 1290), "giant"], [Vector2(1090, 1380), "tall_dark"], [Vector2(1135, 1465), "giant"],
 	]
 	for ci: int in choke_trees.size():
 		var ct: Array = choke_trees[ci]
@@ -498,8 +517,8 @@ static func _build_deepwood(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_open_tree_border(ysorted, root, &"deepwood", 2400, 1792, 68, "tall_dark", "giant", [], true)
 	MapBuilderHelper.populate_nature_and_deco(
 		m, &"deepwood", &"deepwood",
-		[Vector2(560, 375), Vector2(1310, 810), Vector2(1460, 215), Vector2(1820, 1340)],
-		[Rect2(320, 1280, 360, 260), Rect2(1410, 175, 100, 90)]
+		[Vector2(560, 375), Vector2(1310, 810), Vector2(1460, 215), Vector2(1020, 1340), Vector2(1820, 1340)],
+		[Rect2(810, 1160, 420, 370), Rect2(1410, 175, 100, 90)]
 	)
 	MapBuilderHelper.add_open_borders(root, &"deepwood")
 	MapBuilderHelper.save_scene(root, "res://maps/deepwood.tscn")
@@ -525,11 +544,46 @@ static func _build_river(ts: TileSet, buildings: Dictionary) -> void:
 	ysorted.add_child(wm)
 	wm.owner = root
 
-	MapBuilderHelper.add_prop(ysorted, root, "RiverGoblinFort", "res://assets/art/goblin/goblin_fortress.png", Vector2(2260, 165), Vector2(150, 48))
-	MapBuilderHelper.add_prop(ysorted, root, "RiverGoblinHut", "res://assets/art/goblin/goblin_hut.png", Vector2(2120, 215), Vector2(56, 24))
+	# 1) Tanjung Rehat Kelokan Barat (layar 1,1)
+	MapBuilderHelper.add_prop(ysorted, root, "RiverBenchWest", "res://assets/art/props/benchWood.png", Vector2(690, 395), Vector2(26, 8))
+	MapBuilderHelper.add_prop(ysorted, root, "RiverLampWest", "res://assets/art/props/lampPost.png", Vector2(652, 392), Vector2(10, 6))
+	MapBuilderHelper.add_animal(ysorted, root, "DeerRiver1", "deer", Vector2(615, 350))
+	MapBuilderHelper.add_animal(ysorted, root, "DuckRiver1", "duck", Vector2(760, 432))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "RiverBushW1", "bush_berry", Vector2(640, 368))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "RiverRockW1", "rock_river", Vector2(748, 388))
+
+	# 2) Sumur Tua Tanjakan Kincir (layar 2,1)
+	var rwell: Node2D = (buildings["well"] as PackedScene).instantiate() as Node2D
+	rwell.name = "RiverOldWell"
+	rwell.position = Vector2(1250, 335)
+	ysorted.add_child(rwell)
+	rwell.owner = root
+	MapBuilderHelper.add_prop(ysorted, root, "RiverLampMid", "res://assets/art/props/lampPost.png", Vector2(1292, 348), Vector2(10, 6))
+	MapBuilderHelper.add_animal(ysorted, root, "SquirrelRiver1", "squirrel", Vector2(1210, 385))
+	MapBuilderHelper.add_animal(ysorted, root, "RabbitRiver1", "rabbit", Vector2(1312, 365))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "RiverMossRockM1", "rock_moss_big", Vector2(1198, 325))
+
+	# 3) Kolam Bintang Kuno Semenanjung Selatan (layar 3,2)
+	var spond: Node2D = (buildings["star_pond"] as PackedScene).instantiate() as Node2D
+	spond.name = "RiverStarPond"
+	spond.position = Vector2(1615, 695)
+	ysorted.add_child(spond)
+	spond.owner = root
+	MapBuilderHelper.add_animal(ysorted, root, "DuckRiver2", "duck", Vector2(1560, 735))
+	MapBuilderHelper.add_animal(ysorted, root, "RabbitRiver2", "rabbit", Vector2(1670, 738))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "RiverMossRockS1", "rock_moss_big", Vector2(1555, 675))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "RiverBushS1", "bush_berry", Vector2(1672, 682))
+
+	# 4) Bangku Pemancing Timur & Penuntun Peti Tenggara (layar 4,2)
+	MapBuilderHelper.add_prop(ysorted, root, "RiverBenchEast", "res://assets/art/props/benchWood.png", Vector2(2105, 695), Vector2(26, 8))
+	MapBuilderHelper.add_prop(ysorted, root, "RiverLampEast", "res://assets/art/props/lampPost.png", Vector2(2066, 692), Vector2(10, 6))
+	MapBuilderHelper.add_animal(ysorted, root, "DeerRiver2", "deer", Vector2(2055, 735))
+	MapBuilderHelper.add_animal(ysorted, root, "DuckRiver3", "duck", Vector2(2165, 725))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "RiverBushE1", "bush_green", Vector2(2148, 682))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "RiverRockE1", "rock_river", Vector2(2152, 742))
+
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "RiverPier", "res://assets/art/ground/deco_water_pier.png", Vector2(1060, 560), 0.72, Vector2(0, 0), -5)
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "RiverRockCluster", "res://assets/art/ground/deco_water_rock_cluster.png", Vector2(880, 565), 0.65, Vector2(36, 18))
-	MapBuilderHelper.add_shrine(ysorted, root, Vector2(1180, 725))
 	MapBuilderHelper.add_fishing_spot(root, "RiverFish", Vector2(1060, 625))
 	MapBuilderHelper.add_npc(ysorted, root, "PakTeguh", "npc_teguh_name", "res://assets/art/npc/npc_mc_joko.png", "res://data/dialogues/teguh_greet.tres", Vector2(1240, 770), "down", 14.0)
 	MapBuilderHelper.add_chest(ysorted, root, "RiverChest1", &"rv_1", &"hi_potion", 1, 90, Vector2(1840, 225))
@@ -542,14 +596,18 @@ static func _build_river(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_enemy(ysorted, root, "BeeRv2", "bee", Vector2(1980, 260))
 	MapBuilderHelper.add_enemy(ysorted, root, "PlantRv1", "plant", Vector2(2140, 360))
 
-	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(120, 530))
+	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(92, 624))
 	MapBuilderHelper.add_spawn(spawns, root, "FromForest", &"from_forest", Vector2(62, 530))
 	MapBuilderHelper.add_spawn(spawns, root, "FromSwamp", &"from_swamp", Vector2(2526, 480))
 	MapBuilderHelper.add_portal(root, "ToForest", Vector2(14, 530), "res://maps/forest.tscn", &"from_river", Vector2(22, 56))
 	MapBuilderHelper.add_portal(root, "ToSwamp", Vector2(2578, 480), "res://maps/swamp.tscn", &"from_river", Vector2(22, 56))
 
 	MapBuilderHelper.add_open_tree_border(ysorted, root, &"river", 2592, 992, 92, "river_big", "river_tall", [], true)
-	MapBuilderHelper.populate_nature_and_deco(m, &"river", &"river", [Vector2(1180, 725)])
+	MapBuilderHelper.populate_nature_and_deco(
+		m, &"river", &"river",
+		[Vector2(1180, 725), Vector2(690, 395), Vector2(2105, 695)],
+		[Rect2(635, 345, 110, 90), Rect2(1190, 290, 125, 95), Rect2(1545, 645, 140, 100), Rect2(2050, 650, 115, 95)]
+	)
 	MapBuilderHelper.add_open_borders(root, &"river")
 	MapBuilderHelper.save_scene(root, "res://maps/river.tscn")
 
@@ -573,12 +631,6 @@ static func _build_road(ts: TileSet, buildings: Dictionary) -> void:
 	ysorted.add_child(ft)
 	ft.owner = root
 
-	MapBuilderHelper.add_prop(ysorted, root, "RoadGoblinWagon", "res://assets/art/goblin/goblin_wagon.png", Vector2(315, 575), Vector2(36, 14))
-	MapBuilderHelper.add_prop(ysorted, root, "RoadGoblinHut", "res://assets/art/goblin/goblin_hut.png", Vector2(265, 535), Vector2(56, 24))
-	MapBuilderHelper.add_prop(ysorted, root, "RoadGoblinTorch", "res://assets/art/goblin/goblin_torch.png", Vector2(345, 608), Vector2(10, 8))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "RoadPalisadeBarricade", "res://assets/art/props/gpt_palisade_barricade.png", Vector2(360, 625), 0.52, Vector2(36, 14))
-
-	MapBuilderHelper.add_shrine(ysorted, root, Vector2(448, 1205))
 	MapBuilderHelper.add_npc(ysorted, root, "KusirKafilah", "npc_kafilah_name", "res://assets/art/npc/npc_mc_darma.png", "res://data/dialogues/kafilah_greet.tres", Vector2(395, 1185), "down")
 	MapBuilderHelper.add_chest(ysorted, root, "RoadChest1", &"road_c1", &"hi_potion", 1, 60, Vector2(355, 560))
 	MapBuilderHelper.add_chest(ysorted, root, "RoadChest2", &"road_c2", &"ether", 2, 50, Vector2(545, 230))

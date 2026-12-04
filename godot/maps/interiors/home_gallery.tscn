@@ -1,0 +1,116 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/interior/int_home_gallery.png" id="1_galbg"]
+[ext_resource type="Script" path="res://systems/world/spawn_point.gd" id="2_spawn"]
+[ext_resource type="Script" path="res://systems/world/portal.gd" id="4_portal_gd"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_north"]
+size = Vector2(240, 61)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_west"]
+size = Vector2(11, 176)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_east"]
+size = Vector2(11, 176)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_south_l"]
+size = Vector2(104, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_south_r"]
+size = Vector2(104, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cab_w"]
+size = Vector2(36, 68)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cab_e"]
+size = Vector2(36, 68)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_desk"]
+size = Vector2(68, 17)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_plant"]
+size = Vector2(12, 12)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_stairs"]
+size = Vector2(30, 12)
+
+[node name="HomeGallery" type="Node2D"]
+metadata/is_indoor = true
+metadata/camera_zoom = 1.65
+metadata/map_bounds = Rect2i(0, 0, 240, 176)
+
+[node name="Backdrop" type="ColorRect" parent="."]
+z_index = -5
+offset_left = -260.0
+offset_top = -180.0
+offset_right = 500.0
+offset_bottom = 356.0
+color = Color(0.05, 0.035, 0.035, 1)
+
+[node name="RoomBg" type="Sprite2D" parent="."]
+z_index = -2
+texture = ExtResource("1_galbg")
+centered = false
+
+[node name="YSorted" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Borders" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Wall_North" type="CollisionShape2D" parent="Borders"]
+position = Vector2(120, 30.5)
+shape = SubResource("RectangleShape2D_north")
+
+[node name="Wall_West" type="CollisionShape2D" parent="Borders"]
+position = Vector2(5.5, 88)
+shape = SubResource("RectangleShape2D_west")
+
+[node name="Wall_East" type="CollisionShape2D" parent="Borders"]
+position = Vector2(234.5, 88)
+shape = SubResource("RectangleShape2D_east")
+
+[node name="Wall_SouthL" type="CollisionShape2D" parent="Borders"]
+position = Vector2(52, 168)
+shape = SubResource("RectangleShape2D_south_l")
+
+[node name="Wall_SouthR" type="CollisionShape2D" parent="Borders"]
+position = Vector2(188, 168)
+shape = SubResource("RectangleShape2D_south_r")
+
+[node name="Cabinet_Angler" type="CollisionShape2D" parent="Borders"]
+position = Vector2(33, 110)
+shape = SubResource("RectangleShape2D_cab_w")
+
+[node name="Cabinet_Relic" type="CollisionShape2D" parent="Borders"]
+position = Vector2(207, 110)
+shape = SubResource("RectangleShape2D_cab_e")
+
+[node name="Curator_Desk" type="CollisionShape2D" parent="Borders"]
+position = Vector2(120, 102.5)
+shape = SubResource("RectangleShape2D_desk")
+
+[node name="Plant_L" type="CollisionShape2D" parent="Borders"]
+position = Vector2(22, 152)
+shape = SubResource("RectangleShape2D_plant")
+
+[node name="Plant_R" type="CollisionShape2D" parent="Borders"]
+position = Vector2(218, 152)
+shape = SubResource("RectangleShape2D_plant")
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="Default" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(120, 140)
+script = ExtResource("2_spawn")
+
+[node name="ToHome" type="Area2D" parent="."]
+position = Vector2(120, 165)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("4_portal_gd")
+target_map = "res://maps/interiors/home.tscn"
+target_spawn_id = &"from_gallery"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ToHome"]
+shape = SubResource("RectangleShape2D_stairs")
