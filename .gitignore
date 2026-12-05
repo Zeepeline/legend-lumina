@@ -9,6 +9,7 @@ __pycache__/
 
 # Assets referensi lokal
 assets/ref/
+Free/
 
 # Godot 4 & Android/macOS export
 godot/.godot/
@@ -28,3 +29,12 @@ godot/tests/tour_shots/
 # Cache tool AI lokal
 graphify-out/
 .serena/
+
+# Media hasil generate Vault Obsidian (bisa dibangun ulang via tools/build_obsidian_archive.py)
+lumina-archive/_media/
+lumina-archive/.obsidian/workspace*.json
+
+# Preview visual & output sementara lokal
+docs/previews/
+tools/building_benchmark/
+tools/*/out/

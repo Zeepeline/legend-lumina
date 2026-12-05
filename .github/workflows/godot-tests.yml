@@ -1,0 +1,44 @@
+# Run the full Godot test suite on GitHub's servers instead of the local laptop.
+# Image: barichello/godot-ci (https://github.com/abarichello/godot-ci), pinned to the
+# project's engine version (Godot 4.7.2, GL Compatibility).
+name: godot-tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-tests.yml"
+  pull_request:
+    paths:
+      - "godot/**"
+  workflow_dispatch:
+
+concurrency:
+  group: godot-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: barichello/godot-ci:4.7.2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Import project (register classes and assets)
+        run: godot --headless --path godot --import --quit
+
+      # Informational for now: 27 pre-existing findings (duplicated-load, naming) would fail it.
+      - name: Lint GDScript (gdlint, uses repo-root gdlintrc)
+        continue-on-error: true
+        run: |
+          apt-get update -qq && apt-get install -y -qq python3-pip >/dev/null
+          pip3 install --break-system-packages -q "gdtoolkit==4.*"
+          find godot -name '*.gd' -not -path '*/.godot/*' -not -path '*/addons/*' -print0 | xargs -0 gdlint
+
+      - name: Run test suite
+        run: godot --headless --path godot --script res://tests/run_tests.gd
