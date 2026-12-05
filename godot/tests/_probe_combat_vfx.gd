@@ -89,7 +89,7 @@ func _run() -> void:
 
 	var rig_scene: PackedScene = ResourceLoader.load("res://systems/player/player_rig.tscn") as PackedScene
 	var enemy_scene: PackedScene = ResourceLoader.load("res://systems/enemies/enemy_base.tscn") as PackedScene
-	var boar_data: EnemyData = ResourceLoader.load("res://data/enemies/boar.tres") as EnemyData
+	var mob_data: EnemyData = ResourceLoader.load("res://data/enemies/mimic.tres") as EnemyData
 	var bandit_data: EnemyData = ResourceLoader.load("res://data/enemies/slaver.tres") as EnemyData
 
 	var p1_specs: Array[Array] = [
@@ -202,7 +202,7 @@ func _run() -> void:
 		var cx: float = float(col_i) * 118.0 + 52.0
 		var cy: float = 22.0 + float(row_i) * 116.0 + 84.0
 		var en: EnemyBase = enemy_scene.instantiate() as EnemyBase
-		en.data = boar_data
+		en.data = mob_data
 		en.position = Vector2(cx, cy)
 		p3.add_child(en)
 		en.set_physics_process(false)
@@ -230,7 +230,7 @@ func _run() -> void:
 		var cx: float = float(i) * 118.0 + 59.0
 		var cy: float = 22.0 + 108.0
 		var en: EnemyBase = enemy_scene.instantiate() as EnemyBase
-		en.data = bandit_data if (bandit_data != null and i % 2 == 1) else boar_data
+		en.data = bandit_data if (bandit_data != null and i % 2 == 1) else mob_data
 		en.position = Vector2(cx, cy)
 		p4.add_child(en)
 		en.set_physics_process(false)

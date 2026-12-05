@@ -71,7 +71,7 @@ func _collect_map_npc_keys() -> Dictionary:
 
 
 func _test_quest_database_and_givers() -> void:
-	_assert(QuestDatabase.QUESTS.size() == 20, "20 quests defined (got %d)" % QuestDatabase.QUESTS.size())
+	_assert(QuestDatabase.QUESTS.size() == 19, "19 quests defined (got %d)" % QuestDatabase.QUESTS.size())
 	var seen_ids: Dictionary = {}
 	var map_npc_keys: Dictionary = _collect_map_npc_keys()
 

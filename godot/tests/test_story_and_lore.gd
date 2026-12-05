@@ -323,9 +323,9 @@ func _test_end_to_end_story_playthrough() -> void:
 	if branch != null:
 		branch.interact(pl)
 	await process_frame
-	_assert(int(gs.flags.get("prolog_step", 0)) == 2, "E2E Prolog transitions to snake combat tutorial (step 2)")
+	_assert(int(gs.flags.get("prolog_step", 0)) == 2, "E2E Prolog transitions to bandit combat tutorial (step 2)")
 
-	EventsBus.ref.enemy_defeated.emit(&"snake", 10, 5)
+	EventsBus.ref.enemy_defeated.emit(&"slaver", 10, 5)
 	await process_frame
 	await process_frame
 	_assert(int(gs.flags.get("prolog_step", 0)) == 3, "E2E Prolog finishes combat tutorial (step 3)")

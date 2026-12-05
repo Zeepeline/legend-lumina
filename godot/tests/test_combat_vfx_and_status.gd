@@ -131,15 +131,15 @@ func _test_charge_aura_and_spin_variants() -> void:
 
 func _test_enemy_status_vfx_lifecycle() -> void:
 	var enemy_scene: PackedScene = ResourceLoader.load("res://systems/enemies/enemy_base.tscn") as PackedScene
-	var boar_data: EnemyData = ResourceLoader.load("res://data/enemies/boar.tres") as EnemyData
-	_assert(enemy_scene != null and boar_data != null, "enemy_base.tscn & boar.tres dapat dimuat")
-	if enemy_scene == null or boar_data == null:
+	var mob_data: EnemyData = ResourceLoader.load("res://data/enemies/mimic.tres") as EnemyData
+	_assert(enemy_scene != null and mob_data != null, "enemy_base.tscn & mimic.tres dapat dimuat")
+	if enemy_scene == null or mob_data == null:
 		return
 
 	var host: Node2D = Node2D.new()
 	root.add_child(host)
 	var en: EnemyBase = enemy_scene.instantiate() as EnemyBase
-	en.data = boar_data
+	en.data = mob_data
 	host.add_child(en)
 
 	_assert(en._status_vfx == null, "EnemyBase sehat tidak mengalokasikan EnemyStatusVfx sebelum terkena status")

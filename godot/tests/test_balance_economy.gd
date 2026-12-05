@@ -41,7 +41,7 @@ func _process(_delta: float) -> bool:
 				var ed: EnemyData = _load_res("res://data/enemies/%s" % clean) as EnemyData
 				if ed != null:
 					enemies[ed.id] = ed
-	_assert(enemies.size() == 23, "Seluruh 23 EnemyData termuat (%d)" % enemies.size())
+	_assert(enemies.size() == 17, "Seluruh 17 EnemyData termuat (%d)" % enemies.size())
 
 	# 1. Anti-softlock: seluruh material resep, tempa, markas, & masak punya sumber nyata
 	var dropped_mats: Dictionary = {}
@@ -51,12 +51,12 @@ func _process(_delta: float) -> bool:
 		dropped_mats[ed.drop_item_id] = true
 	for mat_id: StringName in [&"jelly", &"honey", &"pelt", &"tusk", &"ore", &"shard"]:
 		_assert(dropped_mats.has(mat_id), "Material '%s' memiliki sumber drop musuh aktif" % String(mat_id))
-	var bat: EnemyData = enemies.get(&"bat", null) as EnemyData
-	var snake: EnemyData = enemies.get(&"snake", null) as EnemyData
-	var bee: EnemyData = enemies.get(&"bee", null) as EnemyData
-	_assert(bat != null and bat.drop_item_id == &"pelt" and bat.drop_chance >= 0.30, "bat drop pelt >= 30%")
-	_assert(snake != null and snake.drop_item_id == &"pelt" and snake.drop_chance >= 0.35, "snake drop pelt >= 35%")
-	_assert(bee != null and bee.drop_item_id == &"honey" and bee.drop_chance >= 0.40, "bee drop honey >= 40%")
+	var slaver: EnemyData = enemies.get(&"slaver", null) as EnemyData
+	var archer: EnemyData = enemies.get(&"bandit_archer", null) as EnemyData
+	var plant: EnemyData = enemies.get(&"plant", null) as EnemyData
+	_assert(slaver != null and slaver.drop_item_id == &"tusk" and slaver.drop_chance >= 0.35, "slaver drop tusk >= 35%")
+	_assert(archer != null and archer.drop_item_id == &"pelt" and archer.drop_chance >= 0.35, "bandit_archer drop pelt >= 35%")
+	_assert(plant != null and plant.drop_item_id == &"honey" and plant.drop_chance >= 0.40, "plant drop honey >= 40%")
 
 	# 2. Ekonomi consumable & anti-exploit kerajinan
 	var pot: ItemData = ItemDatabase.get_item(&"potion")
@@ -125,8 +125,8 @@ func _process(_delta: float) -> bool:
 	_assert(axe.damage_bonus * axe.damage_mult > steel.damage_bonus * steel.damage_mult, "battle_axe unggul burst per hit atas steel_sword")
 	_assert(spear.hitbox_reach >= 26.0, "iron_spear mempertahankan jangkauan panjang")
 
-	# 4. Kurva monotonik 7 bos Bab 1-6 & batas mob puncak
-	var bosses: Array[StringName] = [&"squeen", &"gsnake", &"slaver_captain", &"golemk", &"samurai", &"witch", &"kryos"]
+	# 4. Kurva monotonik 6 bos Bab 1-6 & batas mob puncak
+	var bosses: Array[StringName] = [&"squeen", &"slaver_captain", &"golemk", &"samurai", &"witch", &"kryos"]
 	var p_hp: int = 0
 	var p_atk: int = 0
 	var p_def: int = 0
@@ -147,10 +147,8 @@ func _process(_delta: float) -> bool:
 
 	var witch: EnemyData = enemies.get(&"witch", null) as EnemyData
 	var golemi: EnemyData = enemies.get(&"golemi", null) as EnemyData
-	var salam: EnemyData = enemies.get(&"salam", null) as EnemyData
 	var cap: EnemyData = enemies.get(&"slaver_captain", null) as EnemyData
 	_assert(golemi.attack < witch.attack and golemi.defense <= witch.defense, "golemi tidak melampaui bos Bab 5 witch")
-	_assert(salam.attack < (enemies[&"golemk"] as EnemyData).attack, "salam tidak menyamai bos Raja Golem")
 	_assert(cap.drop_item_id == &"hi_potion", "slaver_captain drop hi_potion bernilai (bukan 1 ore)")
 
 	print_rich("[b]Balance & Economy Test: %d passed, %d failed[/b]" % [_passed, _failed])

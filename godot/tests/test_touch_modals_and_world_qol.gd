@@ -244,7 +244,7 @@ func _test_cooking_and_quest_modal_guards() -> void:
 	# Anti-stacking saat paused
 	paused = true
 	EventsBus.ref.cooking_requested.emit("ui_cook_campfire_title")
-	EventsBus.ref.quest_offer_requested.emit(&"sq_snake_river", "Warga")
+	EventsBus.ref.quest_offer_requested.emit(&"sq_bandit_hutan", "Warga")
 	EventsBus.ref.notice_board_requested.emit(&"board_village", "ui_board_village", PackedStringArray())
 	EventsBus.ref.arena_board_requested.emit()
 	_check(not cook.is_open() and not qoffer.is_open(), "CookingMenu & QuestOfferModal menolak buka saat paused")
@@ -253,7 +253,7 @@ func _test_cooking_and_quest_modal_guards() -> void:
 	# Anti-stacking saat DialogueBox aktif
 	EventsBus.ref.dialogue_requested.emit(_make_dialogue(&"t_sec_dlg"))
 	EventsBus.ref.cooking_requested.emit("ui_cook_campfire_title")
-	EventsBus.ref.quest_offer_requested.emit(&"sq_snake_river", "Warga")
+	EventsBus.ref.quest_offer_requested.emit(&"sq_bandit_hutan", "Warga")
 	_check(not cook.is_open() and not qoffer.is_open(), "CookingMenu & QuestOfferModal menolak buka saat dialog aktif")
 	dlg._advance()
 	dlg._advance()
@@ -278,7 +278,7 @@ func _test_cooking_and_quest_modal_guards() -> void:
 	cook.close_modal()
 
 	# QuestOfferModal tetap terbuka normal saat bebas
-	EventsBus.ref.quest_offer_requested.emit(&"sq_snake_river", "Warga")
+	EventsBus.ref.quest_offer_requested.emit(&"sq_bandit_hutan", "Warga")
 	_check(qoffer.is_open() and paused, "QuestOfferModal terbuka normal saat tidak ada penghalang")
 	qoffer.close_modal()
 	_check(not qoffer.is_open() and not paused, "QuestOfferModal.close_modal() menutup dengan bersih")

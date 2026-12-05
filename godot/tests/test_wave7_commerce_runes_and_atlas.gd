@@ -37,7 +37,7 @@ func _process(_d: float) -> bool:
 		_assert(tr_val != lk and not tr_val.contains(char(0x2013)), "Valid localization & 0 U+2013: %s" % lk)
 
 	# 2. Asersi ukuran koleksi lama tetap utuh
-	_assert(QuestDatabase.QUESTS.size() == 20, "QuestDatabase.QUESTS stays 20")
+	_assert(QuestDatabase.QUESTS.size() == 19, "QuestDatabase.QUESTS stays 19")
 	_assert(CaravanDatabase.STOPS.size() == 5, "CaravanDatabase.STOPS stays 5")
 	_assert(CookingDatabase.MEALS.size() == 4, "CookingDatabase.MEALS stays 4")
 

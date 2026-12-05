@@ -1,6 +1,6 @@
 extends SceneTree
 ## Tes regresi & verifikasi Next Task #6:
-## 1) StoryManager: recovery anti-softlock Prolog (PrologSnake) & Bab 1B (Ch1BSlaver / aftermath),
+## 1) StoryManager: recovery anti-softlock Prolog (PrologBandit) & Bab 1B (Ch1BSlaver / aftermath),
 ##    _cleanup_stage_nodes (_prolog_nodes & _spring_node), anti-overlap modal nama/pilihan, & touch restore
 ## 2) FeatureTooltip: _process mati saat idle, token _action_seq anti-race, & guard luar tree
 ## 3) StateMachine: anti-zombie transition queue saat masuk Dead, has_state(), & current_state_name()
@@ -10,7 +10,7 @@ extends SceneTree
 const PLAYER_SCENE: PackedScene = preload("res://systems/player/player.tscn")
 const ENEMY_SCENE: PackedScene = preload("res://systems/enemies/enemy_base.tscn")
 const ARCHER_DATA: EnemyData = preload("res://data/enemies/bandit_archer.tres")
-const BOAR_DATA: EnemyData = preload("res://data/enemies/boar.tres")
+const MIMIC_DATA: EnemyData = preload("res://data/enemies/mimic.tres")
 const GOLEM_BOSS_DATA: EnemyData = preload("res://data/enemies/golemk.tres")
 const DIALOGUE_SCENE: PackedScene = preload("res://systems/dialogue/dialogue_box.tscn")
 const PAUSE_SCENE: PackedScene = preload("res://ui/pause_menu.tscn")
@@ -81,21 +81,21 @@ func _test_story_manager_anti_softlock_and_modals() -> void:
 	var prev_player: Node2D = sv._current_player
 	sv._current_player = pl
 
-	# 1) Recovery Prolog step 2 -> respawn PrologSnake jika hilang, tanpa duplikasi
+	# 1) Recovery Prolog step 2 -> respawn PrologBandit jika hilang, tanpa duplikasi
 	gs.story_stage = 2
 	gs.flags["prolog_step"] = 2
-	sm._respawn_prolog_snake_if_missing()
-	var snake_cnt: int = 0
+	sm._respawn_prolog_bandit_if_missing()
+	var bandit_cnt: int = 0
 	for ch: Node in stage.get_children():
-		if String(ch.name).begins_with("PrologSnake"):
-			snake_cnt += 1
-	_check(snake_cnt == 1, "Recovery Prolog step 2 men-spawn 1 PrologSnake")
-	sm._respawn_prolog_snake_if_missing()
-	snake_cnt = 0
+		if String(ch.name).begins_with("PrologBandit"):
+			bandit_cnt += 1
+	_check(bandit_cnt == 1, "Recovery Prolog step 2 men-spawn 1 PrologBandit")
+	sm._respawn_prolog_bandit_if_missing()
+	bandit_cnt = 0
 	for ch2: Node in stage.get_children():
-		if String(ch2.name).begins_with("PrologSnake"):
-			snake_cnt += 1
-	_check(snake_cnt == 1, "Recovery Prolog step 2 idempoten (tidak menggandakan PrologSnake)")
+		if String(ch2.name).begins_with("PrologBandit"):
+			bandit_cnt += 1
+	_check(bandit_cnt == 1, "Recovery Prolog step 2 idempoten (tidak menggandakan PrologBandit)")
 
 	# 2) _cleanup_stage_nodes membersihkan _prolog_nodes & _spring_node
 	var dummy_spring: Area2D = Area2D.new()
@@ -157,23 +157,36 @@ func _test_feature_tooltip_idle_and_seq_guard() -> void:
 	_check(true, "FeatureTooltip._update_highlights() aman dipanggil di luar tree")
 	detached.free()
 
-	# 2) _process mati saat idle, aktif saat show_action, mati lagi saat hide_tooltip
+	# 2) _process mati saat idle / tanpa highlight, aktif saat show_action berhighlight, mati lagi saat complete_action
+	var fake_hud: Control = Control.new()
+	fake_hud.name = "HUD"
+	fake_hud.visible = true
+	var tgt: Control = Control.new()
+	tgt.name = "StatsPanel"
+	tgt.visible = true
+	tgt.size = Vector2(40.0, 16.0)
+	fake_hud.add_child(tgt)
+	root.add_child(fake_hud)
+
 	var tt: FeatureTooltip = FeatureTooltip.new()
 	root.add_child(tt)
 	_check(not tt.is_processing(), "FeatureTooltip menonaktifkan _process() saat idle")
 
 	tt.show_action("Langkah 1", "Uji 1", [])
 	var seq1: int = tt._action_seq
-	_check(tt.is_processing() and tt.visible, "show_action mengaktifkan _process() dan visible")
+	_check(tt.visible and not tt.is_processing(), "show_action tanpa highlight tampil tanpa mengaktifkan _process()")
 
-	tt.show_action("Langkah 2", "Uji 2", [])
+	tt.show_action("Langkah 2", "Uji 2", ["StatsPanel"])
 	_check(tt._action_seq == seq1 + 1, "show_action baru menaikkan token _action_seq")
+	_check(tt.is_processing() and tt.visible, "show_action dengan target highlight mengaktifkan _process() dan visible")
 
 	tt.complete_action("OK")
 	_check(not tt.visible and not tt.is_processing(), "complete_action di headless menyembunyikan tooltip & mematikan _process()")
 
 	root.remove_child(tt)
 	tt.free()
+	root.remove_child(fake_hud)
+	fake_hud.free()
 
 
 class _ZombieTriggerState extends State:
@@ -256,29 +269,29 @@ func _test_enemy_attack_and_idle_states() -> void:
 		_check(boss.velocity == Vector2.ZERO, "EnemyAttackState.exit() mereset velocity & membersihkan boss special aman")
 
 	# 3) EnemyIdleState: wander mengikuti effective_speed() (melambat saat freeze) & berhenti saat dir ZERO
-	var boar: EnemyBase = ENEMY_SCENE.instantiate() as EnemyBase
-	boar.data = BOAR_DATA.duplicate() as EnemyData
-	stage.add_child(boar)
-	var idle_st: EnemyIdleState = boar.get_node_or_null("StateMachine/Idle") as EnemyIdleState
-	_check(idle_st != null, "EnemyIdleState ditemukan pada boar")
+	var mob: EnemyBase = ENEMY_SCENE.instantiate() as EnemyBase
+	mob.data = MIMIC_DATA.duplicate() as EnemyData
+	stage.add_child(mob)
+	var idle_st: EnemyIdleState = mob.get_node_or_null("StateMachine/Idle") as EnemyIdleState
+	_check(idle_st != null, "EnemyIdleState ditemukan pada mimic")
 	if idle_st != null:
 		idle_st.enter({})
 		idle_st._timer = 10.0
 		idle_st._wander_dir = Vector2.RIGHT
 		idle_st.physics_update(0.016)
-		var normal_vx: float = boar.velocity.x
+		var normal_vx: float = mob.velocity.x
 		_check(normal_vx > 1.0, "Wander normal memiliki kecepatan positif (%.2f)" % normal_vx)
 
-		boar.apply_status(&"freeze", 4.0)
+		mob.apply_status(&"freeze", 4.0)
 		idle_st._timer = 10.0
 		idle_st._wander_dir = Vector2.RIGHT
 		idle_st.physics_update(0.016)
-		var frozen_vx: float = boar.velocity.x
+		var frozen_vx: float = mob.velocity.x
 		_check(frozen_vx < normal_vx * 0.85, "Wander melambat saat status freeze aktif (%.2f < %.2f)" % [frozen_vx, normal_vx])
 
 		idle_st._wander_dir = Vector2.ZERO
 		idle_st.physics_update(0.016)
-		_check(boar.velocity == Vector2.ZERO, "EnemyIdleState menjaga velocity=ZERO saat _wander_dir ZERO")
+		_check(mob.velocity == Vector2.ZERO, "EnemyIdleState menjaga velocity=ZERO saat _wander_dir ZERO")
 
 	root.remove_child(stage)
 	stage.free()

@@ -30,9 +30,9 @@ func _process(_delta: float) -> bool:
 		quit(1)
 		return true
 
-	# 1. CollectionDatabase.armory_summary (0% -> parsial -> 100%) + R-04 tetap 18 entri & bonus utuh
+	# 1. CollectionDatabase.armory_summary (0% -> parsial -> 100%) + R-04 tetap 17 entri & bonus utuh
 	gs.reset()
-	_assert(CollectionDatabase.ENTRIES.size() == 18, "R-04 invariant: CollectionDatabase tetap 18 entri")
+	_assert(CollectionDatabase.ENTRIES.size() == 17, "R-04 invariant: CollectionDatabase tetap 17 entri")
 	var s0: Dictionary = CollectionDatabase.armory_summary(gs)
 	_assert(int(s0["weapons_owned"]) == 0 and int(s0["weapons_total"]) == 6, "Awal: 0/6 senjata dimiliki")
 	_assert(int(s0["armors_owned"]) == 1 and int(s0["armors_total"]) == 4, "Awal: 1/4 zirah (cloth_tunic)")
@@ -58,7 +58,7 @@ func _process(_delta: float) -> bool:
 	_assert(int(s_full["weapons_owned"]) == 6 and int(s_full["armors_owned"]) == 4, "Penuh: 6/6 senjata & 4/4 zirah")
 	_assert((s_full["next_weapon_id"] as StringName) == &"" and (s_full["next_armor_id"] as StringName) == &"", "Penuh: saran berikutnya kosong")
 
-	# 2. GalleryController di home_gallery.tscn: 18 Slot_* tetap utuh + ArmoryWeaponRack & ArmoryArmorRack
+	# 2. GalleryController di home_gallery.tscn: 17 Slot_* tetap utuh + ArmoryWeaponRack & ArmoryArmorRack
 	gs.reset()
 	gs.owned_weapons = [&"starter_sword", &"iron_sword", &"crystal_sword"]
 	gs.equipped_weapon_id = &"crystal_sword"
@@ -85,7 +85,7 @@ func _process(_delta: float) -> bool:
 				wpn_cnt += 1
 			elif ch.name.begins_with("ArmoryArm_"):
 				arm_cnt += 1
-		_assert(slot_cnt == 18, "R-04 invariant: tepat 18 node Slot_* (found %d)" % slot_cnt)
+		_assert(slot_cnt == 17, "R-04 invariant: tepat 17 node Slot_* (found %d)" % slot_cnt)
 		_assert(wpn_cnt == 6, "T-28: tepat 6 ikon ArmoryWpn_* (found %d)" % wpn_cnt)
 		_assert(arm_cnt == 4, "T-28: tepat 4 ikon ArmoryArm_* (found %d)" % arm_cnt)
 		_assert(gc.get_node_or_null("ArmoryWeaponRack") != null, "T-28: ArmoryWeaponRack terpasang")
@@ -152,18 +152,18 @@ func _process(_delta: float) -> bool:
 			_assert(rig.get_node_or_null("ExtArcaneLantern") != null, "Upgrade arcane_study memunculkan tiang lentera kristal safir")
 			_assert(rig.get_node_or_null("ExtGalleryDormer") != null and rig.get_node_or_null("ExtGalleryBanner") != null,
 				"Upgrade gallery_wing memunculkan jendela loteng & panji Lumina")
-			_assert(rig.get_node_or_null("ExtHeroBunting") == null, "Umbul-umbul prestasi belum muncul saat koleksi < 10/18")
+			_assert(rig.get_node_or_null("ExtHeroBunting") == null, "Umbul-umbul prestasi belum muncul saat koleksi < 10/17")
 			_assert(not rig.is_night_lit(), "Jam 11:00 siang -> jendela loteng mode siang")
 
 			# Aktifkan 10 koleksi Loteng -> umbul-umbul pahlawan muncul
 			for bflg: StringName in [
-				&"boss_squeen", &"boss_gsnake", &"boss_slaver_captain", &"boss_golemk",
+				&"boss_squeen", &"boss_slaver_captain", &"boss_golemk",
 				&"boss_samurai", &"boss_witch", &"boss_kryos",
-				&"curio_bottle_1", &"curio_bottle_2", &"runestone_lake_read",
+				&"curio_bottle_1", &"curio_bottle_2", &"curio_bottle_3", &"runestone_lake_read",
 			]:
 				gs.set_flag(bflg, true)
 			EventsBus.ref.homestead_changed.emit()
-			_assert(rig.get_node_or_null("ExtHeroBunting") != null, "Koleksi >= 10/18 memunculkan umbul-umbul perayaan di bawah atap")
+			_assert(rig.get_node_or_null("ExtHeroBunting") != null, "Koleksi >= 10/17 memunculkan umbul-umbul perayaan di bawah atap")
 
 			# Reaksi malam hari (21:00)
 			gs.world_hour = 21.0

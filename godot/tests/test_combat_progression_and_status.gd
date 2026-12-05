@@ -314,8 +314,8 @@ func _test_enemy_status_effects_and_skills() -> void:
 
 	_assert(StatusEffects.enemy_attack_status(&"witch").get("id", &"") == &"poison", "Serangan Morgath bermuatan Racun")
 	_assert(StatusEffects.enemy_attack_status(&"kryos").get("id", &"") == &"freeze", "Serangan Kryos bermuatan Beku")
-	_assert(StatusEffects.enemy_attack_status(&"salam").get("id", &"") == &"burn", "Serangan Salamander bermuatan Terbakar")
-	_assert(StatusEffects.enemy_attack_status(&"boar", &"ice_shard").get("id", &"") == &"freeze", "Proyektil ice_shard bermuatan Beku")
+	_assert(StatusEffects.enemy_attack_status(&"wisp").get("id", &"") == &"burn", "Serangan Wisp bermuatan Terbakar")
+	_assert(StatusEffects.enemy_attack_status(&"slaver", &"ice_shard").get("id", &"") == &"freeze", "Proyektil ice_shard bermuatan Beku")
 
 	gs.reset()
 	var arena_host: Node2D = Node2D.new()
@@ -323,9 +323,9 @@ func _test_enemy_status_effects_and_skills() -> void:
 
 	var enemy_ps: PackedScene = ResourceLoader.load("res://systems/enemies/enemy_base.tscn") as PackedScene
 	var witch_res: EnemyData = ResourceLoader.load("res://data/enemies/witch.tres") as EnemyData
-	var boar_res: EnemyData = ResourceLoader.load("res://data/enemies/boar.tres") as EnemyData
-	_assert(enemy_ps != null and witch_res != null and boar_res != null, "Aset EnemyBase & EnemyData termuat")
-	if enemy_ps != null and witch_res != null and boar_res != null:
+	var mob_res: EnemyData = ResourceLoader.load("res://data/enemies/mimic.tres") as EnemyData
+	_assert(enemy_ps != null and witch_res != null and mob_res != null, "Aset EnemyBase & EnemyData termuat")
+	if enemy_ps != null and witch_res != null and mob_res != null:
 		# Cek hitbox musuh beracun (witch)
 		var en_w: EnemyBase = enemy_ps.instantiate() as EnemyBase
 		var w_dup: EnemyData = witch_res.duplicate() as EnemyData
@@ -341,7 +341,7 @@ func _test_enemy_status_effects_and_skills() -> void:
 
 		# Cek efek Beku melambatkan musuh & Terbakar DoT mengurangi HP
 		var en_b: EnemyBase = enemy_ps.instantiate() as EnemyBase
-		en_b.data = boar_res.duplicate() as EnemyData
+		en_b.data = mob_res.duplicate() as EnemyData
 		en_b.position = Vector2(120.0, 120.0)
 		arena_host.add_child(en_b)
 		await process_frame

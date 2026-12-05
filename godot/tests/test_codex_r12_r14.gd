@@ -59,9 +59,9 @@ func _test_r12_tenth_collection_refreshes_via_real_flow() -> void:
 		return
 	gs.reset()
 	for collection_flag: StringName in [
-		&"boss_squeen", &"boss_gsnake", &"boss_slaver_captain", &"boss_golemk",
+		&"boss_squeen", &"boss_slaver_captain", &"boss_golemk",
 		&"boss_samurai", &"boss_witch", &"boss_kryos",
-		&"curio_bottle_1", &"curio_bottle_2",
+		&"curio_bottle_1", &"curio_bottle_2", &"curio_bottle_3",
 	]:
 		gs.set_flag(collection_flag, true)
 	gs.gold = 200

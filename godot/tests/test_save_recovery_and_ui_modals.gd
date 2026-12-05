@@ -384,8 +384,8 @@ func _test_world_map_accepted_quest_sync() -> void:
 	gs.reset()
 	gs.story_stage = 0
 	# Tanpa accepted_quests, active_quest_for memilih q_forest_bandits (-> deepwood).
-	# Setelah menerima sq_snake_river (-> river), WorldMapCanvas & WorldMapMenu wajib menyinkronkan ke river!
-	gs.accept_quest(&"sq_snake_river")
+	# Setelah menerima sq_botol_danau (-> lake & river), WorldMapCanvas & WorldMapMenu wajib menyinkronkan ke river!
+	gs.accept_quest(&"sq_botol_danau")
 
 	var wmap: WorldMapMenu = WMAP_SCENE.instantiate() as WorldMapMenu
 	root.add_child(wmap)

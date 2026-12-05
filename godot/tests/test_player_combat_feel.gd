@@ -4,7 +4,7 @@ extends SceneTree
 
 const PLAYER_SCENE: PackedScene = preload("res://systems/player/player.tscn")
 const ENEMY_SCENE: PackedScene = preload("res://systems/enemies/enemy_base.tscn")
-const BOAR_DATA: EnemyData = preload("res://data/enemies/boar.tres")
+const MIMIC_DATA: EnemyData = preload("res://data/enemies/mimic.tres")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -227,7 +227,7 @@ func _test_aoe_elemental_wiring() -> void:
 	p.position = Vector2(200, 200)
 	host.add_child(p)
 	var en: EnemyBase = ENEMY_SCENE.instantiate() as EnemyBase
-	en.data = BOAR_DATA
+	en.data = MIMIC_DATA
 	en.position = Vector2(224, 200)
 	host.add_child(en)
 

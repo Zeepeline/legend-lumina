@@ -112,7 +112,7 @@ func _test_world_map_runtime(gs: GameStateStore) -> void:
 	# 3. Buka peta + isi state ramai (pin aktif -> "Hapus Pin", 2 misi aktif, prasasti, jejak)
 	for rid: StringName in [&"village", &"forest", &"river", &"lake"]:
 		_visit(gs, rid)
-	gs.accept_quest(&"sq_snake_river")
+	gs.accept_quest(&"sq_botol_danau")
 	gs.accept_quest(&"sq_ikan_pasar")
 	gs.lost_gold_map = WorldLayout.path_from_id(&"river")
 	gs.lost_gold_amount = 140

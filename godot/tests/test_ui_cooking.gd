@@ -60,7 +60,7 @@ func _run_all() -> void:
 
 func _test_pure_helpers() -> void:
 	var all_m: Array[Dictionary] = CookingDatabase.all_meals()
-	_assert(all_m.size() == 9, "CookingDatabase memiliki tepat 9 resep total")
+	_assert(all_m.size() == 10, "CookingDatabase memiliki tepat 10 resep total")
 	for meal: Dictionary in all_m:
 		var mid: StringName = meal["id"] as StringName
 		_assert(CookingMenu.meal_icon_for(mid) != null, "meal_icon_for(%s) non-null" % String(mid))
@@ -82,6 +82,7 @@ func _test_pure_helpers() -> void:
 
 func _unlock_all_regional(gs: GameStateStore) -> void:
 	gs.set_flag(&"meadow_chimes_harmonized", true)
+	gs.set_flag(&"ember_broth_known", true)
 	for sp: StringName in [&"gourami_lake", &"barbel_river", &"catfish_swamp", &"trout_snow", &"carp_village"]:
 		gs.record_species_catch(sp, 30, 10)
 
@@ -112,7 +113,7 @@ func _test_cooking_ui_runtime(gs: GameStateStore) -> void:
 	_assert(p_min.x <= 444.0 and p_min.y <= 256.0, "Panel fit 480x270 state dasar (%.1fx%.1f)" % [p_min.x, p_min.y])
 	_assert(not cook._buff_bar.visible, "BuffBar tersembunyi saat belum ada buff aktif")
 	_assert(not cook._active_buff_label.text.contains("Dapur Rempah"), "Teks Dapur Rempah tidak muncul sebelum upgrade kitchen")
-	_assert(cook._recipe_count_label.text.contains("Resep 4/9"), "CountPlate menampilkan Resep 4/9 (%s)" % cook._recipe_count_label.text)
+	_assert(cook._recipe_count_label.text.contains("Resep 4/10"), "CountPlate menampilkan Resep 4/10 (%s)" % cook._recipe_count_label.text)
 
 	# 2. Pindah ke honey_fish dengan bahan kurang -> warna merah & tombol disabled
 	cook._unhandled_input(_make_key_event(KEY_S))
@@ -142,7 +143,7 @@ func _test_cooking_ui_runtime(gs: GameStateStore) -> void:
 	_assert(cook._title_label.text == "Dapur Herbal Klinik Timur", "Judul Klinik Timur diset benar")
 	_assert(cook._active_buff_label.text.contains("Dapur Rempah"), "Bonus Dapur Rempah tampil setelah upgrade kitchen")
 	_assert(cook._buff_bar.visible and cook._buff_bar._ratio > 0.0 and cook._buff_bar._ratio <= 1.0, "BuffBar tampil dengan rasio valid (%.2f)" % cook._buff_bar._ratio)
-	_assert(cook._recipe_count_label.text.contains("Resep 9/9"), "CountPlate menampilkan Resep 9/9 (%s)" % cook._recipe_count_label.text)
+	_assert(cook._recipe_count_label.text.contains("Resep 10/10"), "CountPlate menampilkan Resep 10/10 (%s)" % cook._recipe_count_label.text)
 
 	# Pilih mirror_gourami_soup (efek terpanjang) & pastikan tidak terpotong baris, lalu uji honey_fish -> warna hijau & masak via _cook_meal()
 	cook._select_meal(4, false)
@@ -163,7 +164,7 @@ func _test_cooking_ui_runtime(gs: GameStateStore) -> void:
 
 	# 4. Scroll otomatis baris bawah saat baru dibuka + navigasi W/S + ui_cancel + guard double-_close()
 	EventsBus.ref.cooking_requested.emit("ui_cook_hearth_title")
-	cook._select_meal(8, false)
+	cook._select_meal(9, false)
 	await process_frame
 	await process_frame
 	_assert(cook._scroll_box.scroll_vertical > 0, "ScrollContainer menggulir otomatis saat memilih indeks terbawah di frame buka (%d)" % cook._scroll_box.scroll_vertical)

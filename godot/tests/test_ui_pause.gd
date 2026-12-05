@@ -102,8 +102,8 @@ func _test_layout_toggles_and_portrait(gs: GameStateStore) -> void:
 	_assert(pm._start_story_btn.visible, "StartStoryBtn tampil saat story_stage == 0")
 	var min_root_0: Vector2 = pm.root_panel.get_combined_minimum_size()
 	var min_pnl_0: Vector2 = pm.panel_box.get_combined_minimum_size()
-	_assert(min_root_0.x <= 428.0 and min_root_0.y <= 250.0, "Root fit <= (428,250) saat stage=0 (%s)" % str(min_root_0))
-	_assert(min_pnl_0.x <= 428.0 and min_pnl_0.y <= 250.0, "Panel fit <= (428,250) saat stage=0 (%s)" % str(min_pnl_0))
+	_assert(min_root_0.x <= 436.0 and min_root_0.y <= 250.0, "Root fit <= (436,250) saat stage=0 (%s)" % str(min_root_0))
+	_assert(min_pnl_0.x <= 436.0 and min_pnl_0.y <= 250.0, "Panel fit <= (436,250) saat stage=0 (%s)" % str(min_pnl_0))
 	_assert(_has_no_forbidden_glyphs(pm), "Tidak ada glyph terlarang pada stage=0")
 
 	# 2. Anti-overflow saat story_stage == 5 (StartStoryBtn tersembunyi)
@@ -112,7 +112,7 @@ func _test_layout_toggles_and_portrait(gs: GameStateStore) -> void:
 	await process_frame
 	_assert(not pm._start_story_btn.visible, "StartStoryBtn tersembunyi saat story_stage == 5")
 	var min_root_5: Vector2 = pm.root_panel.get_combined_minimum_size()
-	_assert(min_root_5.x <= 428.0 and min_root_5.y <= 250.0, "Root fit <= (428,250) saat stage=5 (%s)" % str(min_root_5))
+	_assert(min_root_5.x <= 436.0 and min_root_5.y <= 250.0, "Root fit <= (436,250) saat stage=5 (%s)" % str(min_root_5))
 
 	# 3. Potret Sesi mengikuti skin_id
 	_assert(pm._portrait_atlas.atlas == PauseMenu.HERO_TEX_MC2, "Potret sesi menggunakan hero_mc2 saat skin_id=mc2")

@@ -315,8 +315,10 @@ func _test_data_resources() -> void:
 				var ed: EnemyData = res as EnemyData
 				_assert(ed.sprite_sheet != null or not ed.rig_skin.is_empty(), "enemy punya sprite sheet atau rig: %s" % ed.id)
 				if ed.sprite_sheet != null:
-					_assert(ed.sprite_sheet.get_width() == ed.frame_size.x * 4, "enemy width matches 4 cols: %s" % ed.id)
-					_assert(ed.sprite_sheet.get_height() == ed.frame_size.y * 6, "enemy height matches 6 rows: %s" % ed.id)
+					var exp_cols: int = 6 if (ed.id == &"ember_slime" or ed.id == &"golem") else 4
+					var exp_rows: int = 11 if ed.id == &"ember_slime" else (14 if ed.id == &"golem" else 6)
+					_assert(ed.sprite_sheet.get_width() == ed.frame_size.x * exp_cols, "enemy width matches %d cols: %s" % [exp_cols, ed.id])
+					_assert(ed.sprite_sheet.get_height() == ed.frame_size.y * exp_rows, "enemy height matches %d rows: %s" % [exp_rows, ed.id])
 			elif res is WeaponData:
 				_assert(ItemDatabase.has_weapon(id_val), "ItemDatabase knows weapon %s" % id_val)
 			elif res is ArmorData:
@@ -328,8 +330,8 @@ func _test_data_resources() -> void:
 				_assert(not dd.line_keys.is_empty(), "dialogue has lines: %s" % dd.id)
 	_assert(int(counts["weapons"]) == 6, "6 WeaponData .tres present (found %d)" % counts["weapons"])
 	_assert(int(counts["armors"]) == 4, "4 ArmorData .tres present (found %d)" % counts["armors"])
-	_assert(int(counts["items"]) == 13, "13 ItemData .tres present including antidote (found %d)" % counts["items"])
-	_assert(int(counts["enemies"]) == 23, "23 EnemyData .tres present (found %d)" % counts["enemies"])
+	_assert(int(counts["items"]) == 16, "16 ItemData .tres present including ember slime loot (found %d)" % counts["items"])
+	_assert(int(counts["enemies"]) == 17, "17 EnemyData .tres present (found %d)" % counts["enemies"])
 	_assert(int(counts["dialogues"]) == 47, "47 DialogueData .tres present (found %d)" % counts["dialogues"])
 	_sections_done += 1
 
@@ -2238,7 +2240,6 @@ func _test_pixel_kit_rig_and_world_landmarks() -> void:
 	_assert(QuestDatabase.target_regions_for_quest(&"q_frozen_peak") == [&"snow"], "q_frozen_peak targets snow")
 	_assert(QuestDatabase.target_regions_for_quest(&"q_city_lumina") == [&"kgate", &"kpasar"], "q_city_lumina targets kgate & kpasar")
 	_assert(QuestDatabase.target_regions_for_quest(&"sq_bandit_hutan") == [&"deepwood"], "sq_bandit_hutan targets deepwood")
-	_assert(QuestDatabase.target_regions_for_quest(&"sq_snake_river") == [&"river"], "sq_snake_river targets river")
 	var dyn_skills: Array[StringName] = QuestDatabase.target_regions_for_quest(&"sq_master_skills", {"learned_skills": [&"venom", &"nova"]})
 	_assert(dyn_skills == [&"kbawah", &"kakademi"], "sq_master_skills filters out already learned teacher regions")
 	_assert(QuestDatabase.active_quest_for({}, [], 2).is_empty(), "active_quest_for suppressed during intro stages 1..3")
@@ -2624,7 +2625,7 @@ func _test_wave2_features() -> void:
 		sm._on_bounty_accept(spec0)
 		_assert(int(gs.get_flag(&"bounty_start_patrol", -1)) == 0, "Bounty patrol contract activates cleanly")
 		for _i: int in 5:
-			gs.record_enemy_kill(&"boar")
+			gs.record_enemy_kill(&"slaver")
 		var gold_b0: int = gs.gold
 		sm._on_bounty_claim(spec0)
 		_assert(gs.gold == gold_b0 + 95 and int(gs.get_flag(&"bounty_start_patrol", -1)) == -1, "Bounty patrol claim grants gold and resets repeatable contract")
@@ -2689,7 +2690,7 @@ func _test_wave2_features() -> void:
 		ts_i.free()
 
 	# 5. Bestiarium di JournalMenu
-	_assert(BestiaryDatabase.ENTRIES.size() == 23, "BestiaryDatabase tracks all 23 canonical enemies & bosses")
+	_assert(BestiaryDatabase.ENTRIES.size() == 17, "BestiaryDatabase tracks all 17 canonical enemies & bosses")
 	var jrn_ps: PackedScene = _load_res("res://ui/journal_menu.tscn") as PackedScene
 	if jrn_ps != null and gs != null:
 		gs.reset()
@@ -3128,14 +3129,14 @@ func _test_r06_combat_feel_and_t27_enemy_vfx() -> void:
 			for ch_cl: Node in arena_box.get_children():
 				ch_cl.free()
 
-	# 4. T-27: Archetype kematian unik untuk 23 musuh & 0 Polygon2D
-	_assert(EnemyBase.death_vfx_archetype(&"frog") == &"slime", "Frog maps to slime death VFX")
+	# 4. T-27: Archetype kematian unik untuk 16 musuh & 0 Polygon2D
+	_assert(EnemyBase.death_vfx_archetype(&"shroom") == &"slime", "Shroom maps to slime death VFX")
 	_assert(EnemyBase.death_vfx_archetype(&"skel") == &"bone", "Skeleton maps to bone death VFX")
 	_assert(EnemyBase.death_vfx_archetype(&"ghost") == &"spirit", "Ghost maps to spirit death VFX")
 	_assert(EnemyBase.death_vfx_archetype(&"golemk") == &"stone", "Golem King maps to stone death VFX")
 	_assert(EnemyBase.death_vfx_archetype(&"golemi") == &"ice_stone", "Ice Golem maps to ice_stone death VFX")
 	_assert(EnemyBase.death_vfx_archetype(&"kryos") == &"frost", "Kryos maps to frost death VFX")
-	_assert(EnemyBase.death_vfx_archetype(&"salam") == &"ember", "Salamander maps to ember death VFX")
+	_assert(EnemyBase.death_vfx_archetype(&"wisp") == &"ember", "Wisp maps to ember death VFX")
 	_assert(EnemyBase.death_vfx_archetype(&"samurai") == &"beast", "Samurai maps to comic-poof beast death VFX")
 
 	for arch: StringName in [&"slime", &"bone", &"spirit", &"stone", &"ice_stone", &"frost", &"ember", &"beast"]:
@@ -3507,16 +3508,16 @@ func _test_r04_home_gallery_and_collection() -> void:
 	if gs == null:
 		return
 
-	# 1. Katalog CollectionDatabase R-04 (18 pajangan: 7 Bos + 6 Curio/Ikan + 5 Prasasti)
+	# 1. Katalog CollectionDatabase R-04 (17 pajangan: 6 Bos + 6 Curio/Ikan + 5 Prasasti)
 	gs.reset()
-	_assert(CollectionDatabase.ENTRIES.size() == 18, "CollectionDatabase defines 18 display entries")
+	_assert(CollectionDatabase.ENTRIES.size() == 17, "CollectionDatabase defines 17 display entries")
 	var c0: Dictionary = CollectionDatabase.counts_by_category(gs)
-	_assert(int(c0["boss_total"]) == 7 and int(c0["angler_total"]) == 6 and int(c0["relic_total"]) == 5,
-		"CollectionDatabase covers 7 bosses, 6 angler/curios, and 5 runestones")
+	_assert(int(c0["boss_total"]) == 6 and int(c0["angler_total"]) == 6 and int(c0["relic_total"]) == 5,
+		"CollectionDatabase covers 6 bosses, 6 angler/curios, and 5 runestones")
 
 	# 2. Bonus pasif belum aktif sebelum Sayap Loteng (&"gallery_wing") dibangun
 	gs.set_flag(&"boss_squeen", true)
-	gs.set_flag(&"boss_gsnake", true)
+	gs.set_flag(&"boss_witch", true)
 	gs.set_flag(&"boss_golemk", true)
 	gs.set_flag(&"boss_kryos", true)
 	gs.set_flag(&"curio_bottle_1", true)
@@ -3562,7 +3563,7 @@ func _test_r04_home_gallery_and_collection() -> void:
 		root.remove_child(home_i)
 		home_i.free()
 
-	# 5. Scene home_gallery.tscn & GalleryController merender seluruh 18 slot + 3 zona interaktif + meja kurator
+	# 5. Scene home_gallery.tscn & GalleryController merender seluruh 17 slot + 3 zona interaktif + meja kurator
 	var gal_ps: PackedScene = _load_res("res://maps/interiors/home_gallery.tscn") as PackedScene
 	_assert(gal_ps != null, "home_gallery.tscn loads cleanly")
 	if gal_ps != null:
@@ -3580,8 +3581,8 @@ func _test_r04_home_gallery_and_collection() -> void:
 			for ch_g: Node in gc.get_children():
 				if String(ch_g.name).begins_with("Slot_"):
 					slot_cnt += 1
-		_assert(gc != null and slot_cnt == 18 and gc.get_node_or_null("GalleryCuratorDesk") != null and gc.get_node_or_null("GalleryAnglerCabinet") != null and gc.get_node_or_null("GalleryRelicCabinet") != null,
-			"GalleryController spawns all 18 visual trophy slots, cabinets, and curator desk")
+		_assert(gc != null and slot_cnt == 17 and gc.get_node_or_null("GalleryCuratorDesk") != null and gc.get_node_or_null("GalleryAnglerCabinet") != null and gc.get_node_or_null("GalleryRelicCabinet") != null,
+			"GalleryController spawns all 17 visual trophy slots, cabinets, and curator desk")
 		root.remove_child(gal_i)
 		gal_i.free()
 
@@ -3776,9 +3777,9 @@ func _test_t21_t25_r05_r06b_batch() -> void:
 	root.remove_child(wmc)
 	wmc.free()
 
-	# 4. R-06b: Jurnal 3 Lapis Misteri & 2 Misi Non-Bos Baru (20 total misi)
+	# 4. R-06b: Jurnal 3 Lapis Misteri & Misi Non-Bos Baru (19 total misi)
 	gs.reset()
-	_assert(QuestDatabase.QUESTS.size() == 20, "R-06b: QuestDatabase defines 20 total quests including 2 new non-boss quests")
+	_assert(QuestDatabase.QUESTS.size() == 19, "R-06b: QuestDatabase defines 19 total quests")
 	var nb_q: Array[Dictionary] = QuestDatabase.quests_for_layer(&"non_boss")
 	var bn_q: Array[Dictionary] = QuestDatabase.quests_for_layer(&"bounty")
 	_assert(nb_q.size() + bn_q.size() == QuestDatabase.QUESTS.size() and nb_q.size() >= 12,

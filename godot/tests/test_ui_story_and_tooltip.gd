@@ -186,8 +186,8 @@ func _test_story_modals_and_cleanup(gs: GameStateStore) -> void:
 		"Ukuran _name_root minimal 276x146")
 	_assert(sm._name_portrait_atlas.atlas == StoryManager.UI_HERO_SLAVE,
 		"Potret Nama memakai UI_HERO_SLAVE saat skin_id = mc2_slave")
-	_assert(sm._name_portrait_atlas.region == Rect2(20, 6, 24, 24),
-		"Region potret kepala Arka = Rect2(20, 6, 24, 24)")
+	_assert(sm._name_portrait_atlas.region == PixelKitRig.get_skin_portrait_rect(StoryManager.MC_PIXEL_SKIN),
+		"Region potret kepala Arka mengikuti PixelKitRig %s" % StoryManager.MC_PIXEL_SKIN)
 
 	gs.skin_id = &"mc2"
 	sm.prepare_name_modal("Surya")

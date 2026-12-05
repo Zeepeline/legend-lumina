@@ -8,7 +8,7 @@ extends SceneTree
 
 const ENEMY_SCENE: PackedScene = preload("res://systems/enemies/enemy_base.tscn")
 const WITCH_DATA: EnemyData = preload("res://data/enemies/witch.tres")
-const BOAR_DATA: EnemyData = preload("res://data/enemies/boar.tres")
+const MIMIC_DATA: EnemyData = preload("res://data/enemies/mimic.tres")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -166,7 +166,7 @@ func _test_enemy_dead_boss_flag_order() -> void:
 
 	# 2) Uji musuh non-bos aman tanpa crash
 	var mob_inst: EnemyBase = ENEMY_SCENE.instantiate() as EnemyBase
-	var mob_data: EnemyData = BOAR_DATA.duplicate() as EnemyData
+	var mob_data: EnemyData = MIMIC_DATA.duplicate() as EnemyData
 	mob_data.is_boss = false
 	mob_data.boss_flag = &""
 	mob_inst.data = mob_data

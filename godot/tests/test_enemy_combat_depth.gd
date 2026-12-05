@@ -8,7 +8,7 @@ extends SceneTree
 ## - Trailing HP bar (`HpBarTrail` di `HpBarBg`) & drop loot koin/item melompat (0 leak)
 
 const ENEMY_SCENE: PackedScene = preload("res://systems/enemies/enemy_base.tscn")
-const BOAR_DATA: EnemyData = preload("res://data/enemies/boar.tres")
+const MIMIC_DATA: EnemyData = preload("res://data/enemies/mimic.tres")
 const SLAVER_DATA: EnemyData = preload("res://data/enemies/slaver.tres")
 const ARCHER_DATA: EnemyData = preload("res://data/enemies/bandit_archer.tres")
 const SAMURAI_DATA: EnemyData = preload("res://data/enemies/samurai.tres")
@@ -52,27 +52,27 @@ func _test_aggro_alert_and_non_boss_telegraph() -> void:
 	fake_pl.position = Vector2(120, 100)
 	host.add_child(fake_pl)
 
-	var boar: EnemyBase = ENEMY_SCENE.instantiate() as EnemyBase
-	boar.data = BOAR_DATA
-	boar.position = Vector2(100, 100)
-	host.add_child(boar)
+	var mimic: EnemyBase = ENEMY_SCENE.instantiate() as EnemyBase
+	mimic.data = MIMIC_DATA
+	mimic.position = Vector2(100, 100)
+	host.add_child(mimic)
 
 	# 1. Aggro alert dari EnemyIdleState + cooldown anti-spam
 	var c0: int = host.get_child_count()
-	boar.trigger_aggro_alert()
+	mimic.trigger_aggro_alert()
 	var c1: int = host.get_child_count()
-	boar.trigger_aggro_alert()
+	mimic.trigger_aggro_alert()
 	var c2: int = host.get_child_count()
 	_assert(c1 == c0 + 1, "trigger_aggro_alert() memunculkan 1 lencana '!'")
 	_assert(c2 == c1, "Cooldown aggro alert mencegah spam bertubi-tubi")
 
 	# 2. Windup non-bos melee & ranged memunculkan telegraf + auto-cancel saat diinterupsi
-	boar.state_machine.transition_to(&"Windup")
-	_assert(boar._active_telegraph != null and is_instance_valid(boar._active_telegraph), "Non-bos melee (Boar) memunculkan telegraf lantai saat Windup")
-	var tele_ref: EnemyCombatFx = boar._active_telegraph
-	boar.state_machine.transition_to(&"Hurt")
+	mimic.state_machine.transition_to(&"Windup")
+	_assert(mimic._active_telegraph != null and is_instance_valid(mimic._active_telegraph), "Non-bos melee (Mimic) memunculkan telegraf lantai saat Windup")
+	var tele_ref: EnemyCombatFx = mimic._active_telegraph
+	mimic.state_machine.transition_to(&"Hurt")
 	await process_frame
-	_assert(boar._active_telegraph == null and not is_instance_valid(tele_ref), "Telegraf dibersihkan otomatis saat Windup diinterupsi ke Hurt")
+	_assert(mimic._active_telegraph == null and not is_instance_valid(tele_ref), "Telegraf dibersihkan otomatis saat Windup diinterupsi ke Hurt")
 
 	var archer: EnemyBase = ENEMY_SCENE.instantiate() as EnemyBase
 	archer.data = ARCHER_DATA
@@ -215,16 +215,16 @@ func _test_trailing_hp_bar_and_loot_drop_cleanup() -> void:
 	var host: Node2D = Node2D.new()
 	root.add_child(host)
 
-	var boar: EnemyBase = ENEMY_SCENE.instantiate() as EnemyBase
-	boar.data = BOAR_DATA
-	boar.position = Vector2(100, 100)
-	host.add_child(boar)
+	var mimic: EnemyBase = ENEMY_SCENE.instantiate() as EnemyBase
+	mimic.data = MIMIC_DATA
+	mimic.position = Vector2(100, 100)
+	host.add_child(mimic)
 
-	_assert(boar._hp_trail_fill != null and boar._hp_trail_fill.get_parent() == boar.hp_bar_bg, "HpBarTrail terpasang di dalam HpBarBg")
-	_assert(boar._hp_trail_fill.get_index() == 0, "HpBarTrail berada di belakang HpBarFill (index 0)")
-	boar.hp = maxi(1, int(boar.max_hp / 2))
-	boar._update_hp_bar()
-	_assert(boar.hp_bar_bg.visible and boar.hp_bar_fill.size.x < 22.0, "HpBarBg tampil & HpBarFill menyusut saat HP berkurang")
+	_assert(mimic._hp_trail_fill != null and mimic._hp_trail_fill.get_parent() == mimic.hp_bar_bg, "HpBarTrail terpasang di dalam HpBarBg")
+	_assert(mimic._hp_trail_fill.get_index() == 0, "HpBarTrail berada di belakang HpBarFill (index 0)")
+	mimic.hp = maxi(1, int(mimic.max_hp / 2))
+	mimic._update_hp_bar()
+	_assert(mimic.hp_bar_bg.visible and mimic.hp_bar_fill.size.x < 22.0, "HpBarBg tampil & HpBarFill menyusut saat HP berkurang")
 
 	# Uji spawner drop loot & auto-cleanup tanpa sisa node
 	var drop_fx: EnemyCombatFx = EnemyCombatFx.spawn_enemy_loot_drop(

@@ -1,13 +1,13 @@
 extends SceneTree
 ## Probe visual OpenGL (4 panel 480x270 -> 960x540 nearest) untuk Self-Review Gate Siklus 5:
-## Panel 1: Aggro '!' & Telegraf Musuh Biasa (Boar/Slaver panah terjang melee 1-px + Bandit Archer garis bidik 1-px)
+## Panel 1: Aggro '!' & Telegraf Musuh Biasa (Mimic/Slaver panah terjang melee 1-px + Bandit Archer garis bidik 1-px)
 ## Panel 2: Bos Fase 2 Enrage Burst & Aura Palet Khas (Ronin merah-putih, Morgath ungu-hijau, Kryos es cyan)
 ## Panel 3: Jendela Hukuman (is_punishable — uap + cincin emas putus-putus) vs BALAS! + Trailing HP Bar drain
 ## Panel 4: Drop Koin Emas & Ikon Item Fisik Melompat (tusk / pelt / shard) menuju Arka
 
 const ENEMY_SCENE: PackedScene = preload("res://systems/enemies/enemy_base.tscn")
 const PIXEL_KIT_RIG_SCENE: PackedScene = preload("res://systems/player/pixel_kit_rig.tscn")
-const BOAR_DATA: EnemyData = preload("res://data/enemies/boar.tres")
+const MIMIC_DATA: EnemyData = preload("res://data/enemies/mimic.tres")
 const SLAVER_DATA: EnemyData = preload("res://data/enemies/slaver.tres")
 const ARCHER_DATA: EnemyData = preload("res://data/enemies/bandit_archer.tres")
 const SAMURAI_DATA: EnemyData = preload("res://data/enemies/samurai.tres")
@@ -140,12 +140,12 @@ func _render_panel_1_aggro_and_telegraphs() -> void:
 		Color(0.20, 0.25, 0.19, 1.0),
 		Color(0.23, 0.28, 0.22, 1.0)
 	)
-	# 1) Boar Aggro '!'
-	var e1: EnemyBase = _spawn_frozen_enemy(st, BOAR_DATA, Vector2(72.0, 174.0), Vector2.RIGHT)
+	# 1) Mimic Aggro '!'
+	var e1: EnemyBase = _spawn_frozen_enemy(st, MIMIC_DATA, Vector2(72.0, 174.0), Vector2.RIGHT)
 	var agg: EnemyCombatFx = EnemyCombatFx.spawn_aggro_alert(st, e1, e1.get_body_visual_height())
 	agg.set_process(false)
 	agg.step_for_preview(0.14)
-	_add_caption(st, Vector2(72.0, 194.0), "Babi Hutan — Aggro '!'\nIsyarat Sadar Pemain")
+	_add_caption(st, Vector2(72.0, 194.0), "Peti Mimic — Aggro '!'\nIsyarat Sadar Pemain")
 
 	# 2) Bandit Melee (Slaver) — panah lantai terjang 1-px + HP bar di atas (cek bebas tumpang tindih!)
 	var e2: EnemyBase = _spawn_frozen_enemy(st, SLAVER_DATA, Vector2(182.0, 174.0), Vector2.RIGHT)

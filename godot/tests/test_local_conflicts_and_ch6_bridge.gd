@@ -1,7 +1,7 @@
 extends SceneTree
 ## Suite pengujian otomatis headless untuk:
 ## 1) Audit posisi, tabrakan, & air pada 4 objek investigasi fisik (meadow, road, river, kpasar)
-## 2) Konflik Lokal 1: Desa Kincir Padang Angin (sq_batas_ladang — Pak Joko, Darma, Wati, Babi Hutan)
+## 2) Konflik Lokal 1: Desa Kincir Padang Angin (sq_batas_ladang — Pak Joko, Darma, Wati, Bandit Pengacau)
 ## 3) Konflik Lokal 2: Dapur Umum Kota Bawah (sq_dapur_bawah — Wati, Jalan Raya Lama, Guru Lestari)
 ## 4) Konflik Lokal 3: Pemulihan Sungai Senja (sq_air_sungai_senja — Pak Teguh, Morgath, kejernihan air)
 ## 5) Jembatan Bab 6: Penyelidikan Penyelundupan Serpihan Kristal (sq_jejak_serikat — Bastian, Bratasena, Dewan)
@@ -177,11 +177,11 @@ func _test_e2e_desakincir_batas_ladang() -> void:
 	_assert(str(joko.call("_get_role_badge_text")) == "[! Misi]", "Pak Joko shows [! Misi] for sq_batas_ladang")
 	_assert(gs.accept_quest(&"sq_batas_ladang"), "Accept sq_batas_ladang")
 
-	# 2) Halau 2 babi hutan -> meadow_boars_cleared
-	gs.record_enemy_kill(&"boar")
-	_assert(not bool(gs.flags.get("meadow_boars_cleared", false)), "1 boar kill is not enough yet")
-	gs.record_enemy_kill(&"boar")
-	_assert(bool(gs.flags.get("meadow_boars_cleared", false)), "2 boar kills set meadow_boars_cleared")
+	# 2) Halau 2 bandit pengacau -> meadow_bandits_cleared
+	gs.record_enemy_kill(&"slaver")
+	_assert(not bool(gs.flags.get("meadow_bandits_cleared", false)), "1 bandit kill is not enough yet")
+	gs.record_enemy_kill(&"slaver")
+	_assert(bool(gs.flags.get("meadow_bandits_cleared", false)), "2 bandit kills set meadow_bandits_cleared")
 
 	# 3) Periksa patok batas ladang -> meadow_boundary_inspected
 	_assert(marker.trigger_env_action(null) == &"clue_found", "Inspecting meadow boundary marker returns clue_found")
@@ -306,11 +306,10 @@ func _test_e2e_pemulihan_sungai_senja() -> void:
 	_assert(bool(gs.flags.get("river_water_checked", false)), "river_water_checked set to true")
 	_assert(QuestDatabase.is_completed(QuestDatabase.get_quest(&"sq_air_sungai_senja"), gs.quest_snapshot()), "sq_air_sungai_senja completes cleanly")
 
-	# 3) Serahkan ke Pak Teguh (klaim sq_snake_river dulu jika belum, atau langsung serahkan)
+	# 3) Serahkan ke Pak Teguh lalu cek dialog reaksi pasca-misi
 	var g0: int = gs.gold
 	teguh.call("_on_interacted", null)
 	_assert(gs.claimed_quests.has(&"sq_air_sungai_senja") and gs.gold == g0 + 125, "Pak Teguh turns in sq_air_sungai_senja (+125G)")
-	gs.claimed_quests.append(&"sq_snake_river")
 	teguh.call("_on_interacted", null)
 	_assert(dlgs.back().contains("bening"), "Pak Teguh post-quest reaction mentions clear river water")
 
