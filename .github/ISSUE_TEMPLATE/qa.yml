@@ -1,0 +1,65 @@
+name: Temuan QA atau review
+description: Catat regresi, masalah performa, aksesibilitas, atau kualitas teknis
+title: "[QA]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: tingkat
+    attributes:
+      label: Tingkat keparahan
+      options:
+        - P0 — game/save rusak atau tidak dapat dimainkan
+        - P1 — fitur utama gagal tanpa solusi sementara
+        - P2 — masalah nyata dengan solusi sementara
+        - P3 — polish atau risiko rendah
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kategori
+    attributes:
+      label: Kategori
+      options:
+        - Fungsional
+        - Visual
+        - Performa Android
+        - Aksesibilitas dan input
+        - Save/load dan konsistensi data
+        - Build, import, atau CI
+        - Lisensi dan provenance aset
+    validations:
+      required: true
+
+  - type: textarea
+    id: temuan
+    attributes:
+      label: Temuan dan bukti
+      description: Sertakan file:baris, langkah reproduksi, screenshot, log, atau hasil pengukuran.
+    validations:
+      required: true
+
+  - type: textarea
+    id: risiko
+    attributes:
+      label: Dampak dan risiko
+      description: Jelaskan siapa yang terdampak dan kemungkinan regresinya.
+    validations:
+      required: true
+
+  - type: textarea
+    id: perbaikan
+    attributes:
+      label: Arah perbaikan
+      description: Usulkan perbaikan minimal tanpa memperluas cakupan tiket.
+
+  - type: textarea
+    id: selesai
+    attributes:
+      label: Verifikasi selesai
+      placeholder: |
+        - [ ] Penyebab akar diperbaiki
+        - [ ] Tes regresi lulus
+        - [ ] Area serupa diaudit
+        - [ ] Self-review visual/teknis selesai
+    validations:
+      required: true

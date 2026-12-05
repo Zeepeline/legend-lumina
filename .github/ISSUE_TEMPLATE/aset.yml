@@ -1,0 +1,67 @@
+name: Pembuatan atau revisi aset
+description: Tiket untuk sprite, animasi, UI, bangunan, lingkungan, atau VFX
+title: "[Aset]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: jenis
+    attributes:
+      label: Jenis aset
+      options:
+        - Karakter atau NPC
+        - Musuh atau bos
+        - Lingkungan atau bangunan
+        - UI atau ikon
+        - VFX
+        - Animasi
+        - Audio
+    validations:
+      required: true
+
+  - type: textarea
+    id: kebutuhan
+    attributes:
+      label: Kebutuhan aset
+      description: Jelaskan fungsi aset, lokasi pemakaian, ukuran, grid, arah, frame, dan state yang dibutuhkan.
+    validations:
+      required: true
+
+  - type: textarea
+    id: referensi
+    attributes:
+      label: Referensi wajib
+      description: Lampirkan gambar pemilik atau tautkan berkas referensi. Rasio, bentuk, ukuran relatif, susunan, dan kepadatan harus dipertahankan.
+
+  - type: textarea
+    id: teknis
+    attributes:
+      label: Spesifikasi teknis
+      placeholder: |
+        Ukuran kanvas/frame:
+        Jumlah arah/frame:
+        Palet/outline:
+        Transparansi:
+        Folder tujuan:
+        Batasan renderer/performa:
+    validations:
+      required: true
+
+  - type: textarea
+    id: sumber
+    attributes:
+      label: Sumber dan lisensi
+      description: Catat pembuat, alat/generator, referensi masukan, lisensi, dan lokasi SOURCE.md.
+    validations:
+      required: true
+
+  - type: textarea
+    id: selesai
+    attributes:
+      label: Kriteria selesai
+      placeholder: |
+        - [ ] Preview disetujui sebelum implementasi
+        - [ ] Self-review visual tidak menemukan bagian terpotong, melayang, atau jitter
+        - [ ] Sumber dan lisensi tercatat
+        - [ ] Import Godot dan probe terkait lulus
+    validations:
+      required: true

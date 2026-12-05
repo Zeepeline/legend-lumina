@@ -1,14 +1,73 @@
 name: Laporan bug
-description: Ada yang rusak di game
-labels: [bug]
+description: Laporkan perilaku game yang rusak atau tidak sesuai desain
+title: "[Bug]: "
+labels: ["bug"]
 body:
   - type: textarea
-    id: apa
-    attributes: { label: "Apa yang terjadi?", description: Langkah untuk mengulang bug-nya }
-    validations: { required: true }
+    id: ringkasan
+    attributes:
+      label: Ringkasan masalah
+      description: Jelaskan masalah dan dampaknya kepada pemain.
+    validations:
+      required: true
+
   - type: textarea
-    id: harap
-    attributes: { label: "Seharusnya bagaimana?" }
+    id: reproduksi
+    attributes:
+      label: Langkah reproduksi
+      description: Tulis langkah yang konsisten untuk memunculkan masalah.
+      placeholder: |
+        1. Muat save atau mulai permainan baru
+        2. Masuk ke ...
+        3. Lakukan ...
+        4. Masalah muncul
+    validations:
+      required: true
+
+  - type: textarea
+    id: hasil
+    attributes:
+      label: Hasil aktual dan hasil yang diharapkan
+      placeholder: |
+        Aktual: ...
+        Seharusnya: ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - PC Windows
+        - macOS
+        - Android
+        - Headless/CI
+        - Semua platform
+    validations:
+      required: true
+
   - type: input
-    id: perangkat
-    attributes: { label: Perangkat & browser, placeholder: "contoh: Android, Chrome" }
+    id: lokasi
+    attributes:
+      label: Peta, scene, atau menu terkait
+      placeholder: "contoh: Hutan Dalam, Tas, res://ui/inventory_menu.gd"
+
+  - type: textarea
+    id: bukti
+    attributes:
+      label: Bukti pendukung
+      description: Lampirkan screenshot, video, save, atau potongan log bila tersedia. Jangan tempel data rahasia.
+
+  - type: textarea
+    id: selesai
+    attributes:
+      label: Kriteria selesai
+      description: Kondisi yang harus terpenuhi agar tiket boleh ditutup.
+      placeholder: |
+        - [ ] Bug tidak dapat direproduksi lagi
+        - [ ] Tes regresi ditambahkan atau alasan tanpa tes dicatat
+        - [ ] Tampilan PC dan Android tetap benar
+    validations:
+      required: true

@@ -1,8 +1,66 @@
 name: Ide fitur
-description: Usulan fitur atau konten baru
-labels: [enhancement]
+description: Usulkan fitur, konten, atau peningkatan pengalaman pemain
+title: "[Fitur]: "
+labels: ["enhancement"]
 body:
   - type: textarea
-    id: ide
-    attributes: { label: "Fiturnya apa?", description: Jelaskan sesingkat mungkin; sebutkan file di AGENTS.md jika tahu }
-    validations: { required: true }
+    id: tujuan
+    attributes:
+      label: Tujuan
+      description: Masalah apa yang diselesaikan dan apa manfaatnya bagi pemain?
+    validations:
+      required: true
+
+  - type: textarea
+    id: cakupan
+    attributes:
+      label: Cakupan yang diinginkan
+      placeholder: |
+        Termasuk:
+        - ...
+
+        Tidak termasuk:
+        - ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area utama
+      options:
+        - Gameplay dan combat
+        - Dunia, peta, dan lingkungan
+        - UI dan UX
+        - Cerita, quest, dan dialog
+        - Karakter, NPC, dan musuh
+        - Aset visual dan VFX
+        - Audio
+        - Save, data, dan sistem inti
+        - Tooling, build, dan QA
+    validations:
+      required: true
+
+  - type: textarea
+    id: referensi
+    attributes:
+      label: Referensi desain
+      description: Tautkan gambar, dokumen, atau tiket terkait. Jika ada gambar pemilik, hasil wajib identik dengannya.
+
+  - type: textarea
+    id: selesai
+    attributes:
+      label: Kriteria selesai
+      placeholder: |
+        - [ ] Perilaku utama berfungsi
+        - [ ] Teks game tercatat di lumina.csv
+        - [ ] PC/macOS dan Android diperiksa
+        - [ ] Tes dan self-review selesai
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependensi
+    attributes:
+      label: Dependensi dan risiko
+      description: Sebutkan sistem, aset, keputusan pemilik, atau tiket lain yang harus selesai lebih dahulu.
