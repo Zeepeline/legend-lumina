@@ -1,0 +1,148 @@
+/* ==========================================================================
+   Legenda Lumina — Genshin-Style Pixel-Art Archive Snippet (Obsidian + Quartz)
+   Otomatis aktif melalui .obsidian/appearance.json
+   ========================================================================== */
+
+/* 1. Wajib tajam Nearest-Neighbor untuk seluruh gambar pixel-art */
+.markdown-rendered img,
+.markdown-preview-view img,
+.cm-s-obsidian img,
+.popover img {
+  image-rendering: pixelated !important;
+  image-rendering: crisp-edges !important;
+}
+
+/* Lebarkan halaman katalog agar grid kartu muat 4–5 kolom lega */
+.lumina-wide.markdown-preview-view .markdown-preview-sizer,
+.lumina-wide .cm-sizer {
+  max-width: 1080px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+/* 2. Grid Kartu Archive ala Genshin Impact: > [!archive-grid] */
+.callout[data-callout="archive-grid"] {
+  --callout-color: 212, 162, 76;
+  background: linear-gradient(180deg, rgba(40, 34, 28, 0.22), rgba(26, 22, 18, 0.10)) !important;
+  border: 1px solid rgba(212, 162, 76, 0.34) !important;
+  border-radius: 12px !important;
+  padding: 14px 16px !important;
+  margin: 16px 0 !important;
+}
+
+.callout[data-callout="archive-grid"] > .callout-title {
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #d4a24c !important;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(212, 162, 76, 0.22);
+  margin-bottom: 12px;
+}
+
+.callout[data-callout="archive-grid"] > .callout-content > ul {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(162px, 1fr)) !important;
+  gap: 14px !important;
+  list-style: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.callout[data-callout="archive-grid"] > .callout-content > ul > li {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  text-align: center !important;
+  background: linear-gradient(180deg, rgba(58, 49, 41, 0.55) 0%, rgba(34, 29, 26, 0.78) 100%) !important;
+  border: 1.5px solid rgba(212, 162, 76, 0.38) !important;
+  border-radius: 10px !important;
+  padding: 12px 10px 10px 10px !important;
+  margin: 0 !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.theme-light .callout[data-callout="archive-grid"] > .callout-content > ul > li {
+  background: linear-gradient(180deg, #faf3e3 0%, #efe1c6 100%) !important;
+  border-color: rgba(168, 122, 52, 0.48) !important;
+  box-shadow: 0 2px 6px rgba(84, 56, 28, 0.10);
+}
+
+.callout[data-callout="archive-grid"] > .callout-content > ul > li:hover {
+  transform: translateY(-3px);
+  border-color: rgba(238, 194, 104, 0.92) !important;
+  box-shadow: 0 6px 16px rgba(212, 162, 76, 0.22);
+}
+
+.callout[data-callout="archive-grid"] > .callout-content > ul > li .internal-embed.image-embed {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-height: 84px !important;
+  max-height: 116px !important;
+  background: radial-gradient(circle, rgba(255, 236, 190, 0.13) 0%, rgba(20, 18, 22, 0.28) 100%);
+  border-radius: 7px;
+  padding: 6px;
+  margin-bottom: 8px;
+}
+
+.theme-light .callout[data-callout="archive-grid"] > .callout-content > ul > li .internal-embed.image-embed {
+  background: radial-gradient(circle, rgba(255, 252, 240, 0.95) 0%, rgba(214, 192, 154, 0.45) 100%);
+}
+
+.callout[data-callout="archive-grid"] > .callout-content > ul > li img {
+  max-height: 96px !important;
+  max-width: 128px !important;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain !important;
+}
+
+.callout[data-callout="archive-grid"] > .callout-content > ul > li code {
+  font-size: 0.76em !important;
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+}
+
+/* 3. Kartu Profil Detail Entri: > [!entity-card] */
+.callout[data-callout="entity-card"] {
+  --callout-color: 212, 162, 76;
+  background: linear-gradient(135deg, rgba(58, 48, 38, 0.52), rgba(30, 26, 24, 0.72)) !important;
+  border: 1.5px solid rgba(212, 162, 76, 0.50) !important;
+  border-radius: 12px !important;
+  padding: 16px 20px !important;
+}
+
+.theme-light .callout[data-callout="entity-card"] {
+  background: linear-gradient(135deg, #fbf4e4, #eee0c2) !important;
+  border-color: rgba(168, 122, 52, 0.55) !important;
+}
+
+.callout[data-callout="entity-card"] > .callout-title {
+  color: #e2b45a !important;
+  font-size: 1.05em;
+}
+
+.theme-light .callout[data-callout="entity-card"] > .callout-title {
+  color: #8a5a19 !important;
+}
+
+.callout[data-callout="entity-card"] img {
+  background: radial-gradient(circle, rgba(255, 236, 190, 0.16) 0%, rgba(18, 16, 20, 0.36) 100%);
+  border: 1px solid rgba(212, 162, 76, 0.35);
+  border-radius: 10px;
+  padding: 10px;
+  margin: 6px 0;
+}
+
+/* 4. Tabel Statistik Rapi */
+.markdown-rendered table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.markdown-rendered th {
+  background: rgba(212, 162, 76, 0.14) !important;
+}

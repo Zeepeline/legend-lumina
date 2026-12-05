@@ -33,3 +33,8 @@ GODOT_BIN=/Applications/Godot.app/Contents/MacOS/Godot bash ~/.gemini/config/ski
 - `godot/` — Proyek game Godot 4.7.2 (skrip GDScript, scene `.tscn`, data `.tres`, aset terpakai `godot/assets/`, tes otomatis `godot/tests/run_tests.gd`).
 - `docs/` — Dokumen desain dunia, lore, panduan visual, dan catatan pengembangan.
 - `assets/ref/` — Referensi gambar lokal (tidak dilacak Git).
+
+## Kredit & Lisensi Aset
+
+- **Alegreya Bold** — Huerta Tipográfica / The Alegreya Project Authors, didistribusikan di bawah lisensi **SIL Open Font License (OFL) Version 1.1** (lihat [godot/assets/art/ui/Alegreya_OFL.txt](godot/assets/art/ui/Alegreya_OFL.txt)).
+- **Crimson Pro Regular** — Sebastian Kosch / Jacques Le Bailly / The Crimson Pro Project Authors, didistribusikan di bawah lisensi **SIL Open Font License (OFL) Version 1.1** (lihat [godot/assets/art/ui/CrimsonPro_OFL.txt](godot/assets/art/ui/CrimsonPro_OFL.txt)).

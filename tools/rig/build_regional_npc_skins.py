@@ -46,10 +46,12 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pixel_2d_shader as p2d  # noqa: E402
+import windup_poses as wp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ZIP = Path("/Users/herlambang/Downloads/knight_rig_v7_2.zip")
 CIVIC_ANIMS = ("idle", "walk", "run", "chop")
+MC_COMBAT_SKINS: set[str] = {"outlander_m_v7"}
 
 V = lambda *a: np.array(a, dtype=float)
 
@@ -95,7 +97,70 @@ PAL = {
     for k, v in COLOR_RAMPS.items()
 }
 
+INK_MC_2D: np.ndarray = np.array([44, 28, 26], dtype=np.uint8)
+
+PAL_MC_HUMAN: dict[str, np.ndarray] = {
+    **PAL,
+    "skin": np.array([
+        [106, 62, 54],
+        [184, 114, 86],
+        [232, 168, 126],
+        [250, 206, 162],
+        [255, 224, 188],
+    ], dtype=np.uint8),
+    "fur_tan": np.array([
+        [82, 56, 38],
+        [136, 98, 66],
+        [188, 146, 102],
+        [218, 180, 134],
+        [236, 204, 162],
+    ], dtype=np.uint8),
+    "forest": np.array([
+        [24, 46, 32],
+        [42, 78, 52],
+        [64, 114, 74],
+        [90, 146, 98],
+        [116, 174, 120],
+    ], dtype=np.uint8),
+    "leather": np.array([
+        [44, 24, 18],
+        [78, 44, 30],
+        [114, 68, 44],
+        [146, 92, 62],
+        [176, 118, 82],
+    ], dtype=np.uint8),
+    "leather_dk": np.array([
+        [34, 24, 24],
+        [54, 40, 42],
+        [76, 58, 60],
+        [100, 80, 82],
+        [124, 102, 104],
+    ], dtype=np.uint8),
+    "ochre": np.array([
+        [86, 50, 20],
+        [144, 88, 30],
+        [204, 134, 46],
+        [236, 176, 76],
+        [250, 208, 120],
+    ], dtype=np.uint8),
+    "linen": np.array([
+        [96, 80, 62],
+        [162, 140, 114],
+        [218, 196, 164],
+        [240, 224, 196],
+        [250, 240, 220],
+    ], dtype=np.uint8),
+    "gold": np.array([
+        [106, 62, 22],
+        [164, 104, 34],
+        [218, 152, 48],
+        [246, 198, 84],
+        [255, 228, 144],
+    ], dtype=np.uint8),
+}
+
 BUILDS: dict[str, dict[str, float]] = {
+    "mc_human":  {"sx": 0.94, "sy": 0.86, "sz": 1.01, "chest": 0.95, "belly": 0.88, "limb": 0.84, "foot": 0.88, "neck_drop": -0.1, "arm_out": -0.18},
     "hulking":   {"sx": 1.56, "sy": 1.48, "sz": 1.07, "chest": 1.54, "belly": 1.50, "limb": 1.64, "foot": 1.34, "neck_drop": 1.0, "arm_out": 1.30},
     "heavy":     {"sx": 1.42, "sy": 1.36, "sz": 1.09, "chest": 1.42, "belly": 1.36, "limb": 1.44, "foot": 1.24, "neck_drop": 0.7, "arm_out": 0.90},
     "stout":     {"sx": 1.22, "sy": 1.28, "sz": 1.02, "chest": 1.22, "belly": 1.40, "limb": 1.14, "foot": 1.10, "neck_drop": 0.3, "arm_out": 0.30},
@@ -129,7 +194,7 @@ SKIN_SPECS: dict[str, dict] = {
     "archivist_v7":      {"build": "tall_slim", "hair": "hair_silver", "tan": False, "crop_top": True,  "cloth": ("robe", "navy", "gold")},
     "hermit_swamp_v7":   {"build": "sturdy",    "hair": "hair_silver", "tan": True,  "crop_top": True,  "cloth": ("cape_long", "swamp", "moss")},
     "frost_warden_v7":   {"build": "sturdy",    "hair": "hair_black",  "tan": False, "crop_top": True,  "cloth": ("cape_long", "ice", "white_fur")},
-    "outlander_m_v7":    {"build": "sturdy",    "hair": "hair_chest",  "tan": True,  "crop_top": True,  "cloth": None},
+    "outlander_m_v7":    {"build": "mc_human",  "hair": "hair_chest",  "tan": False, "crop_top": False, "cloth": None},
     "outlander_f_v7":    {"build": "normal",    "hair": "hair_auburn", "tan": False, "crop_top": False, "cloth": ("skirt_long", "denim", "ochre")},
 }
 
@@ -153,55 +218,18 @@ def _scale_pose(j: dict, build_name: str) -> dict:
         nv = V(v[0] * sx, v[1] * sy, (v[2] - z0) * sz + z0)
         if k in ("neck", "head", "head_top"):
             nv[2] -= neck_drop
-        if arm_out > 0.0:
-            if k.endswith("_l") and any(k.startswith(p) for p in ("elbow", "wrist", "hand_tip")):
+        if arm_out != 0.0:
+            arm_prefixes = ("elbow", "wrist", "hand_tip", "shoulder") if arm_out < 0.0 else ("elbow", "wrist", "hand_tip")
+            if k.endswith("_l") and any(k.startswith(p) for p in arm_prefixes):
                 nv[0] += arm_out
-            elif k.endswith("_r") and any(k.startswith(p) for p in ("elbow", "wrist", "hand_tip")):
+            elif k.endswith("_r") and any(k.startswith(p) for p in arm_prefixes):
                 nv[0] -= arm_out
         out[k] = nv
     return out
 
 
 def _patch_chop_into_generate(base_mod) -> None:
-    if "chop" not in base_mod.ANIMS:
-        base_mod.ANIMS["chop"] = (16, 26)
-    orig_pose = base_mod.pose
-
-    def pose_with_chop(anim: str, i: int) -> dict:
-        if anim != "chop":
-            return orig_pose(anim, i)
-        n = 16
-        t = i / (n - 1)
-        if i == 0 or i == n - 1:
-            return orig_pose("idle", 0)
-        rest = {k: v / V(1, 1, 0.83) for k, v in orig_pose("idle", 0).items()}
-        impact, prep = 0.54, 0.34
-        guard = float(base_mod.curve(t, [(0, 0), (prep, 1), (impact + 0.15, 1), (1, 0)]))
-        strike = float(base_mod.curve(t, [(0, 0), (prep, -0.16), (impact, 1), (impact + 0.10, 0.82), (0.82, 0), (1, 0)]))
-        active = max(0.0, strike)
-        wind = max(0.0, -strike) * 6.25
-        turn = 0.22 * (active - 0.55 * wind)
-        p = rest["pelvis"] + V(-0.2 * guard, 1.6 * active, -0.65 * guard - 0.35 * wind + 0.25 * active)
-        c = p + rest["chest"] - rest["pelvis"] + V(-0.5 * active, 2.1 * active - 0.7 * wind, 0.0)
-        neck = c + rest["neck"] - rest["chest"]
-        head = neck + rest["head"] - rest["neck"]
-        j = {"root": p, "pelvis": p, "chest": c, "neck": neck, "head": head, "head_top": head + V(0, 0, 6.2)}
-        for side, sg in (("l", 1), ("r", -1)):
-            sh = c + base_mod.yaw(rest["shoulder_" + side] - rest["chest"], turn)
-            hip = p + base_mod.yaw(rest["hip_" + side] - rest["pelvis"], turn * 0.45)
-            neutral = sh + rest["wrist_" + side] - rest["shoulder_" + side]
-            target = sh + V(-sg * 2.2, 5.6, -3.1)
-            target = _lerp(target, sh + V(-sg * 1.0, 12.5, -6.5), active) + V(-sg * 1.0, -5.5, 13.5) * wind
-            el, wr = base_mod.ik(sh, _lerp(neutral, target, guard), 7.8, 7.1, V(sg * 0.9, -0.15, -1.0))
-            hand = wr + _norm(wr - el) * 2.7
-            at = rest["ankle_" + side].copy()
-            knee, ankle = base_mod.ik(hip, at, 8.0, 8.0, V(0, 1, 0.1))
-            toe = ankle + _norm(V(0, 1, -0.16)) * 4.3
-            for k, v in (("shoulder", sh), ("elbow", el), ("wrist", wr), ("hand_tip", hand), ("hip", hip), ("knee", knee), ("ankle", ankle), ("toe", toe)):
-                j[k + "_" + side] = v
-        return {k: v * V(1, 1, 0.83) for k, v in j.items()}
-
-    base_mod.pose = pose_with_chop
+    base_mod.pose = wp.wrap_base_pose_with_windup(base_mod, base_mod.pose)
 
 
 def _basis_from_axis(axis: np.ndarray | None, front: np.ndarray | None = None) -> np.ndarray:
@@ -592,18 +620,33 @@ def build_shapes(skin_id: str, j: dict) -> list:
         std_legs("navy", "white_fur", 0.36)
 
     elif skin_id == "outlander_m_v7":
-        # Warga Pria Danau & Padang Angin: topi bulu ushanka hangat (wajah terbuka penuh) & rompi bulu domba
-        hb = h + V(0, -0.3, 3.2)
-        ell("hat", "ochre", hb + V(0, 0, 1.2), (6.4, 6.0, 2.3), V(0, -0.12, 1.0), front=f_dir)
-        ell("hat", "fur_tan", hb + V(0, 0.1, -0.1), (6.7, 6.3, 1.15), V(0, -0.12, 1.0), front=f_dir)
-        ell("torso", sk_mat, n + V(0, 0, -1.0), (2.1, 1.95, 2.0))
-        ell("torso", "fur_tan", n - up_dir * 0.12, (5.8, 4.4, 2.0), up_dir)
-        ell("torso", "fur_tan", _lerp(p, c, 0.56) + f_dir * 0.3, (6.4 * cr, 4.0 * cr, 4.9), up_dir, front=f_dir)
-        ell("torso", "forest", _lerp(p, c, 0.56) + f_dir * 3.3, (2.0, 1.0, 4.4), up_dir, front=f_dir)
-        ell("pelvis", "leather_dk", p + V(0, 0, -1.4), (5.7 * br, 3.7 * br, 3.9))
-        ell("pelvis", "leather", p + V(0, 0, 1.1), (6.3 * br, 4.1 * br, 1.6))
-        std_arms("fur_tan", "forest", "forest", cuff_mat="leather", bare_forearm=False)
-        std_legs("leather_dk", "leather", 0.36)
+        # MC resmi (Opsi B — 2D Manusiawi Datar): bahu landai, tunik hijau hutan + rompi tan terbuka V rapi, sabuk kulit & gesper emas
+        ell("torso", sk_mat, n + V(0, 0, -1.0), (1.7, 1.5, 1.8))
+        ell("torso", "linen", n - up_dir * 0.13, (3.8, 2.9, 1.2), up_dir, front=f_dir)
+        torso_mid = _lerp(p, c, 0.56)
+        ell("torso", "forest", torso_mid + f_dir * 0.15, (5.2 * cr, 2.85 * cr, 4.9), up_dir, front=f_dir)
+        for s in (-1, 1):
+            ell("torso", "fur_tan", torso_mid + r_vec * (s * 2.65) + f_dir * 0.35, (2.75 * cr, 2.95 * cr, 4.75), up_dir, front=f_dir)
+        ell("torso", "fur_tan", torso_mid - f_dir * 0.75, (5.1 * cr, 2.25 * cr, 4.75), up_dir, front=f_dir)
+        ell("pelvis", "leather_dk", p + V(0, 0, -1.3), (4.6 * br, 2.9 * br, 3.7))
+        ell("pelvis", "leather", p + V(0, 0, 1.05), (5.0 * br, 3.15 * br, 1.2))
+        ell("pelvis", "gold", p + f_dir * (3.1 * br) + V(0, 0, 1.05), (1.05, 0.45, 0.85), up_dir, front=f_dir)
+        for side, sg in (("l", 1), ("r", -1)):
+            sh, el, wr, tip = [j[k + "_" + side] for k in ("shoulder", "elbow", "wrist", "hand_tip")]
+            up, fo, ha = "upper_arm_" + side, "forearm_" + side, "hand_" + side
+            ell(up, "fur_tan", sh - r_vec * (sg * 0.15), (1.85 * lr, 1.75 * lr, 1.70 * lr))
+            limb(up, "forest", sh, el, 1.65 * lr, 1.55 * lr, 0.55)
+            limb(fo, "forest", el, wr, 1.55 * lr, 1.48 * lr, 0.52)
+            ell(fo, "leather", _lerp(el, wr, 0.84), (1.72 * lr, 1.64 * lr, 0.65), wr - el)
+            limb(ha, sk_mat, wr, tip, 1.38 * lr, 1.28 * lr, 0.48)
+        for side in ("l", "r"):
+            hip, knee, ankle, toe = [j[k + "_" + side] for k in ("hip", "knee", "ankle", "toe")]
+            th, lo, ft = "thigh_" + side, "lower_leg_" + side, "foot_" + side
+            limb(th, "leather_dk", hip, knee, 1.98 * lr, 1.88 * lr, 0.72)
+            limb(lo, "leather_dk", knee, _lerp(knee, ankle, 0.40), 1.76 * lr, 1.68 * lr, 0.65)
+            limb(lo, "leather", _lerp(knee, ankle, 0.36), ankle, 1.86 * lr, 1.78 * lr, 0.72)
+            ell(ft, "leather", _lerp(ankle, toe, 0.44) + V(0, 0, -0.05), (1.95 * fr, 1.55 * fr, 2.55 * fr), toe - ankle, front=V(0, 0, 1))
+            ell(ft, "sole", _lerp(ankle, toe, 0.46) + V(0, 0, -1.35), (1.80 * fr, 0.52, 2.35 * fr), toe - ankle, front=V(0, 0, 1))
 
     elif skin_id == "outlander_f_v7":
         # Warga Wanita Danau & Padang Angin: selendang bahu wol oker hangat, gaun biru-danau & sanggul kepang
@@ -752,7 +795,250 @@ def render_cloth_layer(cloth_spec: tuple | None, j: dict, cam, depth: np.ndarray
     _raster_skirt(pts3, us, vs, cam, depth, rgb, PARTS.index("pelvis"), W, H, ORIGIN, main_pal, trim_pal)
 
 
+def _make_mc_opsi_b_head_fn(base_mod):
+    """Kepala 2D datar manusiawi + topi pengelana 2D + poni rambut kastanye (Opsi B) untuk outlander_m_v7."""
+    hair_pal = PAL_MC_HUMAN["hair_chest"]
+    ochre_pal = PAL_MC_HUMAN["ochre"]
+    ink = np.array([INK_MC_2D[0], INK_MC_2D[1], INK_MC_2D[2], 255], dtype=np.uint8)
+    eye_col = np.array([36, 20, 22, 255], dtype=np.uint8)
+
+    @lru_cache(maxsize=8)
+    def get_head(angle: float) -> np.ndarray:
+        raw = base_mod.original_head_sprite(angle).copy()
+        alpha = raw[..., 3] > 0
+        rgb = raw[..., :3].astype(np.float32)
+        r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+        luma = 0.299 * r + 0.587 * g + 0.114 * b
+
+        skin_mask = alpha & (r >= 158.0) & (g >= 100.0)
+        eye_mask = alpha & (luma < 62.0) & (r < 95.0)
+        hair_mask = alpha & (~skin_mask) & (~eye_mask)
+
+        if skin_mask.any():
+            raw[skin_mask & (luma >= 145.0), :3] = PAL_MC_HUMAN["skin"][2]
+            raw[skin_mask & (luma < 145.0), :3] = PAL_MC_HUMAN["skin"][1]
+        if hair_mask.any():
+            raw[hair_mask & (luma >= 86.0), :3] = hair_pal[3]
+            raw[hair_mask & (luma >= 64.0) & (luma < 86.0), :3] = hair_pal[2]
+            raw[hair_mask & (luma < 64.0), :3] = hair_pal[1]
+        if eye_mask.any():
+            nb_bg = np.zeros_like(alpha)
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nb_bg |= ~np.roll(alpha, (dy, dx), (0, 1))
+            raw[eye_mask & nb_bg, :3] = INK_MC_2D
+            raw[eye_mask & (~nb_bg), :3] = eye_col[:3]
+
+        small, _ratio = p2d.downscale_head_crisp(raw, 0.82)
+        sh, sw = small.shape[:2]
+
+        ang_i = int(round(angle)) % 360
+        if ang_i == 0:
+            s_a = small[..., 3] > 0
+            s_luma = 0.299 * small[..., 0] + 0.587 * small[..., 1] + 0.114 * small[..., 2]
+            dark_inner = np.where(s_a & (s_luma < 65.0) & (np.arange(sh)[:, None] >= 9) & (np.arange(sh)[:, None] <= 15))
+            if len(dark_inner[0]) >= 2:
+                ey_mid = int(np.median(dark_inner[0]))
+                cx_s = sw // 2
+                lx_cands = [x for x in dark_inner[1] if x < cx_s]
+                rx_cands = [x for x in dark_inner[1] if x > cx_s]
+                if lx_cands and rx_cands:
+                    lx = max(lx_cands)
+                    rx = min(rx_cands)
+                    for my in (ey_mid - 1, ey_mid, ey_mid + 1):
+                        if 8 <= my < sh - 2:
+                            for mx in range(lx + 1, rx):
+                                if small[my, mx, 3] > 0:
+                                    small[my, mx, :3] = PAL_MC_HUMAN["skin"][2]
+                    for my in (ey_mid, min(sh - 2, ey_mid + 1)):
+                        if small[my, lx, 3] > 0:
+                            small[my, lx] = eye_col
+                        if small[my, rx, 3] > 0:
+                            small[my, rx] = eye_col
+
+        pad = np.zeros((sh + 1, sw, 4), dtype=np.uint8)
+        pad[1:, :] = small
+        small = pad
+        sh += 1
+        col_top = np.full(sw, -1, dtype=int)
+        for x in range(sw):
+            ys = np.where(small[:, x, 3] > 0)[0]
+            if len(ys) > 0:
+                col_top[x] = int(ys[0])
+        valid_xs = np.where(col_top >= 0)[0]
+        if len(valid_xs) >= 6:
+            x_min, x_max = int(valid_xs[0]), int(valid_xs[-1])
+            w_cap = x_max - x_min + 1
+            mid_x = 0.5 * (x_min + x_max)
+            brim_base_y = 6 if ang_i in (0, 45, 315, 90, 270) else 7
+            for x in range(max(0, x_min), min(sw, x_max + 1)):
+                norm_d = abs(x - mid_x) / max(1.0, w_cap * 0.5)
+                top_cap = max(0, int(round(0.2 + 2.8 * (norm_d ** 2.1))))
+                brim_y = int(round(brim_base_y - 0.6 * (norm_d ** 1.8)))
+                if ang_i in (90, 270):
+                    front_s = -1 if ang_i == 90 else 1
+                    if (x - mid_x) * front_s > 1.5:
+                        brim_y += 1
+                for y in range(top_cap, min(sh, brim_y + 1)):
+                    is_edge = (y == top_cap) or (x == x_min) or (x == x_max) or (y == brim_y and norm_d > 0.90)
+                    if is_edge:
+                        small[y, x] = ink
+                    elif y == brim_y:
+                        shd = 1 if (x - mid_x) > w_cap * 0.2 else 2
+                        small[y, x, :3] = PAL_MC_HUMAN["leather"][shd]
+                        small[y, x, 3] = 255
+                    else:
+                        shd = 1 if (x - mid_x) > w_cap * 0.18 else 2
+                        small[y, x, :3] = ochre_pal[shd]
+                        small[y, x, 3] = 255
+            for x in range(x_min + 1, x_max):
+                norm_d = abs(x - mid_x) / max(1.0, w_cap * 0.5)
+                by = int(round(brim_base_y - 0.6 * (norm_d ** 1.8))) + 1
+                if 0 <= by < sh and small[by, x, 3] > 0:
+                    small[by, x] = ink
+        return small
+
+    return get_head
+
+
+def _shade_mc_flat_2d(mat: str, lam: np.ndarray) -> np.ndarray:
+    """Cel-shading 2D datar murni untuk MC (0 sorotan bola 3D)."""
+    if mat in ("skin", "skin_tan", "skin_bandit"):
+        return np.where(lam < -0.22, 1, 2)
+    if mat == "gold":
+        return np.where(lam < -0.15, 1, np.where(lam < 0.72, 2, 3))
+    if mat == "sole":
+        return np.where(lam < 0.0, 0, 1)
+    return np.where(lam < -0.18, 1, 2)
+
+
+def _render_mc_flat_2d(
+    shapes: list,
+    j_scaled: dict,
+    cam,
+    base_mod,
+    pal: dict[str, np.ndarray],
+    head_tile: np.ndarray,
+    head_anchor_xy: tuple[int, int],
+    world_scale: float = p2d.WORLD_SCALE,
+) -> Image.Image:
+    """Renderer 2D datar manusiawi khusus MC tanpa nuansa bola 3D atau garis sendi melingkar."""
+    W, H, PARTS, ORIGIN = base_mod.W, base_mod.H, base_mod.PARTS, base_mod.ORIGIN
+
+    depth = np.full((len(PARTS), H, W), -1e6, dtype=np.float32)
+    rgb = np.zeros((len(PARTS), H, W, 3), dtype=np.uint8)
+    mat_idx_arr = np.full((len(PARTS), H, W), -1, dtype=np.int16)
+
+    mat_names = list(pal.keys())
+    mat_to_id = {m: i for i, m in enumerate(mat_names)}
+
+    light_2d = (-0.52 * cam.right + 0.10 * cam.near + np.array([0.0, 0.0, 0.85], dtype=float))
+    light_2d /= max(float(np.linalg.norm(light_2d)), 1e-8)
+
+    for part, mat, c_pt, r, basis in shapes:
+        if part in ("head", "hat"):
+            continue
+        c_s = p2d.scale_pt_world(c_pt, world_scale)
+        r_s = r * world_scale if abs(world_scale - 1.0) >= 1e-4 else r
+        xy = cam.M[:2] @ c_s + ORIGIN
+        ext = np.sqrt(np.sum((cam.M[:2] @ basis * r_s) ** 2, axis=1))
+        x0, y0 = np.maximum(0, np.floor(xy - ext - 1)).astype(int)
+        x1, y1 = np.minimum([W, H], np.ceil(xy + ext + 1)).astype(int)
+        if x1 <= x0 or y1 <= y0:
+            continue
+        q = ((cam.rays[y0:y1, x0:x1] - c_s) @ basis) / r_s
+        v = (cam.near @ basis) / r_s
+        A = v @ v
+        B = np.sum(q * v, axis=-1)
+        C = np.sum(q * q, axis=-1) - 1.0
+        disc = B * B - A * C
+        z = (-B + np.sqrt(np.maximum(0.0, disc))) / A
+        pidx = PARTS.index(part)
+        old = depth[pidx, y0:y1, x0:x1]
+        mask = (disc >= 0) & (z > old)
+        if not mask.any():
+            continue
+        hit = q + z[..., None] * v
+        normal = (hit / r_s) @ basis.T
+        normal /= np.maximum(1e-8, np.linalg.norm(normal, axis=-1, keepdims=True))
+        lam = normal @ light_2d
+        lvl = _shade_mc_flat_2d(mat, lam)
+        col = pal[mat][lvl]
+        mid = mat_to_id[mat]
+        old[mask] = z[mask]
+        rgb[pidx, y0:y1, x0:x1][mask] = col[mask]
+        mat_idx_arr[pidx, y0:y1, x0:x1][mask] = mid
+
+    idx_h = PARTS.index("head")
+    hh, ww = head_tile.shape[:2]
+    neck_s = p2d.scale_pt_world(j_scaled["neck"], world_scale)
+    head_s = p2d.scale_pt_world(j_scaled["head"], world_scale)
+    nx, ny = cam.project(neck_s)
+    ax, ay = head_anchor_xy
+    x0, y0 = int(round(nx - ax)), int(round(ny - ay))
+    sx0, sy0 = max(0, -x0), max(0, -y0)
+    dx0, dy0 = max(0, x0), max(0, y0)
+    cw, ch = min(ww - sx0, W - dx0), min(hh - sy0, H - dy0)
+    if cw > 0 and ch > 0:
+        sub_tile = head_tile[sy0:sy0 + ch, sx0:sx0 + cw]
+        m = sub_tile[..., 3] > 0
+        zz_face = float(cam.near @ head_s) + 1.45 * world_scale
+        dd = depth[idx_h, dy0:dy0 + ch, dx0:dx0 + cw]
+        dd[m] = zz_face
+        rgb[idx_h, dy0:dy0 + ch, dx0:dx0 + cw][m] = sub_tile[m, :3]
+        mat_idx_arr[idx_h, dy0:dy0 + ch, dx0:dx0 + cw][m] = -2
+
+    win = depth.argmax(axis=0)
+    best_depth = depth.max(axis=0)
+    covered = best_depth > -9e5
+    yy, xx = np.mgrid[0:H, 0:W]
+    final = np.zeros((H, W, 4), dtype=np.uint8)
+    final[covered, :3] = rgb[win[covered], yy[covered], xx[covered]]
+    final[covered, 3] = 255
+
+    win_mat = np.full((H, W), -1, dtype=np.int16)
+    win_mat[covered] = mat_idx_arr[win[covered], yy[covered], xx[covered]]
+    part_to_grp = np.array([p2d.PART_GROUP.get(p, 3) for p in PARTS], dtype=np.int16)
+    win_grp = np.zeros((H, W), dtype=np.int16)
+    win_grp[covered] = part_to_grp[win[covered]]
+
+    is_body = covered & (win != idx_h)
+    depth_gap = 2.6 * world_scale
+    ink_overlap = np.zeros((H, W), dtype=bool)
+    for dy, dx in ((1, 0), (0, 1)):
+        nb_cov = np.roll(covered, (dy, dx), (0, 1))
+        nb_grp = np.roll(win_grp, (dy, dx), (0, 1))
+        nb_dep = np.roll(best_depth, (dy, dx), (0, 1))
+        ink_overlap |= is_body & nb_cov & (nb_grp != win_grp) & (nb_dep > best_depth + depth_gap)
+
+    sole_id = mat_to_id.get("sole", -99)
+    above_cov = np.roll(covered, 1, axis=0)
+    above_mat = np.roll(win_mat, 1, axis=0)
+    above_grp = np.roll(win_grp, 1, axis=0)
+    same_or_trunk = (above_grp == win_grp) | ((above_grp == 3) & (win_grp == 4)) | ((above_grp == 4) & (win_grp == 3))
+    seam_h = is_body & above_cov & (win_mat >= 0) & (above_mat >= 0) & (win_mat != above_mat) & (win_mat != sole_id) & (above_mat != sole_id) & same_or_trunk
+
+    for py, px in zip(*np.where(seam_h | ink_overlap)):
+        mid = int(win_mat[py, px])
+        if mid >= 0:
+            dark_c = pal[mat_names[mid]][1].astype(np.float32)
+            blended = np.clip(dark_c * 0.72 + INK_MC_2D.astype(np.float32) * 0.28, 0, 255).astype(np.uint8)
+            final[py, px, :3] = blended
+
+    edge = np.zeros((H, W), dtype=bool)
+    owner = win.copy()
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        near = np.roll(covered, (dy, dx), (0, 1))
+        m = near & (~covered) & (~edge)
+        edge |= m
+        owner[m] = np.roll(win, (dy, dx), (0, 1))[m]
+    edge &= owner != idx_h
+    final[edge] = [INK_MC_2D[0], INK_MC_2D[1], INK_MC_2D[2], 255]
+    return Image.fromarray(final)
+
+
 def _make_head_fn(base_mod, skin_id: str):
+    if skin_id == "outlander_m_v7":
+        return _make_mc_opsi_b_head_fn(base_mod)
     spec = SKIN_SPECS[skin_id]
     hair_mode = spec["hair"]
     crop_top = spec["crop_top"]
@@ -797,6 +1083,24 @@ def _render_skin_frame(skin_id: str, raw_j: dict, cam, base_mod, head_fn, world_
     spec = SKIN_SPECS[skin_id]
     j = _scale_pose(raw_j, spec["build"])
     shapes = build_shapes(skin_id, j)
+
+    if skin_id == "outlander_m_v7":
+        tile = head_fn(cam.angle)
+        raw_h = base_mod.original_head_sprite(cam.angle)
+        ax0, ay0 = base_mod.head_anchor(cam.angle, raw_h)
+        scale_x = tile.shape[1] / raw_h.shape[1]
+        scale_y = tile.shape[0] / raw_h.shape[0]
+        anchor = (int(round(ax0 * scale_x)), int(round(ay0 * scale_y)) + 1)
+        return _render_mc_flat_2d(
+            shapes,
+            j,
+            cam,
+            base_mod,
+            PAL_MC_HUMAN,
+            tile,
+            anchor,
+            world_scale=world_scale,
+        )
 
     tile_raw = head_fn(cam.angle)
     tile, hs = p2d.downscale_head_crisp(tile_raw, world_scale)
@@ -846,7 +1150,10 @@ def _bake_one_skin(args: tuple[str, str]) -> str:
         W, H = base.W, base.H
         head_fn = _make_head_fn(base, skin_id)
 
-        anim_items = [(a, base.ANIMS[a]) for a in CIVIC_ANIMS if a in base.ANIMS]
+        if skin_id in MC_COMBAT_SKINS:
+            anim_items = list(base.ANIMS.items()) + [("windup", (10, 24))]
+        else:
+            anim_items = [(a, base.ANIMS[a]) for a in CIVIC_ANIMS if a in base.ANIMS]
         anims = {a: {"frames": n, "fps": fps, "loop": a in ("idle", "walk", "run")} for a, (n, fps) in anim_items}
         dirs = list(base.DIRECTIONS.keys())
         max_frames = max(n for _, (n, _) in anim_items)

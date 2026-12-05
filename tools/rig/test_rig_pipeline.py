@@ -185,6 +185,17 @@ def _audit_all_pixel_kit_skins() -> tuple[int, dict[str, int]]:
     morgath_packed = morgath_meta.get("packed", {})
     for d in EXPECTED_DIRS:
         assert f"{d}_staff_cast" in morgath_packed, f"morgath_boss_v7 kehilangan arah {d}_staff_cast"
+
+    # Verifikasi skin MC resmi `outlander_m_v7` memiliki combat.png + seluruh 5 aksi tempur 8 arah
+    mc_combat_p = RIG_ROOT / "outlander_m_v7" / "combat.png"
+    assert mc_combat_p.exists(), "outlander_m_v7 wajib memiliki combat.png sebagai MC"
+    mc_meta = json.loads((RIG_ROOT / "outlander_m_v7" / "anim_meta.json").read_text(encoding="utf-8"))
+    mc_anims = mc_meta.get("animations", {})
+    mc_packed = mc_meta.get("packed", {})
+    for c_act in ("jab", "cross", "uppercut", "kick", "chop"):
+        assert c_act in mc_anims, f"outlander_m_v7 kehilangan animasi tempur '{c_act}'"
+        for d in EXPECTED_DIRS:
+            assert f"{d}_{c_act}" in mc_packed, f"outlander_m_v7 kehilangan arah {d}_{c_act}"
     boss_h = heights["bandit2_v7"]
     for ref_s in ("pengelana_v7", "bandit_melee_v7", "bandit_archer_v7", "skel_archer_v7"):
         assert boss_h >= heights[ref_s] + 5, (

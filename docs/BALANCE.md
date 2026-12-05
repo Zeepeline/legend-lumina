@@ -24,12 +24,12 @@ Seluruh material yang dibutuhkan `CraftLogic` (16 resep + tempa `+1`–`+3`), `H
 
 | Material | Sumber Aktif | Catatan Kalibrasi T-30 |
 |:---|:---|:---|
-| `pelt` (*Bulu Hangat*) | `bat` (35%), `snake` (40%) — tersebar di 7 wilayah (`forest`, `deepwood`, `meadow`, `river`, `cave`, `swamp`, `snow`) | Menutup bug softlock lama (`0` sumber sebelumnya); membuka `gallery_wing`, 5 resep gear/jimat, & tempa zirah `+2`. |
-| `honey` (*Madu Hutan*) | `bee` (45%) + `DestructibleProp` | Naik dari 25% → 45% agar memasak & meramu lancar. |
-| `jelly` (*Jeli*) | `shroom` (30%), `frog` (40%) + `DestructibleProp` | Sumber awal konsisten di Hutan & Rawa. |
-| `tusk` (*Taring Babi*) | `boar` (55%) | Sumber senjata besi/kapak di Hutan & Padang. |
-| `ore` (*Bijih Besi*) | `golem` (70%), `slaver` (30%), `skel` (25%), `bandit_archer` (22%) | Tersebar di Gua, Hutan Dalam, & perkemahan bandit. |
-| `shard` (*Pecahan Kristal*) | `golemi` (60%), `salam` (25%), `golemk` (100%), `kryos` (100%) | Sumber bahan tier akhir & peningkatan Labu Lumina. |
+| `pelt` (*Bulu Hangat*) | `bandit_archer` (40%) — tersebar di wilayah hutan, padang, & jalan | Sumber konsisten untuk `gallery_wing`, 5 resep gear/jimat, & tempa zirah `+2`. |
+| `honey` (*Madu Hutan*) | `plant` (45%) + `DestructibleProp` | Naik dari 25% → 45% agar memasak & meramu lancar. |
+| `jelly` (*Jeli*) | `shroom` (35%) + `DestructibleProp` | Sumber awal konsisten di Hutan & Rawa. |
+| `tusk` (*Taring Gading*) | `slaver` (45%) | Sumber senjata besi/kapak dari bandit wilayah awal. |
+| `ore` (*Bijih Besi*) | `golem` (70%), `skel` (25%) | Tersebar di Gua & Hutan Dalam. |
+| `shard` (*Pecahan Kristal*) | `golemi` (60%), `golemk` (100%), `kryos` (100%) | Sumber bahan tier akhir & peningkatan Labu Lumina. |
 | `fish` (*Ikan Segar*) | `FishingSpot` (Danau, Sungai, Desa, Rawa) | Bahan `grilled_fish`, masakan hangat, & dapur rumah. |
 
 ---
@@ -42,11 +42,11 @@ Seluruh resep bebas rugi nilai guna dan bebas *infinite gold exploit* (jual hasi
 | `bread_mila` | +45 HP | 14 G | 7 G | Toko Desa Lumina | — |
 | `potion` | +40 HP | 15 G | 7 G | `3 jelly` | 9 G |
 | `antidote` | +15 HP + Sembuh Status | 18 G | 9 G | `2 jelly + 1 honey` | 16 G |
-| `honey` | +30 HP, +12 MP | 22 G | 10 G | Drop `bee` (45%) | — |
+| `honey` | +30 HP, +12 MP | 22 G | 10 G | Drop `plant` (45%) | — |
 | `ether` | +25 MP | 24 G | 12 G | `1 shard + 2 jelly` | 18 G |
 | `grilled_fish` | +75 HP, +20 MP | 42 G | 21 G | `1 fish + 1 honey` | 17 G |
 | `hi_potion` | +120 HP | 46 G | 23 G | `2 potion + 1 honey` | 24 G |
-| `pelt` | Material | 14 G | 7 G | Drop `bat` & `snake` | — |
+| `pelt` | Material | 14 G | 7 G | Drop `bandit_archer` (40%) | — |
 
 ### 3.1 Nilai Semua ItemData (T7)
 
@@ -56,7 +56,10 @@ Tabel ini menyalin nilai langsung dari seluruh `godot/data/items/*.tres`. Nilai 
 |:---|---:|---:|---:|---:|
 | `antidote` | 15 | 0 | 18 | 9 |
 | `bread_mila` | 45 | 0 | 14 | 7 |
+| `ember_core` | 0 | 0 | 0 | 18 |
+| `ember_gel` | 0 | 0 | 0 | 6 |
 | `ether` | 0 | 25 | 24 | 12 |
+| `fire_blade_oil` | 0 | 0 | 34 | 17 |
 | `fish` | 25 | 0 | 14 | 7 |
 | `grilled_fish` | 75 | 20 | 42 | 21 |
 | `hi_potion` | 120 | 0 | 46 | 23 |
@@ -84,13 +87,12 @@ Evaluasi dasar pada Lv 5 (`base_atk = 18`, target `DEF = 6`, rata-rata kombo 3-h
 
 ---
 
-## 5. Kurva Monotonik 7 Bos Bab 1–6 & Mob Puncak
-Seluruh mob non-bos (`golemi`: `HP 155, ATK 27, DEF 12`; `salam`: `HP 92, ATK 23, DEF 8`) kini tegas di bawah Bos Bab 5 (`witch`: `ATK 30, DEF 13`).
+## 5. Kurva Monotonik 6 Bos Bab 1–6 & Mob Puncak
+Seluruh mob non-bos (`golemi`: `HP 155, ATK 27, DEF 12`) kini tegas di bawah Bos Bab 5 (`witch`: `ATK 30, DEF 13`).
 
 | Bos | Bab | Rekomendasi | HP | ATK | DEF | EXP | Emas | Drop (100%) | HTK | HTD (Normal / Santai) |
 |:---|:---:|:---|---:|---:|---:|---:|---:|:---|---:|---:|
 | `squeen` | Bab 1–2 | Lv 3 · Pedang Awal | 170 | 15 | 4 | 75 | 45–60 G | `hi_potion` | 6.4 | 10.3 / 15.9 |
-| `gsnake` | Bab 2 | Lv 4 · Pedang Besi | 230 | 18 | 6 | 105 | 65–85 G | `hi_potion` | 6.1 | 11.2 / 17.3 |
 | `slaver_captain` | Bab 3 | Lv 5 · Tombak Besi +1 | 320 | 22 | 8 | 160 | 95–130 G | `hi_potion` | 6.2 | 10.8 / 16.7 |
 | `golemk` | Bab 3–4 | Lv 7 · Pedang Baja +1 | 450 | 25 | 11 | 230 | 145–175 G | `shard` | 6.6 | 12.6 / 19.4 |
 | `samurai` | Bab 4 | Lv 8 · Pedang Baja +2 | 520 | 27 | 11 | 310 | 180–230 G | `hi_potion` | 6.6 | 13.6 / 20.9 |

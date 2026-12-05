@@ -31,6 +31,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pixel_2d_shader as p2d  # noqa: E402
+import windup_poses as wp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ZIP = Path("/Users/herlambang/Downloads/knight_rig_v7_2.zip")
@@ -96,11 +97,11 @@ BUILDS: dict[str, dict[str, float]] = {
 }
 
 SKIN_SPECS: dict[str, dict] = {
-    "bandit2_v7":         {"build": "hulking",   "head_mode": "bandit_masked",     "cape": None,           "world_scale": 0.96},
-    "bandit_melee_v7":    {"build": "sturdy",    "head_mode": "bandit_bandana_dk", "cape": None},
+    "bandit2_v7":         {"build": "hulking",   "head_mode": "bandit_masked",     "cape": None,           "world_scale": 0.96, "extra_anims": ["windup"]},
+    "bandit_melee_v7":    {"build": "sturdy",    "head_mode": "bandit_bandana_dk", "cape": None,           "extra_anims": ["windup"]},
     "bandit_archer_v7":   {"build": "normal",    "head_mode": "bandit_bandana_br", "cape": None,           "extra_anims": ["bow_shoot"]},
     "skel_archer_v7":     {"build": "tall_slim", "head_mode": "skel_skull",        "cape": None,           "extra_anims": ["bow_shoot"]},
-    "ronin_boss_v7":      {"build": "sturdy",    "head_mode": "ronin_kabuto",      "cape": "ronin_haori",  "world_scale": 0.93},
+    "ronin_boss_v7":      {"build": "sturdy",    "head_mode": "ronin_kabuto",      "cape": "ronin_haori",  "world_scale": 0.93, "extra_anims": ["windup"]},
     "morgath_boss_v7":    {"build": "tall_slim", "head_mode": "morgath_pale",      "cape": "morgath_robe", "world_scale": 0.90, "extra_anims": ["staff_cast"]},
     "brawler_hulking_v7": {"build": "hulking",   "head_mode": "hair_black",        "cape": None},
     "brute_knight_v7":    {"build": "heavy",     "head_mode": "knight_helmet",     "cape": "crimson_cape"},
@@ -241,40 +242,9 @@ def _patch_chop_into_generate(base_mod) -> None:
                     j[k + "_" + side] = v
             return {k: v * V(1, 1, 0.83) for k, v in j.items()}
 
-        if anim != "chop":
-            return orig_pose(anim, i)
-        n = 16
-        t = i / (n - 1)
-        if i == 0 or i == n - 1:
-            return orig_pose("idle", 0)
-        rest = {k: v / V(1, 1, 0.83) for k, v in orig_pose("idle", 0).items()}
-        impact, prep = 0.54, 0.34
-        guard = float(base_mod.curve(t, [(0, 0), (prep, 1), (impact + 0.15, 1), (1, 0)]))
-        strike = float(base_mod.curve(t, [(0, 0), (prep, -0.16), (impact, 1), (impact + 0.10, 0.82), (0.82, 0), (1, 0)]))
-        active = max(0.0, strike)
-        wind = max(0.0, -strike) * 6.25
-        turn = 0.22 * (active - 0.55 * wind)
-        p = rest["pelvis"] + V(-0.2 * guard, 1.6 * active, -0.65 * guard - 0.35 * wind + 0.25 * active)
-        c = p + rest["chest"] - rest["pelvis"] + V(-0.5 * active, 2.1 * active - 0.7 * wind, 0.0)
-        neck = c + rest["neck"] - rest["chest"]
-        head = neck + rest["head"] - rest["neck"]
-        j = {"root": p, "pelvis": p, "chest": c, "neck": neck, "head": head, "head_top": head + V(0, 0, 6.2)}
-        for side, sg in (("l", 1), ("r", -1)):
-            sh = c + base_mod.yaw(rest["shoulder_" + side] - rest["chest"], turn)
-            hip = p + base_mod.yaw(rest["hip_" + side] - rest["pelvis"], turn * 0.45)
-            neutral = sh + rest["wrist_" + side] - rest["shoulder_" + side]
-            target = sh + V(-sg * 2.2, 5.6, -3.1)
-            target = _lerp(target, sh + V(-sg * 1.0, 12.5, -6.5), active) + V(-sg * 1.0, -5.5, 13.5) * wind
-            el, wr = base_mod.ik(sh, _lerp(neutral, target, guard), 7.8, 7.1, V(sg * 0.9, -0.15, -1.0))
-            hand = wr + _norm(wr - el) * 2.7
-            at = rest["ankle_" + side].copy()
-            knee, ankle = base_mod.ik(hip, at, 8.0, 8.0, V(0, 1, 0.1))
-            toe = ankle + _norm(V(0, 1, -0.16)) * 4.3
-            for k, v in (("shoulder", sh), ("elbow", el), ("wrist", wr), ("hand_tip", hand), ("hip", hip), ("knee", knee), ("ankle", ankle), ("toe", toe)):
-                j[k + "_" + side] = v
-        return {k: v * V(1, 1, 0.83) for k, v in j.items()}
+        return orig_pose(anim, i)
 
-    base_mod.pose = pose_with_extras
+    base_mod.pose = wp.wrap_base_pose_with_windup(base_mod, pose_with_extras)
 
 
 def _basis_from_axis(axis: np.ndarray | None, front: np.ndarray | None = None) -> np.ndarray:
@@ -413,8 +383,12 @@ def build_shapes(skin_id: str, j: dict, anim_name: str = "idle", frame_idx: int 
         wr_r, tip_r = j["wrist_r"], j["hand_tip_r"]
         arm_r = _norm(tip_r - wr_r)
         grip_r = _lerp(wr_r, tip_r, 0.55)
+        is_wind = (anim_name == "windup" and frame_idx >= 1) or (anim_name == "chop" and 1 <= frame_idx <= 5) or (anim_name == "cross" and 1 <= frame_idx <= 4)
         is_swing = anim_name in ("chop", "cross", "jab", "uppercut")
-        if is_swing:
+        if is_wind:
+            # Ancang-ancang: golok terayun gagah 45° ke belakang-atas (siluet terpisah jelas di belakang punggung!)
+            blade_dir = _norm(-f_dir * 0.68 - r_vec * 0.42 + V(0.0, 0.0, 0.60))
+        elif is_swing:
             blade_dir = _norm(arm_r * 0.68 + f_dir * 0.58 + V(0.0, 0.0, 0.35))
         else:
             # Pegang golok miring depan-keluar agar bilah baja tajam terbaca jelas di SEMUA 8 arah termasuk W/E!
@@ -667,8 +641,12 @@ def build_shapes(skin_id: str, j: dict, anim_name: str = "idle", frame_idx: int 
         wr_r, tip_r = j["wrist_r"], j["hand_tip_r"]
         arm_r = _norm(tip_r - wr_r)
         grip_r = _lerp(wr_r, tip_r, 0.55)
+        is_wind = (anim_name == "windup" and frame_idx >= 1) or (anim_name == "chop" and 1 <= frame_idx <= 5) or (anim_name == "cross" and 1 <= frame_idx <= 4)
         is_swing = anim_name in ("chop", "cross", "jab", "uppercut")
-        if is_swing:
+        if is_wind:
+            # Ancang-ancang Ronin: katana terayun 45° ke belakang-atas (bebas dari helm, siluet samurai tegas!)
+            k_dir = _norm(-f_dir * 0.68 - r_vec * 0.42 + V(0.0, 0.0, 0.60))
+        elif is_swing:
             k_dir = _norm(arm_r * 0.56 + f_dir * 0.46 - r_vec * 0.52 + V(0.0, 0.0, 0.24))
         else:
             # Katana panjang dipegang miring elegan ke depan-samping agar bilah lengkung terbaca gagah di S, SW, W, & N
@@ -1492,6 +1470,8 @@ def _bake_one_skin(args: tuple[str, str]) -> str:
                 anim_defs["bow_shoot"] = (16, 24)
             elif ex_a == "staff_cast":
                 anim_defs["staff_cast"] = (16, 24)
+            elif ex_a == "windup":
+                anim_defs["windup"] = (10, 24)
         anims = {a: {"frames": n, "fps": fps, "loop": a in ("idle", "walk", "run")} for a, (n, fps) in anim_defs.items()}
         dirs = list(base.DIRECTIONS.keys())
         max_frames = max(n for n, _ in anim_defs.values())

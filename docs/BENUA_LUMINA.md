@@ -106,7 +106,7 @@ Format setiap kartu: **fungsi, identitas, alasan ada, penghuni & mata pencaharia
 ### ✅ Padang Angin + Desa Kincir 📝 — persimpangan & lumbung
 - **Identitas:** angin tak pernah berhenti. Kincir Pak Joko adalah cikal bakal **Desa Kincir**, desa petani gandum yang memberi makan Kota Lumina.
 - **Alasan ada:** tanah datar subur di simpul Jalan Raya Lama.
-- **Konflik lokal:** keluarga Joko berebut lahan dengan petani pendatang yang disponsori Serikat Dagang. Babi hutan merusak panen.
+- **Konflik lokal:** keluarga Joko berebut lahan dengan petani pendatang yang disponsori Serikat Dagang. Bandit pengacau merusak panen.
 - **Ukuran:** padang luas (sekarang 1440×1040) ditambah permukiman kecil Desa Kincir di sekitar kincir.
 - **Kunjungan ulang:** hasil panen berubah mengikuti musim dan cuaca. Saat perang, desa ini menjadi jalur logistik.
 

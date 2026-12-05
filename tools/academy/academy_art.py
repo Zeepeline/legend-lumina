@@ -239,21 +239,21 @@ def pillar(d,x,y,w=16,h=24,cap='pyr'):
         d.rectangle([x-1,y,x+w,y+6],fill=CR[0]); d.line([x-1,y+6,x+w,y+6],fill=OUT)
         d.ellipse([x+w//2-4,y-7,x+w//2+3,y],fill=CR[0]); d.point((x+w//2-2,y-5),fill=(255,250,236))
 def finish(im,pad=True):
-    big=canvas(im.width+4,im.height+8); big.alpha_composite(im,(2,6)); return outline(big)
+    big=canvas(im.width+8,im.height+8); big.alpha_composite(im,(4,6)); return outline(big)
 W,Hh=112,114
 def stairs_rail():   # pagar langkan: tiang kecil berjajar + pegangan atas (sama dengan langkan teras)
-    im=canvas(W,Hh); d=ImageDraw.Draw(im); cw=11
-    steps(d,cw+1,W-cw-2,4,Hh-4)
-    for x0 in (0,W-cw):
-        d.rectangle([x0,4,x0+cw-1,Hh-4],fill=(0,0,0,0))
-        d.rectangle([x0+2,6,x0+cw-3,Hh-6],fill=CR[2])            # bayangan dalam
-        for y in range(10,Hh-10,5):
+    big=canvas(W+8,Hh+8); d=ImageDraw.Draw(big); cw=11; ox,oy=4,6
+    steps(d,ox+cw+1,ox+W-cw-2,12,Hh+6)
+    for x0 in (ox,ox+W-cw):
+        d.rectangle([x0,10,x0+cw-1,Hh+4],fill=(0,0,0,0))
+        d.rectangle([x0+2,12,x0+cw-3,Hh+2],fill=CR[2])            # bayangan dalam
+        for y in range(16,Hh-2,5):
             d.rectangle([x0+3,y,x0+cw-4,y+3],fill=CR[0]); d.line([x0+3,y+3,x0+cw-4,y+3],fill=CR[3])
-        d.rectangle([x0,4,x0+2,Hh-4],fill=CR[0]); d.rectangle([x0+cw-3,4,x0+cw-1,Hh-4],fill=CR[1])  # pegangan atas (dua rel)
-        d.line([x0+3,4,x0+3,Hh-4],fill=OUT); d.line([x0+cw-4,4,x0+cw-4,Hh-4],fill=OUT)
-    for x0 in (-2,W-cw-3):
-        pillar(d,x0+0,0,cw+4,22,'pyr'); pillar(d,x0,Hh-24,cw+4,24,'pyr')
-    return finish(im)
+        d.rectangle([x0,10,x0+2,Hh+4],fill=CR[0]); d.rectangle([x0+cw-3,10,x0+cw-1,Hh+4],fill=CR[1])  # pegangan atas (dua rel)
+        d.line([x0+3,10,x0+3,Hh+4],fill=OUT); d.line([x0+cw-4,10,x0+cw-4,Hh+4],fill=OUT)
+    for x0 in (ox-2,ox+W-cw-2):
+        pillar(d,x0,4,cw+4,24,'pyr'); pillar(d,x0,Hh-17,cw+4,24,'pyr')
+    return outline(big)
 
 # ---- teras: dinding depan, langkan, bunga di tanah ----
 OUT_T=(52,42,40)
@@ -350,9 +350,9 @@ def terrace_front(w, face=40, rail=12, seed=3, gaps=()):
     for y in range(rail+5,rail+face):
         k=1.0-0.18*(y-rail-5)/(face-5); out[y,:,:3]=(out[y,:,:3].astype(float)*k).astype(np.uint8)
     for g0,g1 in gaps: out[:,g0:g1,3]=0
-    for g0,g1 in gaps:  # pillar caps flanking stair gap
-        for xx in (g0-7,g1):
-            out[:rail+face,xx:xx+7,:3]=CAP; out[:rail+face,xx:xx+7,3]=255; out[:,xx,:3]=OUT_T; out[:,xx+6,:3]=OUT_T; out[0,xx:xx+7,:3]=OUT_T; out[1,xx+1:xx+6,:3]=CAP_L
+    for g0,g1 in gaps:  # clean vertical seam border against stair pillars (no duplicate 7px posts)
+        if g0-1>=0: out[:,g0-1,:3]=OUT_T; out[:,g0-1,3]=255
+        if g1<w: out[:,g1,:3]=OUT_T; out[:,g1,3]=255
     return Image.fromarray(out)
 def side_rail(h, w=9):
     a=np.zeros((h,w,4),np.uint8); a[...,3]=255; a[...,:3]=CAP

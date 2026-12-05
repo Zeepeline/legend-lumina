@@ -38,7 +38,7 @@ LAYOUT = GODOT / "data/maps/kakademi_layout.json"
 W, H = 1408, 992
 # Teras gedung utama
 X0, X1, YF, Y_SIDE, FACE, RAIL = 540, 868, 600, 560, 40, 12
-STAIR_HALF = 54
+STAIR_HALF = 55
 PLAZA_C, PLAZA_R = (704, 820), (116, 100)
 CAMPUS = HERE / "campus_layout.png"   # label: 0 jalan, 1 kavling, 2 rumput, 3 pagar tanaman (dari referensi layout 2026-12-01)
 
@@ -68,11 +68,6 @@ def _house(sheet: str, box, eave: int) -> Image.Image:
 
 def build_images() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for old in OUT.glob("*.png"):          # buang gambar versi lama (papan nama, air terjun, dst.)
-        old.unlink()
-        imp = old.with_suffix(".png.import")
-        if imp.exists():
-            imp.unlink()
     kit = "buildings/sp_city_academy_kit.png"
     basic = "sp_city_buildings_basic.png"
     serv = "sp_city_buildings_services.png"
@@ -100,9 +95,18 @@ def build_images() -> None:
         "terrace_front": A.terrace_front(X1 - X0 + 18, FACE, RAIL, 3, gaps=[(704 - STAIR_HALF - X0 + 9, 704 + STAIR_HALF - X0 + 9)]),
         "terrace_side": A.side_rail(YF - Y_SIDE),
     }
+    # Potong jigsaw presisi 1:1 pada terrace_front mengikuti siluet pilar & rel atas stairs.png (0 celah, 0 tumpang-tindih)
+    st_arr = np.array(imgs["stairs"])
+    tf_arr = np.array(imgs["terrace_front"])
+    dx0 = (tf_arr.shape[1] - st_arr.shape[1]) // 2
+    st_mask = st_arr[:tf_arr.shape[0], :, 3] > 0
+    tf_arr[:, dx0:dx0 + st_arr.shape[1]][st_mask, 3] = 0
+    imgs["terrace_front"] = Image.fromarray(tf_arr)
     for i in range(4):
         imgs["planter%d" % i] = A.planter(i)
     for k, im in imgs.items():
+        if k == "lamp_banner" and (OUT / "lamp_banner.png").exists():
+            continue
         im.save(OUT / f"{k}.png")
 
 
@@ -287,13 +291,18 @@ def build_ground() -> None:
     _medallion(ground, 704, 740)
     for i, k in enumerate([0.55, 0.62, 0.7, 0.78, 0.86, 0.93]):
         A.shade_band(ground, X0, X1, YF + FACE + i * 2, YF + FACE + i * 2 + 2, k)
-    # pertahankan pita di luar tembok dari gambar lama agar sambungan dengan wilayah tetangga tidak berubah
+    # pertahankan pita di luar tembok dari gambar lama agar sambungan dengan wilayah tetangga tidak berubah,
+    # kecuali bersihkan bekas jalan putih lama di bawah dasar tembok selatan (y=968..992 di luar mulut tangga x=648..760)
     game_png = ART / "ground/gnd_kakademi_custom.png"
     old = np.array(Image.open(game_png).convert("RGB"))
     keep = np.ones((H, W), bool)
     keep[40:968, 30:1378] = False
     out = ground.copy()
     out[keep] = old[keep]
+    grass_full = G.tiled(grass_t, W, H)
+    out[968:H, 30:648] = grass_full[968:H, 30:648]
+    out[968:H, 760:1378] = grass_full[968:H, 760:1378]
+    out[968:H, 648:760] = ground[968:H, 648:760]
     Image.fromarray(out).save(ROOT / "tools/ground_src/gnd_kakademi_custom.png")
     Image.fromarray(out).save(game_png)
 
@@ -337,9 +346,9 @@ def build_layout() -> None:
     rect("AcadTerraceWallE", 704 + STAIR_HALF, YF - 4, X1 + 9, YF + FACE)
     spr(ACA + "terrace_side.png", (X0 - 5, YF), name="AcadTerraceSideW", col=(9, YF - Y_SIDE))
     spr(ACA + "terrace_side.png", (X1 + 5, YF), name="AcadTerraceSideE", col=(9, YF - Y_SIDE))
-    spr(ACA + "stairs.png", (704, 714), name="AcadTerraceStairs", z=-1)
-    rect("AcadStairCheekW", 704 - STAIR_HALF - 4, YF, 704 - STAIR_HALF + 10, 712)
-    rect("AcadStairCheekE", 704 + STAIR_HALF - 10, YF, 704 + STAIR_HALF + 4, 712)
+    spr(ACA + "stairs.png", (704, 710), name="AcadTerraceStairs", z=-1)
+    rect("AcadStairCheekW", 704 - STAIR_HALF - 1, YF, 704 - STAIR_HALF + 16, 709)
+    rect("AcadStairCheekE", 704 + STAIR_HALF - 16, YF, 704 + STAIR_HALF + 1, 709)
     # --- bangunan kampus Akademi (memakai aset bld_*.png yang sudah tersedia) ---
     spr(ACA + "bld_main.png", (704, 392), (260, 120), name="AcadMainHall", fade=True, scale=0.66)
     spr(ACA + "bld_library.png", (181, 248), (148, 70), name="AcadLibraryNW", fade=True, scale=0.72)
@@ -393,7 +402,7 @@ def build_layout() -> None:
         (392, 710), (392, 766),          # sisi luar SW_plaza
         (560, 814), (496, 814),          # tepi bawah SW_plaza
     ]):
-        spr(P + "acad_bush_flower.png", p, (24, 14))
+        spr(P + "acad_bush_flower.png", p)
     # --- pohon tepi tembok (rimbun bersebelahan tanpa celah kosong besar) ---
     rt = np.random.default_rng(11)
     top_trees = [(x, 96 if i % 2 == 0 else 92) for i, x in enumerate(range(62, 520, 64))]
@@ -405,7 +414,7 @@ def build_layout() -> None:
     # --- lampu & panji ---
     for p in mirror([(300, 190), (276, 300), (306, 488), (348, 618), (386, 834), (510, 392), (634, 476), (594, 804), (626, 800)]):
         spr(B + "sp_b_acad_lamp.png", p, (8, 6))
-    for p in mirror([(646, 708), (628, 886)]):
+    for p in mirror([(632, 708), (628, 886)]):
         spr(ACA + "lamp_banner.png", p, (8, 6))
     # --- murid (sedikit saja: tiap NPC punya viewport rig sendiri); semua di jalan ---
     for i, (sheet, p, f, wnd) in enumerate([

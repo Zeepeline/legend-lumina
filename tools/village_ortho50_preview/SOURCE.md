@@ -1,0 +1,11 @@
+# Sumber Aset — Preview Bangunan Desa Ortografis 50° (`village_ortho50_preview`)
+
+Dokumen ini mencatat asal seluruh gambar sumber dan turunan dalam eksperimen preview `tools/village_ortho50_preview/` (patuh aturan R21; belum mengubah folder `godot/`).
+
+| Berkas | Jenis | Asal / Pembuat | Lisensi / Status | Keterangan |
+|---|---|---|---|---|
+| `source/owner_ref_inn.jpg` | Referensi visual pemilik | Diunggah langsung oleh pemilik proyek (`media_1796449524405_c11d1afc.jpg`) pada 2026-12-05 | Referensi proyek internal | Acuan gaya atap genteng terakota bertumpuk, palet hangat, teras depan menukik, dan kesan sudut kamera atas ~50° (hanya sebagai acuan gaya, tidak disalin mentah). |
+| `out/blockout_3houses_ortho50.png` | Cetakan 3D ortografis | Dihasilkan secara prosedural oleh `build_ortho50_blockout.py` (Python + NumPy + PIL Z-buffer, pitch 50°) | Karya asli proyek (internal) | Memaksa keseragaman proyeksi 3D, kemiringan atap 42°, tinggi dinding lantai 1, ukuran pintu, dan bidang atas teras untuk ketiga bangunan sekaligus (`1760×680`, skala 4×). |
+| `out/hybrid_input_for_ai.png` | Panduan komposit 16:9 | Disusun dari Rumah 1 & 2 hasil `image-generator` (`overpaint_3houses_raw_v2`, dipulihkan ke rasio blockout) + blockout Pandai Besi di kanan (`1536×864`) | Turunan internal proyek | Mencegah distorsi aspek 16:9 dan mengunci siluet Pandai Besi agar tetap ortografis 50° sejajar dengan Rumah 1 & 2. |
+| `source/overpaint_3houses_raw.png` | Guided overpaint AI | Dihasilkan via subagen `image-generator` 2-tahap (`overpaint_3houses_raw_v2` → `hybrid_input_for_ai.png` → `village_three_buildings_blacksmith_v3`, 2026-12-05) memakai acuan `owner_ref_inn.jpg` | Aset generasi AI proyek | Bahan mentah pixel-art overpaint `1376×768` di atas latar magenta `#FF00FF` sebelum pembersihan, penskalaan 1 faktor global (`0.32458`), dan kuantisasi palet. |
+| `out/ortho50_{house,inn,blacksmith}.png` | Preview sprite 1× | Dihasilkan oleh `build_ortho50_preview.py` dari `source/overpaint_3houses_raw.png` | Karya internal proyek (preview) | Sprite bersih latar transparan: `106×120` (32 warna), `149×142` (35 warna), `139×152` (40 warna); palet bersama 44 warna, 0 `#000000`, 0 semi-alpha, outline 1 px `#2E1E22`. |
