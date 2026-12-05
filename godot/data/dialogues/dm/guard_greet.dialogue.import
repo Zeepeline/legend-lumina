@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://wljij2kia3yt"
+path="res://.godot/imported/guard_greet.dialogue-f424a751cbeed4a41a27ce9830f33358.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/guard_greet.dialogue"
+dest_files=["res://.godot/imported/guard_greet.dialogue-f424a751cbeed4a41a27ce9830f33358.tres"]
+
+[params]
+
+defaults=true

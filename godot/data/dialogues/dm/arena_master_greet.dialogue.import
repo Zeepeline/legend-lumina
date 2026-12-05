@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://yjq6q0581oy2"
+path="res://.godot/imported/arena_master_greet.dialogue-faad1ed7c59fbd54246c4982ad35e5ff.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/arena_master_greet.dialogue"
+dest_files=["res://.godot/imported/arena_master_greet.dialogue-faad1ed7c59fbd54246c4982ad35e5ff.tres"]
+
+[params]
+
+defaults=true

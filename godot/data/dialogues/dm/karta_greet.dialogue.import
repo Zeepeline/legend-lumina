@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://ydo2qr0f14rl"
+path="res://.godot/imported/karta_greet.dialogue-ac88cbca5d2b067f12b28b58b35ff172.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/karta_greet.dialogue"
+dest_files=["res://.godot/imported/karta_greet.dialogue-ac88cbca5d2b067f12b28b58b35ff172.tres"]
+
+[params]
+
+defaults=true

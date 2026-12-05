@@ -1,0 +1,25 @@
+~ start
+Penjaga Desa: Berhenti! ...Ah, kamu rupanya. Maaf, refleks.
+- Apa di balik gerbang?
+	Penjaga Desa: Gerbang selatan menuju Hutan Lumina. Hati-hati, ada markas bandit di dalam sana.
+	=> more
+- Ajari aku bertarung.
+	Penjaga Desa: Tahan tombol serang untuk melepaskan Tebasan Putar.
+	Penjaga Desa: Atau tekan tombol Sihir untuk melempar Bola Api. Jangan ke arahku, ya!
+	=> more
+- Siap, aku berangkat.
+	Penjaga Desa: Hati-hati. Kalau terluka, pulang dulu. Gerbang ini tidak ke mana-mana.
+	=> END
+
+~ more
+Penjaga Desa: Ada lagi? Aku masih bertugas.
+- Apa di balik gerbang?
+	Penjaga Desa: Gerbang selatan menuju Hutan Lumina. Hati-hati, ada markas bandit di dalam sana.
+	=> more
+- Ajari aku bertarung.
+	Penjaga Desa: Tahan tombol serang untuk melepaskan Tebasan Putar.
+	Penjaga Desa: Atau tekan tombol Sihir untuk melempar Bola Api. Jangan ke arahku, ya!
+	=> more
+- Siap, aku berangkat.
+	Penjaga Desa: Hati-hati. Kalau terluka, pulang dulu. Gerbang ini tidak ke mana-mana.
+	=> END

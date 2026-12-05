@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bkd2dn2g1c8tg"
+path="res://.godot/imported/city_market_greet.dialogue-c2c0702722c28ee452eb2f5d873d56f5.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/city_market_greet.dialogue"
+dest_files=["res://.godot/imported/city_market_greet.dialogue-c2c0702722c28ee452eb2f5d873d56f5.tres"]
+
+[params]
+
+defaults=true

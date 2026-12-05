@@ -1,0 +1,23 @@
+~ start
+Wati: Aduh, hampir saja kena gigit! Bunga pemakan di padang makin liar saja.
+- Padang ini berbahaya?
+	Wati: Banyak bunga pemakan dan bandit pengintai berkeliaran di padang.
+	=> more
+- Di mana beli obat?
+	Wati: Pedagang Bayu bawa persediaan obat. Kalau tidak ada dia, aku sudah tumbang sejak minggu lalu.
+	=> more
+- Hati-hati, Wati.
+	Wati: Kamu juga! Jangan terlalu dekat rumpun bunga pemakan itu.
+	=> END
+
+~ more
+Wati: Ada lagi? Awas, jalan timur dijaga bandit pengintai!
+- Padang ini berbahaya?
+	Wati: Banyak bunga pemakan dan bandit pengintai berkeliaran di padang.
+	=> more
+- Di mana beli obat?
+	Wati: Pedagang Bayu bawa persediaan obat. Kalau tidak ada dia, aku sudah tumbang sejak minggu lalu.
+	=> more
+- Hati-hati, Wati.
+	Wati: Kamu juga! Jangan terlalu dekat rumpun bunga pemakan itu.
+	=> END

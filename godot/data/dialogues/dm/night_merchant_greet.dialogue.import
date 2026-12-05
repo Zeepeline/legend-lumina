@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://b17vhmulwtelx"
+path="res://.godot/imported/night_merchant_greet.dialogue-4231407bbb7bf285b98244ce62cd33a3.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/night_merchant_greet.dialogue"
+dest_files=["res://.godot/imported/night_merchant_greet.dialogue-4231407bbb7bf285b98244ce62cd33a3.tres"]
+
+[params]
+
+defaults=true

@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://brev0h4gk2cvj"
+path="res://.godot/imported/merchant_greet.dialogue-e337380b45ec3d9748cbb60660857a9c.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/merchant_greet.dialogue"
+dest_files=["res://.godot/imported/merchant_greet.dialogue-e337380b45ec3d9748cbb60660857a9c.tres"]
+
+[params]
+
+defaults=true

@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dgvhblqoejg31"
+path="res://.godot/imported/joko_greet.dialogue-9ea72f693e2d9bc09c564cb3a048451f.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/joko_greet.dialogue"
+dest_files=["res://.godot/imported/joko_greet.dialogue-9ea72f693e2d9bc09c564cb3a048451f.tres"]
+
+[params]
+
+defaults=true

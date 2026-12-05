@@ -1,0 +1,23 @@
+~ start
+Pak Besi: Dengar bunyinya? Tang! Tang! Itu baja yang lagi belajar jadi pedang.
+- Senjata apa yang bagus?
+	Pak Besi: Pedang yang bagus menentukan nasib petualang. Mau lihat tempaan bengkel desa?
+	=> more
+- Mana karya terbaikmu?
+	Pak Besi: Yang di rak kanan itu kuselesaikan semalaman. Coba pegang, rasakan seimbangnya.
+	=> more
+- Terima kasih, Pak.
+	Pak Besi: Kembali kalau pedangmu sudah tumpul. Atau patah, hah!
+	=> END
+
+~ more
+Pak Besi: Ada lagi? Bajanya keburu dingin.
+- Senjata apa yang bagus?
+	Pak Besi: Pedang yang bagus menentukan nasib petualang. Mau lihat tempaan bengkel desa?
+	=> more
+- Mana karya terbaikmu?
+	Pak Besi: Yang di rak kanan itu kuselesaikan semalaman. Coba pegang, rasakan seimbangnya.
+	=> more
+- Terima kasih, Pak.
+	Pak Besi: Kembali kalau pedangmu sudah tumpul. Atau patah, hah!
+	=> END

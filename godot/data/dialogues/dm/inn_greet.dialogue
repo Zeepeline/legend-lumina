@@ -1,0 +1,23 @@
+~ start
+Bu Rina: Masuk, masuk! Sepatunya dilap dulu, ya. Lantainya baru kupel.
+- Masih ada kamar?
+	Bu Rina: Selamat datang di Penginapan Daun Emas! Ranjang di dalam selalu hangat sampai pagi.
+	=> more
+- Kenapa harus istirahat?
+	Bu Rina: Tidur yang nyenyak itu obat paling murah. Percaya deh sama Bu Rina.
+	=> more
+- Terima kasih, Bu.
+	Bu Rina: Sama-sama. Jangan begadang, ya!
+	=> END
+
+~ more
+Bu Rina: Ada lagi, Nak?
+- Masih ada kamar?
+	Bu Rina: Selamat datang di Penginapan Daun Emas! Ranjang di dalam selalu hangat sampai pagi.
+	=> more
+- Kenapa harus istirahat?
+	Bu Rina: Tidur yang nyenyak itu obat paling murah. Percaya deh sama Bu Rina.
+	=> more
+- Terima kasih, Bu.
+	Bu Rina: Sama-sama. Jangan begadang, ya!
+	=> END

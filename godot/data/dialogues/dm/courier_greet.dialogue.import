@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://djolv28dl8p75"
+path="res://.godot/imported/courier_greet.dialogue-9fff380d80b33f42263231daf6aa7c6c.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/courier_greet.dialogue"
+dest_files=["res://.godot/imported/courier_greet.dialogue-9fff380d80b33f42263231daf6aa7c6c.tres"]
+
+[params]
+
+defaults=true

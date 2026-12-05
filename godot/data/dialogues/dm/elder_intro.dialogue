@@ -1,0 +1,39 @@
+~ start
+if GameState.story_stage == 0
+	Tetua Bram: Selamat datang di Desa Lumina. Pagi-pagi sudah rapi saja, {{GameState.player_name}}.
+else
+	Tetua Bram: Ah, kamu lagi. Duduk dulu, Nak, lututku butuh teman ngobrol.
+Tetua Bram: Ada yang bisa kubantu?
+- Ke mana sebaiknya aku pergi?
+	Tetua Bram: Tiga jalan desa: Danau Cermin di barat, Padang Angin di timur, Hutan Lumina di selatan.
+	Tetua Bram: Kalau masih ragu, mulai dari Danau Cermin. Airnya tenang, musuhnya juga.
+	=> more
+- Aku butuh bekal dan senjata.
+	Tetua Bram: Temui Bu Sari di pasar untuk ramuan, atau Pak Besi di bengkel tenggara.
+	Tetua Bram: Bilang saja Bram yang suruh. Siapa tahu dapat potongan, hehe.
+	=> more
+- Ada kabar apa di desa? [if GameState.story_stage >= 1 /]
+	Tetua Bram: Hutan selatan... akhir-akhir ini burung-burungnya diam semua.
+	Tetua Bram: Lututku sudah tak kuat jalan jauh. Kalau kamu ke sana, ceritakan padaku apa yang kamu lihat.
+	=> more
+- Sampai jumpa, Kek.
+	Tetua Bram: Jaga dirimu. Desa ini butuh orang sepertimu.
+	=> END
+
+~ more
+Tetua Bram: Ada lagi yang mau kamu tanyakan, Nak?
+- Ke mana sebaiknya aku pergi?
+	Tetua Bram: Tiga jalan desa: Danau Cermin di barat, Padang Angin di timur, Hutan Lumina di selatan.
+	Tetua Bram: Kalau masih ragu, mulai dari Danau Cermin. Airnya tenang, musuhnya juga.
+	=> more
+- Aku butuh bekal dan senjata.
+	Tetua Bram: Temui Bu Sari di pasar untuk ramuan, atau Pak Besi di bengkel tenggara.
+	Tetua Bram: Bilang saja Bram yang suruh. Siapa tahu dapat potongan, hehe.
+	=> more
+- Ada kabar apa di desa? [if GameState.story_stage >= 1 /]
+	Tetua Bram: Hutan selatan... akhir-akhir ini burung-burungnya diam semua.
+	Tetua Bram: Lututku sudah tak kuat jalan jauh. Kalau kamu ke sana, ceritakan padaku apa yang kamu lihat.
+	=> more
+- Sampai jumpa, Kek.
+	Tetua Bram: Jaga dirimu. Desa ini butuh orang sepertimu.
+	=> END

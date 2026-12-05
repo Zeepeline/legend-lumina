@@ -1,0 +1,25 @@
+~ start
+Warga Kota: Baru pertama kali ke kota? Kelihatan dari caramu menengadah terus, hehe.
+- Kota ini terang sekali.
+	Warga Kota: Malam di sini tak pernah gelap. Seribu lentera menerangi jalan dari gerbang sampai akademi.
+	Warga Kota: Tapi siang-siang begini, lentera itu cuma jadi tempat burung bertengger.
+	=> more
+- Ke mana sebaiknya aku pergi?
+	Warga Kota: Coba ke Distrik Pasar dulu. Perut kenyang, kepala jernih.
+	=> more
+- Terima kasih.
+	Warga Kota: Sama-sama. Selamat menikmati kota!
+	=> END
+
+~ more
+Warga Kota: Mau tanya apa lagi?
+- Kota ini terang sekali.
+	Warga Kota: Malam di sini tak pernah gelap. Seribu lentera menerangi jalan dari gerbang sampai akademi.
+	Warga Kota: Tapi siang-siang begini, lentera itu cuma jadi tempat burung bertengger.
+	=> more
+- Ke mana sebaiknya aku pergi?
+	Warga Kota: Coba ke Distrik Pasar dulu. Perut kenyang, kepala jernih.
+	=> more
+- Terima kasih.
+	Warga Kota: Sama-sama. Selamat menikmati kota!
+	=> END

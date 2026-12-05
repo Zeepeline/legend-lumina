@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://buxgsigqxi12x"
+path="res://.godot/imported/garrison_qm_greet.dialogue-6ba8b96d5598d850974407601eb3ab64.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/garrison_qm_greet.dialogue"
+dest_files=["res://.godot/imported/garrison_qm_greet.dialogue-6ba8b96d5598d850974407601eb3ab64.tres"]
+
+[params]
+
+defaults=true

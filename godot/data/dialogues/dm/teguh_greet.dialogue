@@ -1,0 +1,23 @@
+~ start
+Pak Teguh: Sst, jangan berisik. Ikannya baru mau makan umpan.
+- Sungai ini dari mana?
+	Pak Teguh: Sungai Senja mengalir jauh dari Puncak Beku sampai bermuara di Rawa Senja.
+	=> more
+- Dapat banyak ikan?
+	Pak Teguh: Belum. Kadang aku bayangkan ikan-ikan ini sudah jalan-jalan lebih jauh dariku.
+	=> more
+- Semoga dapat banyak.
+	Pak Teguh: Amin. Sst, umpannya bergerak!
+	=> END
+
+~ more
+Pak Teguh: Ada lagi? Pelan-pelan saja.
+- Sungai ini dari mana?
+	Pak Teguh: Sungai Senja mengalir jauh dari Puncak Beku sampai bermuara di Rawa Senja.
+	=> more
+- Dapat banyak ikan?
+	Pak Teguh: Belum. Kadang aku bayangkan ikan-ikan ini sudah jalan-jalan lebih jauh dariku.
+	=> more
+- Semoga dapat banyak.
+	Pak Teguh: Amin. Sst, umpannya bergerak!
+	=> END

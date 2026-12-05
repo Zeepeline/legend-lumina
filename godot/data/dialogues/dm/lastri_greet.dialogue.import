@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://clt0qemwxaif1"
+path="res://.godot/imported/lastri_greet.dialogue-0159dfc1871ec63594422884488c9660.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/lastri_greet.dialogue"
+dest_files=["res://.godot/imported/lastri_greet.dialogue-0159dfc1871ec63594422884488c9660.tres"]
+
+[params]
+
+defaults=true

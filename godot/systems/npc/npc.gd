@@ -167,9 +167,9 @@ const PIXEL_KIT_SKIN_OVERRIDES: Dictionary = {
 	"PemburuRaka": "ranger_v7",
 
 	# === 4. WILAYAH TEPIAN & JALUR BENUA ===
-	"PakGun": "outlander_m_v7",
-	"PakJoko": "outlander_m_v7",
-	"Darma": "outlander_m_v7",
+	"PakGun": "pengelana_v7",
+	"PakJoko": "pengelana_v7",
+	"Darma": "pengelana_v7",
 	"NenekRatih": "outlander_f_v7",
 	"Wati": "outlander_f_v7",
 	"Sambo": "pengelana_v7",
@@ -2532,6 +2532,7 @@ func _on_interacted(by: Node) -> void:
 				var p_lines: PackedStringArray = dialogue.line_keys.duplicate()
 				p_lines.append(prog_note)
 				prog_dlg.line_keys = p_lines
+				_carry_dialogue_manager(prog_dlg, prog_note)
 				dlg_to_emit = prog_dlg
 		if gs != null and dlg_to_emit == dialogue:
 			var cleared_key: String = ""
@@ -2548,6 +2549,7 @@ func _on_interacted(by: Node) -> void:
 				var c_lines: PackedStringArray = dialogue.line_keys.duplicate()
 				c_lines.append(cleared_key)
 				clr_dlg.line_keys = c_lines
+				_carry_dialogue_manager(clr_dlg, cleared_key)
 				dlg_to_emit = clr_dlg
 		if gs != null and not gs.is_indoor and dlg_to_emit == dialogue:
 			var is_rain_now: bool = WeatherOverlay.ref != null and WeatherOverlay.ref.weather_mode == &"rain"
@@ -2563,6 +2565,7 @@ func _on_interacted(by: Node) -> void:
 				var lines: PackedStringArray = dialogue.line_keys.duplicate()
 				lines.append(extra_key)
 				tmp_dlg.line_keys = lines
+				_carry_dialogue_manager(tmp_dlg, extra_key)
 				dlg_to_emit = tmp_dlg
 		DialogueBox.pending_activity = act_label
 		DialogueBox.pending_sheet = _get_portrait_sheet()
@@ -2638,7 +2641,7 @@ func _try_handle_side_quest_beat() -> bool:
 			_emit_quest_dialogue(&"sq_beat_darma", PackedStringArray([
 				"Tunggu dulu, jangan salah paham! Aku memang petani pendatang yang baru menyewa lahan di sisi timur kincir ini.",
 				"Utusan Serikat Dagang Simpang Rantau yang memberiku modal benih dan menyuruh memasang patok itu kemarin. Tapi aku tidak pernah ingin merampas ladang keluarga Pak Joko!",
-				"Sampaikan pada Pak Joko bahwa aku bersedia menggeser patoknya kembali sesuai batas lama dan ikut menjaga gandum dari babi hutan.",
+				"Sampaikan pada Pak Joko bahwa aku bersedia menggeser patoknya kembali sesuai batas lama dan ikut menjaga gandum dari bandit pengacau.",
 			]))
 			return true
 
@@ -2686,7 +2689,7 @@ func _get_side_quest_reaction_lines(gs: GameStateStore) -> PackedStringArray:
 		"npc_joko_name":
 			if gs.claimed_quests.has(&"sq_batas_ladang"):
 				return PackedStringArray([
-					"Sejak batas ladang beres dan babi hutan dihalau, aku dan Darma kini saling bantu menggiling gandum di kincir!",
+					"Sejak batas ladang beres dan bandit pengacau dihalau, aku dan Darma kini saling bantu menggiling gandum di kincir!",
 				])
 		"npc_darma_name":
 			if gs.claimed_quests.has(&"sq_batas_ladang"):
@@ -2700,7 +2703,7 @@ func _get_side_quest_reaction_lines(gs: GameStateStore) -> PackedStringArray:
 				])
 			if gs.claimed_quests.has(&"sq_batas_ladang"):
 				return PackedStringArray([
-					"Desa Kincir jauh lebih tenang sekarang! Babi hutan berkurang dan Pak Joko sudah berdamai dengan Darma.",
+					"Desa Kincir jauh lebih tenang sekarang! Bandit pengacau berkurang dan Pak Joko sudah berdamai dengan Darma.",
 				])
 		"npc_teguh_name":
 			if gs.claimed_quests.has(&"sq_air_sungai_senja"):
@@ -2784,6 +2787,16 @@ func _try_handle_quest_giver_interaction() -> bool:
 	_pending_offer_quest_id = aqid
 	_emit_quest_dialogue(StringName("q_offer_%s" % String(aqid)), o_lines)
 	return true
+
+
+## Keeps the base greeting's Dialogue Manager script on an appended variant; the appended
+## line is shown after the DM conversation ends (line_keys stays the plain fallback).
+func _carry_dialogue_manager(variant: DialogueData, appended_key: String) -> void:
+	if dialogue == null or not dialogue.uses_dialogue_manager():
+		return
+	variant.dm_resource = dialogue.dm_resource
+	variant.dm_title = dialogue.dm_title
+	variant.tail_keys = PackedStringArray([appended_key])
 
 
 func _emit_quest_dialogue(dlg_id: StringName, lines: PackedStringArray) -> void:

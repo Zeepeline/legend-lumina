@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bgt352ht88yah"
+path="res://.godot/imported/inn_greet.dialogue-bddc49a261229600bbd8eb0226dd3166.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/inn_greet.dialogue"
+dest_files=["res://.godot/imported/inn_greet.dialogue-bddc49a261229600bbd8eb0226dd3166.tres"]
+
+[params]
+
+defaults=true

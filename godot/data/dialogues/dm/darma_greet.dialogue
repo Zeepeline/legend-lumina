@@ -1,0 +1,23 @@
+~ start
+Darma: Kamu mau jalan jauh? Kelihatan dari bekalmu.
+- Jalan ke Gua Batu?
+	Darma: Kalau mau ke Gua Batu atau Puncak Beku, ikuti saja papan petunjuk di jalan utama Padang Angin.
+	=> more
+- Bisa percaya papannya?
+	Darma: Papan itu jarang bohong. Beda dengan peta buatan Wati, hehe.
+	=> more
+- Terima kasih, Darma.
+	Darma: Sama-sama. Jangan lupa bawa air.
+	=> END
+
+~ more
+Darma: Ada lagi yang mau kamu tahu?
+- Jalan ke Gua Batu?
+	Darma: Kalau mau ke Gua Batu atau Puncak Beku, ikuti saja papan petunjuk di jalan utama Padang Angin.
+	=> more
+- Bisa percaya papannya?
+	Darma: Papan itu jarang bohong. Beda dengan peta buatan Wati, hehe.
+	=> more
+- Terima kasih, Darma.
+	Darma: Sama-sama. Jangan lupa bawa air.
+	=> END

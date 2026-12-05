@@ -1,0 +1,23 @@
+~ start
+Pandai Besi Kota: Minggir sedikit, percikannya galak. Nah, begitu.
+- Bahan apa yang kamu pakai?
+	Pandai Besi Kota: Tempaan Kota Lumina memakai baja terbaik dan pecahan kristal.
+	=> more
+- Boleh lihat senjatanya?
+	Pandai Besi Kota: Mau lihat persediaan bengkel? Jangan pegang yang masih merah, ya.
+	=> more
+- Terima kasih.
+	Pandai Besi Kota: Kembali kalau pedangmu mulai tumpul.
+	=> END
+
+~ more
+Pandai Besi Kota: Ada lagi? Tanganku masih panas.
+- Bahan apa yang kamu pakai?
+	Pandai Besi Kota: Tempaan Kota Lumina memakai baja terbaik dan pecahan kristal.
+	=> more
+- Boleh lihat senjatanya?
+	Pandai Besi Kota: Mau lihat persediaan bengkel? Jangan pegang yang masih merah, ya.
+	=> more
+- Terima kasih.
+	Pandai Besi Kota: Kembali kalau pedangmu mulai tumpul.
+	=> END

@@ -1,0 +1,23 @@
+~ start
+Pedagang Kota: Mampir, mampir! Baunya sudah sampai, kan? Itu ikan bakar, masih hangat.
+- Jual apa saja?
+	Pedagang Kota: Distrik Pasar menjual ramuan, ikan bakar, sampai pecahan kristal langka.
+	=> more
+- Boleh menawar?
+	Pedagang Kota: Tawar boleh, asal senyum. Pedagang di sini lemah sama senyum.
+	=> more
+- Nanti aku kembali.
+	Pedagang Kota: Kutunggu! Kusisihkan yang paling gemuk.
+	=> END
+
+~ more
+Pedagang Kota: Ada lagi? Ikannya keburu dingin, lho.
+- Jual apa saja?
+	Pedagang Kota: Distrik Pasar menjual ramuan, ikan bakar, sampai pecahan kristal langka.
+	=> more
+- Boleh menawar?
+	Pedagang Kota: Tawar boleh, asal senyum. Pedagang di sini lemah sama senyum.
+	=> more
+- Nanti aku kembali.
+	Pedagang Kota: Kutunggu! Kusisihkan yang paling gemuk.
+	=> END

@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://d07n3x3edg88s"
+path="res://.godot/imported/bratasena_greet.dialogue-667e62b5c9c549b4ade058f27dd56ac3.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/bratasena_greet.dialogue"
+dest_files=["res://.godot/imported/bratasena_greet.dialogue-667e62b5c9c549b4ade058f27dd56ac3.tres"]
+
+[params]
+
+defaults=true

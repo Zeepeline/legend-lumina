@@ -1,0 +1,23 @@
+~ start
+Pertapa Sura: ...Jarang ada yang sampai sejauh ini. Kabutnya tidak membuatmu tersesat?
+- Ada apa di rawa ini?
+	Pertapa Sura: Kabut Rawa Senja menyimpan jejak sihir kuno Morgath. Aku bisa merasakannya di tulang.
+	=> more
+- Apa yang harus kusiapkan?
+	Pertapa Sura: Pastikan zirah dan senjatamu sudah siap. Rawa ini tidak memaafkan yang lengah.
+	=> more
+- Aku pergi dulu.
+	Pertapa Sura: Pergilah. Jangan menoleh kalau kabut memanggil namamu.
+	=> END
+
+~ more
+Pertapa Sura: ...Ada lagi?
+- Ada apa di rawa ini?
+	Pertapa Sura: Kabut Rawa Senja menyimpan jejak sihir kuno Morgath. Aku bisa merasakannya di tulang.
+	=> more
+- Apa yang harus kusiapkan?
+	Pertapa Sura: Pastikan zirah dan senjatamu sudah siap. Rawa ini tidak memaafkan yang lengah.
+	=> more
+- Aku pergi dulu.
+	Pertapa Sura: Pergilah. Jangan menoleh kalau kabut memanggil namamu.
+	=> END

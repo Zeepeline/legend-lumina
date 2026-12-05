@@ -1,0 +1,23 @@
+~ start
+Kapten Bratasena: Berdiri tegak, petualang. Kebiasaan lama, maaf, aku menyapa semua orang seperti prajurit.
+- Apa tugas Garnisun?
+	Kapten Bratasena: Pasukan gerbang menjaga perbatasan Kota Lumina dari perompak Jalan Raya.
+	=> more
+- Bisa kubantu?
+	Kapten Bratasena: Kalau kamu lihat gerak-gerik mencurigakan di jalan, kabari kami. Satu kabar bisa menyelamatkan satu kafilah.
+	=> more
+- Siap, Kapten.
+	Kapten Bratasena: Bagus. Langkah tegap, kepala tegak. Bubar!
+	=> END
+
+~ more
+Kapten Bratasena: Ada laporan lain?
+- Apa tugas Garnisun?
+	Kapten Bratasena: Pasukan gerbang menjaga perbatasan Kota Lumina dari perompak Jalan Raya.
+	=> more
+- Bisa kubantu?
+	Kapten Bratasena: Kalau kamu lihat gerak-gerik mencurigakan di jalan, kabari kami. Satu kabar bisa menyelamatkan satu kafilah.
+	=> more
+- Siap, Kapten.
+	Kapten Bratasena: Bagus. Langkah tegap, kepala tegak. Bubar!
+	=> END

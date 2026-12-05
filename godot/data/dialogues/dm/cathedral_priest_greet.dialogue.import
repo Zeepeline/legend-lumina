@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://ukvelgjuw72b"
+path="res://.godot/imported/cathedral_priest_greet.dialogue-aedcc7c50ad077fbdbec823bf81dd7b3.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/cathedral_priest_greet.dialogue"
+dest_files=["res://.godot/imported/cathedral_priest_greet.dialogue-aedcc7c50ad077fbdbec823bf81dd7b3.tres"]
+
+[params]
+
+defaults=true

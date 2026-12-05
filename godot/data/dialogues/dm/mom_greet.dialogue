@@ -1,0 +1,23 @@
+~ start
+Bu Wulan: Kamu sudah makan? Muka pucat begitu, sini kuambilkan roti.
+- Lina bagaimana?
+	Bu Wulan: Lina sering cerita tentang petualanganmu. Dia sampai susah tidur, saking semangatnya.
+	=> more
+- Aku mau ke luar desa.
+	Bu Wulan: Jangan lupa bawa cukup ramuan, ya. Ibu-ibu di sini semua khawatir, tahu.
+	=> more
+- Aku berangkat, Bu.
+	Bu Wulan: Hati-hati. Rotinya dimakan, jangan cuma disimpan!
+	=> END
+
+~ more
+Bu Wulan: Ada lagi, Nak?
+- Lina bagaimana?
+	Bu Wulan: Lina sering cerita tentang petualanganmu. Dia sampai susah tidur, saking semangatnya.
+	=> more
+- Aku mau ke luar desa.
+	Bu Wulan: Jangan lupa bawa cukup ramuan, ya. Ibu-ibu di sini semua khawatir, tahu.
+	=> more
+- Aku berangkat, Bu.
+	Bu Wulan: Hati-hati. Rotinya dimakan, jangan cuma disimpan!
+	=> END

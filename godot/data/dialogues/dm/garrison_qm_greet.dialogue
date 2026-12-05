@@ -1,0 +1,29 @@
+~ start
+Sersan Logistik Bima: Tiga ratus anak panah, dua puluh tombak... eh, maaf. Ada perlu apa?
+- Apa tugas markas ini?
+	Sersan Logistik Bima: Markas Garnisun selalu siaga menjaga Gerbang Seribu Lentera dari perompak dan ancaman luar tembok.
+	=> more
+- Ada laporan keamanan?
+	Sersan Logistik Bima: Peta Patroli Benua di meja tengah memuat laporan keamanan terbaru tiap wilayah. Silakan lihat.
+	=> more
+- Boleh numpang istirahat?
+	Sersan Logistik Bima: Ranjang barak boleh dipakai. Asal jangan ngorok, prajuritku susah tidur.
+	=> more
+- Itu saja.
+	Sersan Logistik Bima: Baik. Tiga ratus satu anak panah... eh, tadi sampai mana?
+	=> END
+
+~ more
+Sersan Logistik Bima: Ada lagi? Hitunganku jadi berantakan, nih.
+- Apa tugas markas ini?
+	Sersan Logistik Bima: Markas Garnisun selalu siaga menjaga Gerbang Seribu Lentera dari perompak dan ancaman luar tembok.
+	=> more
+- Ada laporan keamanan?
+	Sersan Logistik Bima: Peta Patroli Benua di meja tengah memuat laporan keamanan terbaru tiap wilayah. Silakan lihat.
+	=> more
+- Boleh numpang istirahat?
+	Sersan Logistik Bima: Ranjang barak boleh dipakai. Asal jangan ngorok, prajuritku susah tidur.
+	=> more
+- Itu saja.
+	Sersan Logistik Bima: Baik. Tiga ratus satu anak panah... eh, tadi sampai mana?
+	=> END

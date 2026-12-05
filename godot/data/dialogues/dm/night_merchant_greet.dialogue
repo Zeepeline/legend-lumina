@@ -1,0 +1,23 @@
+~ start
+Pedagang Malam: Psst. Barang bagus tidak dijual terang-terangan. Kemari.
+- Jual apa?
+	Pedagang Malam: Lapak Kota Bawah punya ramuan kuat dan baja pilihan untuk para petarung arena.
+	=> more
+- Berapa harganya?
+	Pedagang Malam: Bisa dibicarakan. Tergantung seberapa sopan kamu bertanya.
+	=> more
+- Lain kali saja.
+	Pedagang Malam: Psst. Kamu tidak pernah melihatku.
+	=> END
+
+~ more
+Pedagang Malam: Ada lagi? Jangan lama-lama berdiri di sini.
+- Jual apa?
+	Pedagang Malam: Lapak Kota Bawah punya ramuan kuat dan baja pilihan untuk para petarung arena.
+	=> more
+- Berapa harganya?
+	Pedagang Malam: Bisa dibicarakan. Tergantung seberapa sopan kamu bertanya.
+	=> more
+- Lain kali saja.
+	Pedagang Malam: Psst. Kamu tidak pernah melihatku.
+	=> END

@@ -1,0 +1,25 @@
+~ start
+Pak Darto: Uh, punggungku... Eh, kamu. Sini, temani aku istirahat sebentar.
+- Bagaimana ladangnya?
+	Pak Darto: Ladang barat butuh pengairan lagi. Semoga hutan selatan tetap aman.
+	=> more
+- Ada tips perjalanan?
+	Pak Darto: Kalau ketemu Patung Cahaya di luar desa, nyalakan. Nanti bisa teleport lewat Peta Benua.
+	Pak Darto: Coba dari dulu ada begitu. Kakiku tak perlu pegal bolak-balik ke pasar.
+	=> more
+- Aku jalan dulu, Pak.
+	Pak Darto: Ya, ya. Punggungku juga harus kerja lagi.
+	=> END
+
+~ more
+Pak Darto: Mau ngobrol apa lagi?
+- Bagaimana ladangnya?
+	Pak Darto: Ladang barat butuh pengairan lagi. Semoga hutan selatan tetap aman.
+	=> more
+- Ada tips perjalanan?
+	Pak Darto: Kalau ketemu Patung Cahaya di luar desa, nyalakan. Nanti bisa teleport lewat Peta Benua.
+	Pak Darto: Coba dari dulu ada begitu. Kakiku tak perlu pegal bolak-balik ke pasar.
+	=> more
+- Aku jalan dulu, Pak.
+	Pak Darto: Ya, ya. Punggungku juga harus kerja lagi.
+	=> END

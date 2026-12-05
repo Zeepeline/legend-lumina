@@ -1,0 +1,25 @@
+~ start
+Juru Tulis Dewan: Maaf, tintaku belum kering... Ah, selamat datang di Balai Dewan Kota Lumina.
+- Apa kerja Dewan?
+	Juru Tulis Dewan: Di aula ini lima perwakilan distrik meninjau pajak karavan dan ketertiban kota.
+	=> more
+- Ada yang aneh akhir-akhir ini?
+	Juru Tulis Dewan: Meja arsip di sampingku mencatat pajak Serikat Dagang Simpang Rantau.
+	Juru Tulis Dewan: Selisih muatan dari jalur timur makin aneh. Tapi kamu tidak dengar itu dariku, ya.
+	=> more
+- Aku pamit.
+	Juru Tulis Dewan: Silakan. Jangan injak gulungan di lantai, itu laporan minggu lalu.
+	=> END
+
+~ more
+Juru Tulis Dewan: Ada lagi yang perlu dicatat?
+- Apa kerja Dewan?
+	Juru Tulis Dewan: Di aula ini lima perwakilan distrik meninjau pajak karavan dan ketertiban kota.
+	=> more
+- Ada yang aneh akhir-akhir ini?
+	Juru Tulis Dewan: Meja arsip di sampingku mencatat pajak Serikat Dagang Simpang Rantau.
+	Juru Tulis Dewan: Selisih muatan dari jalur timur makin aneh. Tapi kamu tidak dengar itu dariku, ya.
+	=> more
+- Aku pamit.
+	Juru Tulis Dewan: Silakan. Jangan injak gulungan di lantai, itu laporan minggu lalu.
+	=> END

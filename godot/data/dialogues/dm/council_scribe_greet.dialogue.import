@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://c315sowjrb26a"
+path="res://.godot/imported/council_scribe_greet.dialogue-bb33617b2d188d13b737eacf8496c81a.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/council_scribe_greet.dialogue"
+dest_files=["res://.godot/imported/council_scribe_greet.dialogue-bb33617b2d188d13b737eacf8496c81a.tres"]
+
+[params]
+
+defaults=true

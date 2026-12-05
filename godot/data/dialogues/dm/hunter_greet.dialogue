@@ -1,0 +1,23 @@
+~ start
+Pemburu Raka: Ssst. Pelan. ...Ah, rusanya sudah lari. Ya sudahlah.
+- Hutan ini berbahaya?
+	Pemburu Raka: Hutan Lumina menyimpan markas bandit dan jamur beracun.
+	=> more
+- Ada saran untukku?
+	Pemburu Raka: Jangan masuk terlalu dalam tanpa persiapan. Hutan itu sabar, dia menunggu kamu lengah.
+	=> more
+- Maaf soal rusanya.
+	Pemburu Raka: Hah, tak apa. Besok dia lewat lagi.
+	=> END
+
+~ more
+Pemburu Raka: Ada lagi? Pelan-pelan bicaranya.
+- Hutan ini berbahaya?
+	Pemburu Raka: Hutan Lumina menyimpan markas bandit dan jamur beracun.
+	=> more
+- Ada saran untukku?
+	Pemburu Raka: Jangan masuk terlalu dalam tanpa persiapan. Hutan itu sabar, dia menunggu kamu lengah.
+	=> more
+- Maaf soal rusanya.
+	Pemburu Raka: Hah, tak apa. Besok dia lewat lagi.
+	=> END

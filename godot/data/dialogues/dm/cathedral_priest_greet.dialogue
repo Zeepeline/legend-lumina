@@ -1,0 +1,25 @@
+~ start
+Uskup Vaelen: Tenanglah, Nak. Di bawah atap ini, langkah yang terburu-buru pun boleh berhenti sejenak.
+- Tempat apa ini?
+	Uskup Vaelen: Selamat datang di Katedral Lumina. Semoga cahaya bintang menuntun langkahmu.
+	=> more
+- Aku akan ke Puncak Beku.
+	Uskup Vaelen: Banyak pengelana singgah di sini untuk menenangkan hati sebelum menuju Puncak Beku.
+	Uskup Vaelen: Duduklah selama kamu mau. Lilin-lilin ini tidak pernah mengusir siapa pun.
+	=> more
+- Terima kasih, Uskup.
+	Uskup Vaelen: Pergilah dengan damai. Cahaya tidak pernah jauh darimu.
+	=> END
+
+~ more
+Uskup Vaelen: Ada yang masih membebani hatimu?
+- Tempat apa ini?
+	Uskup Vaelen: Selamat datang di Katedral Lumina. Semoga cahaya bintang menuntun langkahmu.
+	=> more
+- Aku akan ke Puncak Beku.
+	Uskup Vaelen: Banyak pengelana singgah di sini untuk menenangkan hati sebelum menuju Puncak Beku.
+	Uskup Vaelen: Duduklah selama kamu mau. Lilin-lilin ini tidak pernah mengusir siapa pun.
+	=> more
+- Terima kasih, Uskup.
+	Uskup Vaelen: Pergilah dengan damai. Cahaya tidak pernah jauh darimu.
+	=> END

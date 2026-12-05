@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cjkdimfbnku3k"
+path="res://.godot/imported/bayu_greet.dialogue-d18d25725caa3cb711eb1eb903584655.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/bayu_greet.dialogue"
+dest_files=["res://.godot/imported/bayu_greet.dialogue-d18d25725caa3cb711eb1eb903584655.tres"]
+
+[params]
+
+defaults=true

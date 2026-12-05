@@ -1,0 +1,23 @@
+~ start
+Kusir Kafilah: Hoo, tenang, kuda... Maaf, dia gampang kaget sama orang asing.
+- Jalan ini ke mana?
+	Kusir Kafilah: Jalan Raya Lama ini menghubungkan Danau Cermin dengan gerbang selatan Kota Lumina.
+	=> more
+- Sering lewat sini?
+	Kusir Kafilah: Aku sudah bolak-balik ratusan kali. Tiap lubangnya aku hafal, sampai bisa kuberi nama.
+	=> more
+- Selamat jalan.
+	Kusir Kafilah: Kamu juga. Awas lubang si Gendut di tikungan depan.
+	=> END
+
+~ more
+Kusir Kafilah: Ada lagi? Kudaku mulai gelisah.
+- Jalan ini ke mana?
+	Kusir Kafilah: Jalan Raya Lama ini menghubungkan Danau Cermin dengan gerbang selatan Kota Lumina.
+	=> more
+- Sering lewat sini?
+	Kusir Kafilah: Aku sudah bolak-balik ratusan kali. Tiap lubangnya aku hafal, sampai bisa kuberi nama.
+	=> more
+- Selamat jalan.
+	Kusir Kafilah: Kamu juga. Awas lubang si Gendut di tikungan depan.
+	=> END

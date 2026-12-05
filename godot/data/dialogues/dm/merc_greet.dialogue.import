@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://61m6xouprgvy"
+path="res://.godot/imported/merc_greet.dialogue-f051214af53f988ebcaa85e4db9b35dd.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/merc_greet.dialogue"
+dest_files=["res://.godot/imported/merc_greet.dialogue-f051214af53f988ebcaa85e4db9b35dd.tres"]
+
+[params]
+
+defaults=true

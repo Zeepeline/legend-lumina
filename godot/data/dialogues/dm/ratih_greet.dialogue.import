@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dxt885tauta0a"
+path="res://.godot/imported/ratih_greet.dialogue-7637975556d0b3a194c27d716e5243a1.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/ratih_greet.dialogue"
+dest_files=["res://.godot/imported/ratih_greet.dialogue-7637975556d0b3a194c27d716e5243a1.tres"]
+
+[params]
+
+defaults=true

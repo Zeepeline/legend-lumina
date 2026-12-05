@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://fscldwvr1bmv"
+path="res://.godot/imported/mom_greet.dialogue-0301d843820ea6aa4ce9a87d70c84e1d.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/mom_greet.dialogue"
+dest_files=["res://.godot/imported/mom_greet.dialogue-0301d843820ea6aa4ce9a87d70c84e1d.tres"]
+
+[params]
+
+defaults=true

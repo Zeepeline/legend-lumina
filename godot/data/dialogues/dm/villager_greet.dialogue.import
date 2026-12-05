@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://duhyu8xmhgk26"
+path="res://.godot/imported/villager_greet.dialogue-0bbec0d35c38baeff8f13abf3858700f.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/villager_greet.dialogue"
+dest_files=["res://.godot/imported/villager_greet.dialogue-0bbec0d35c38baeff8f13abf3858700f.tres"]
+
+[params]
+
+defaults=true

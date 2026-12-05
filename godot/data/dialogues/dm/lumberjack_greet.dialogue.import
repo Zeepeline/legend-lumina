@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cfx7sy6t2d04g"
+path="res://.godot/imported/lumberjack_greet.dialogue-f488ce338ca3a894cbace6083b240b5a.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/lumberjack_greet.dialogue"
+dest_files=["res://.godot/imported/lumberjack_greet.dialogue-f488ce338ca3a894cbace6083b240b5a.tres"]
+
+[params]
+
+defaults=true

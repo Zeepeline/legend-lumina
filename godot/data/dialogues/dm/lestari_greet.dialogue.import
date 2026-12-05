@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://b8ae1qwcpf558"
+path="res://.godot/imported/lestari_greet.dialogue-27693819f5215ae8bcdf3d4f32860b5e.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/lestari_greet.dialogue"
+dest_files=["res://.godot/imported/lestari_greet.dialogue-27693819f5215ae8bcdf3d4f32860b5e.tres"]
+
+[params]
+
+defaults=true

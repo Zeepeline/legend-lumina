@@ -1,0 +1,23 @@
+~ start
+Pak Gun: Duduk sini, jangan sungkan. Jalan raya ini sepi kalau tak ada yang diajak bicara.
+- Jalan ini ke mana?
+	Pak Gun: Jalan Raya Lama ke utara menuju Kota Lumina.
+	=> more
+- Aman tidak?
+	Pak Gun: Perbatasan sana belum sepenuhnya pulih. Bawa teman kalau bisa, atau setidaknya ramuan.
+	=> more
+- Aku lanjut jalan.
+	Pak Gun: Ya sudah. Kalau lewat lagi, mampir.
+	=> END
+
+~ more
+Pak Gun: Mau ngobrol apa lagi?
+- Jalan ini ke mana?
+	Pak Gun: Jalan Raya Lama ke utara menuju Kota Lumina.
+	=> more
+- Aman tidak?
+	Pak Gun: Perbatasan sana belum sepenuhnya pulih. Bawa teman kalau bisa, atau setidaknya ramuan.
+	=> more
+- Aku lanjut jalan.
+	Pak Gun: Ya sudah. Kalau lewat lagi, mampir.
+	=> END

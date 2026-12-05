@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://n35dwf8idown"
+path="res://.godot/imported/wiryo_greet.dialogue-00e89bf95a67fa814efd90511d779d08.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/wiryo_greet.dialogue"
+dest_files=["res://.godot/imported/wiryo_greet.dialogue-00e89bf95a67fa814efd90511d779d08.tres"]
+
+[params]
+
+defaults=true

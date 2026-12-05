@@ -1,0 +1,23 @@
+~ start
+Pak Karta: Hup! Berat juga... Eh, permisi, jalannya mau kulewati.
+- Peti apa itu?
+	Pak Karta: Peti-peti ini harus sampai ke lapak sebelum siang.
+	=> more
+- Ada tempat istirahat?
+	Pak Karta: Kalau capek, duduk saja di bangku pasar. Angin di sana sejuk.
+	=> more
+- Silakan lewat.
+	Pak Karta: Terima kasih! Hup!
+	=> END
+
+~ more
+Pak Karta: Ada lagi? Petinya berat, nih.
+- Peti apa itu?
+	Pak Karta: Peti-peti ini harus sampai ke lapak sebelum siang.
+	=> more
+- Ada tempat istirahat?
+	Pak Karta: Kalau capek, duduk saja di bangku pasar. Angin di sana sejuk.
+	=> more
+- Silakan lewat.
+	Pak Karta: Terima kasih! Hup!
+	=> END

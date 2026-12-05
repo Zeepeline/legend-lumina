@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://djl1ghdpnf7l8"
+path="res://.godot/imported/bastian_greet.dialogue-9a43110cf57ff2023975f1d478747c15.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/bastian_greet.dialogue"
+dest_files=["res://.godot/imported/bastian_greet.dialogue-9a43110cf57ff2023975f1d478747c15.tres"]
+
+[params]
+
+defaults=true

@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cxs4otcdjj2ot"
+path="res://.godot/imported/sambo_greet.dialogue-ca28760429f91b50fcf7736ee502fa12.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/sambo_greet.dialogue"
+dest_files=["res://.godot/imported/sambo_greet.dialogue-ca28760429f91b50fcf7736ee502fa12.tres"]
+
+[params]
+
+defaults=true

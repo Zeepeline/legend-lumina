@@ -1,0 +1,23 @@
+~ start
+Budi Kurir: Hah... hah... sebentar, napasku belum sampai.
+- Kamu mengantar apa?
+	Budi Kurir: Aku antar surat dari Desa Lumina sampai ke Dewan Kota. Jalannya jauh sekali.
+	=> more
+- Tidak capek?
+	Budi Kurir: Untung ada Patung Cahaya. Tanpa itu, sepatuku sudah tamat dari dulu.
+	=> more
+- Hati-hati di jalan.
+	Budi Kurir: Kamu juga! Eh, suratku tadi di kantong mana, ya...
+	=> END
+
+~ more
+Budi Kurir: Ada lagi? Cepat, suratnya menunggu.
+- Kamu mengantar apa?
+	Budi Kurir: Aku antar surat dari Desa Lumina sampai ke Dewan Kota. Jalannya jauh sekali.
+	=> more
+- Tidak capek?
+	Budi Kurir: Untung ada Patung Cahaya. Tanpa itu, sepatuku sudah tamat dari dulu.
+	=> more
+- Hati-hati di jalan.
+	Budi Kurir: Kamu juga! Eh, suratku tadi di kantong mana, ya...
+	=> END

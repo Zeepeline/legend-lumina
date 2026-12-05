@@ -1,0 +1,23 @@
+~ start
+Petugas Dewan: Hari yang tenang. Semoga tetap begitu sampai sore.
+- Apa tugas Balai Dewan?
+	Petugas Dewan: Balai Dewan mengurus tata kota dan keamanan seluruh distrik.
+	=> more
+- Bagaimana warga di sini?
+	Petugas Dewan: Warga permukiman hidup rukun di sekitar sumur tengah. Kalau ada masalah, biasanya selesai di sana sambil menimba.
+	=> more
+- Tidak, terima kasih.
+	Petugas Dewan: Baik. Semoga harimu tetap tenang.
+	=> END
+
+~ more
+Petugas Dewan: Ada keperluan lain?
+- Apa tugas Balai Dewan?
+	Petugas Dewan: Balai Dewan mengurus tata kota dan keamanan seluruh distrik.
+	=> more
+- Bagaimana warga di sini?
+	Petugas Dewan: Warga permukiman hidup rukun di sekitar sumur tengah. Kalau ada masalah, biasanya selesai di sana sambil menimba.
+	=> more
+- Tidak, terima kasih.
+	Petugas Dewan: Baik. Semoga harimu tetap tenang.
+	=> END

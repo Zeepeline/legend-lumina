@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dgdd5ptpi7xqg"
+path="res://.godot/imported/wati_greet.dialogue-55cabb5fbc9ee65d0ed58afc0fd1145c.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/wati_greet.dialogue"
+dest_files=["res://.godot/imported/wati_greet.dialogue-55cabb5fbc9ee65d0ed58afc0fd1145c.tres"]
+
+[params]
+
+defaults=true

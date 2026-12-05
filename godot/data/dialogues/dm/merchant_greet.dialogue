@@ -1,0 +1,23 @@
+~ start
+Bu Sari: Eh, mampir juga! Sini, sini, lapaknya baru kubuka.
+- Jual apa saja?
+	Bu Sari: Selamat datang di lapak Desa Lumina! Butuh ramuan atau eter untuk perjalanan?
+	=> more
+- Perlu bawa berapa ramuan?
+	Bu Sari: Kalau mau keluar desa, bawa ramuan lebih. Lebih baik pulang dengan sisa daripada pulang dipapah.
+	=> more
+- Nanti aku kembali.
+	Bu Sari: Kutunggu! Bilang ke Bram, lapakku buka sampai sore.
+	=> END
+
+~ more
+Bu Sari: Ada lagi yang kamu perlukan?
+- Jual apa saja?
+	Bu Sari: Selamat datang di lapak Desa Lumina! Butuh ramuan atau eter untuk perjalanan?
+	=> more
+- Perlu bawa berapa ramuan?
+	Bu Sari: Kalau mau keluar desa, bawa ramuan lebih. Lebih baik pulang dengan sisa daripada pulang dipapah.
+	=> more
+- Nanti aku kembali.
+	Bu Sari: Kutunggu! Bilang ke Bram, lapakku buka sampai sore.
+	=> END

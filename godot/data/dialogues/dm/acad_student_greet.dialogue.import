@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cqjluf4j2uvje"
+path="res://.godot/imported/acad_student_greet.dialogue-e9bd68c6b4e64170624afd549732e535.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/acad_student_greet.dialogue"
+dest_files=["res://.godot/imported/acad_student_greet.dialogue-e9bd68c6b4e64170624afd549732e535.tres"]
+
+[params]
+
+defaults=true

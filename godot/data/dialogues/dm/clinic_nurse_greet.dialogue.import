@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://3hdj1ty0erpx"
+path="res://.godot/imported/clinic_nurse_greet.dialogue-6f367d10c38cb0b584035bbe44d5263a.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/clinic_nurse_greet.dialogue"
+dest_files=["res://.godot/imported/clinic_nurse_greet.dialogue-6f367d10c38cb0b584035bbe44d5263a.tres"]
+
+[params]
+
+defaults=true

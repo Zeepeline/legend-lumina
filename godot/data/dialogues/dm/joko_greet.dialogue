@@ -1,0 +1,23 @@
+~ start
+Pak Joko: Dengar bunyinya? Kriet, kriet... itu lagu favoritku.
+- Itu bunyi apa?
+	Pak Joko: Desa Kincir paling ramai saat angin timur berembus kencang memutar baling-baling penggilingan gandum.
+	=> more
+- Kalau anginnya berhenti?
+	Pak Joko: Kami semua ikut lesu. Lucu, ya, hidup bergantung pada angin.
+	=> more
+- Sampai jumpa, Pak.
+	Pak Joko: Sampai jumpa! Semoga anginnya bersahabat.
+	=> END
+
+~ more
+Pak Joko: Ada lagi?
+- Itu bunyi apa?
+	Pak Joko: Desa Kincir paling ramai saat angin timur berembus kencang memutar baling-baling penggilingan gandum.
+	=> more
+- Kalau anginnya berhenti?
+	Pak Joko: Kami semua ikut lesu. Lucu, ya, hidup bergantung pada angin.
+	=> more
+- Sampai jumpa, Pak.
+	Pak Joko: Sampai jumpa! Semoga anginnya bersahabat.
+	=> END

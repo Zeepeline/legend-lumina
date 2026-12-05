@@ -1,0 +1,23 @@
+~ start
+Sekar: Hai! Hai! Kamu petualang, kan? Pedangnya boleh kupegang?
+- Kamu suka apa?
+	Sekar: Aku suka nonton Pak Besi menempa. Percikan apinya keren!
+	=> more
+- Besar nanti mau jadi apa?
+	Sekar: Pandai besi. Atau petualang. Atau dua-duanya!
+	=> more
+- Aku pergi dulu, ya.
+	Sekar: Yaaah... Tapi kata Ibu, kalau hujan harus cepat pulang. Jadi aku juga pulang!
+	=> END
+
+~ more
+Sekar: Ngobrol lagi, yuk!
+- Kamu suka apa?
+	Sekar: Aku suka nonton Pak Besi menempa. Percikan apinya keren!
+	=> more
+- Besar nanti mau jadi apa?
+	Sekar: Pandai besi. Atau petualang. Atau dua-duanya!
+	=> more
+- Aku pergi dulu, ya.
+	Sekar: Yaaah... Tapi kata Ibu, kalau hujan harus cepat pulang. Jadi aku juga pulang!
+	=> END

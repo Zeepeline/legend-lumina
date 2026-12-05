@@ -12,7 +12,7 @@ static var pending_portrait_rect: Rect2 = Rect2()
 ## Aktivitas jadwal NPC saat ini; diisi npc.gd sebelum memancarkan dialogue_requested.
 static var pending_activity: String = ""
 
-const HERO_SHEET: Texture2D = preload("res://assets/art/hero/hero_mc2.png")
+const HERO_SHEET: Texture2D = preload("res://assets/rig/outlander_m_v7/sheet.png")
 const TYPE_CPS: float = 44.0
 const BLIP_INTERVAL: float = 0.09
 const ENTER_DUR: float = 0.13
@@ -46,6 +46,17 @@ var _t: float = 0.0
 var _device: String = "kb"
 var _enter_tween: Tween = null
 var _voice_profile: StringName = &"talk_adult"
+
+## Dialogue Manager mode (data.dm_resource set): the active script, the line being shown,
+## and a token that invalidates stale async fetches when a new dialogue starts or closes.
+var _dm_resource: Resource = null
+var _dm_line: Object = null
+var _dm_token: int = 0
+var _finished_id: StringName = &""
+var _tail_keys: PackedStringArray = PackedStringArray()
+var _awaiting_choice: bool = false
+var _choice_panel: PanelContainer = null
+var _choice_box: VBoxContainer = null
 
 
 ## Memetakan pembicara (kunci/nama/id dialog) ke 6 arketipe suara JRPG secara deterministik.
@@ -170,6 +181,8 @@ func _ready() -> void:
 	page_label.text = ""
 	advance_hint_label.text = ""
 	_device = "touch" if (GameStateStore.ref != null and GameStateStore.ref.is_touch_enabled()) else "kb"
+	GrimoireOrnaments.attach_panel_vines(visual_root, panel, false)
+	_build_choice_panel()
 	arrow.draw.connect(_draw_arrow)
 	if EventsBus.ref != null:
 		if not EventsBus.ref.dialogue_requested.is_connected(_on_dialogue_requested):
@@ -256,6 +269,8 @@ func _finish_typing_now() -> void:
 	body_label.visible_characters = -1
 	_char_shown = body_label.get_total_character_count()
 	portrait.position.y = 0.0
+	if _dm_line != null and not _dm_responses().is_empty():
+		_show_choices(_dm_responses())
 	_refresh_footer()
 	arrow.visible = true
 	arrow.queue_redraw()
@@ -266,7 +281,7 @@ func _draw_arrow() -> void:
 		# Indikator 3-batang gelombang bicara piksel tajam (pas dalam 7x8 px tanpa keluar bingkai)
 		var bar_col: Color = voice_accent_color(_voice_profile)
 		var hi_c: Color = bar_col.lightened(0.32)
-		var base_c: Color = Color(0.20, 0.12, 0.08, 0.72)
+		var base_c: Color = Color(0.15, 0.11, 0.17, 0.72)
 		for i: int in 3:
 			var bx: float = 1.0 + float(i * 2)
 			var h_px: float = 2.0 + floorf((0.5 + 0.5 * sin(_t * 16.0 + float(i) * 2.1)) * 4.99)
@@ -276,9 +291,9 @@ func _draw_arrow() -> void:
 			arrow.draw_rect(Rect2(bx, by, 1.0, 1.0), hi_c)
 		return
 	var dy: float = floorf(absf(sin(_t * 5.0)) * 2.0)
-	var border_col: Color = Color(0.18, 0.06, 0.05, 1.0)
-	var fill_col: Color = Color(0.639, 0.161, 0.11, 1.0)
-	var hi_col: Color = Color(0.92, 0.44, 0.36, 1.0)
+	var border_col: Color = Color(0.137, 0.110, 0.102, 1.0)
+	var fill_col: Color = Color(0.788, 0.341, 0.282, 1.0)
+	var hi_col: Color = Color(0.95, 0.58, 0.50, 1.0)
 	arrow.draw_rect(Rect2(0, dy, 7, 1), border_col)
 	arrow.draw_rect(Rect2(0, dy + 1, 7, 1), border_col)
 	arrow.draw_rect(Rect2(1, dy + 2, 5, 1), border_col)
@@ -294,11 +309,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"attack") or event.is_action_pressed(&"ui_accept"):
 		get_viewport().set_input_as_handled()
+		if _awaiting_choice:
+			_press_focused_choice()
+			return
 		_advance()
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or _awaiting_choice:
 		return
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
@@ -332,15 +350,24 @@ static func portrait_from_sheet(sheet: Texture2D, custom_rect: Rect2 = Rect2()) 
 		var skin_dir_name: String = sheet.resource_path.get_base_dir().get_file()
 		at.region = PixelKitRig.get_skin_portrait_rect(skin_dir_name)
 	elif sheet == HERO_SHEET:
-		at.region = Rect2(21, 5, 22, 22)
+		at.region = PixelKitRig.get_skin_portrait_rect("outlander_m_v7")
 	else:
 		return null
 	return at
 
 
 func _on_dialogue_requested(data: DialogueData) -> void:
-	if data == null or data.line_keys.is_empty():
+	if data == null:
 		return
+	var dm_ok: bool = data.uses_dialogue_manager() and _dialogue_manager() != null
+	if data.line_keys.is_empty() and not dm_ok:
+		return
+	_dm_token += 1
+	_hide_choices()
+	_dm_line = null
+	_dm_resource = data.dm_resource if dm_ok else null
+	_tail_keys = data.tail_keys.duplicate() if dm_ok else PackedStringArray()
+	_finished_id = data.id
 	_current_data = data
 	_line_index = 0
 	var tex: Texture2D = portrait_from_sheet(pending_sheet, pending_portrait_rect)
@@ -393,7 +420,14 @@ func _on_dialogue_requested(data: DialogueData) -> void:
 	set_process(true)
 	if AudioService.ref != null:
 		AudioService.ref.set_music_duck(true)
-	_show_line(_line_index)
+	if _dm_resource != null:
+		_set_body_text("", false)
+		var start_key: String = data.dm_title
+		if start_key.is_empty():
+			start_key = str(_dm_resource.get("first_cue"))
+		_dm_fetch(start_key)
+	else:
+		_show_line(_line_index)
 	_play_enter_tween()
 
 
@@ -430,29 +464,37 @@ func _play_enter_tween() -> void:
 
 
 func _show_line(idx: int) -> void:
-	_line_text = tr(_current_data.line_keys[idx])
+	_set_body_text(tr(_current_data.line_keys[idx]))
+
+
+func _set_body_text(text: String, typed: bool = true) -> void:
+	_line_text = text
 	body_label.text = _line_text
-	body_label.visible_characters = 0
+	body_label.visible_characters = 0 if typed else -1
 	_char_accum = 0.0
 	_char_shown = 0
 	_char_pause = 0.0
 	_non_space_counter = 0
-	_is_typing = true
+	_is_typing = typed
 	portrait.position = Vector2.ZERO
 	_refresh_footer()
 	arrow.visible = true
 	arrow.queue_redraw()
-	if AudioService.ref != null:
+	if typed and AudioService.ref != null:
 		AudioService.ref.play_talk_blip(_voice_profile, -9.0)
 
 
 func _refresh_footer() -> void:
-	var total_lines: int = _current_data.line_keys.size() if _current_data != null else 0
+	var total_lines: int = _current_data.line_keys.size() if (_current_data != null and _dm_resource == null) else 0
 	var badge: String = format_page_badge(_line_index, total_lines)
 	page_label.text = badge
 	page_label.visible = not badge.is_empty()
-	var is_last: bool = _current_data == null or (_line_index + 1 >= total_lines)
-	if _is_typing:
+	var is_last: bool
+	if _dm_resource != null:
+		is_last = _dm_line == null or (_dm_is_end_id(String(_dm_line.get("next_id"))) and _tail_keys.is_empty())
+	else:
+		is_last = _current_data == null or (_line_index + 1 >= total_lines)
+	if _is_typing or _awaiting_choice:
 		advance_hint_label.text = ""
 		advance_hint_label.visible = false
 	else:
@@ -464,13 +506,178 @@ func _advance() -> void:
 	if _is_typing:
 		_finish_typing_now()
 		return
+	if _awaiting_choice:
+		return
+	if _dm_resource != null:
+		if _dm_line == null:
+			return # still fetching the first line
+		_dm_fetch(String(_dm_line.get("next_id")))
+		return
 	_line_index += 1
 	if _current_data != null and _line_index < _current_data.line_keys.size():
 		_show_line(_line_index)
 		return
+	_close()
+
+
+# --- Dialogue Manager bridge -------------------------------------------------
+
+## The DialogueManager autoload, or null when the addon is not installed/enabled.
+func _dialogue_manager() -> Node:
+	if not is_inside_tree():
+		return null
+	return get_tree().root.get_node_or_null(^"DialogueManager")
+
+
+static func _dm_is_end_id(next_id: String) -> bool:
+	return next_id.is_empty() or next_id == "end" or next_id == "end!"
+
+
+func _dm_responses() -> Array:
+	if _dm_line == null:
+		return []
+	var r: Variant = _dm_line.get("responses")
+	return r as Array if r is Array else []
+
+
+## Fetches the next Dialogue Manager line for `key` and shows it, or ends the DM part.
+func _dm_fetch(key: String) -> void:
+	var dm: Node = _dialogue_manager()
+	if dm == null or _dm_resource == null:
+		_dm_finished()
+		return
+	_dm_token += 1
+	var token: int = _dm_token
+	_dm_line = null
+	var line: Object = null
+	if not _dm_is_end_id(key):
+		line = await dm.get_next_dialogue_line(_dm_resource, key)
+	if token != _dm_token or not visible:
+		return # a newer dialogue started or the box closed while waiting
+	if line == null:
+		_dm_finished()
+		return
+	_dm_line = line
+	var who: String = str(line.get("character")).strip_edges()
+	if not who.is_empty() and who != speaker_label.text:
+		speaker_label.text = who
+	_set_body_text(str(line.get("text")))
+
+
+## DM conversation ended: show appended tail lines (quest/weather) or close.
+func _dm_finished() -> void:
+	_dm_resource = null
+	_dm_line = null
+	if not _tail_keys.is_empty() and _current_data != null:
+		var tail: DialogueData = DialogueData.new()
+		tail.id = _current_data.id
+		tail.speaker_key = _current_data.speaker_key
+		tail.line_keys = _tail_keys
+		_tail_keys = PackedStringArray()
+		_current_data = tail
+		_line_index = 0
+		_show_line(0)
+		return
+	_close()
+
+
+func _build_choice_panel() -> void:
+	_choice_panel = PanelContainer.new()
+	_choice_panel.name = "ChoicePanel"
+	_choice_panel.theme_type_variation = &"ParchmentPanel"
+	_choice_panel.visible = false
+	_choice_panel.anchor_left = 1.0
+	_choice_panel.anchor_right = 1.0
+	_choice_panel.anchor_top = 1.0
+	_choice_panel.anchor_bottom = 1.0
+	_choice_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_choice_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_choice_panel.offset_right = -34.0
+	_choice_panel.offset_left = -34.0
+	_choice_panel.offset_bottom = PANEL_TOP_OFFSET - 18.0
+	_choice_panel.offset_top = PANEL_TOP_OFFSET - 18.0
+	_choice_box = VBoxContainer.new()
+	_choice_box.name = "ChoiceBox"
+	_choice_box.add_theme_constant_override(&"separation", 2)
+	_choice_panel.add_child(_choice_box)
+	visual_root.add_child(_choice_panel)
+
+
+func _show_choices(responses: Array) -> void:
+	for c: Node in _choice_box.get_children():
+		_choice_box.remove_child(c)
+		c.queue_free()
+	var first: Button = null
+	for resp: Variant in responses:
+		var ro: Object = resp as Object
+		if ro == null or ro.get("is_allowed") == false:
+			continue # Dialogue Manager returns [if ...]-blocked responses too; hide them
+		var b: Button = Button.new()
+		b.text = str(ro.get("text"))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(150.0, 13.0)
+		b.focus_mode = Control.FOCUS_ALL
+		b.pressed.connect(_on_choice_pressed.bind(String(ro.get("next_id"))))
+		_choice_box.add_child(b)
+		if first == null:
+			first = b
+	if first == null:
+		return
+	_awaiting_choice = true
+	_choice_panel.visible = true
+	_choice_panel.reset_size()
+	if is_inside_tree():
+		first.grab_focus()
+
+
+func _hide_choices() -> void:
+	_awaiting_choice = false
+	if _choice_panel == null:
+		return
+	_choice_panel.visible = false
+	for c: Node in _choice_box.get_children():
+		_choice_box.remove_child(c)
+		c.queue_free()
+
+
+func _press_focused_choice() -> void:
+	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if focused is Button and _choice_box.is_ancestor_of(focused):
+		(focused as Button).pressed.emit()
+	elif _choice_box.get_child_count() > 0:
+		(_choice_box.get_child(0) as Button).pressed.emit()
+
+
+## Number of choices currently offered (for tests/UI hints).
+func get_choice_count() -> int:
+	return _choice_box.get_child_count() if (_choice_box != null and _awaiting_choice) else 0
+
+
+## Picks choice `index` (0-based), as if the player clicked it.
+func choose(index: int) -> void:
+	if not _awaiting_choice or index < 0 or index >= _choice_box.get_child_count():
+		return
+	(_choice_box.get_child(index) as Button).pressed.emit()
+
+
+func _on_choice_pressed(next_id: String) -> void:
+	if not _awaiting_choice:
+		return
+	_hide_choices()
+	if AudioService.ref != null:
+		AudioService.ref.play_talk_blip(_voice_profile, -11.0)
+	_dm_fetch(next_id)
+
+
+func _close() -> void:
+	_dm_token += 1
+	_hide_choices()
+	_dm_resource = null
+	_dm_line = null
+	_tail_keys = PackedStringArray()
 	if _enter_tween != null and _enter_tween.is_valid():
 		_enter_tween.kill()
-	var finished_id: StringName = _current_data.id if _current_data != null else &""
+	var finished_id: StringName = _current_data.id if _current_data != null else _finished_id
 	_current_data = null
 	_line_text = ""
 	hint_label.text = ""

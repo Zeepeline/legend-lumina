@@ -1,0 +1,25 @@
+~ start
+Guru Lestari: Lapar? Jangan malu. Semua orang pernah lapar.
+- Tempat apa ini?
+	Guru Lestari: Dapur Umum Kota Bawah selalu terbuka bagi siapa saja yang membutuhkan.
+	=> more
+- Tentang Cahaya Pulih...
+	Guru Lestari: Cahaya Pulih sudah kuajarkan padamu. Pakai saat genting untuk memulihkan luka dari dalam diri.
+	Guru Lestari: Tapi lebih baik lagi kalau kamu tidak perlu memakainya. Jaga dirimu.
+	=> more
+- Terima kasih, Guru.
+	Guru Lestari: Pergilah. Dan makan yang benar, ya.
+	=> END
+
+~ more
+Guru Lestari: Ada yang lain, Nak?
+- Tempat apa ini?
+	Guru Lestari: Dapur Umum Kota Bawah selalu terbuka bagi siapa saja yang membutuhkan.
+	=> more
+- Tentang Cahaya Pulih...
+	Guru Lestari: Cahaya Pulih sudah kuajarkan padamu. Pakai saat genting untuk memulihkan luka dari dalam diri.
+	Guru Lestari: Tapi lebih baik lagi kalau kamu tidak perlu memakainya. Jaga dirimu.
+	=> more
+- Terima kasih, Guru.
+	Guru Lestari: Pergilah. Dan makan yang benar, ya.
+	=> END

@@ -1,0 +1,23 @@
+~ start
+Penjaga Nila: Brrr... Kamu tidak kedinginan? Pakaianmu tipis sekali.
+- Bagaimana puncaknya?
+	Penjaga Nila: Angin Puncak Beku menggigit tulang.
+	=> more
+- Ada yang berbahaya?
+	Penjaga Nila: Jangan dekati puncak sebelum kamu cukup kuat menghadapi Naga Es Kryos. Aku serius.
+	=> more
+- Aku akan hati-hati.
+	Penjaga Nila: Janji, ya. Aku tidak mau menggali salju untuk mencarimu.
+	=> END
+
+~ more
+Penjaga Nila: Ada lagi? Cepat, jariku membeku.
+- Bagaimana puncaknya?
+	Penjaga Nila: Angin Puncak Beku menggigit tulang.
+	=> more
+- Ada yang berbahaya?
+	Penjaga Nila: Jangan dekati puncak sebelum kamu cukup kuat menghadapi Naga Es Kryos. Aku serius.
+	=> more
+- Aku akan hati-hati.
+	Penjaga Nila: Janji, ya. Aku tidak mau menggali salju untuk mencarimu.
+	=> END

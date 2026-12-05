@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bpxl1xpwxcny0"
+path="res://.godot/imported/smith_greet.dialogue-f01f4dfac84793feb28d290ccc05348a.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/smith_greet.dialogue"
+dest_files=["res://.godot/imported/smith_greet.dialogue-f01f4dfac84793feb28d290ccc05348a.tres"]
+
+[params]
+
+defaults=true

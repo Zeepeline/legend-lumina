@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://limel4lxd37y"
+path="res://.godot/imported/acad_guru_greet.dialogue-a1342d590ad3ae16e4a83a29efcb8e66.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/acad_guru_greet.dialogue"
+dest_files=["res://.godot/imported/acad_guru_greet.dialogue-a1342d590ad3ae16e4a83a29efcb8e66.tres"]
+
+[params]
+
+defaults=true

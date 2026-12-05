@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://systems/dialogue/dialogue_box.gd" id="1_dlg"]
+[ext_resource type="FontFile" path="res://assets/art/ui/fonts/fusion_pixel_10px_proportional_latin.ttf" id="2_dialogue_font"]
 
 [node name="DialogueBox" type="Control"]
 visible = false
@@ -31,9 +32,9 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 26.0
-offset_top = -74.0
+offset_top = -81.0
 offset_right = -26.0
-offset_bottom = -6.0
+offset_bottom = -11.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
@@ -41,11 +42,11 @@ mouse_filter = 2
 [node name="HBox" type="HBoxContainer" parent="VisualRoot/Panel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 7
+theme_override_constants/separation = 8
 
 [node name="PortraitFrame" type="PanelContainer" parent="VisualRoot/Panel/HBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(50, 50)
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -74,8 +75,8 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/margin_left = 4
-theme_override_constants/margin_top = 2
-theme_override_constants/margin_right = 4
+theme_override_constants/margin_top = 3
+theme_override_constants/margin_right = 6
 theme_override_constants/margin_bottom = 2
 
 [node name="VBox" type="VBoxContainer" parent="VisualRoot/Panel/HBox/TextMargin"]
@@ -88,8 +89,9 @@ theme_override_constants/separation = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.329, 0.098, 0.125, 1)
+theme_override_colors/font_color = Color(0.137, 0.11, 0.102, 1)
 theme_override_constants/line_spacing = 1
+theme_override_fonts/font = ExtResource("2_dialogue_font")
 text = ""
 autowrap_mode = 3
 clip_text = true
@@ -104,14 +106,16 @@ alignment = 2
 [node name="PageLabel" type="Label" parent="VisualRoot/Panel/HBox/TextMargin/VBox/FooterRow"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
+theme_override_fonts/font = ExtResource("2_dialogue_font")
 text = ""
 vertical_alignment = 1
 
 [node name="AdvanceHintLabel" type="Label" parent="VisualRoot/Panel/HBox/TextMargin/VBox/FooterRow"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
+theme_override_fonts/font = ExtResource("2_dialogue_font")
 text = ""
 vertical_alignment = 1
 
@@ -128,10 +132,10 @@ layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 34.0
-offset_top = -89.0
-offset_right = 110.0
-offset_bottom = -71.0
+offset_left = 36.0
+offset_top = -98.0
+offset_right = 118.0
+offset_bottom = -78.0
 grow_vertical = 0
 mouse_filter = 2
 theme_type_variation = &"PlankPanel"
@@ -140,9 +144,10 @@ theme_type_variation = &"PlankPanel"
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"LightLabel"
-theme_override_colors/font_shadow_color = Color(0.05, 0.02, 0.02, 0.75)
+theme_override_colors/font_shadow_color = Color(0.11, 0.08, 0.12, 0.85)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
+theme_override_fonts/font = ExtResource("2_dialogue_font")
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -158,10 +163,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -140.0
-offset_top = -89.0
-offset_right = -34.0
-offset_bottom = -71.0
+offset_left = -148.0
+offset_top = -98.0
+offset_right = -36.0
+offset_bottom = -78.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
@@ -170,7 +175,8 @@ theme_type_variation = &"ParchmentPanel"
 [node name="HintLabel" type="Label" parent="VisualRoot/ActivityPlate"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
+theme_override_fonts/font = ExtResource("2_dialogue_font")
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1

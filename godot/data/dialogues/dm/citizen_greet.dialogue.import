@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://48lsvrprkl4y"
+path="res://.godot/imported/citizen_greet.dialogue-3c491c6587765d1dc1ef616ef4e49057.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/citizen_greet.dialogue"
+dest_files=["res://.godot/imported/citizen_greet.dialogue-3c491c6587765d1dc1ef616ef4e49057.tres"]
+
+[params]
+
+defaults=true

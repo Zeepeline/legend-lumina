@@ -1,0 +1,23 @@
+~ start
+Pendeta Elian: Damai bersamamu, Nak. Angin danau hari ini lembut sekali.
+- Kuil apa ini?
+	Pendeta Elian: Kuil Penjaga Cahaya tetap tegak di tengah Danau Cermin.
+	=> more
+- Minta doa restu.
+	Pendeta Elian: Semoga cahaya kristal selalu membimbing langkahmu, ke mana pun kamu pergi.
+	=> more
+- Terima kasih, Pendeta.
+	Pendeta Elian: Pergilah dengan tenang, Nak.
+	=> END
+
+~ more
+Pendeta Elian: Ada yang ingin kamu sampaikan lagi?
+- Kuil apa ini?
+	Pendeta Elian: Kuil Penjaga Cahaya tetap tegak di tengah Danau Cermin.
+	=> more
+- Minta doa restu.
+	Pendeta Elian: Semoga cahaya kristal selalu membimbing langkahmu, ke mana pun kamu pergi.
+	=> more
+- Terima kasih, Pendeta.
+	Pendeta Elian: Pergilah dengan tenang, Nak.
+	=> END

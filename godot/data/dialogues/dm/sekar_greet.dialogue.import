@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://7dr68sfonpo3"
+path="res://.godot/imported/sekar_greet.dialogue-0194531529fee2690073610dfa3757bf.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/sekar_greet.dialogue"
+dest_files=["res://.godot/imported/sekar_greet.dialogue-0194531529fee2690073610dfa3757bf.tres"]
+
+[params]
+
+defaults=true

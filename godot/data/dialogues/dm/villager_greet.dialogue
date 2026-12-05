@@ -1,0 +1,23 @@
+~ start
+Lina: Hai! Alun-alun hari ini tenang, ya. Aku suka suasana begini.
+- Di mana aku bisa istirahat?
+	Lina: Kalau lelah bertarung, istirahatlah di rumahmu atau di Penginapan Daun Emas.
+	=> more
+- Mau ikut berpetualang?
+	Lina: Ibu bilang aku tidak boleh ikut ke hutan. Jadi ceritakan semuanya padaku nanti, ya!
+	=> more
+- Sampai nanti, Lina.
+	Lina: Sampai nanti! Jangan lupa ceritanya, ya!
+	=> END
+
+~ more
+Lina: Ngobrol apa lagi, {{GameState.player_name}}?
+- Di mana aku bisa istirahat?
+	Lina: Kalau lelah bertarung, istirahatlah di rumahmu atau di Penginapan Daun Emas.
+	=> more
+- Mau ikut berpetualang?
+	Lina: Ibu bilang aku tidak boleh ikut ke hutan. Jadi ceritakan semuanya padaku nanti, ya!
+	=> more
+- Sampai nanti, Lina.
+	Lina: Sampai nanti! Jangan lupa ceritanya, ya!
+	=> END

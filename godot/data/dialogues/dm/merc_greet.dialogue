@@ -1,0 +1,23 @@
+~ start
+Perekrut Bayaran: Lihat lengan itu. Hm, lumayan. Masih perlu banyak latihan, tapi lumayan.
+- Ada pekerjaan?
+	Perekrut Bayaran: Barak Tentara Bayaran membuka kontrak untuk petualang berpengalaman.
+	=> more
+- Bagaimana caranya diterima?
+	Perekrut Bayaran: Mau dibayar mahal? Buktikan dulu dirimu di Gelanggang Kota Bawah.
+	=> more
+- Akan kupikirkan.
+	Perekrut Bayaran: Pikirkan cepat. Kontrak bagus tidak menunggu.
+	=> END
+
+~ more
+Perekrut Bayaran: Ada lagi?
+- Ada pekerjaan?
+	Perekrut Bayaran: Barak Tentara Bayaran membuka kontrak untuk petualang berpengalaman.
+	=> more
+- Bagaimana caranya diterima?
+	Perekrut Bayaran: Mau dibayar mahal? Buktikan dulu dirimu di Gelanggang Kota Bawah.
+	=> more
+- Akan kupikirkan.
+	Perekrut Bayaran: Pikirkan cepat. Kontrak bagus tidak menunggu.
+	=> END

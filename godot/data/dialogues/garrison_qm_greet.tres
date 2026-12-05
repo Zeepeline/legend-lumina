@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="DialogueData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://resources/dialogue_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/dialogues/dm/garrison_qm_greet.dialogue" id="2_dm"]
 
 [resource]
 script = ExtResource("1_script")
 id = &"garrison_qm_greet"
 speaker_key = "npc_garrison_qm"
-line_keys = PackedStringArray("dlg_garrison_qm_1", "dlg_garrison_qm_2")
+line_keys = PackedStringArray("dlg_garrison_qm_1", "dlg_garrison_qm_2", "dlg_garrison_qm_3", "dlg_garrison_qm_4")
+dm_resource = ExtResource("2_dm")

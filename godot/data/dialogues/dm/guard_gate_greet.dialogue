@@ -1,0 +1,23 @@
+~ start
+Penjaga Desa: Hm? Oh, pengelana. Jalanmu jauh, ya? Debunya kelihatan.
+- Ke mana arah pasar?
+	Penjaga Desa: Kota Seribu Lentera menyala sepanjang malam. Ikuti jalan batu ke utara menuju Distrik Pasar.
+	=> more
+- Ada yang perlu kuwaspadai?
+	Penjaga Desa: Jaga dompetmu di keramaian. Bukan menuduh siapa-siapa, cuma mengingatkan.
+	=> more
+- Terima kasih.
+	Penjaga Desa: Selamat datang di kota. Jangan bikin onar, ya.
+	=> END
+
+~ more
+Penjaga Desa: Ada lagi?
+- Ke mana arah pasar?
+	Penjaga Desa: Kota Seribu Lentera menyala sepanjang malam. Ikuti jalan batu ke utara menuju Distrik Pasar.
+	=> more
+- Ada yang perlu kuwaspadai?
+	Penjaga Desa: Jaga dompetmu di keramaian. Bukan menuduh siapa-siapa, cuma mengingatkan.
+	=> more
+- Terima kasih.
+	Penjaga Desa: Selamat datang di kota. Jangan bikin onar, ya.
+	=> END

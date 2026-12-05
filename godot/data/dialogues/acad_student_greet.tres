@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="DialogueData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://resources/dialogue_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/dialogues/dm/acad_student_greet.dialogue" id="2_dm"]
 
 [resource]
 script = ExtResource("1_script")
 id = &"acad_student_greet"
 speaker_key = "npc_acad_student"
-line_keys = PackedStringArray("dlg_acad_student_1")
+line_keys = PackedStringArray("dlg_acad_student_1", "dlg_acad_student_2", "dlg_acad_student_3")
+dm_resource = ExtResource("2_dm")

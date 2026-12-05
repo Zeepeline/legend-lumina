@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://di4314s57gnvy"
+path="res://.godot/imported/kafilah_greet.dialogue-8665bf96463a56a7843812755c2b8184.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/kafilah_greet.dialogue"
+dest_files=["res://.godot/imported/kafilah_greet.dialogue-8665bf96463a56a7843812755c2b8184.tres"]
+
+[params]
+
+defaults=true

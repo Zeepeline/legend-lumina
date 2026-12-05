@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://b06fllear866i"
+path="res://.godot/imported/hunter_greet.dialogue-9ec6591a38edc98954b45fbe97f57ba4.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/hunter_greet.dialogue"
+dest_files=["res://.godot/imported/hunter_greet.dialogue-9ec6591a38edc98954b45fbe97f57ba4.tres"]
+
+[params]
+
+defaults=true

@@ -1,0 +1,25 @@
+~ start
+Kakek Wiryo: Dulu desa ini cuma tiga rumah.
+- Rumah siapa saja, Kek?
+	Kakek Wiryo: Rumahku, rumah Bram, dan... ah, rumah yang sekarang jadi penginapan Bu Rina.
+	Kakek Wiryo: Sekarang ramai, ya? Aku senang.
+	=> more
+- Ada nasihat, Kek?
+	Kakek Wiryo: Anak muda, jangan lupa istirahat. Badan juga perlu dirawat.
+	=> more
+- Terima kasih, Kek.
+	Kakek Wiryo: Hehe, mampirlah lagi. Ceritaku masih banyak.
+	=> END
+
+~ more
+Kakek Wiryo: Ada lagi yang mau kamu dengar?
+- Rumah siapa saja, Kek?
+	Kakek Wiryo: Rumahku, rumah Bram, dan... ah, rumah yang sekarang jadi penginapan Bu Rina.
+	Kakek Wiryo: Sekarang ramai, ya? Aku senang.
+	=> more
+- Ada nasihat, Kek?
+	Kakek Wiryo: Anak muda, jangan lupa istirahat. Badan juga perlu dirawat.
+	=> more
+- Terima kasih, Kek.
+	Kakek Wiryo: Hehe, mampirlah lagi. Ceritaku masih banyak.
+	=> END

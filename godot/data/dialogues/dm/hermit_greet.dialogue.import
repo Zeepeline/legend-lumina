@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://w5y1yqthtji5"
+path="res://.godot/imported/hermit_greet.dialogue-6f2ea24428c0e2ac834cb4415e0e7d26.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/hermit_greet.dialogue"
+dest_files=["res://.godot/imported/hermit_greet.dialogue-6f2ea24428c0e2ac834cb4415e0e7d26.tres"]
+
+[params]
+
+defaults=true

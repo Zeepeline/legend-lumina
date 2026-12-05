@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://d88oedsljslq"
+path="res://.godot/imported/nila_greet.dialogue-2156cce3e7fb06decb8c25530c8ba94e.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/nila_greet.dialogue"
+dest_files=["res://.godot/imported/nila_greet.dialogue-2156cce3e7fb06decb8c25530c8ba94e.tres"]
+
+[params]
+
+defaults=true

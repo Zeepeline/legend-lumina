@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cx32kjtehpgrb"
+path="res://.godot/imported/darma_greet.dialogue-8d0f71f2254fe5fd2cd1c686ae3f98a8.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/darma_greet.dialogue"
+dest_files=["res://.godot/imported/darma_greet.dialogue-8d0f71f2254fe5fd2cd1c686ae3f98a8.tres"]
+
+[params]
+
+defaults=true

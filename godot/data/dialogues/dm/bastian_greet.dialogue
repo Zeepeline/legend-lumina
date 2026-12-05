@@ -1,0 +1,23 @@
+~ start
+Juru Lelang Bastian: Lima puluh! Ada yang enam puluh? ...Oh, maaf, kukira kamu mau menawar.
+- Kapan lelang ramai?
+	Juru Lelang Bastian: Balai lelang dan kios pasar selalu ramai tiap sore. Barang aneh-aneh muncul di jam segitu.
+	=> more
+- Ada saran untukku?
+	Juru Lelang Bastian: Pastikan tasmu cukup longgar. Yang datang ke sini jarang pulang dengan tangan kosong.
+	=> more
+- Lain kali saja.
+	Juru Lelang Bastian: Terjual! ...Eh, maksudku, sampai jumpa.
+	=> END
+
+~ more
+Juru Lelang Bastian: Ada lagi? Waktu adalah emas, kawan.
+- Kapan lelang ramai?
+	Juru Lelang Bastian: Balai lelang dan kios pasar selalu ramai tiap sore. Barang aneh-aneh muncul di jam segitu.
+	=> more
+- Ada saran untukku?
+	Juru Lelang Bastian: Pastikan tasmu cukup longgar. Yang datang ke sini jarang pulang dengan tangan kosong.
+	=> more
+- Lain kali saja.
+	Juru Lelang Bastian: Terjual! ...Eh, maksudku, sampai jumpa.
+	=> END

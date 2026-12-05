@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="DialogueData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://resources/dialogue_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/dialogues/dm/wiryo_greet.dialogue" id="2_dm"]
 
 [resource]
 script = ExtResource("1_script")
 id = &"wiryo_greet"
 speaker_key = "npc_wiryo_name"
-line_keys = PackedStringArray("dlg_wiryo_1", "dlg_wiryo_2")
+line_keys = PackedStringArray("dlg_wiryo_1", "dlg_wiryo_2", "dlg_wiryo_3", "dlg_wiryo_4")
+dm_resource = ExtResource("2_dm")

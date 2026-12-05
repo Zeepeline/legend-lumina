@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://c8ue8qct7vdgf"
+path="res://.godot/imported/elder_intro.dialogue-ad2adce09a5eb51fdee1f15dfee85162.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/elder_intro.dialogue"
+dest_files=["res://.godot/imported/elder_intro.dialogue-ad2adce09a5eb51fdee1f15dfee85162.tres"]
+
+[params]
+
+defaults=true

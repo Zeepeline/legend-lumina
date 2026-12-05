@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dkca3l81v7v2o"
+path="res://.godot/imported/gun_greet.dialogue-8f3b7ba0432a3423d8b455d0b97bb680.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/gun_greet.dialogue"
+dest_files=["res://.godot/imported/gun_greet.dialogue-8f3b7ba0432a3423d8b455d0b97bb680.tres"]
+
+[params]
+
+defaults=true

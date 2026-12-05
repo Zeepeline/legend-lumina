@@ -1,0 +1,23 @@
+~ start
+Arsiparis Akademi: Hati-hati melangkah, lantai di sini berderit. Aku sudah hafal bunyinya satu per satu.
+- Apa isi arsip ini?
+	Arsiparis Akademi: Rak-rak ini mencatat Runtuhnya Aurel, rahasia Morgath, dan kesetiaan para Penjaga.
+	=> more
+- Ada yang bisa kuambil?
+	Arsiparis Akademi: Peti penelitian di sudut ruangan itu boleh kamu buka. Ada bekal pecahan kristal di dalamnya.
+	=> more
+- Aku pamit dulu.
+	Arsiparis Akademi: Kembalikan buku ke raknya, ya. Eh, kamu tidak pinjam apa-apa? Bagus.
+	=> END
+
+~ more
+Arsiparis Akademi: Ada lagi yang mau kamu cari?
+- Apa isi arsip ini?
+	Arsiparis Akademi: Rak-rak ini mencatat Runtuhnya Aurel, rahasia Morgath, dan kesetiaan para Penjaga.
+	=> more
+- Ada yang bisa kuambil?
+	Arsiparis Akademi: Peti penelitian di sudut ruangan itu boleh kamu buka. Ada bekal pecahan kristal di dalamnya.
+	=> more
+- Aku pamit dulu.
+	Arsiparis Akademi: Kembalikan buku ke raknya, ya. Eh, kamu tidak pinjam apa-apa? Bagus.
+	=> END

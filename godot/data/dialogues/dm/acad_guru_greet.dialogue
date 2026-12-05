@@ -1,0 +1,25 @@
+~ start
+Guru Tua Akademi: Ah, murid baru? Duduklah dulu. Debu di rak ini lebih tua dari kakek-nenekmu, hehe.
+- Tempat apa ini, Guru?
+	Guru Tua Akademi: Akademi Cahaya menyimpan warisan ilmu para Penjaga Cahaya sejak masa Aurel.
+	=> more
+- Ajari aku jurus baru.
+	Guru Tua Akademi: Kalau kamu sering bertemu hantu atau roh, pelajari Jurus Lentera Suci. Ledakan cahayanya bikin mereka bubar.
+	Guru Tua Akademi: Kitab ajarannya 150 Emas. Mahal? Yah... nyawa lebih mahal, Nak.
+	=> more
+- Terima kasih, Guru.
+	Guru Tua Akademi: Belajarlah pelan-pelan. Ilmu yang terburu-buru gampang tumpah.
+	=> END
+
+~ more
+Guru Tua Akademi: Ada lagi yang ingin kamu pelajari?
+- Tempat apa ini, Guru?
+	Guru Tua Akademi: Akademi Cahaya menyimpan warisan ilmu para Penjaga Cahaya sejak masa Aurel.
+	=> more
+- Ajari aku jurus baru.
+	Guru Tua Akademi: Kalau kamu sering bertemu hantu atau roh, pelajari Jurus Lentera Suci. Ledakan cahayanya bikin mereka bubar.
+	Guru Tua Akademi: Kitab ajarannya 150 Emas. Mahal? Yah... nyawa lebih mahal, Nak.
+	=> more
+- Terima kasih, Guru.
+	Guru Tua Akademi: Belajarlah pelan-pelan. Ilmu yang terburu-buru gampang tumpah.
+	=> END

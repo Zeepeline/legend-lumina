@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://0m1glr5ei43"
+path="res://.godot/imported/city_smith_greet.dialogue-5047c5c507958bc66dc0fc6d2efacedd.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/city_smith_greet.dialogue"
+dest_files=["res://.godot/imported/city_smith_greet.dialogue-5047c5c507958bc66dc0fc6d2efacedd.tres"]
+
+[params]
+
+defaults=true

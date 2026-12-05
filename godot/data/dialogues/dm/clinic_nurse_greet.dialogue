@@ -1,0 +1,29 @@
+~ start
+Perawat Sari: Wah, mukamu pucat. Sudah makan belum? Jangan bohong, kelihatan kok.
+- Tempat apa ini?
+	Perawat Sari: Klinik Timur dan Dapur Herbal meracik obat dan kuah hangat untuk warga Permukiman dan pekerja Distrik Bawah.
+	=> more
+- Boleh pakai dapurnya?
+	Perawat Sari: Kompor dapur herbal boleh kamu pakai untuk memasak bekal perjalanan.
+	=> more
+- Aku lelah sekali.
+	Perawat Sari: Berbaringlah sebentar di ranjang pemulihan. Aku tidak akan menagih, janji.
+	=> more
+- Aku baik-baik saja.
+	Perawat Sari: Hmm, kupegang janjimu. Jangan lupa minum air.
+	=> END
+
+~ more
+Perawat Sari: Ada yang sakit lagi?
+- Tempat apa ini?
+	Perawat Sari: Klinik Timur dan Dapur Herbal meracik obat dan kuah hangat untuk warga Permukiman dan pekerja Distrik Bawah.
+	=> more
+- Boleh pakai dapurnya?
+	Perawat Sari: Kompor dapur herbal boleh kamu pakai untuk memasak bekal perjalanan.
+	=> more
+- Aku lelah sekali.
+	Perawat Sari: Berbaringlah sebentar di ranjang pemulihan. Aku tidak akan menagih, janji.
+	=> more
+- Aku baik-baik saja.
+	Perawat Sari: Hmm, kupegang janjimu. Jangan lupa minum air.
+	=> END

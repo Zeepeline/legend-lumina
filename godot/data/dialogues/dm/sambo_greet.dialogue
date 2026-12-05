@@ -1,0 +1,23 @@
+~ start
+Sambo: Kau? Di sini? Sendirian? ...Berani juga.
+- Tempat ini berbahaya?
+	Sambo: Hutan Dalam bukan tempat untuk pemula.
+	=> more
+- Apa yang ada di sekitar?
+	Sambo: Di barat daya ada markas Kapten Bandit. Di utara, Reruntuhan Aurel. Dua-duanya tidak ramah.
+	=> more
+- Aku akan hati-hati.
+	Sambo: Bagus. Jangan sampai aku menemukan pedangmu tanpa pemiliknya.
+	=> END
+
+~ more
+Sambo: Ada lagi?
+- Tempat ini berbahaya?
+	Sambo: Hutan Dalam bukan tempat untuk pemula.
+	=> more
+- Apa yang ada di sekitar?
+	Sambo: Di barat daya ada markas Kapten Bandit. Di utara, Reruntuhan Aurel. Dua-duanya tidak ramah.
+	=> more
+- Aku akan hati-hati.
+	Sambo: Bagus. Jangan sampai aku menemukan pedangmu tanpa pemiliknya.
+	=> END

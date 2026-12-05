@@ -1,0 +1,23 @@
+~ start
+Pedagang Bayu: Fuh, kakiku pegal. Kafilahku baru saja tiba!
+- Bawa barang apa?
+	Pedagang Bayu: Mau ke Gua Batu atau mendaki Puncak Beku? Jangan berangkat tanpa ramuan, sungguh.
+	=> more
+- Harganya mahal?
+	Pedagang Bayu: Lihat-lihat saja dulu. Harganya ramah, asal jangan tanya soal unta yang kabur kemarin.
+	=> more
+- Aku lihat-lihat dulu.
+	Pedagang Bayu: Silakan! Jangan sentuh peti yang bergerak sendiri, itu bukan dagangan.
+	=> END
+
+~ more
+Pedagang Bayu: Ada lagi yang kamu cari?
+- Bawa barang apa?
+	Pedagang Bayu: Mau ke Gua Batu atau mendaki Puncak Beku? Jangan berangkat tanpa ramuan, sungguh.
+	=> more
+- Harganya mahal?
+	Pedagang Bayu: Lihat-lihat saja dulu. Harganya ramah, asal jangan tanya soal unta yang kabur kemarin.
+	=> more
+- Aku lihat-lihat dulu.
+	Pedagang Bayu: Silakan! Jangan sentuh peti yang bergerak sendiri, itu bukan dagangan.
+	=> END

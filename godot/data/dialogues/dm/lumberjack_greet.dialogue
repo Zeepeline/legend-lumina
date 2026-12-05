@@ -1,0 +1,23 @@
+~ start
+Pak Tarma: Hoo-ha! Pagi yang bagus untuk menebang!
+- Kayunya untuk apa?
+	Pak Tarma: Kayu dari tepi hutan barat laut ini padat dan harum. Cocok untuk perapian dan perbaikan rumah.
+	=> more
+- Boleh lihat dari dekat?
+	Pak Tarma: Jangan berdiri terlalu dekat balok tebang saat aku mengayun kapak, Nak. Serpihannya bisa melesat jauh!
+	=> more
+- Lanjutkan saja, Pak.
+	Pak Tarma: Hoo-ha! Mundur sedikit!
+	=> END
+
+~ more
+Pak Tarma: Ada lagi? Kapakku sudah gatal.
+- Kayunya untuk apa?
+	Pak Tarma: Kayu dari tepi hutan barat laut ini padat dan harum. Cocok untuk perapian dan perbaikan rumah.
+	=> more
+- Boleh lihat dari dekat?
+	Pak Tarma: Jangan berdiri terlalu dekat balok tebang saat aku mengayun kapak, Nak. Serpihannya bisa melesat jauh!
+	=> more
+- Lanjutkan saja, Pak.
+	Pak Tarma: Hoo-ha! Mundur sedikit!
+	=> END

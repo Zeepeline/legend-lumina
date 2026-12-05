@@ -1,0 +1,23 @@
+~ start
+Bu Lastri: Aduh, tanganku belepotan tanah. Jangan salaman dulu, ya!
+- Bagaimana panennya?
+	Bu Lastri: Pagi ini tanah ladang timur gembur sekali. Wortel, kubis, dan gandum sedang subur-suburnya.
+	=> more
+- Boleh lewat kebun?
+	Bu Lastri: Boleh, tapi hati-hati jangan injak bibit muda, ya, Nak. Hasil panennya untuk seisi desa!
+	=> more
+- Selamat berkebun.
+	Bu Lastri: Terima kasih! Nanti kalau panen, kusisihkan wortel untukmu.
+	=> END
+
+~ more
+Bu Lastri: Ada lagi?
+- Bagaimana panennya?
+	Bu Lastri: Pagi ini tanah ladang timur gembur sekali. Wortel, kubis, dan gandum sedang subur-suburnya.
+	=> more
+- Boleh lewat kebun?
+	Bu Lastri: Boleh, tapi hati-hati jangan injak bibit muda, ya, Nak. Hasil panennya untuk seisi desa!
+	=> more
+- Selamat berkebun.
+	Bu Lastri: Terima kasih! Nanti kalau panen, kusisihkan wortel untukmu.
+	=> END

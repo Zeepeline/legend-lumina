@@ -1,0 +1,23 @@
+~ start
+Nenek Ratih: Duduk sini, Cu. Nenek suka ditemani lihat danau.
+- Danaunya indah, Nek.
+	Nenek Ratih: Air Danau Cermin tampak jernih di sore hari. Bisa berkaca di sana.
+	=> more
+- Ada yang perlu kuwaspadai?
+	Nenek Ratih: Kalau senja turun, kadang hantu dan wisp liar mendekat. Pulang sebelum gelap, ya.
+	=> more
+- Aku pamit, Nek.
+	Nenek Ratih: Hati-hati, Cu. Mampir lagi kalau sempat.
+	=> END
+
+~ more
+Nenek Ratih: Ada lagi, Cu?
+- Danaunya indah, Nek.
+	Nenek Ratih: Air Danau Cermin tampak jernih di sore hari. Bisa berkaca di sana.
+	=> more
+- Ada yang perlu kuwaspadai?
+	Nenek Ratih: Kalau senja turun, kadang hantu dan wisp liar mendekat. Pulang sebelum gelap, ya.
+	=> more
+- Aku pamit, Nek.
+	Nenek Ratih: Hati-hati, Cu. Mampir lagi kalau sempat.
+	=> END

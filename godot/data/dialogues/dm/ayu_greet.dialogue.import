@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dtys2l4jpa4jo"
+path="res://.godot/imported/ayu_greet.dialogue-b3cd4408e61fa42ad59f6287a23be1dd.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/ayu_greet.dialogue"
+dest_files=["res://.godot/imported/ayu_greet.dialogue-b3cd4408e61fa42ad59f6287a23be1dd.tres"]
+
+[params]
+
+defaults=true

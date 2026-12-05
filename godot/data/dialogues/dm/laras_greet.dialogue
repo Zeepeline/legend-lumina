@@ -1,0 +1,23 @@
+~ start
+Bu Laras: Wah, mukamu kusut sekali. Perjalanan berat, ya?
+- Masih ada kamar?
+	Bu Laras: Selamat datang di Penginapan Seribu Lentera! Ranjang hangat di dalam siap memulihkan tenagamu sampai pagi.
+	=> more
+- Ada minuman hangat?
+	Bu Laras: Teh jahe di meja itu gratis untuk tamu. Minum selagi panas.
+	=> more
+- Itu saja, Bu.
+	Bu Laras: Istirahatlah. Besok mukamu pasti lebih cerah.
+	=> END
+
+~ more
+Bu Laras: Ada lagi yang kamu perlukan?
+- Masih ada kamar?
+	Bu Laras: Selamat datang di Penginapan Seribu Lentera! Ranjang hangat di dalam siap memulihkan tenagamu sampai pagi.
+	=> more
+- Ada minuman hangat?
+	Bu Laras: Teh jahe di meja itu gratis untuk tamu. Minum selagi panas.
+	=> more
+- Itu saja, Bu.
+	Bu Laras: Istirahatlah. Besok mukamu pasti lebih cerah.
+	=> END

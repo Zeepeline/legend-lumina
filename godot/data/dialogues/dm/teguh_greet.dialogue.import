@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://7cyi35noju60"
+path="res://.godot/imported/teguh_greet.dialogue-1039a5be65a60ad8be890c5371012bc3.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/teguh_greet.dialogue"
+dest_files=["res://.godot/imported/teguh_greet.dialogue-1039a5be65a60ad8be890c5371012bc3.tres"]
+
+[params]
+
+defaults=true

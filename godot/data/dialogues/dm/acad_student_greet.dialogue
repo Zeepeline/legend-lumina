@@ -1,0 +1,25 @@
+~ start
+Murid Akademi: Sst... pelan-pelan, Guru Tua lagi galak hari ini.
+- Kamu sedang apa?
+	Murid Akademi: Kami belajar di perpustakaan sampai mata berat.
+	=> more
+- Ada rahasia di sini?
+	Murid Akademi: Arsip rahasia ada di aula utama gedung utara.
+	Murid Akademi: Kalau ketemu Arsiparis, jangan bilang aku yang kasih tahu, ya.
+	=> more
+- Selamat belajar.
+	Murid Akademi: Hehe, doakan aku lulus ujian minggu depan.
+	=> END
+
+~ more
+Murid Akademi: Ada lagi? Cepat, sebelum Guru lihat.
+- Kamu sedang apa?
+	Murid Akademi: Kami belajar di perpustakaan sampai mata berat.
+	=> more
+- Ada rahasia di sini?
+	Murid Akademi: Arsip rahasia ada di aula utama gedung utara.
+	Murid Akademi: Kalau ketemu Arsiparis, jangan bilang aku yang kasih tahu, ya.
+	=> more
+- Selamat belajar.
+	Murid Akademi: Hehe, doakan aku lulus ujian minggu depan.
+	=> END

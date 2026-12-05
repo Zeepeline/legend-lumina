@@ -1,0 +1,23 @@
+~ start
+Pengawas Gelanggang: Hah! Matamu mirip petarung yang baru pertama kali lihat darah sendiri.
+- Apa itu Gelanggang?
+	Pengawas Gelanggang: Gelanggang Uji Tempur Kota Bawah menguji siapa saja, dari prajurit sampai kapten pemburu.
+	=> more
+- Aku mau ikut bertarung.
+	Pengawas Gelanggang: Daftar kalau sudah siap. Kalau belum... penonton juga boleh bersorak, kok.
+	=> more
+- Nanti saja.
+	Pengawas Gelanggang: Hah! Jangan lama-lama. Kursi penonton cepat penuh.
+	=> END
+
+~ more
+Pengawas Gelanggang: Masih ada yang mau ditanyakan, calon juara?
+- Apa itu Gelanggang?
+	Pengawas Gelanggang: Gelanggang Uji Tempur Kota Bawah menguji siapa saja, dari prajurit sampai kapten pemburu.
+	=> more
+- Aku mau ikut bertarung.
+	Pengawas Gelanggang: Daftar kalau sudah siap. Kalau belum... penonton juga boleh bersorak, kok.
+	=> more
+- Nanti saja.
+	Pengawas Gelanggang: Hah! Jangan lama-lama. Kursi penonton cepat penuh.
+	=> END

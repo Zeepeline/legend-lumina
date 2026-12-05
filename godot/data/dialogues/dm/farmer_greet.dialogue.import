@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bxmukrjjv5725"
+path="res://.godot/imported/farmer_greet.dialogue-956d4de21bdd249e59decb02dc2ff524.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/farmer_greet.dialogue"
+dest_files=["res://.godot/imported/farmer_greet.dialogue-956d4de21bdd249e59decb02dc2ff524.tres"]
+
+[params]
+
+defaults=true
