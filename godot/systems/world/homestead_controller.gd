@@ -7,6 +7,7 @@ extends Node2D
 const BOX_TEX: Texture2D = preload("res://assets/art/interior/int_box_small.png")
 const HONEY_TEX: Texture2D = preload("res://assets/art/ui/ic_item_honey.png")
 const SHARD_TEX: Texture2D = preload("res://assets/art/ui/ic_item_shard.png")
+const EMBER_CORE_TEX: Texture2D = preload("res://assets/art/ui/ic_item_ember_core.png")
 const LOFT_LADDER_TEX: Texture2D = preload("res://assets/art/interior/prop_loft_ladder.png")
 const SHIMMER_SHADER: Shader = preload("res://systems/world/shimmer_glow.gdshader")
 const NPC_SCENE_PATH: String = "res://systems/npc/npc.tscn"
@@ -19,6 +20,7 @@ var _has_kitchen: bool = false
 var _has_workshop: bool = false
 var _has_study: bool = false
 var _has_gallery: bool = false
+var _has_ember_lamp: bool = false
 
 
 func _ready() -> void:
@@ -47,7 +49,7 @@ func _on_quality_changed(_high: bool) -> void:
 
 func _update_process_state() -> void:
 	var high: bool = GameStateStore.ref == null or GameStateStore.ref.visual_quality_high
-	set_process(high and (_has_kitchen or _has_workshop or _has_study or _has_gallery))
+	set_process(high and (_has_kitchen or _has_workshop or _has_study or _has_gallery or _has_ember_lamp))
 
 
 func _process(delta: float) -> void:
@@ -58,7 +60,7 @@ func _process(delta: float) -> void:
 	_redraw_accum = 0.0
 	if _study_crystal != null and is_instance_valid(_study_crystal):
 		_study_crystal.position.y = 30.0 + roundf(sin(_time * 2.4) * 1.0)
-	if _has_kitchen or _has_workshop or _has_study or _has_gallery:
+	if _has_kitchen or _has_workshop or _has_study or _has_gallery or _has_ember_lamp:
 		queue_redraw()
 
 
@@ -79,6 +81,14 @@ func _draw() -> void:
 	if _has_gallery:
 		var pulse_g: float = 0.5 + 0.5 * sin(_time * 2.4)
 		draw_rect(Rect2(83.0, 12.0, 8.0, 4.0), Color(1.0, 0.88, 0.52, 0.28 + pulse_g * 0.22))
+	if _has_ember_lamp:
+		var pulse_e: float = 0.5 + 0.5 * sin(_time * 3.0)
+		ExplorationJuiceFx.draw_pixel_filled_ellipse(self, Vector2(62.0, 61.0), 8.0, 6.0, Color(1.0, 0.66, 0.22, 0.16 + pulse_e * 0.08))
+		for e_i: int in 2:
+			var ep: float = fmod(_time * 0.65 + float(e_i) * 0.5, 1.0)
+			var ex: float = roundf(62.0 + sin(ep * TAU + float(e_i)) * 1.5)
+			var ey: float = roundf(56.0 - ep * 6.0)
+			draw_rect(Rect2(ex, ey, 1.0, 1.0), Color(1.0, 0.84, 0.42, (1.0 - ep) * 0.72))
 
 
 func _rebuild_homestead() -> void:
@@ -95,9 +105,11 @@ func _rebuild_homestead() -> void:
 	_has_kitchen = gs.has_homestead_upgrade(&"kitchen")
 	_has_study = gs.has_homestead_upgrade(&"arcane_study")
 	_has_gallery = gs.has_homestead_upgrade(&"gallery_wing")
+	_has_ember_lamp = bool(gs.flags.get("ember_lantern_crafted", false))
 	_update_process_state()
 
 	_spawn_wardrobe_spot()
+	_spawn_ember_lamp_spot()
 	if _has_workshop:
 		_spawn_workshop_station()
 	if _has_kitchen:
@@ -136,6 +148,67 @@ func _on_toggle_outfit(_by: Node) -> void:
 	var outfit_name: String = tr("skin_tunic_red") if next_skin == &"mc2" else tr("skin_tunic_village")
 	if EventsBus.ref != null:
 		EventsBus.ref.notification_requested.emit(tr("msg_outfit_changed") % outfit_name)
+
+
+func _spawn_ember_lamp_spot() -> void:
+	if _has_ember_lamp:
+		var lamp: Sprite2D = Sprite2D.new()
+		lamp.name = "EmberJarLamp"
+		lamp.texture = EMBER_CORE_TEX
+		lamp.position = Vector2(62.0, 61.0)
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = SHIMMER_SHADER
+		mat.set_shader_parameter(&"shine_color", Color(1.0, 0.86, 0.44, 1.0))
+		mat.set_shader_parameter(&"shine_strength", 0.72)
+		mat.set_shader_parameter(&"cycle_seconds", 2.4)
+		mat.set_shader_parameter(&"band_width", 0.24)
+		mat.set_shader_parameter(&"pulse_strength", 0.20)
+		lamp.material = mat
+		add_child(lamp)
+
+	var ia: Interactable = Interactable.new()
+	ia.name = "HomeEmberLampSpot"
+	ia.position = Vector2(62.0, 68.0)
+	ia.prompt_key = "prompt_home_ember_lamp_lit" if _has_ember_lamp else "prompt_home_ember_lamp"
+	ia.collision_layer = 64
+	ia.collision_mask = 0
+	var cs: CollisionShape2D = CollisionShape2D.new()
+	var sh: CircleShape2D = CircleShape2D.new()
+	sh.radius = 12.0
+	cs.shape = sh
+	ia.add_child(cs)
+	ia.interacted.connect(_on_interact_ember_lamp)
+	add_child(ia)
+
+
+func _on_interact_ember_lamp(_by: Node) -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return
+	if bool(gs.flags.get("ember_lantern_crafted", false)):
+		gs.stamina = minf(gs.max_stamina, gs.stamina + 25.0)
+		if gs.has_status(&"freeze"):
+			gs.clear_status(&"freeze")
+		if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+			AudioService.ref.play_sfx_id(&"heal")
+		if EventsBus.ref != null:
+			EventsBus.ref.player_stats_changed.emit()
+			EventsBus.ref.notification_requested.emit(tr("msg_ember_lamp_warmth"))
+		return
+	if InventoryLogic.count_item(gs.inventory, &"ember_core") < 1:
+		if EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit("Butuh 1 %s untuk merakit Lampu Toples Bara." % ItemDatabase.display_name(&"ember_core"))
+		return
+	if not InventoryLogic.remove_item(gs.inventory, &"ember_core", 1):
+		return
+	gs.craft_count += 1
+	gs.set_flag(&"ember_lantern_crafted", true)
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_sfx_id(&"chest")
+	if EventsBus.ref != null:
+		EventsBus.ref.inventory_changed.emit()
+		EventsBus.ref.homestead_changed.emit()
+		EventsBus.ref.notification_requested.emit(tr("msg_ember_lantern_built"))
 
 
 func _spawn_workshop_station() -> void:

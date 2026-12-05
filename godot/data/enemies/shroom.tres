@@ -31,4 +31,4 @@ gold_max = 6
 collision_radius = 8.0
 lunge_speed = 0.0
 drop_item_id = &"jelly"
-drop_chance = 0.3
+drop_chance = 0.35

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"fire_blade_oil"
+name_key = "item_fire_blade_oil_name"
+description_key = "item_fire_blade_oil_desc"
+category = "consumable"
+heal_amount = 0
+mp_amount = 0
+cures_status = true
+price = 34
+sell_price = 17

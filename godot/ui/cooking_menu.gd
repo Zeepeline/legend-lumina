@@ -9,12 +9,13 @@ const IC_GRILLED_FISH: Texture2D = preload("res://assets/art/ui/ic_item_grilled_
 const IC_BREAD: Texture2D = preload("res://assets/art/ui/ic_item_bread_mila.png")
 const IC_FISH: Texture2D = preload("res://assets/art/ui/ic_item_fish.png")
 const IC_JELLY: Texture2D = preload("res://assets/art/ui/ic_item_jelly.png")
+const IC_EMBER_GEL: Texture2D = preload("res://assets/art/ui/ic_item_ember_gel.png")
 
-const COL_INK: Color = Color(0.329, 0.098, 0.125, 1.0)
-const COL_MUTED: Color = Color(0.45, 0.31, 0.22, 1.0)
-const COL_GOLD_INK: Color = Color(0.478, 0.290, 0.047, 1.0)
-const COL_GAIN: Color = Color(0.14, 0.46, 0.20, 1.0)
-const COL_LOSS: Color = Color(0.68, 0.15, 0.12, 1.0)
+const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
+const COL_MUTED: Color = Color(0.353, 0.302, 0.361, 1.0)
+const COL_GOLD_INK: Color = Color(0.478, 0.322, 0.098, 1.0)
+const COL_GAIN: Color = Color(0.122, 0.302, 0.361, 1.0)
+const COL_LOSS: Color = Color(0.686, 0.212, 0.184, 1.0)
 const COL_COUNT_GOLD: Color = Color(1.0, 0.92, 0.64, 1.0)
 
 static var ref: CookingMenu = null
@@ -60,6 +61,8 @@ static func meal_icon_for(meal_id: StringName) -> Texture2D:
 			return IC_FISH
 		&"swamp_catfish_broth":
 			return IC_JELLY
+		&"ember_spice_broth":
+			return IC_EMBER_GEL
 		_:
 			return IC_BREAD
 
@@ -83,6 +86,8 @@ static func meal_icon_tint(meal_id: StringName) -> Color:
 			return Color(0.84, 0.94, 1.0, 1.0)
 		&"windmill_honey_toast":
 			return Color(1.0, 0.96, 0.72, 1.0)
+		&"ember_spice_broth":
+			return Color(1.0, 0.94, 0.86, 1.0)
 		_:
 			return Color.WHITE
 
@@ -128,6 +133,8 @@ static func format_meal_effects(meal: Dictionary, has_kitchen: bool) -> String:
 		buff_parts.append("+%d%% Regen" % roundi((reg_m - 1.0) * 100.0))
 	if fish_m > 1.001:
 		buff_parts.append("Pancing %d%%" % roundi(fish_m * 100.0))
+	if bool(meal.get("immune_freeze", false)):
+		buff_parts.append("Kebal Beku")
 	var dur_sec: float = float(meal.get("duration_sec", 180.0)) * (1.5 if has_kitchen else 1.0)
 	buff_parts.append(CookingDatabase.format_timer(dur_sec))
 
@@ -186,13 +193,11 @@ func _cache_compact_styles() -> void:
 		var base_sb: StyleBox = get_theme_stylebox(st, "Button")
 		if base_sb != null:
 			var dup_sb: StyleBox = base_sb.duplicate()
-			if dup_sb is StyleBoxTexture:
-				var sb_tex: StyleBoxTexture = dup_sb as StyleBoxTexture
-				sb_tex.content_margin_left = 4.0
-				sb_tex.content_margin_right = 4.0
-				sb_tex.content_margin_top = 3.0 if st == "pressed" else 2.0
-				sb_tex.content_margin_bottom = 1.0 if st == "pressed" else 2.0
-				_compact_btn_styles[st] = sb_tex
+			dup_sb.content_margin_left = 4.0
+			dup_sb.content_margin_right = 4.0
+			dup_sb.content_margin_top = 3.0 if st == "pressed" else 2.0
+			dup_sb.content_margin_bottom = 1.0 if st == "pressed" else 2.0
+			_compact_btn_styles[st] = dup_sb
 	_card_style_normal = _make_compact_panel_sb("ParchmentPanel", 4.0, 3.0)
 	_card_style_sel = _make_compact_panel_sb("SlotPanel", 4.0, 3.0)
 	_banner_style = _make_compact_panel_sb("ParchmentPanel", 5.0, 3.0)
@@ -203,12 +208,10 @@ func _make_compact_panel_sb(variation: String, pad_x: float, pad_y: float) -> St
 	if base_sb == null:
 		return null
 	var dup_sb: StyleBox = base_sb.duplicate()
-	if dup_sb is StyleBoxTexture:
-		var sb_tex: StyleBoxTexture = dup_sb as StyleBoxTexture
-		sb_tex.content_margin_left = pad_x
-		sb_tex.content_margin_right = pad_x
-		sb_tex.content_margin_top = pad_y
-		sb_tex.content_margin_bottom = pad_y
+	dup_sb.content_margin_left = pad_x
+	dup_sb.content_margin_right = pad_x
+	dup_sb.content_margin_top = pad_y
+	dup_sb.content_margin_bottom = pad_y
 	return dup_sb
 
 
@@ -225,7 +228,7 @@ func _build_ui() -> void:
 	dim.anchors_preset = PRESET_FULL_RECT
 	dim.anchor_right = 1.0
 	dim.anchor_bottom = 1.0
-	dim.color = Color(0.024, 0.004, 0.02, 0.55)
+	dim.color = Color(0.08, 0.06, 0.11, 0.56)
 	add_child(dim)
 
 	var center: CenterContainer = CenterContainer.new()
@@ -273,8 +276,8 @@ func _build_ui() -> void:
 	_buff_bar = HudGradientBar.new()
 	_buff_bar.name = "BuffBar"
 	_buff_bar.custom_minimum_size = Vector2(0.0, 4.0)
-	_buff_bar.bg_color = Color(0.24, 0.14, 0.10, 0.90)
-	_buff_bar.border_color = Color(0.024, 0.004, 0.02, 1.0)
+	_buff_bar.bg_color = Color(0.227, 0.180, 0.251, 0.94)
+	_buff_bar.border_color = Color(0.137, 0.110, 0.102, 1.0)
 	_buff_bar.fill_top = Color(0.84, 0.60, 0.20, 1.0)
 	_buff_bar.fill_bottom = Color(0.62, 0.40, 0.11, 1.0)
 	_buff_bar.highlight = Color(0.98, 0.84, 0.46, 1.0)
@@ -282,9 +285,9 @@ func _build_ui() -> void:
 	_buff_bar.visible = false
 	banner_vb.add_child(_buff_bar)
 
-	var sub_div: ColorRect = ColorRect.new()
-	sub_div.custom_minimum_size = Vector2(0.0, 1.0)
-	sub_div.color = Color(0.91, 0.725, 0.431, 0.85)
+	var sub_div: GrimoireDottedRule = GrimoireDottedRule.new()
+	sub_div.custom_minimum_size = Vector2(0.0, 4.0)
+	sub_div.dot_seed = 31
 	vbox.add_child(sub_div)
 
 	var body_hb: HBoxContainer = HBoxContainer.new()
@@ -307,13 +310,13 @@ func _build_ui() -> void:
 	_scroll_box.add_child(_list_box)
 
 	# Kolom Kanan: Kartu Resep & Khasiat
-	_detail_card = PanelContainer.new()
+	var d_card: GrimoireCard = GrimoireCard.new()
+	d_card.ink_seed = 73
+	d_card.set_card_padding(6.0, 4.0)
+	_detail_card = d_card
 	_detail_card.name = "DetailCard"
-	_detail_card.theme_type_variation = &"SlotPanel"
 	_detail_card.custom_minimum_size = Vector2(176.0, 0.0)
 	_detail_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	if _card_style_sel != null:
-		_detail_card.add_theme_stylebox_override(&"panel", _card_style_sel)
 	body_hb.add_child(_detail_card)
 
 	var det_vb: VBoxContainer = VBoxContainer.new()
@@ -325,8 +328,8 @@ func _build_ui() -> void:
 	det_vb.add_child(det_hd)
 
 	var det_ic_frame: PanelContainer = PanelContainer.new()
-	det_ic_frame.theme_type_variation = &"ParchmentPanel"
-	det_ic_frame.custom_minimum_size = Vector2(28.0, 28.0)
+	det_ic_frame.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+	det_ic_frame.custom_minimum_size = Vector2(24.0, 24.0)
 	det_ic_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	det_hd.add_child(det_ic_frame)
 
@@ -354,9 +357,9 @@ func _build_ui() -> void:
 	_detail_buff_name.add_theme_color_override(&"font_color", COL_GOLD_INK)
 	det_tcol.add_child(_detail_buff_name)
 
-	var det_div: ColorRect = ColorRect.new()
-	det_div.custom_minimum_size = Vector2(0.0, 1.0)
-	det_div.color = Color(0.91, 0.725, 0.431, 0.85)
+	var det_div: GrimoireDottedRule = GrimoireDottedRule.new()
+	det_div.custom_minimum_size = Vector2(0.0, 4.0)
+	det_div.dot_seed = 73
 	det_vb.add_child(det_div)
 
 	var eff_box: PanelContainer = PanelContainer.new()
@@ -437,6 +440,7 @@ func _build_ui() -> void:
 	seal_btn.pressed.connect(_close)
 	_root_panel.add_child(seal_btn)
 	_close_btn = seal_btn
+	GrimoireOrnaments.attach_panel_vines(_root_panel, _panel, true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -576,28 +580,18 @@ func _rebuild() -> void:
 		var idx: int = _meal_entries.size()
 		var regional: bool = is_regional_meal(mid)
 
-		var card: PanelContainer = PanelContainer.new()
+		var card: GrimoireCard = GrimoireCard.new()
+		card.ink_seed = idx * 19 + 11
+		card.set_card_padding(6.0, 4.0)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.theme_type_variation = &"ParchmentPanel"
-		if _card_style_normal != null:
-			card.add_theme_stylebox_override(&"panel", _card_style_normal)
 		card.gui_input.connect(func(ev: InputEvent) -> void: _on_row_card_input(ev, idx))
 		_list_box.add_child(card)
 
 		var hbox: HBoxContainer = HBoxContainer.new()
-		hbox.add_theme_constant_override(&"separation", 4)
+		hbox.add_theme_constant_override(&"separation", 5)
 		card.add_child(hbox)
 
-		var ic_frame: PanelContainer = PanelContainer.new()
-		ic_frame.theme_type_variation = &"SlotPanel"
-		ic_frame.custom_minimum_size = Vector2(22.0, 22.0)
-		ic_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var ic_rect: TextureRect = TextureRect.new()
-		ic_rect.texture = meal_icon_for(mid)
-		ic_rect.modulate = meal_icon_tint(mid)
-		ic_rect.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		ic_frame.add_child(ic_rect)
-		hbox.add_child(ic_frame)
+		hbox.add_child(GrimoireCard.make_floating_icon(meal_icon_for(mid), Vector2(18, 18), meal_icon_tint(mid)))
 
 		var txt_col: VBoxContainer = VBoxContainer.new()
 		txt_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -685,10 +679,13 @@ func _select_meal(idx: int, play_sfx: bool = false) -> void:
 		if card == null or not is_instance_valid(card):
 			continue
 		var is_sel: bool = i == _selected_idx
-		card.theme_type_variation = &"SlotPanel" if is_sel else &"ParchmentPanel"
-		var sb: StyleBox = _card_style_sel if is_sel else _card_style_normal
-		if sb != null:
-			card.add_theme_stylebox_override(&"panel", sb)
+		if card is GrimoireCard:
+			(card as GrimoireCard).set_highlighted(is_sel)
+		else:
+			card.theme_type_variation = &"SlotPanel" if is_sel else &"ParchmentPanel"
+			var sb: StyleBox = _card_style_sel if is_sel else _card_style_normal
+			if sb != null:
+				card.add_theme_stylebox_override(&"panel", sb)
 
 	var gs: GameStateStore = GameStateStore.ref
 	var has_kitchen: bool = gs != null and gs.has_homestead_upgrade(&"kitchen")

@@ -39,6 +39,18 @@ const WEAPON_RUNES: Array[Dictionary] = [
 		"gold": 65,
 		"ingredients": {"shard": 1, "pelt": 2},
 	},
+	{
+		"id": &"rune_ember",
+		"name_key": "rune_ember_name",
+		"short_key": "rune_ember_short",
+		"desc_key": "rune_ember_desc",
+		"atk": 2,
+		"mag": 1,
+		"crit": 0.02,
+		"gold": 70,
+		"ingredients": {"ember_core": 1, "ore": 2},
+		"combo_burn": true,
+	},
 ]
 
 const ARMOR_RUNES: Array[Dictionary] = [
@@ -71,6 +83,17 @@ const ARMOR_RUNES: Array[Dictionary] = [
 		"max_hp": 12,
 		"gold": 65,
 		"ingredients": {"ore": 2, "jelly": 2},
+	},
+	{
+		"id": &"rune_hearth",
+		"name_key": "rune_hearth_name",
+		"short_key": "rune_hearth_short",
+		"desc_key": "rune_hearth_desc",
+		"def": 2,
+		"max_hp": 14,
+		"gold": 65,
+		"ingredients": {"ember_gel": 2, "pelt": 1},
+		"immune_freeze": true,
 	},
 ]
 
@@ -153,6 +176,22 @@ static func equipped_armor_bonuses(gs: GameStateStore) -> Dictionary:
 	return armor_bonuses_for_id(gs, gs.equipped_armor_id)
 
 
+static func equipped_weapon_rune_id(gs: GameStateStore) -> StringName:
+	if gs == null or gs.equipped_weapon_id == &"":
+		return &""
+	return get_weapon_rune_id(gs, gs.equipped_weapon_id)
+
+
+static func equipped_armor_grants_freeze_immunity(gs: GameStateStore) -> bool:
+	if gs == null or gs.equipped_armor_id == &"":
+		return false
+	var rid: StringName = get_armor_rune_id(gs, gs.equipped_armor_id)
+	if rid == &"":
+		return false
+	var spec: Dictionary = get_armor_rune_spec(rid)
+	return bool(spec.get("immune_freeze", false))
+
+
 static func format_gear_name_with_rune(gs: GameStateStore, base_with_lv: String, gear_id: StringName, kind: String) -> String:
 	if gs == null or gear_id == &"":
 		return base_with_lv
@@ -228,6 +267,8 @@ static func inscribe_rune(gs: GameStateStore, kind: String, gear_id: StringName,
 			gs.hp = mini(gs.total_max_hp(), gs.hp + diff_hp)
 		else:
 			gs.hp = mini(gs.total_max_hp(), gs.hp)
+		if equipped_armor_grants_freeze_immunity(gs) and gs.has_status(&"freeze"):
+			gs.clear_status(&"freeze")
 	if EventsBus.ref != null:
 		EventsBus.ref.inventory_changed.emit()
 		EventsBus.ref.player_stats_changed.emit()

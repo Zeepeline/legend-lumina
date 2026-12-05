@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://ui/journal_menu.gd" id="1_jrn"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/seal_close.png" id="2_seal"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_coin.png" id="3_coin"]
+[ext_resource type="Script" path="res://ui/grimoire_dotted_rule.gd" id="4_grule"]
 
 [node name="JournalMenu" type="Control"]
 process_mode = 3
@@ -22,7 +23,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.024, 0.004, 0.02, 0.55)
+color = Color(0.08, 0.06, 0.11, 0.56)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -39,11 +40,11 @@ layout_mode = 2
 
 [node name="Tabs" type="HBoxContainer" parent="Center/Root"]
 layout_mode = 0
-offset_left = 76.0
+offset_left = 80.0
 offset_top = 1.0
-offset_right = 410.0
+offset_right = 406.0
 offset_bottom = 18.0
-theme_override_constants/separation = 2
+theme_override_constants/separation = 3
 
 [node name="StoryTab" type="Button" parent="Center/Root/Tabs"]
 unique_name_in_owner = true
@@ -94,7 +95,7 @@ offset_bottom = 250.0
 
 [node name="BodyVBox" type="VBoxContainer" parent="Center/Root/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 4
 
 [node name="SubHeader" type="HBoxContainer" parent="Center/Root/Panel/BodyVBox"]
 custom_minimum_size = Vector2(0, 14)
@@ -115,7 +116,7 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.329, 0.098, 0.125, 1)
+theme_override_colors/font_color = Color(0.137, 0.11, 0.102, 1)
 text = ""
 vertical_alignment = 1
 clip_text = true
@@ -124,15 +125,17 @@ text_overrun_behavior = 3
 [node name="HintLabel" type="Label" parent="Center/Root/Panel/BodyVBox/SubHeader"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
 text = "[Q/E] Tab · [W/S] Gulir"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="SubDivider" type="ColorRect" parent="Center/Root/Panel/BodyVBox"]
-custom_minimum_size = Vector2(0, 1)
+[node name="SubDivider" type="Control" parent="Center/Root/Panel/BodyVBox"]
+custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
-color = Color(0.91, 0.725, 0.431, 0.85)
+mouse_filter = 2
+script = ExtResource("4_grule")
+dot_seed = 23
 
 [node name="Scroll" type="ScrollContainer" parent="Center/Root/Panel/BodyVBox"]
 unique_name_in_owner = true
@@ -140,16 +143,23 @@ layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="ListBox" type="VBoxContainer" parent="Center/Root/Panel/BodyVBox/Scroll"]
+[node name="ScrollMargin" type="MarginContainer" parent="Center/Root/Panel/BodyVBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_top = 1
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 2
+
+[node name="ListBox" type="VBoxContainer" parent="Center/Root/Panel/BodyVBox/Scroll/ScrollMargin"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 5
 
 [node name="TitlePlate" type="PanelContainer" parent="Center/Root"]
 layout_mode = 0
-offset_left = 6.0
-offset_right = 72.0
+offset_left = 10.0
+offset_right = 76.0
 offset_bottom = 19.0
 theme_type_variation = &"PlankPanel"
 

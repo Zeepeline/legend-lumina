@@ -2,10 +2,10 @@ class_name WorldMapMenu
 extends Control
 ## Menu Peta Benua interaktif bergaya atlas kayu-perkamen Art Bible: bilah filter/zoom, legenda penanda, kartu info 2-baris, & teleportasi Patung Cahaya.
 
-const COL_TOGGLE_ON: Color = Color(1.0, 0.93, 0.64, 1.0)
-const COL_TOGGLE_OFF: Color = Color(0.76, 0.70, 0.64, 1.0)
-const COL_TOGGLE_ON_HOVER: Color = Color(1.0, 0.97, 0.80, 1.0)
-const COL_TOGGLE_OFF_HOVER: Color = Color(0.90, 0.84, 0.78, 1.0)
+const COL_TOGGLE_ON: Color = Color(0.137, 0.110, 0.102, 1.0)
+const COL_TOGGLE_OFF: Color = Color(0.475, 0.430, 0.405, 1.0)
+const COL_TOGGLE_ON_HOVER: Color = Color(0.125, 0.245, 0.275, 1.0)
+const COL_TOGGLE_OFF_HOVER: Color = Color(0.285, 0.255, 0.240, 1.0)
 
 @onready var panel: PanelContainer = %Panel
 @onready var title_plate: PanelContainer = %TitlePlate
@@ -63,6 +63,7 @@ func _ready() -> void:
 	teleport_btn.text = tr("ui_teleport")
 
 	_apply_compact_button_styles()
+	GrimoireOrnaments.attach_panel_vines(self, panel, true)
 
 	_poi_btn.pressed.connect(_on_poi_toggle_pressed)
 	_npc_btn.pressed.connect(_on_npc_toggle_pressed)
@@ -107,19 +108,17 @@ func _disconnect_if_connected(sig: Signal, cb: Callable) -> void:
 		sig.disconnect(cb)
 
 
-func _make_compact_button_styles(pad_x: float, pad_y: float) -> Dictionary:
+func _make_compact_button_styles(pad_x: float, pad_y: float, theme_type: StringName = &"Button") -> Dictionary:
 	var out: Dictionary = {}
 	for st: String in ["normal", "hover", "pressed", "disabled"]:
-		var base_sb: StyleBox = get_theme_stylebox(st, "Button")
+		var base_sb: StyleBox = get_theme_stylebox(st, theme_type)
 		if base_sb != null:
 			var dup_sb: StyleBox = base_sb.duplicate()
-			if dup_sb is StyleBoxTexture:
-				var sb_tex: StyleBoxTexture = dup_sb as StyleBoxTexture
-				sb_tex.content_margin_left = pad_x
-				sb_tex.content_margin_right = pad_x
-				sb_tex.content_margin_top = (pad_y + 1.0) if st == "pressed" else pad_y
-				sb_tex.content_margin_bottom = maxf(1.0, pad_y - 1.0) if st == "pressed" else pad_y
-				out[st] = sb_tex
+			dup_sb.content_margin_left = pad_x
+			dup_sb.content_margin_right = pad_x
+			dup_sb.content_margin_top = (pad_y + 1.0) if st == "pressed" else pad_y
+			dup_sb.content_margin_bottom = maxf(1.0, pad_y - 1.0) if st == "pressed" else pad_y
+			out[st] = dup_sb
 	return out
 
 
@@ -134,7 +133,7 @@ func _apply_compact_button_styles() -> void:
 	var toolbar_styles: Dictionary = _make_compact_button_styles(3.0, 2.0)
 	for btn: Button in [_poi_btn, _npc_btn, _pin_btn, focus_btn, fit_btn, zoom_out_btn, zoom_in_btn]:
 		_apply_style_dict(btn, toolbar_styles)
-	var tp_styles: Dictionary = _make_compact_button_styles(5.0, 3.0)
+	var tp_styles: Dictionary = _make_compact_button_styles(5.0, 3.0, &"PrimaryButton")
 	_apply_style_dict(teleport_btn, tp_styles)
 
 

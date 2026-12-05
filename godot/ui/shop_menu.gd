@@ -4,10 +4,10 @@ extends Control
 
 const CARAVAN_FARE: int = 15
 
-const COL_INK: Color = Color(0.329, 0.098, 0.125, 1.0)
-const COL_MUTED: Color = Color(0.45, 0.31, 0.22, 1.0)
-const COL_GAIN: Color = Color(0.14, 0.46, 0.20, 1.0)
-const COL_LOSS: Color = Color(0.68, 0.15, 0.12, 1.0)
+const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
+const COL_MUTED: Color = Color(0.353, 0.302, 0.361, 1.0)
+const COL_GAIN: Color = Color(0.122, 0.302, 0.361, 1.0)
+const COL_LOSS: Color = Color(0.686, 0.212, 0.184, 1.0)
 
 const BOUNTY_SPECS: Array[Dictionary] = [
 	{
@@ -25,7 +25,7 @@ const BOUNTY_SPECS: Array[Dictionary] = [
 		"title_key": "bounty_beast_title",
 		"icon_id": &"hi_potion",
 		"need": 4,
-		"targets": [&"boar", &"bee", &"snake", &"plant"],
+		"targets": [&"shroom", &"plant", &"slaver"],
 		"gold": 135,
 		"exp": 90,
 		"item": &"hi_potion",
@@ -35,7 +35,7 @@ const BOUNTY_SPECS: Array[Dictionary] = [
 		"title_key": "bounty_cave_title",
 		"icon_id": &"ether",
 		"need": 4,
-		"targets": [&"bat", &"skel", &"frog", &"shroom", &"slaver", &"bandit_archer", &"mimic"],
+		"targets": [&"skel", &"slaver", &"bandit_archer", &"mimic", &"shroom"],
 		"gold": 175,
 		"exp": 120,
 		"item": &"ether",
@@ -45,7 +45,7 @@ const BOUNTY_SPECS: Array[Dictionary] = [
 		"title_key": "bounty_elite_title",
 		"icon_id": &"shard",
 		"need": 3,
-		"targets": [&"golem", &"golemi", &"ghost", &"wisp", &"salam"],
+		"targets": [&"golem", &"golemi", &"ghost", &"wisp"],
 		"gold": 240,
 		"exp": 170,
 		"item": &"shard",
@@ -230,6 +230,7 @@ func _ready() -> void:
 	tab_buy.text = tr("ui_shop_buy")
 	tab_sell.text = tr("ui_shop_sell")
 	_build_compact_styles()
+	GrimoireOrnaments.attach_panel_vines(root_panel, panel, true)
 
 	close_btn.pressed.connect(_close)
 	tab_buy.pressed.connect(_on_buy_tab_pressed)
@@ -261,18 +262,22 @@ func _build_compact_styles() -> void:
 		var base_sb: StyleBox = get_theme_stylebox(st, "Button")
 		if base_sb != null:
 			var dup_sb: StyleBox = base_sb.duplicate()
-			if dup_sb is StyleBoxTexture:
-				var sb_tex: StyleBoxTexture = dup_sb as StyleBoxTexture
-				sb_tex.content_margin_left = 3.0
-				sb_tex.content_margin_right = 3.0
-				sb_tex.content_margin_top = 3.0 if st == "pressed" else 2.0
-				sb_tex.content_margin_bottom = 1.0 if st == "pressed" else 2.0
-				_row_btn_styles[st] = sb_tex
+			dup_sb.content_margin_left = 3.0
+			dup_sb.content_margin_right = 3.0
+			dup_sb.content_margin_top = 3.0 if st == "pressed" else 2.0
+			dup_sb.content_margin_bottom = 1.0 if st == "pressed" else 2.0
+			_row_btn_styles[st] = dup_sb
 	_card_style_normal = _make_card_style("ParchmentPanel")
 	_card_style_sel = _make_card_style("SlotPanel")
-	if not _row_btn_styles.is_empty():
-		for st: String in _row_btn_styles.keys():
-			inspect_action_btn.add_theme_stylebox_override(st, _row_btn_styles[st] as StyleBox)
+	for st: String in ["normal", "hover", "pressed", "disabled"]:
+		var pri_sb: StyleBox = get_theme_stylebox(st, "PrimaryButton")
+		if pri_sb != null:
+			var dup_pri: StyleBox = pri_sb.duplicate()
+			dup_pri.content_margin_left = 6.0
+			dup_pri.content_margin_right = 6.0
+			dup_pri.content_margin_top = 3.5 if st == "pressed" else 3.0
+			dup_pri.content_margin_bottom = 2.0 if st == "pressed" else 3.0
+			inspect_action_btn.add_theme_stylebox_override(st, dup_pri)
 
 
 func _make_card_style(variation: String) -> StyleBox:
@@ -280,12 +285,10 @@ func _make_card_style(variation: String) -> StyleBox:
 	if base_sb == null:
 		return null
 	var dup_sb: StyleBox = base_sb.duplicate()
-	if dup_sb is StyleBoxTexture:
-		var sb_tex: StyleBoxTexture = dup_sb as StyleBoxTexture
-		sb_tex.content_margin_left = 4.0
-		sb_tex.content_margin_right = 4.0
-		sb_tex.content_margin_top = 3.0
-		sb_tex.content_margin_bottom = 3.0
+	dup_sb.content_margin_left = 4.0
+	dup_sb.content_margin_right = 4.0
+	dup_sb.content_margin_top = 3.0
+	dup_sb.content_margin_bottom = 3.0
 	return dup_sb
 
 
@@ -770,24 +773,14 @@ func _on_start_arena_trial(tier: int, fee: int) -> void:
 
 func _add_row(id: StringName, title: String, btn_text: String, disabled: bool, on_press: Callable, meta: Dictionary = {}) -> void:
 	var row_idx: int = _row_entries.size()
-	var card: PanelContainer = PanelContainer.new()
+	var card: GrimoireCard = GrimoireCard.new()
+	card.ink_seed = row_idx * 17 + absi(title.hash()) % 97
+	card.set_card_padding(8.0, 5.5)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.theme_type_variation = &"ParchmentPanel"
-	if _card_style_normal != null:
-		card.add_theme_stylebox_override("panel", _card_style_normal)
 
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-
-	var frame: PanelContainer = PanelContainer.new()
-	frame.theme_type_variation = &"SlotPanel"
-	frame.custom_minimum_size = Vector2(22, 22)
-	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var ic: TextureRect = TextureRect.new()
-	ic.texture = InventoryMenu.icon_for(id)
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	frame.add_child(ic)
-	row.add_child(frame)
+	row.add_theme_constant_override("separation", 6)
+	row.add_child(GrimoireCard.make_floating_icon(InventoryMenu.icon_for(id), Vector2(18, 18)))
 
 	var txt_col: VBoxContainer = VBoxContainer.new()
 	txt_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -897,10 +890,13 @@ func _select_row(idx: int, play_sfx: bool = false) -> void:
 		if card == null or not is_instance_valid(card):
 			continue
 		var is_sel: bool = i == _selected_idx
-		card.theme_type_variation = &"SlotPanel" if is_sel else &"ParchmentPanel"
-		var sb: StyleBox = _card_style_sel if is_sel else _card_style_normal
-		if sb != null:
-			card.add_theme_stylebox_override("panel", sb)
+		if card is GrimoireCard:
+			(card as GrimoireCard).set_highlighted(is_sel)
+		else:
+			card.theme_type_variation = &"SlotPanel" if is_sel else &"ParchmentPanel"
+			var sb: StyleBox = _card_style_sel if is_sel else _card_style_normal
+			if sb != null:
+				card.add_theme_stylebox_override("panel", sb)
 
 	var sel: Dictionary = _row_entries[_selected_idx]
 	var sel_id: StringName = sel.get("id", &"") as StringName

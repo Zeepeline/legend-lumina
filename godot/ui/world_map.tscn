@@ -23,7 +23,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.024, 0.004, 0.02, 0.58)
+color = Color(0.08, 0.06, 0.11, 0.58)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -40,10 +40,10 @@ layout_mode = 2
 
 [node name="Margin" type="MarginContainer" parent="Center/Panel"]
 layout_mode = 2
-theme_override_constants/margin_left = 4
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 4
-theme_override_constants/margin_bottom = 4
+theme_override_constants/margin_left = 1
+theme_override_constants/margin_top = 3
+theme_override_constants/margin_right = 1
+theme_override_constants/margin_bottom = 1
 
 [node name="VBox" type="VBoxContainer" parent="Center/Panel/Margin"]
 layout_mode = 2
@@ -57,7 +57,7 @@ theme_override_constants/separation = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
 text = "Wilayah 1/14 · Seret/Zoom"
 vertical_alignment = 1
 clip_text = true
@@ -126,7 +126,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-border_color = Color(0.24, 0.13, 0.09, 0.95)
+border_color = Color(0.137, 0.11, 0.102, 0.96)
 editor_only = false
 
 [node name="LegendRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
@@ -146,7 +146,7 @@ custom_minimum_size = Vector2(7, 7)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.14, 0.08, 0.06, 0.95)
+color = Color(0.137, 0.11, 0.102, 0.96)
 
 [node name="Fill" type="ColorRect" parent="Center/Panel/Margin/VBox/LegendRow/ItemArka/Swatch"]
 layout_mode = 0
@@ -159,7 +159,7 @@ color = Color(0.25, 0.95, 1, 1)
 
 [node name="Lbl" type="Label" parent="Center/Panel/Margin/VBox/LegendRow/ItemArka"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
 text = "Arka"
 
 [node name="ItemMisi" type="HBoxContainer" parent="Center/Panel/Margin/VBox/LegendRow"]
@@ -172,7 +172,7 @@ custom_minimum_size = Vector2(7, 7)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.14, 0.08, 0.06, 0.95)
+color = Color(0.137, 0.11, 0.102, 0.96)
 
 [node name="Fill" type="ColorRect" parent="Center/Panel/Margin/VBox/LegendRow/ItemMisi/Swatch"]
 layout_mode = 0
@@ -185,7 +185,7 @@ color = Color(1, 0.84, 0.2, 1)
 
 [node name="Lbl" type="Label" parent="Center/Panel/Margin/VBox/LegendRow/ItemMisi"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
 text = "Misi"
 
 [node name="ItemNpc" type="HBoxContainer" parent="Center/Panel/Margin/VBox/LegendRow"]
@@ -198,7 +198,7 @@ custom_minimum_size = Vector2(7, 7)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.14, 0.08, 0.06, 0.95)
+color = Color(0.137, 0.11, 0.102, 0.96)
 
 [node name="Fill" type="ColorRect" parent="Center/Panel/Margin/VBox/LegendRow/ItemNpc/Swatch"]
 layout_mode = 0
@@ -211,7 +211,7 @@ color = Color(0.96, 0.78, 0.42, 1)
 
 [node name="Lbl" type="Label" parent="Center/Panel/Margin/VBox/LegendRow/ItemNpc"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
 text = "NPC"
 
 [node name="ItemPin" type="HBoxContainer" parent="Center/Panel/Margin/VBox/LegendRow"]
@@ -224,7 +224,7 @@ custom_minimum_size = Vector2(7, 7)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.14, 0.08, 0.06, 0.95)
+color = Color(0.137, 0.11, 0.102, 0.96)
 
 [node name="Fill" type="ColorRect" parent="Center/Panel/Margin/VBox/LegendRow/ItemPin/Swatch"]
 layout_mode = 0
@@ -237,7 +237,7 @@ color = Color(0.96, 0.32, 0.26, 1)
 
 [node name="Lbl" type="Label" parent="Center/Panel/Margin/VBox/LegendRow/ItemPin"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
 text = "Pin"
 
 [node name="ItemAltar" type="HBoxContainer" parent="Center/Panel/Margin/VBox/LegendRow"]
@@ -250,7 +250,7 @@ custom_minimum_size = Vector2(7, 7)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.14, 0.08, 0.06, 0.95)
+color = Color(0.137, 0.11, 0.102, 0.96)
 
 [node name="Fill" type="ColorRect" parent="Center/Panel/Margin/VBox/LegendRow/ItemAltar/Swatch"]
 layout_mode = 0
@@ -263,7 +263,7 @@ color = Color(0.52, 0.96, 1, 1)
 
 [node name="Lbl" type="Label" parent="Center/Panel/Margin/VBox/LegendRow/ItemAltar"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
 text = "Altar"
 
 [node name="Footer" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
@@ -282,7 +282,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.329, 0.098, 0.125, 1)
+theme_override_colors/font_color = Color(0.137, 0.11, 0.102, 1)
 theme_override_constants/line_spacing = 1
 text = ""
 vertical_alignment = 1
@@ -296,6 +296,7 @@ custom_minimum_size = Vector2(76, 28)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
+theme_type_variation = &"PrimaryButton"
 text = "Teleport"
 icon = ExtResource("4_holy")
 

@@ -48,14 +48,11 @@
 [ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_acad_crates.png" id="46_x5brg"]
 [ext_resource type="Texture2D" path="res://assets/art/props/gpt_city_flower_p.png" id="47_5tpua"]
 [ext_resource type="Texture2D" path="res://assets/art/props/gpt_city_flower_w.png" id="48_n6dpf"]
-[ext_resource type="Texture2D" path="res://assets/art/nature/bush_green.png" id="49_622i5"]
-[ext_resource type="Texture2D" path="res://assets/art/nature/bush_berry.png" id="50_fru7x"]
 [ext_resource type="Texture2D" path="res://assets/art/props/gpt_city_lamp2.png" id="51_k6vu0"]
 [ext_resource type="Texture2D" path="res://assets/art/props/gpt_city_banner_sm.png" id="52_gglim"]
 [ext_resource type="Texture2D" path="res://assets/art/props/bench.png" id="53_8aen7"]
 [ext_resource type="Script" path="res://systems/world/seat_interactable.gd" id="54_st3pw"]
 [ext_resource type="Texture2D" path="res://assets/art/props/acad_hedge_h.png" id="55_5jx80"]
-[ext_resource type="Texture2D" path="res://assets/art/props/acad_bush_flower.png" id="56_0grxy"]
 [ext_resource type="PackedScene" path="res://systems/world/chest.tscn" id="57_okf4s"]
 [ext_resource type="Script" path="res://systems/world/chest.gd" id="58_v04b0"]
 [ext_resource type="PackedScene" path="res://systems/npc/npc.tscn" id="59_wp01h"]
@@ -356,18 +353,6 @@ size = Vector2(36, 14)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_usi6e"]
 size = Vector2(36, 14)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_g7255"]
-size = Vector2(14, 8)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_w21nl"]
-size = Vector2(14, 8)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_etksg"]
-size = Vector2(14, 8)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_tawhk"]
-size = Vector2(14, 8)
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bsfey"]
 size = Vector2(10, 8)
 
@@ -452,46 +437,10 @@ size = Vector2(56, 14)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_mpj28"]
 size = Vector2(56, 14)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_87gx1"]
-size = Vector2(22, 12)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_2jecv"]
-size = Vector2(22, 12)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_q65ou"]
-size = Vector2(22, 12)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_spjbj"]
-size = Vector2(22, 12)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_leaie"]
-size = Vector2(20, 8)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_m484j"]
-size = Vector2(18, 8)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_0ahc6"]
-size = Vector2(20, 8)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_fo4kp"]
-size = Vector2(18, 8)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_jwulr"]
-size = Vector2(18, 8)
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_7i82s"]
 size = Vector2(18, 8)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_al1nu"]
-size = Vector2(18, 8)
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_l2msd"]
-size = Vector2(18, 8)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_e6fhe"]
-size = Vector2(20, 8)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_3x5sv"]
 size = Vector2(18, 8)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_elav0"]
@@ -2313,27 +2262,16 @@ offset = Vector2(0, -11)
 
 [node name="PasarFlower_2" type="StaticBody2D" parent="YSorted"]
 position = Vector2(730, 675)
+collision_layer = 0
 collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/PasarFlower_2"]
-texture = ExtResource("49_622i5")
-offset = Vector2(0, -15)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/PasarFlower_2"]
-position = Vector2(0, -4)
-shape = SubResource("RectangleShape2D_g7255")
+script = ExtResource("81_nrrxs")
 
 [node name="PasarFlower_3" type="StaticBody2D" parent="YSorted"]
 position = Vector2(870, 675)
+collision_layer = 0
 collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/PasarFlower_3"]
-texture = ExtResource("50_fru7x")
-offset = Vector2(0, -15)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/PasarFlower_3"]
-position = Vector2(0, -4)
-shape = SubResource("RectangleShape2D_w21nl")
+script = ExtResource("81_nrrxs")
+prop_kind = "bush_berry"
 
 [node name="PasarFlower_4" type="Sprite2D" parent="YSorted"]
 position = Vector2(675, 165)
@@ -2347,27 +2285,16 @@ offset = Vector2(0, -11)
 
 [node name="PasarFlower_6" type="StaticBody2D" parent="YSorted"]
 position = Vector2(700, 1075)
+collision_layer = 0
 collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/PasarFlower_6"]
-texture = ExtResource("49_622i5")
-offset = Vector2(0, -15)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/PasarFlower_6"]
-position = Vector2(0, -4)
-shape = SubResource("RectangleShape2D_etksg")
+script = ExtResource("81_nrrxs")
 
 [node name="PasarFlower_7" type="StaticBody2D" parent="YSorted"]
 position = Vector2(900, 1075)
+collision_layer = 0
 collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/PasarFlower_7"]
-texture = ExtResource("50_fru7x")
-offset = Vector2(0, -15)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/PasarFlower_7"]
-position = Vector2(0, -4)
-shape = SubResource("RectangleShape2D_tawhk")
+script = ExtResource("81_nrrxs")
+prop_kind = "bush_berry"
 
 [node name="Lamp_695_535" type="StaticBody2D" parent="YSorted"]
 position = Vector2(695, 535)
@@ -2699,51 +2626,31 @@ shape = SubResource("RectangleShape2D_mpj28")
 
 [node name="PasarBush_710_540" type="StaticBody2D" parent="YSorted"]
 position = Vector2(710, 540)
+collision_layer = 0
 collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/PasarBush_710_540"]
-texture = ExtResource("56_0grxy")
-offset = Vector2(0, -13)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/PasarBush_710_540"]
-position = Vector2(0, -6)
-shape = SubResource("RectangleShape2D_87gx1")
+script = ExtResource("81_nrrxs")
+prop_kind = "bush_flower"
 
 [node name="PasarBush_890_540" type="StaticBody2D" parent="YSorted"]
 position = Vector2(890, 540)
+collision_layer = 0
 collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/PasarBush_890_540"]
-texture = ExtResource("56_0grxy")
-offset = Vector2(0, -13)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/PasarBush_890_540"]
-position = Vector2(0, -6)
-shape = SubResource("RectangleShape2D_2jecv")
+script = ExtResource("81_nrrxs")
+prop_kind = "bush_flower"
 
 [node name="PasarBush_710_700" type="StaticBody2D" parent="YSorted"]
 position = Vector2(710, 700)
+collision_layer = 0
 collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/PasarBush_710_700"]
-texture = ExtResource("56_0grxy")
-offset = Vector2(0, -13)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/PasarBush_710_700"]
-position = Vector2(0, -6)
-shape = SubResource("RectangleShape2D_q65ou")
+script = ExtResource("81_nrrxs")
+prop_kind = "bush_flower"
 
 [node name="PasarBush_890_700" type="StaticBody2D" parent="YSorted"]
 position = Vector2(890, 700)
+collision_layer = 0
 collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/PasarBush_890_700"]
-texture = ExtResource("56_0grxy")
-offset = Vector2(0, -13)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/PasarBush_890_700"]
-position = Vector2(0, -6)
-shape = SubResource("RectangleShape2D_spjbj")
+script = ExtResource("81_nrrxs")
+prop_kind = "bush_flower"
 
 [node name="KPasarChest1" type="StaticBody2D" parent="YSorted" instance=ExtResource("57_okf4s")]
 position = Vector2(620, 1020)
@@ -2909,18 +2816,6 @@ position = Vector2(1449, 67)
 texture = ExtResource("77_mumhs")
 offset = Vector2(0, -18)
 
-[node name="NatDeco_8" type="StaticBody2D" parent="YSorted"]
-position = Vector2(1540, 104)
-collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/NatDeco_8"]
-texture = ExtResource("49_622i5")
-offset = Vector2(0, -15)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/NatDeco_8"]
-position = Vector2(0, -4)
-shape = SubResource("RectangleShape2D_leaie")
-
 [node name="NatDeco_9" type="Sprite2D" parent="YSorted"]
 z_index = -5
 position = Vector2(876, 131)
@@ -2929,39 +2824,16 @@ offset = Vector2(0, -16)
 
 [node name="NatDeco_10" type="StaticBody2D" parent="YSorted"]
 position = Vector2(41, 296)
+collision_layer = 0
 collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/NatDeco_10"]
-texture = ExtResource("50_fru7x")
-offset = Vector2(0, -15)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/NatDeco_10"]
-position = Vector2(0, -4)
-shape = SubResource("RectangleShape2D_m484j")
+script = ExtResource("81_nrrxs")
+prop_kind = "bush_berry"
 
 [node name="NatDeco_11" type="StaticBody2D" parent="YSorted"]
 position = Vector2(35, 361)
+collision_layer = 0
 collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/NatDeco_11"]
-texture = ExtResource("49_622i5")
-offset = Vector2(0, -15)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/NatDeco_11"]
-position = Vector2(0, -4)
-shape = SubResource("RectangleShape2D_0ahc6")
-
-[node name="NatDeco_12" type="StaticBody2D" parent="YSorted"]
-position = Vector2(1541, 390)
-collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/NatDeco_12"]
-texture = ExtResource("80_5eeir")
-offset = Vector2(0, -7)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/NatDeco_12"]
-position = Vector2(0, -4)
-shape = SubResource("RectangleShape2D_fo4kp")
+script = ExtResource("81_nrrxs")
 
 [node name="NatDeco_13" type="Sprite2D" parent="YSorted"]
 z_index = -5
@@ -2977,15 +2849,10 @@ offset = Vector2(0, -18)
 
 [node name="NatDeco_15" type="StaticBody2D" parent="YSorted"]
 position = Vector2(1420, 675)
+collision_layer = 0
 collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/NatDeco_15"]
-texture = ExtResource("50_fru7x")
-offset = Vector2(0, -15)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/NatDeco_15"]
-position = Vector2(0, -4)
-shape = SubResource("RectangleShape2D_jwulr")
+script = ExtResource("81_nrrxs")
+prop_kind = "bush_berry"
 
 [node name="NatDeco_16" type="StaticBody2D" parent="YSorted"]
 position = Vector2(1548, 834)
@@ -3005,12 +2872,6 @@ position = Vector2(44, 873)
 texture = ExtResource("78_uut55")
 offset = Vector2(0, -14)
 
-[node name="NatDeco_18" type="Sprite2D" parent="YSorted"]
-z_index = -5
-position = Vector2(1538, 866)
-texture = ExtResource("79_m843k")
-offset = Vector2(0, -14)
-
 [node name="NatDeco_19" type="Sprite2D" parent="YSorted"]
 z_index = -5
 position = Vector2(104, 1157)
@@ -3025,15 +2886,10 @@ offset = Vector2(0, -14)
 
 [node name="NatDeco_21" type="StaticBody2D" parent="YSorted"]
 position = Vector2(323, 1162)
+collision_layer = 0
 collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/NatDeco_21"]
-texture = ExtResource("50_fru7x")
-offset = Vector2(0, -15)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/NatDeco_21"]
-position = Vector2(0, -4)
-shape = SubResource("RectangleShape2D_al1nu")
+script = ExtResource("81_nrrxs")
+prop_kind = "bush_berry"
 
 [node name="NatDeco_22" type="Sprite2D" parent="YSorted"]
 z_index = -5
@@ -3055,15 +2911,9 @@ shape = SubResource("RectangleShape2D_l2msd")
 
 [node name="NatDeco_24" type="StaticBody2D" parent="YSorted"]
 position = Vector2(1067, 1159)
+collision_layer = 0
 collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/NatDeco_24"]
-texture = ExtResource("49_622i5")
-offset = Vector2(0, -15)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/NatDeco_24"]
-position = Vector2(0, -4)
-shape = SubResource("RectangleShape2D_e6fhe")
+script = ExtResource("81_nrrxs")
 
 [node name="NatDeco_25" type="Sprite2D" parent="YSorted"]
 z_index = -5
@@ -3073,54 +2923,70 @@ offset = Vector2(0, -14)
 
 [node name="NatDeco_26" type="StaticBody2D" parent="YSorted"]
 position = Vector2(1325, 1159)
+collision_layer = 0
 collision_mask = 0
-
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/NatDeco_26"]
-texture = ExtResource("50_fru7x")
-offset = Vector2(0, -15)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/NatDeco_26"]
-position = Vector2(0, -4)
-shape = SubResource("RectangleShape2D_3x5sv")
+script = ExtResource("81_nrrxs")
+prop_kind = "bush_berry"
 
 [node name="NatBush_0" type="StaticBody2D" parent="YSorted"]
-position = Vector2(481, 54)
+position = Vector2(961, 58)
+collision_layer = 0
+collision_mask = 0
 script = ExtResource("81_nrrxs")
-prop_kind = "bush_berry"
 
 [node name="NatBush_1" type="StaticBody2D" parent="YSorted"]
-position = Vector2(1418, 27)
+position = Vector2(152, 553)
+collision_layer = 0
+collision_mask = 0
 script = ExtResource("81_nrrxs")
-prop_kind = "bush_berry"
 
 [node name="NatBush_2" type="StaticBody2D" parent="YSorted"]
-position = Vector2(647, 460)
+position = Vector2(1439, 688)
+collision_layer = 0
+collision_mask = 0
 script = ExtResource("81_nrrxs")
 
-[node name="NatBush_3" type="StaticBody2D" parent="YSorted"]
-position = Vector2(123, 546)
+[node name="NatGrass_0" type="StaticBody2D" parent="YSorted"]
+position = Vector2(473, 51)
+collision_layer = 0
+collision_mask = 0
 script = ExtResource("81_nrrxs")
+prop_kind = "grass_flower_spring"
 
-[node name="NatBush_4" type="StaticBody2D" parent="YSorted"]
-position = Vector2(157, 693)
+[node name="NatGrass_1" type="StaticBody2D" parent="YSorted"]
+position = Vector2(1482, 545)
+collision_layer = 0
+collision_mask = 0
 script = ExtResource("81_nrrxs")
+prop_kind = "grass_flower_spring"
 
-[node name="NatBush_5" type="StaticBody2D" parent="YSorted"]
-position = Vector2(1075, 671)
+[node name="NatGrass_2" type="StaticBody2D" parent="YSorted"]
+position = Vector2(129, 677)
+collision_layer = 0
+collision_mask = 0
 script = ExtResource("81_nrrxs")
+prop_kind = "grass_tuft_spring"
 
-[node name="NatBush_6" type="StaticBody2D" parent="YSorted"]
-position = Vector2(1465, 676)
+[node name="NatGrass_3" type="StaticBody2D" parent="YSorted"]
+position = Vector2(546, 688)
+collision_layer = 0
+collision_mask = 0
 script = ExtResource("81_nrrxs")
+prop_kind = "grass_flower_spring"
 
-[node name="NatBush_7" type="StaticBody2D" parent="YSorted"]
-position = Vector2(44, 949)
+[node name="NatGrass_4" type="StaticBody2D" parent="YSorted"]
+position = Vector2(1205, 1162)
+collision_layer = 0
+collision_mask = 0
 script = ExtResource("81_nrrxs")
-prop_kind = "bush_berry"
+prop_kind = "grass_tuft_spring"
 
-[node name="NatBush_8" type="StaticBody2D" parent="YSorted"]
-position = Vector2(378, 1156)
+[node name="NatGrass_5" type="StaticBody2D" parent="YSorted"]
+position = Vector2(60, 47)
+collision_layer = 0
+collision_mask = 0
 script = ExtResource("81_nrrxs")
+prop_kind = "grass_flower_spring"
 
 [node name="SpawnPoints" type="Node2D" parent="."]
 

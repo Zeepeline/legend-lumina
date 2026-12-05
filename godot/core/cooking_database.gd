@@ -160,6 +160,24 @@ const REGIONAL_MEALS: Array[Dictionary] = [
 		"defense_bonus": 2,
 		"fish_focus_mult": 1.0,
 	},
+	{
+		"id": &"ember_spice_broth",
+		"name_key": "meal_ember_broth_name",
+		"desc_key": "meal_ember_broth_desc",
+		"buff_name_key": "buff_ember_warmth",
+		"req_flag": "ember_broth_known",
+		"ingredients": {"fish": 1, "ember_gel": 1},
+		"heal_hp": 70,
+		"restore_mp": 20,
+		"restore_stamina": 180.0,
+		"duration_sec": 270.0,
+		"speed_mult": 1.12,
+		"stamina_regen_mult": 1.35,
+		"attack_bonus": 0,
+		"defense_bonus": 3,
+		"fish_focus_mult": 1.35,
+		"immune_freeze": true,
+	},
 ]
 
 

@@ -1,0 +1,8 @@
+[gd_resource type="CanvasTexture" load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/ui/storybook_parchment_tex.png" id="1_tex"]
+
+[resource]
+diffuse_texture = ExtResource("1_tex")
+texture_filter = 2
+texture_repeat = 2

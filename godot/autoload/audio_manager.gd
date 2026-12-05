@@ -9,6 +9,15 @@ const SAMPLE_RATE: int = 22050
 const AMBIENCE_FADE: float = 1.2
 const AMBIENCE_CHECK_SEC: float = 1.0
 const MUSIC_DUCK_DB: float = -4.5
+const DIRECTOR_POLL_SEC: float = 0.25
+const COMBAT_ENGAGE_RADIUS_SQ: float = 285.0 * 285.0
+const COMBAT_EXIT_HOLD_SEC: float = 2.6
+const POST_COMBAT_BREATH_SEC: float = 5.5
+const POST_BOSS_BREATH_SEC: float = 7.5
+const REGION_ARRIVAL_SWELL_SEC: float = 5.2
+const IDLE_STILLNESS_SEC: float = 15.0
+const BREATHING_SILENCE_DB: float = -48.0
+const LPF_OPEN_HZ: float = 20500.0
 const VOICE_PROFILES: Array[StringName] = [
 	&"talk_youth",
 	&"talk_warm",
@@ -109,8 +118,38 @@ var _sfx_next: int = 0
 var _sfx_bank: Dictionary = {}
 var _bgm_bank: Dictionary = {}
 var _current_region_bgm: AudioStream = BGM_VILLAGE
+var _current_region_bgm_id: StringName = &"village"
 var _boss_bgm_active: bool = false
+var _boss_phase2_active: bool = false
 var _title_bgm_active: bool = false
+var _open_world_combat_active: bool = false
+var _combat_enemy_count: int = 0
+var _combat_calm_timer: float = 0.0
+var _manual_battle_bgm: bool = false
+var _in_breathing_rest: bool = false
+var _breath_timer: float = 0.0
+var _breath_rest_target: float = 18.0
+var _region_arrival_t: float = 0.0
+var _fanfare_duck_t: float = 0.0
+var _fanfare_duck_db: float = 0.0
+var _player_idle_t: float = 0.0
+var _last_player_pos: Vector2 = Vector2.ZERO
+var _last_player_pos_valid: bool = false
+var _last_time_band: int = -1
+var _last_paused_state: bool = false
+var _director_poll_t: float = 0.0
+var _music_mood: StringName = &"explore_town"
+var _dyn_target_db: float = -4.0
+var _dyn_current_db: float = -4.0
+var _dyn_target_cutoff: float = LPF_OPEN_HZ
+var _dyn_current_cutoff: float = LPF_OPEN_HZ
+var _dyn_target_amb_db: float = 0.0
+var _dyn_current_amb_db: float = 0.0
+var _dyn_target_pitch: float = 1.0
+var _dyn_smooth_tau: float = 0.8
+var _music_lpf_fx: AudioEffectLowPassFilter = null
+var _music_amp_fx: AudioEffectAmplify = null
+var _amb_amp_fx: AudioEffectAmplify = null
 var _ambience_a: AudioStreamPlayer = AudioStreamPlayer.new()
 var _ambience_b: AudioStreamPlayer = AudioStreamPlayer.new()
 var _active_ambience: AudioStreamPlayer = null
@@ -136,6 +175,7 @@ func _exit_tree() -> void:
 	_kill_tween()
 	_kill_duck_tween()
 	_kill_ambience_tween()
+	_teardown_dynamic_bus_effects()
 	if EventsBus.ref != null:
 		if EventsBus.ref.map_changed.is_connected(_on_map_changed):
 			EventsBus.ref.map_changed.disconnect(_on_map_changed)
@@ -145,6 +185,8 @@ func _exit_tree() -> void:
 			EventsBus.ref.time_of_day_changed.disconnect(_on_time_of_day_changed)
 		if EventsBus.ref.has_signal(&"weather_changed") and EventsBus.ref.weather_changed.is_connected(_on_weather_changed):
 			EventsBus.ref.weather_changed.disconnect(_on_weather_changed)
+		if EventsBus.ref.quest_updated.is_connected(_on_quest_updated_fanfare):
+			EventsBus.ref.quest_updated.disconnect(_on_quest_updated_fanfare)
 	_music_stack.clear()
 	_current_region_bgm = null
 	for p: AudioStreamPlayer in [_music_a, _music_b]:
@@ -191,6 +233,7 @@ func _ready() -> void:
 		set_bus_volume(&"Ambience", GameStateStore.ref.sfx_volume)
 	else:
 		set_bus_volume(&"Music", GameStateStore.DEFAULT_MUSIC_VOLUME)
+	_setup_dynamic_bus_effects()
 	if EventsBus.ref != null:
 		if not EventsBus.ref.map_changed.is_connected(_on_map_changed):
 			EventsBus.ref.map_changed.connect(_on_map_changed)
@@ -200,15 +243,32 @@ func _ready() -> void:
 			EventsBus.ref.time_of_day_changed.connect(_on_time_of_day_changed)
 		if EventsBus.ref.has_signal(&"weather_changed") and not EventsBus.ref.weather_changed.is_connected(_on_weather_changed):
 			EventsBus.ref.weather_changed.connect(_on_weather_changed)
+		if not EventsBus.ref.quest_updated.is_connected(_on_quest_updated_fanfare):
+			EventsBus.ref.quest_updated.connect(_on_quest_updated_fanfare)
+	_poll_music_director(0.0)
+	_apply_dynamic_bus_values(true)
 	call_deferred(&"_refresh_ambience")
 
 
 func _on_weather_changed(_mode: StringName) -> void:
 	_refresh_ambience()
+	_poll_music_director(0.0)
 
 
 func _on_time_of_day_changed(hour: float) -> void:
 	check_academy_bell(hour)
+	var band: int = _time_band_for_hour(hour)
+	if _last_time_band != -1 and band != _last_time_band:
+		# Pergantian fase waktu (subuh/pagi/senja/malam) membangunkan musik lembut ala Genshin!
+		if _in_breathing_rest and not _boss_bgm_active and not _open_world_combat_active:
+			_in_breathing_rest = false
+			_breath_timer = 0.0
+	_last_time_band = band
+
+
+func _on_quest_updated_fanfare() -> void:
+	if not _title_bgm_active:
+		trigger_fanfare_duck(0.85, -3.2)
 
 
 ## Memeriksa apakah lonceng jam kuliah Akademi harus berdentang pada jam & wilayah saat ini.
@@ -237,7 +297,27 @@ func check_academy_bell(hour: float) -> bool:
 
 
 func _process(delta: float) -> void:
-	_ambience_check_t -= delta
+	var dt: float = clampf(delta, 0.0, 0.1)
+	if _region_arrival_t > 0.0:
+		_region_arrival_t = maxf(0.0, _region_arrival_t - dt)
+	if _fanfare_duck_t > 0.0:
+		_fanfare_duck_t = maxf(0.0, _fanfare_duck_t - dt)
+		if _fanfare_duck_t <= 0.0:
+			_fanfare_duck_db = 0.0
+
+	var paused_now: bool = get_tree() != null and get_tree().paused
+	if paused_now != _last_paused_state:
+		_last_paused_state = paused_now
+		_director_poll_t = DIRECTOR_POLL_SEC
+		_poll_music_director(0.0)
+	else:
+		_director_poll_t -= dt
+		if _director_poll_t <= 0.0:
+			_director_poll_t = DIRECTOR_POLL_SEC
+			_poll_music_director(DIRECTOR_POLL_SEC)
+	_step_dynamic_smoothing(dt)
+
+	_ambience_check_t -= dt
 	if _ambience_check_t <= 0.0:
 		_ambience_check_t = AMBIENCE_CHECK_SEC
 		_refresh_ambience()
@@ -346,10 +426,16 @@ func set_title_mode(active: bool, fade: float = DEFAULT_FADE) -> void:
 	_title_bgm_active = active
 	if active:
 		_boss_bgm_active = false
+		_boss_phase2_active = false
+		_open_world_combat_active = false
+		_manual_battle_bgm = false
+		_in_breathing_rest = false
+		_breath_timer = 0.0
 		play_music(get_bgm_stream(&"title"), fade)
 	else:
 		var target: AudioStream = BGM_BOSS if _boss_bgm_active else _current_region_bgm
 		play_music(target, fade)
+	_poll_music_director(0.0)
 
 
 func clear_title_mode_flag() -> void:
@@ -357,24 +443,61 @@ func clear_title_mode_flag() -> void:
 
 
 func _on_map_changed(map_path: String, _spawn_id: StringName) -> void:
+	var next_id: StringName = region_bgm_id_for_map(map_path)
+	var changed_track: bool = next_id != _current_region_bgm_id
 	_boss_bgm_active = false
-	_current_region_bgm = region_bgm_for_map(map_path)
+	_boss_phase2_active = false
+	_open_world_combat_active = false
+	_combat_enemy_count = 0
+	_combat_calm_timer = 0.0
+	_manual_battle_bgm = false
+	_current_region_bgm_id = next_id
+	_current_region_bgm = get_bgm_stream(next_id)
+	_player_idle_t = 0.0
+	_last_player_pos_valid = false
+	# Tiba di wilayah baru: bangun dari jeda hening + swell penemuan singkat ala Genshin Impact!
+	if changed_track or _in_breathing_rest:
+		var was_resting: bool = _in_breathing_rest
+		_in_breathing_rest = false
+		_breath_timer = 0.0
+		_region_arrival_t = REGION_ARRIVAL_SWELL_SEC
+		if was_resting and changed_track:
+			_dyn_current_db = maxf(_dyn_current_db, -12.0)
 	if not _title_bgm_active:
-		play_music(_current_region_bgm, DEFAULT_FADE)
+		play_music(_current_region_bgm, 1.35 if changed_track else DEFAULT_FADE)
+	_poll_music_director(0.0)
 	call_deferred(&"_refresh_ambience")
 
 
-func _on_boss_hp_changed(_boss_name: String, cur_hp: int, _cap_hp: int, active: bool) -> void:
+func _on_boss_hp_changed(_boss_name: String, cur_hp: int, cap_hp: int, active: bool) -> void:
 	var want_boss: bool = active and cur_hp > 0
+	var want_phase2: bool = want_boss and cap_hp > 0 and (float(cur_hp) / float(cap_hp)) <= 0.50
+	_boss_phase2_active = want_phase2
 	if want_boss == _boss_bgm_active:
+		_poll_music_director(0.0)
 		return
 	_boss_bgm_active = want_boss
 	if _title_bgm_active:
 		return
 	if _boss_bgm_active:
+		_open_world_combat_active = false
+		var was_resting: bool = _in_breathing_rest
+		_in_breathing_rest = false
+		_breath_timer = 0.0
+		_region_arrival_t = 0.0
+		if was_resting:
+			_dyn_current_db = maxf(_dyn_current_db, -10.0)
+			_dyn_current_cutoff = LPF_OPEN_HZ
+			_apply_dynamic_bus_values(false)
 		play_music(BGM_BOSS, 0.45)
 	else:
-		play_music(_current_region_bgm, 0.8)
+		# Kemenangan bos: meluruh ke jeda hening haru sebelum musik wilayah mengalun masuk lagi!
+		_boss_phase2_active = false
+		_in_breathing_rest = true
+		_breath_timer = 0.0
+		_breath_rest_target = POST_BOSS_BREATH_SEC
+		play_music(_current_region_bgm, 2.2)
+	_poll_music_director(0.0)
 
 
 func _synth_tone(
@@ -822,10 +945,15 @@ func house_interior_stream() -> AudioStream:
 
 
 func play_bgm_id(bgm_id: StringName, fade: float = DEFAULT_FADE) -> void:
+	_manual_battle_bgm = bgm_id == &"battle"
+	if _manual_battle_bgm:
+		_in_breathing_rest = false
+		_breath_timer = 0.0
 	if BGM_FILES.has(bgm_id):
 		play_music(get_bgm_stream(bgm_id), fade)
 	else:
 		play_music(_current_region_bgm, fade)
+	_poll_music_director(0.0)
 
 
 func play_music(stream: AudioStream, fade: float = DEFAULT_FADE, from_position: float = 0.0) -> void:
@@ -837,6 +965,7 @@ func play_music(stream: AudioStream, fade: float = DEFAULT_FADE, from_position: 
 	var incoming: AudioStreamPlayer = _music_b if _active == _music_a else _music_a
 	var outgoing: AudioStreamPlayer = _active
 	incoming.stream = stream
+	incoming.pitch_scale = 1.0
 	incoming.volume_db = -80.0
 	if AudioServer.get_driver_name() != "Dummy":
 		incoming.play(from_position)
@@ -907,6 +1036,7 @@ func set_music_duck(ducked: bool, fade: float = 0.22) -> void:
 	if _music_ducked == ducked:
 		return
 	_music_ducked = ducked
+	_poll_music_director(0.0)
 	_kill_duck_tween()
 	if _active == null:
 		return
@@ -1008,7 +1138,7 @@ func _kill_ambience_tween() -> void:
 		_ambience_tween.kill()
 
 
-func play_sfx(stream: AudioStream, bus: StringName = &"SFX", volume_db: float = 0.0) -> void:
+func play_sfx(stream: AudioStream, bus: StringName = &"SFX", volume_db: float = 0.0, pitch_scale: float = 1.0) -> void:
 	if stream == null or _sfx_pool.is_empty():
 		return
 	var p: AudioStreamPlayer = _sfx_pool[_sfx_next]
@@ -1017,14 +1147,17 @@ func play_sfx(stream: AudioStream, bus: StringName = &"SFX", volume_db: float = 
 	p.stream = stream
 	p.bus = bus
 	p.volume_db = volume_db
+	p.pitch_scale = clampf(pitch_scale, 0.5, 2.0)
 	if AudioServer.get_driver_name() != "Dummy":
 		p.play()
 
 
-func play_sfx_id(sfx_id: StringName, bus: StringName = &"SFX", volume_db: float = -6.0) -> void:
+func play_sfx_id(sfx_id: StringName, bus: StringName = &"SFX", volume_db: float = -6.0, pitch_scale: float = 1.0) -> void:
+	if sfx_id == &"level_up" or sfx_id == &"chest":
+		trigger_fanfare_duck(0.95, -3.8)
 	if _sfx_bank.has(sfx_id):
 		var stream: AudioStream = _sfx_bank[sfx_id]
-		play_sfx(stream, bus, volume_db)
+		play_sfx(stream, bus, volume_db, pitch_scale)
 
 
 func get_voice_profiles() -> Array[StringName]:
@@ -1040,7 +1173,14 @@ func play_footstep(surface: StringName, is_running: bool = false) -> void:
 	var normalized: StringName = surface
 	if normalized not in [&"dirt", &"grass", &"stone", &"water", &"sand", &"snow", &"wood", &"swamp"]:
 		normalized = &"dirt"
-	play_sfx_id(StringName("step_%s" % normalized), &"SFX", -10.5 if is_running else -13.5)
+	play_sfx_id(StringName("step_%s" % normalized), &"SFX", -10.5 if is_running else -13.5, 1.0)
+
+
+func play_footstep_pitched(surface: StringName, pitch: float = 1.0, volume_db: float = -12.0) -> void:
+	var normalized: StringName = surface
+	if normalized not in [&"dirt", &"grass", &"stone", &"water", &"sand", &"snow", &"wood", &"swamp"]:
+		normalized = &"dirt"
+	play_sfx_id(StringName("step_%s" % normalized), &"SFX", volume_db, pitch)
 
 
 func play_ui(stream: AudioStream) -> void:
@@ -1059,3 +1199,407 @@ func set_bus_volume(bus_name: StringName, linear: float) -> void:
 	var clamped: float = clampf(linear, 0.0, 1.0)
 	AudioServer.set_bus_mute(idx, clamped <= 0.0)
 	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(clamped, 0.0001)))
+
+
+# =========================================================================
+# ADAPTIVE MUSIC DIRECTOR (DINAMIKA KOMPOSISI ALA GENSHIN IMPACT)
+# =========================================================================
+
+func get_music_mood() -> StringName:
+	return _music_mood
+
+
+func get_dynamic_music_db() -> float:
+	return _dyn_current_db
+
+
+func get_dynamic_music_cutoff_hz() -> float:
+	return _dyn_current_cutoff
+
+
+func get_dynamic_ambience_db() -> float:
+	return _dyn_current_amb_db
+
+
+func is_in_breathing_rest() -> bool:
+	return _in_breathing_rest
+
+
+func is_open_world_combat_music_active() -> bool:
+	return _open_world_combat_active
+
+
+func trigger_fanfare_duck(duration: float = 0.95, dip_db: float = -3.8) -> void:
+	_fanfare_duck_t = maxf(_fanfare_duck_t, maxf(0.15, duration))
+	_fanfare_duck_db = minf(_fanfare_duck_db, clampf(dip_db, -12.0, 0.0))
+
+
+func _setup_dynamic_bus_effects() -> void:
+	var m_idx: int = AudioServer.get_bus_index(&"Music")
+	if m_idx != -1:
+		_music_lpf_fx = AudioEffectLowPassFilter.new()
+		_music_lpf_fx.cutoff_hz = LPF_OPEN_HZ
+		_music_lpf_fx.resonance = 0.5
+		AudioServer.add_bus_effect(m_idx, _music_lpf_fx)
+		_music_amp_fx = AudioEffectAmplify.new()
+		_music_amp_fx.volume_db = 0.0
+		AudioServer.add_bus_effect(m_idx, _music_amp_fx)
+	var a_idx: int = AudioServer.get_bus_index(&"Ambience")
+	if a_idx != -1:
+		_amb_amp_fx = AudioEffectAmplify.new()
+		_amb_amp_fx.volume_db = 0.0
+		AudioServer.add_bus_effect(a_idx, _amb_amp_fx)
+
+
+func _teardown_dynamic_bus_effects() -> void:
+	var m_idx: int = AudioServer.get_bus_index(&"Music")
+	if m_idx != -1:
+		for i: int in range(AudioServer.get_bus_effect_count(m_idx) - 1, -1, -1):
+			var fx: AudioEffect = AudioServer.get_bus_effect(m_idx, i)
+			if fx == _music_amp_fx or fx == _music_lpf_fx:
+				AudioServer.remove_bus_effect(m_idx, i)
+	var a_idx: int = AudioServer.get_bus_index(&"Ambience")
+	if a_idx != -1:
+		for i: int in range(AudioServer.get_bus_effect_count(a_idx) - 1, -1, -1):
+			if AudioServer.get_bus_effect(a_idx, i) == _amb_amp_fx:
+				AudioServer.remove_bus_effect(a_idx, i)
+	_music_lpf_fx = null
+	_music_amp_fx = null
+	_amb_amp_fx = null
+
+
+static func _time_band_for_hour(world_hour: float) -> int:
+	var h: float = fposmod(world_hour, 24.0)
+	if h >= 19.5 or h < 5.0:
+		return 3 # Malam & dini hari
+	if h >= 16.5:
+		return 2 # Senja / Golden Hour
+	if h >= 10.5:
+		return 1 # Siang cerah
+	return 0 # Pagi / Fajar
+
+
+func _count_active_engaging_enemies(player: Node2D) -> int:
+	if player == null or not is_instance_valid(player) or get_tree() == null:
+		return 0
+	var count: int = 0
+	var ppos: Vector2 = player.global_position
+	for n: Node in get_tree().get_nodes_in_group(&"enemies"):
+		if not (n is EnemyBase) or not is_instance_valid(n):
+			continue
+		var eb: EnemyBase = n as EnemyBase
+		if eb.hp <= 0 or not eb.is_visible_in_tree():
+			continue
+		if eb.global_position.distance_squared_to(ppos) > COMBAT_ENGAGE_RADIUS_SQ:
+			continue
+		if eb.state_machine != null:
+			var sname: StringName = eb.state_machine.current_state_name()
+			if sname in [&"Chase", &"Windup", &"Attack", &"Recover", &"Hurt"]:
+				count += 1
+	return count
+
+
+func _exploration_phrase_durations(bgm_id: StringName, is_night: bool, is_rain: bool, is_dark_cave: bool) -> Vector2:
+	# x = durasi main musik tenang (dtk), y = durasi jeda hening bernapas (dtk) ala Genshin Impact
+	var play_sec: float = 78.0
+	var rest_sec: float = 20.0
+	if bgm_id in [&"village", &"city", &"academy"]:
+		play_sec = 95.0
+		rest_sec = 15.0
+	elif is_dark_cave or bgm_id in [&"deepwood", &"swamp", &"snow", &"indoor"]:
+		play_sec = 64.0
+		rest_sec = 25.0
+	if is_night or is_rain:
+		play_sec = minf(play_sec, 68.0)
+		rest_sec += 5.0
+	return Vector2(play_sec, rest_sec)
+
+
+## Fungsi komposisi murni: menentukan target dB musik, LowPass cutoff, dB ambien, pitch, & kelancaran transisi.
+static func compute_music_dynamics(params: Dictionary) -> Dictionary:
+	var is_title: bool = bool(params.get("is_title", false))
+	var is_paused: bool = bool(params.get("is_paused", false))
+	var is_dialogue: bool = bool(params.get("is_dialogue", false))
+	var is_boss: bool = bool(params.get("is_boss", false))
+	var is_boss_p2: bool = bool(params.get("is_boss_phase2", false))
+	var is_combat: bool = bool(params.get("is_combat", false))
+	var combat_count: int = int(params.get("combat_count", 0))
+	var low_hp: bool = bool(params.get("low_hp", false))
+	var is_rest: bool = bool(params.get("is_breathing_rest", false))
+	var region_bgm_id: StringName = params.get("region_bgm_id", &"village") as StringName
+	var world_hour: float = float(params.get("world_hour", 12.0))
+	var is_rain: bool = bool(params.get("is_rain", false))
+	var is_indoor: bool = bool(params.get("is_indoor", false))
+	var is_dark_cave: bool = bool(params.get("is_dark_cave", false))
+	var arrival_ratio: float = clampf(float(params.get("arrival_ratio", 0.0)), 0.0, 1.0)
+	var is_still_idle: bool = bool(params.get("is_still_idle", false))
+	var fanfare_db: float = float(params.get("fanfare_db", 0.0))
+
+	var mood: StringName = &"explore_wild"
+	var music_db: float = -5.2
+	var cutoff_hz: float = LPF_OPEN_HZ
+	var amb_db: float = 0.0
+	var pitch: float = 1.0
+	var smooth_tau: float = 0.9
+
+	if is_title:
+		mood = &"title"
+		music_db = -1.5
+		cutoff_hz = LPF_OPEN_HZ
+		amb_db = -12.0
+		smooth_tau = 0.65
+	elif is_boss:
+		if is_boss_p2:
+			mood = &"boss_phase2"
+			music_db = 0.0
+			amb_db = -10.0
+			pitch = 1.025
+			smooth_tau = 0.45
+		else:
+			mood = &"boss_phase1"
+			music_db = -1.0
+			amb_db = -8.0
+			smooth_tau = 0.40
+		cutoff_hz = LPF_OPEN_HZ
+	elif is_combat or region_bgm_id == &"battle":
+		if combat_count >= 2 or low_hp:
+			mood = &"combat_intense"
+			music_db = -0.8
+			amb_db = -7.0
+		else:
+			mood = &"combat"
+			music_db = -1.8
+			amb_db = -5.5
+		cutoff_hz = LPF_OPEN_HZ
+		smooth_tau = 0.35
+	elif is_rest:
+		mood = &"breathing_rest"
+		music_db = BREATHING_SILENCE_DB
+		cutoff_hz = 3200.0
+		amb_db = 2.5
+		smooth_tau = 1.45
+	else:
+		# Eksplorasi damai: komposisi organik berdasarkan lokasi, waktu hari, cuaca, kedatangan, & keheningan!
+		var tband: int = _time_band_for_hour(world_hour)
+		if is_dark_cave:
+			mood = &"cave_mystery"
+			music_db = -8.5
+			cutoff_hz = 4600.0
+			amb_db = 2.0
+			smooth_tau = 1.15
+		elif is_indoor:
+			mood = &"indoor"
+			music_db = -7.2
+			cutoff_hz = 7200.0
+			amb_db = 0.5
+			smooth_tau = 0.90
+		elif tband == 3:
+			mood = &"night"
+			music_db = -9.2
+			cutoff_hz = 4800.0
+			amb_db = 2.4
+			smooth_tau = 1.40
+		elif tband == 2:
+			mood = &"sunset"
+			music_db = -6.5
+			cutoff_hz = 10500.0
+			amb_db = 1.0
+			smooth_tau = 1.25
+		elif region_bgm_id in [&"village", &"city", &"academy"]:
+			mood = &"explore_town"
+			music_db = -4.0
+			cutoff_hz = 18500.0
+			amb_db = -1.0
+			smooth_tau = 1.05
+		else:
+			mood = &"explore_wild"
+			music_db = -5.2
+			cutoff_hz = 18500.0
+			amb_db = 0.5
+			smooth_tau = 1.05
+
+		if region_bgm_id in [&"deepwood", &"swamp"] and not is_dark_cave and not is_indoor:
+			music_db -= 2.0
+			cutoff_hz = minf(cutoff_hz, 6800.0)
+			amb_db += 1.2
+		if is_rain and not is_indoor and not is_dark_cave:
+			mood = &"rain"
+			music_db -= 2.4
+			cutoff_hz = minf(cutoff_hz, 5800.0)
+			amb_db += 2.5
+		if arrival_ratio > 0.01 and not is_dark_cave:
+			# Region Discovery Swell ala Genshin: musik mengembang hangat sesaat saat menginjak wilayah baru!
+			music_db = minf(music_db + 1.6 * arrival_ratio, -1.5)
+			cutoff_hz = lerpf(cutoff_hz, LPF_OPEN_HZ, arrival_ratio * 0.65)
+			if mood in [&"explore_town", &"explore_wild"]:
+				mood = &"region_arrival"
+		elif is_still_idle and not is_indoor:
+			# Pemain diam menikmati pemandangan > 15 dtk: musik melandai memberi ruang ke suara alam
+			mood = &"stillness"
+			music_db -= 2.2
+			cutoff_hz = minf(cutoff_hz, 6500.0)
+			amb_db += 1.5
+			smooth_tau = 1.60
+
+	# Lapisan overlay: Menu Jeda / Modal (muffled khas Genshin!) & Dialog NPC & Fanfare Hadiah
+	if is_paused and not is_title:
+		mood = &"paused"
+		if music_db > BREATHING_SILENCE_DB + 6.0:
+			music_db = minf(music_db - 4.5, -9.5)
+		cutoff_hz = minf(cutoff_hz, 2400.0)
+		amb_db = minf(amb_db, -5.0)
+		pitch = 1.0
+		smooth_tau = 0.18
+	elif is_dialogue and not is_title:
+		mood = &"dialogue"
+		cutoff_hz = minf(cutoff_hz, 3600.0)
+		amb_db = minf(amb_db, -3.5)
+		smooth_tau = 0.22
+
+	if fanfare_db < -0.05 and music_db > BREATHING_SILENCE_DB + 6.0:
+		music_db += fanfare_db
+		smooth_tau = minf(smooth_tau, 0.14)
+
+	return {
+		"mood": mood,
+		"music_db": clampf(music_db, BREATHING_SILENCE_DB, 0.5),
+		"cutoff_hz": clampf(cutoff_hz, 1800.0, LPF_OPEN_HZ),
+		"ambience_db": clampf(amb_db, -14.0, 4.0),
+		"pitch": clampf(pitch, 0.95, 1.06),
+		"smooth_tau": clampf(smooth_tau, 0.12, 2.0),
+	}
+
+
+func _poll_music_director(step_sec: float) -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	var tree_paused: bool = get_tree() != null and get_tree().paused
+	var world_hour: float = gs.world_hour if gs != null else 12.0
+	var is_indoor: bool = gs.is_indoor if gs != null else false
+	var is_dark_cave: bool = gs.is_dark_cave if gs != null else false
+	var is_rain: bool = WeatherOverlay.ref != null and WeatherOverlay.ref.weather_mode == &"rain"
+	var low_hp: bool = gs != null and gs.max_hp > 0 and (float(gs.hp) / float(gs.max_hp)) <= 0.30
+
+	var player: Node2D = SceneService.ref.get_current_player() if SceneService.ref != null else null
+	if not tree_paused and not _title_bgm_active and player != null and is_instance_valid(player):
+		if _last_player_pos_valid and player.global_position.distance_squared_to(_last_player_pos) <= 4.0:
+			_player_idle_t = minf(_player_idle_t + step_sec, IDLE_STILLNESS_SEC + 5.0)
+		else:
+			_player_idle_t = 0.0
+		_last_player_pos = player.global_position
+		_last_player_pos_valid = true
+	elif tree_paused:
+		pass
+	else:
+		_player_idle_t = 0.0
+
+	# 1. Deteksi pertempuran dunia terbuka otomatis -> crossfade cepat ke `bgm_battle.mp3` (kecuali saat Boss/Title/Indoor!)
+	if not tree_paused and not _title_bgm_active and not is_indoor:
+		_combat_enemy_count = _count_active_engaging_enemies(player)
+		if not _boss_bgm_active and _current_region_bgm_id != &"battle":
+			if _combat_enemy_count > 0:
+				_combat_calm_timer = 0.0
+				if not _open_world_combat_active:
+					_open_world_combat_active = true
+					var was_resting: bool = _in_breathing_rest
+					_in_breathing_rest = false
+					_breath_timer = 0.0
+					_region_arrival_t = 0.0
+					if was_resting:
+						_dyn_current_db = maxf(_dyn_current_db, -10.0)
+						_dyn_current_cutoff = LPF_OPEN_HZ
+						_apply_dynamic_bus_values(false)
+					play_music(BGM_BATTLE, 0.45)
+			elif _open_world_combat_active:
+				_combat_calm_timer += step_sec
+				if _combat_calm_timer >= COMBAT_EXIT_HOLD_SEC:
+					_open_world_combat_active = false
+					_combat_calm_timer = 0.0
+					# Pasca-tempur ala Genshin: meluruh lembut ke jeda napas 5,5 dtk sebelum musik wilayah kembali!
+					_in_breathing_rest = true
+					_breath_timer = 0.0
+					_breath_rest_target = POST_COMBAT_BREATH_SEC
+					play_music(_current_region_bgm, 2.2)
+	else:
+		_combat_enemy_count = 0
+
+	# 2. Siklus napas eksplorasi damai (main 64–95 dtk -> hening alami 15–30 dtk -> mengembang kembali)
+	var in_calm_explore: bool = (
+		not tree_paused
+		and not _title_bgm_active
+		and not _boss_bgm_active
+		and not _open_world_combat_active
+		and not _manual_battle_bgm
+		and not _music_ducked
+		and _current_region_bgm_id != &"battle"
+	)
+	if in_calm_explore and step_sec > 0.0:
+		var is_night_now: bool = _time_band_for_hour(world_hour) == 3
+		var dur: Vector2 = _exploration_phrase_durations(_current_region_bgm_id, is_night_now, is_rain, is_dark_cave)
+		_breath_timer += step_sec
+		if _in_breathing_rest:
+			if _breath_timer >= _breath_rest_target:
+				_in_breathing_rest = false
+				_breath_timer = 0.0
+		else:
+			if _breath_timer >= dur.x:
+				_in_breathing_rest = true
+				_breath_timer = 0.0
+				_breath_rest_target = dur.y
+
+	var arrival_ratio: float = clampf(_region_arrival_t / REGION_ARRIVAL_SWELL_SEC, 0.0, 1.0)
+	var res: Dictionary = compute_music_dynamics({
+		"is_title": _title_bgm_active,
+		"is_paused": tree_paused,
+		"is_dialogue": _music_ducked,
+		"is_boss": _boss_bgm_active,
+		"is_boss_phase2": _boss_phase2_active,
+		"is_combat": _open_world_combat_active or _manual_battle_bgm,
+		"combat_count": _combat_enemy_count,
+		"low_hp": low_hp,
+		"is_breathing_rest": _in_breathing_rest,
+		"region_bgm_id": _current_region_bgm_id,
+		"world_hour": world_hour,
+		"is_rain": is_rain,
+		"is_indoor": is_indoor,
+		"is_dark_cave": is_dark_cave,
+		"arrival_ratio": arrival_ratio,
+		"is_still_idle": _player_idle_t >= IDLE_STILLNESS_SEC,
+		"fanfare_db": _fanfare_duck_db if _fanfare_duck_t > 0.0 else 0.0,
+	})
+	_music_mood = res["mood"] as StringName
+	_dyn_target_db = float(res["music_db"])
+	_dyn_target_cutoff = float(res["cutoff_hz"])
+	_dyn_target_amb_db = float(res["ambience_db"])
+	_dyn_target_pitch = float(res["pitch"])
+	_dyn_smooth_tau = float(res["smooth_tau"])
+
+
+func _step_dynamic_smoothing(dt: float) -> void:
+	var alpha: float = 1.0 - exp(-dt / maxf(0.05, _dyn_smooth_tau))
+	var changed: bool = false
+	if absf(_dyn_target_db - _dyn_current_db) > 0.02:
+		_dyn_current_db = lerpf(_dyn_current_db, _dyn_target_db, alpha)
+		changed = true
+	if absf(_dyn_target_cutoff - _dyn_current_cutoff) > 18.0:
+		_dyn_current_cutoff = lerpf(_dyn_current_cutoff, _dyn_target_cutoff, alpha)
+		changed = true
+	if absf(_dyn_target_amb_db - _dyn_current_amb_db) > 0.02:
+		_dyn_current_amb_db = lerpf(_dyn_current_amb_db, _dyn_target_amb_db, alpha)
+		changed = true
+	if _active != null and absf(_dyn_target_pitch - _active.pitch_scale) > 0.0008:
+		_active.pitch_scale = lerpf(_active.pitch_scale, _dyn_target_pitch, alpha)
+	if changed:
+		_apply_dynamic_bus_values(false)
+
+
+func _apply_dynamic_bus_values(force: bool) -> void:
+	if force:
+		_dyn_current_db = _dyn_target_db
+		_dyn_current_cutoff = _dyn_target_cutoff
+		_dyn_current_amb_db = _dyn_target_amb_db
+	if _music_amp_fx != null:
+		_music_amp_fx.volume_db = _dyn_current_db
+	if _music_lpf_fx != null:
+		_music_lpf_fx.cutoff_hz = _dyn_current_cutoff
+	if _amb_amp_fx != null:
+		_amb_amp_fx.volume_db = _dyn_current_amb_db

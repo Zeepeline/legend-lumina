@@ -64,6 +64,15 @@ const REGIONAL_OFFERS: Dictionary = {
 			"reward_items": {"shard": 1},
 			"icon_id": &"shard",
 		},
+		{
+			"id": &"barter_rd_ember_extract",
+			"name_key": "barter_rd_ember_extract_name",
+			"cost_gold": 0,
+			"give_items": {"jelly": 2, "ore": 1},
+			"reward_gold": 12,
+			"reward_items": {"ember_gel": 1},
+			"icon_id": &"ember_gel",
+		},
 	],
 	&"kgate": [
 		{
@@ -84,6 +93,15 @@ const REGIONAL_OFFERS: Dictionary = {
 			"reward_items": {"shard": 1},
 			"icon_id": &"shard",
 		},
+		{
+			"id": &"barter_city_ember_bounty",
+			"name_key": "barter_city_ember_bounty_name",
+			"cost_gold": 0,
+			"give_items": {"ember_gel": 2},
+			"reward_gold": 20,
+			"reward_items": {"hi_potion": 1},
+			"icon_id": &"hi_potion",
+		},
 	],
 	&"kpasar": [
 		{
@@ -103,6 +121,15 @@ const REGIONAL_OFFERS: Dictionary = {
 			"reward_gold": 25,
 			"reward_items": {"shard": 1},
 			"icon_id": &"shard",
+		},
+		{
+			"id": &"barter_mkt_ember_bounty",
+			"name_key": "barter_city_ember_bounty_name",
+			"cost_gold": 0,
+			"give_items": {"ember_gel": 2},
+			"reward_gold": 25,
+			"reward_items": {"hi_potion": 1},
+			"icon_id": &"hi_potion",
 		},
 	],
 }

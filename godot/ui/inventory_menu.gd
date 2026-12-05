@@ -8,17 +8,16 @@ const DOUBLE_TAP_MS: int = 400
 const TWEEN_DUR: float = 0.12
 const TAB_ORDER: Array[String] = ["items", "weapons", "armors", "charms"]
 
-const SLOT_TEX: Texture2D = preload("res://assets/art/ui/slot.png")
-const SLOT_SEL_TEX: Texture2D = preload("res://assets/art/ui/slot_sel.png")
-const HERO_TEX_MC2: Texture2D = preload("res://assets/art/hero/hero_mc2.png")
-const HERO_TEX_SLAVE: Texture2D = preload("res://assets/art/hero/hero_mc2_slave.png")
+const MC_PIXEL_SKIN: String = "outlander_m_v7"
+const HERO_TEX_MC2: Texture2D = preload("res://assets/rig/outlander_m_v7/sheet.png")
+const HERO_TEX_SLAVE: Texture2D = HERO_TEX_MC2
 
-const COL_INK: Color = Color(0.329, 0.098, 0.125, 1.0)
-const COL_MUTED: Color = Color(0.45, 0.31, 0.22, 1.0)
-const COL_GAIN: Color = Color(0.14, 0.48, 0.21, 1.0)
-const COL_LOSS: Color = Color(0.68, 0.16, 0.13, 1.0)
-const COL_EQ_BADGE: Color = Color(0.11, 0.44, 0.19, 1.0)
-const COL_FORGE_BADGE: Color = Color(0.64, 0.16, 0.11, 1.0)
+const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
+const COL_MUTED: Color = Color(0.353, 0.302, 0.361, 1.0)
+const COL_GAIN: Color = Color(0.122, 0.302, 0.361, 1.0)
+const COL_LOSS: Color = Color(0.686, 0.212, 0.184, 1.0)
+const COL_EQ_BADGE: Color = Color(0.122, 0.302, 0.361, 1.0)
+const COL_FORGE_BADGE: Color = Color(0.68, 0.21, 0.18, 1.0)
 
 static var _icon_cache: Dictionary = {}
 
@@ -42,7 +41,7 @@ static var _icon_cache: Dictionary = {}
 @onready var _charm_icon: TextureRect = %CharmIcon
 @onready var _charm_name_lbl: Label = %CharmName
 @onready var stats_grid: GridContainer = %StatsGrid
-@onready var stat_divider: ColorRect = %StatDivider
+@onready var stat_divider: Control = %StatDivider
 @onready var stat_pts_label: Label = %StatPtsLabel
 @onready var stat_upgrade_box: HBoxContainer = %StatUpgradeBox
 @onready var count_label: Label = %CountLabel
@@ -64,8 +63,9 @@ var _slot_qty_labels: Array[Label] = []
 var _stat_val_labels: Dictionary = {}
 var _upgrade_btns: Dictionary = {}
 var _fig_atlas: AtlasTexture = null
-var _sb: StyleBoxTexture = null
-var _sb_sel: StyleBoxTexture = null
+var _sb: StorybookStyleBox = null
+var _sb_sel: StorybookStyleBox = null
+var _slot_sbs: Array[StorybookStyleBox] = []
 var _open_tween: Tween = null
 var _last_click_idx: int = -1
 var _last_click_ms: int = 0
@@ -223,13 +223,24 @@ static func format_delta_summary(gs: GameStateStore, entry_id: StringName, kind:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	_sb = _make_sb(SLOT_TEX)
-	_sb_sel = _make_sb(SLOT_SEL_TEX)
+	_slot_sbs.clear()
+	for s_i: int in 4:
+		var slot_sb: StorybookStyleBox = StorybookStyleBox.create(&"slot", 101 + s_i * 7)
+		slot_sb.draw_shadow = false
+		slot_sb.corner_radius = 3.2
+		slot_sb.wobble_amp = 0.36
+		_slot_sbs.append(slot_sb)
+	_sb = _slot_sbs[0]
+	_sb_sel = StorybookStyleBox.create(&"slot_sel", 129)
+	_sb_sel.draw_shadow = false
+	_sb_sel.corner_radius = 3.2
+	_sb_sel.wobble_amp = 0.38
 
 	var fig_at: AtlasTexture = AtlasTexture.new()
 	fig_at.atlas = HERO_TEX_SLAVE
-	fig_at.region = Rect2(18, 8, 28, 48)
+	fig_at.region = PixelKitRig.get_skin_idle_rect(MC_PIXEL_SKIN)
 	_fig_atlas = fig_at
+	figure_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	figure_tex.texture = _fig_atlas
 
 	title_label.text = tr("ui_bag_title")
@@ -255,6 +266,7 @@ func _ready() -> void:
 		EventsBus.ref.player_stats_changed.connect(_rebuild_if_open)
 		EventsBus.ref.skin_changed.connect(_on_skin_changed)
 		EventsBus.ref.touch_controls_toggled.connect(_on_touch_toggled)
+	GrimoireOrnaments.attach_panel_vines(root_panel, get_node_or_null("Center/Root/Panel") as Control, true)
 	_update_hint()
 
 
@@ -287,12 +299,13 @@ func _build_slot_grid() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.expand_icon = false
+		var base_sb: StorybookStyleBox = _slot_sbs[i % _slot_sbs.size()]
 		for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			b.add_theme_stylebox_override(st, _sb)
+			b.add_theme_stylebox_override(st, base_sb)
 
 		var eq_lbl: Label = Label.new()
 		eq_lbl.name = "EqBadge"
-		eq_lbl.position = Vector2(3, 2)
+		eq_lbl.position = Vector2(4, 3)
 		eq_lbl.size = Vector2(10, 10)
 		eq_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		eq_lbl.text = "E"
@@ -305,8 +318,8 @@ func _build_slot_grid() -> void:
 		qty_lbl.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 		qty_lbl.offset_left = -24.0
 		qty_lbl.offset_top = -12.0
-		qty_lbl.offset_right = -3.0
-		qty_lbl.offset_bottom = -2.0
+		qty_lbl.offset_right = -4.0
+		qty_lbl.offset_bottom = -3.0
 		qty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		qty_lbl.visible = false
@@ -354,13 +367,11 @@ func _build_stat_upgrade_buttons() -> void:
 		var base_sb: StyleBox = get_theme_stylebox(st, "Button")
 		if base_sb != null:
 			var dup_sb: StyleBox = base_sb.duplicate()
-			if dup_sb is StyleBoxTexture:
-				var sb_tex: StyleBoxTexture = dup_sb as StyleBoxTexture
-				sb_tex.content_margin_left = 3.0
-				sb_tex.content_margin_right = 3.0
-				sb_tex.content_margin_top = 4.0 if st == "pressed" else 3.0
-				sb_tex.content_margin_bottom = 2.0 if st == "pressed" else 3.0
-				btn_styles[st] = sb_tex
+			dup_sb.content_margin_left = 3.0
+			dup_sb.content_margin_right = 3.0
+			dup_sb.content_margin_top = 4.0 if st == "pressed" else 3.0
+			dup_sb.content_margin_bottom = 2.0 if st == "pressed" else 3.0
+			btn_styles[st] = dup_sb
 	for spec: Array in [
 		[&"hp", "+HP"],
 		[&"mp", "+MP"],
@@ -377,16 +388,6 @@ func _build_stat_upgrade_buttons() -> void:
 		btn.pressed.connect(func() -> void: _on_spend_stat(stat_id))
 		stat_upgrade_box.add_child(btn)
 		_upgrade_btns[stat_id] = btn
-
-
-func _make_sb(tex: Texture2D) -> StyleBoxTexture:
-	var sb: StyleBoxTexture = StyleBoxTexture.new()
-	sb.texture = tex
-	sb.texture_margin_left = 3.0
-	sb.texture_margin_top = 3.0
-	sb.texture_margin_right = 3.0
-	sb.texture_margin_bottom = 3.0
-	return sb
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -546,6 +547,7 @@ func _update_skin_portrait() -> void:
 	if _fig_atlas == null or gs == null:
 		return
 	_fig_atlas.atlas = HERO_TEX_MC2 if gs.skin_id == &"mc2" else HERO_TEX_SLAVE
+	_fig_atlas.region = PixelKitRig.get_skin_idle_rect(MC_PIXEL_SKIN)
 
 
 func _update_hint() -> void:
@@ -706,7 +708,7 @@ func _select_slot(idx: int) -> void:
 	_selected = idx
 	for i: int in _slot_btns.size():
 		var b: Button = _slot_btns[i]
-		var sb: StyleBoxTexture = _sb_sel if (i == _selected and i < _entries.size()) else _sb
+		var sb: StyleBox = _sb_sel if (i == _selected and i < _entries.size()) else _slot_sbs[i % _slot_sbs.size()]
 		for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 			b.add_theme_stylebox_override(st, sb)
 	var entry: Dictionary = _entries[_selected] if _selected >= 0 and _selected < _entries.size() else {}

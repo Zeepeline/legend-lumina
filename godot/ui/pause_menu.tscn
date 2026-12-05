@@ -2,13 +2,13 @@
 
 [ext_resource type="Script" path="res://ui/pause_menu.gd" id="1_pause"]
 [ext_resource type="Script" path="res://ui/hud_bar.gd" id="2_bar"]
-[ext_resource type="Texture2D" path="res://assets/art/hero/hero_mc2_slave.png" id="3_hero"]
+[ext_resource type="Texture2D" path="res://assets/rig/outlander_m_v7/sheet.png" id="3_hero"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/seal_close.png" id="4_seal"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_coin.png" id="5_coin"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_face"]
 atlas = ExtResource("3_hero")
-region = Rect2(20, 6, 24, 24)
+region = Rect2(1, 1, 22, 22)
 
 [node name="PauseMenu" type="Control"]
 process_mode = 3
@@ -28,7 +28,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.024, 0.004, 0.02, 0.55)
+color = Color(0.08, 0.06, 0.11, 0.56)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -40,25 +40,25 @@ grow_vertical = 2
 
 [node name="Root" type="Control" parent="Center"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(428, 244)
+custom_minimum_size = Vector2(436, 250)
 layout_mode = 2
 
 [node name="Panel" type="PanelContainer" parent="Center/Root"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_top = 16.0
-offset_right = 428.0
-offset_bottom = 244.0
+offset_right = 436.0
+offset_bottom = 250.0
 
 [node name="MainHBox" type="HBoxContainer" parent="Center/Root/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 7
 
 [node name="Left" type="PanelContainer" parent="Center/Root/Panel/MainHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(154, 0)
+custom_minimum_size = Vector2(158, 0)
 layout_mode = 2
-theme_type_variation = &"SlotPanel"
+theme_type_variation = &"ParchmentPanel"
 
 [node name="VBox" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Left"]
 layout_mode = 2
@@ -103,7 +103,7 @@ text_overrun_behavior = 3
 [node name="SessionLocLabel" type="Label" parent="Center/Root/Panel/MainHBox/Left/VBox/SessionCard/HBox/MetaVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
 text = "Desa Lumina"
 clip_text = true
 text_overrun_behavior = 3
@@ -124,7 +124,7 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.55, 0.34, 0.07, 1)
+theme_override_colors/font_color = Color(0.478, 0.322, 0.098, 1)
 text = "40 G · H1 09:00"
 clip_text = true
 text_overrun_behavior = 3
@@ -133,6 +133,7 @@ text_overrun_behavior = 3
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 21)
 layout_mode = 2
+theme_type_variation = &"PrimaryButton"
 text = "Lanjutkan"
 
 [node name="StartStoryBtn" type="Button" parent="Center/Root/Panel/MainHBox/Left/VBox"]
@@ -152,7 +153,7 @@ theme_override_constants/separation = 3
 [node name="SlotPreviewLabel" type="Label" parent="Center/Root/Panel/MainHBox/Left/VBox/SaveCard/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
 text = "Slot 1 · Kosong"
 clip_text = true
 text_overrun_behavior = 3
@@ -195,7 +196,7 @@ text = "Judul"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 5
 
 [node name="GameplayCard" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Right"]
 layout_mode = 2
@@ -212,7 +213,7 @@ text = "Permainan & Bantuan"
 
 [node name="SkinBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 17)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 text = "Ganti Tokoh"
 clip_text = true
@@ -224,7 +225,7 @@ theme_override_constants/separation = 4
 
 [node name="RelaxedBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox/Row1"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 17)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Mode Santai"
@@ -233,7 +234,7 @@ text_overrun_behavior = 3
 
 [node name="TouchBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox/Row1"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 17)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Kontrol Sentuh"
@@ -246,7 +247,7 @@ theme_override_constants/separation = 4
 
 [node name="AimBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox/Row2"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 17)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Bidik Bantu"
@@ -255,7 +256,7 @@ text_overrun_behavior = 3
 
 [node name="QuestCompassBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox/Row2"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 17)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Arah Misi"
@@ -281,7 +282,7 @@ theme_override_constants/separation = 4
 
 [node name="MinimapBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox/Row3"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 17)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Minimap"
@@ -290,7 +291,7 @@ text_overrun_behavior = 3
 
 [node name="VisualQualityBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox/Row3"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 17)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Efek Suasana"
@@ -299,7 +300,7 @@ text_overrun_behavior = 3
 
 [node name="FullscreenBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 17)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 text = "Layar Penuh"
 clip_text = true
@@ -329,7 +330,7 @@ theme_override_constants/separation = 2
 
 [node name="MusicVolBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox/AudioRow/MusicCol"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 17)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 text = "Musik: 75%"
 clip_text = true
@@ -340,7 +341,8 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 script = ExtResource("2_bar")
-bg_color = Color(0.24, 0.14, 0.1, 0.9)
+bg_color = Color(0.227, 0.18, 0.251, 0.94)
+border_color = Color(0.137, 0.11, 0.102, 1)
 fill_top = Color(0.84, 0.6, 0.2, 1)
 fill_bottom = Color(0.62, 0.4, 0.11, 1)
 highlight = Color(0.98, 0.84, 0.46, 1)
@@ -352,7 +354,7 @@ theme_override_constants/separation = 2
 
 [node name="SfxVolBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox/AudioRow/SfxCol"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 17)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 text = "SFX: 85%"
 clip_text = true
@@ -363,14 +365,15 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 script = ExtResource("2_bar")
-bg_color = Color(0.24, 0.14, 0.1, 0.9)
+bg_color = Color(0.227, 0.18, 0.251, 0.94)
+border_color = Color(0.137, 0.11, 0.102, 1)
 fill_top = Color(0.24, 0.62, 0.72, 1)
 fill_bottom = Color(0.14, 0.42, 0.5, 1)
 highlight = Color(0.55, 0.86, 0.92, 1)
 
 [node name="TitlePlate" type="PanelContainer" parent="Center/Root"]
 layout_mode = 0
-offset_left = 8.0
+offset_left = 10.0
 offset_right = 152.0
 offset_bottom = 19.0
 theme_type_variation = &"PlankPanel"
@@ -387,9 +390,9 @@ text_overrun_behavior = 3
 [node name="CloseBtn" type="TextureButton" parent="Center/Root"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 410.0
+offset_left = 418.0
 offset_top = 5.0
-offset_right = 430.0
+offset_right = 438.0
 offset_bottom = 25.0
 focus_mode = 0
 texture_normal = ExtResource("4_seal")

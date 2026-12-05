@@ -35,8 +35,8 @@ var _joy_origin: Vector2 = Vector2(36.0, 36.0)
 var _knob_offset: Vector2 = Vector2.ZERO
 var _t: float = 0.0
 var _halo_acc: float = 0.0
-var _sb_badge_ok: StyleBoxFlat = null
-var _sb_badge_crit: StyleBoxFlat = null
+var _sb_badge_ok: StorybookStyleBox = null
+var _sb_badge_crit: StorybookStyleBox = null
 
 
 ## Mengekstrak kata kerja interaksi ringkas ("Bicara", "Buka Peti") tanpa awalan "[E]".
@@ -133,14 +133,15 @@ func _setup_badge_styles() -> void:
 		mp_cost_badge.add_theme_stylebox_override("panel", _sb_badge_ok)
 
 
-func _make_badge_sb(border_col: Color) -> StyleBoxFlat:
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.16, 0.08, 0.06, 0.92)
-	sb.border_width_left = 1
-	sb.border_width_top = 1
-	sb.border_width_right = 1
-	sb.border_width_bottom = 1
-	sb.border_color = border_col
+func _make_badge_sb(border_col: Color) -> StorybookStyleBox:
+	var sb: StorybookStyleBox = StorybookStyleBox.create(&"pill", 81, Color(0.153, 0.239, 0.267, 0.94))
+	sb.ink_color = border_col
+	sb.inner_ink_color = Color(border_col.r, border_col.g, border_col.b, 0.32)
+	sb.edge_color = Color(0.075, 0.130, 0.155, 0.30)
+	sb.rim_color = Color(0.114, 0.184, 0.208, 0.94)
+	sb.draw_shadow = false
+	sb.corner_radius = 3.0
+	sb.wobble_amp = 0.28
 	sb.content_margin_left = 2.0
 	sb.content_margin_right = 2.0
 	sb.content_margin_top = 0.0
@@ -154,13 +155,11 @@ func _setup_compact_verb_plank() -> void:
 	var base_sb: StyleBox = get_theme_stylebox("panel", "PlankPanel")
 	if base_sb != null:
 		var dup_sb: StyleBox = base_sb.duplicate()
-		if dup_sb is StyleBoxTexture:
-			var sb_tex: StyleBoxTexture = dup_sb as StyleBoxTexture
-			sb_tex.content_margin_left = 4.0
-			sb_tex.content_margin_right = 4.0
-			sb_tex.content_margin_top = 2.0
-			sb_tex.content_margin_bottom = 2.0
-			interact_verb_plank.add_theme_stylebox_override("panel", sb_tex)
+		dup_sb.content_margin_left = 4.0
+		dup_sb.content_margin_right = 4.0
+		dup_sb.content_margin_top = 2.0
+		dup_sb.content_margin_bottom = 2.0
+		interact_verb_plank.add_theme_stylebox_override("panel", dup_sb)
 
 
 func _update_process_state() -> void:

@@ -1,5 +1,5 @@
 extends SceneTree
-## Audit Keseimbangan Ekonomi, Cakupan Material, Kurva Senjata, & Simulasi 7 Bos Bab 1–6 (T-30).
+## Audit Keseimbangan Ekonomi, Cakupan Material, Kurva Senjata, & Simulasi 6 Bos Bab 1–6 (T-30).
 ## Jalankan: /Applications/Godot.app/Contents/MacOS/Godot --headless --path godot --script res://tools/audit_balance.gd
 
 const WEAPON_ORDER: Array[StringName] = [
@@ -13,7 +13,6 @@ const WEAPON_ORDER: Array[StringName] = [
 
 const BOSS_SCENARIOS: Array[Dictionary] = [
 	{"id": &"squeen", "bab": "Bab 1-2", "lv": 3, "wpn": &"starter_sword", "wpn_lv": 0, "arm": &"cloth_tunic", "arm_lv": 0},
-	{"id": &"gsnake", "bab": "Bab 2", "lv": 4, "wpn": &"iron_sword", "wpn_lv": 0, "arm": &"leather_vest", "arm_lv": 0},
 	{"id": &"slaver_captain", "bab": "Bab 3", "lv": 5, "wpn": &"iron_spear", "wpn_lv": 1, "arm": &"leather_vest", "arm_lv": 1},
 	{"id": &"golemk", "bab": "Bab 3-4", "lv": 7, "wpn": &"steel_sword", "wpn_lv": 1, "arm": &"iron_chainmail", "arm_lv": 1},
 	{"id": &"samurai", "bab": "Bab 4", "lv": 8, "wpn": &"steel_sword", "wpn_lv": 2, "arm": &"iron_chainmail", "arm_lv": 2},
@@ -25,6 +24,8 @@ const GATHERED_SOURCES: Dictionary = {
 	&"fish": "FishingSpot (Danau/Sungai/Desa/Rawa)",
 	&"bread_mila": "Toko Desa Lumina",
 	&"potion": "Toko + Drop + Craft",
+	&"ember_gel": "Drop Slime Bara (28%) + Barter Kafilah Jalan Raya",
+	&"ember_core": "Drop Langka Slime Bara (8%)",
 }
 
 var _ran: bool = false
@@ -85,6 +86,14 @@ func _process(_delta: float) -> bool:
 	for meal: Dictionary in CookingDatabase.MEALS:
 		var mneed: Dictionary = meal.get("ingredients", {}) as Dictionary
 		for k: Variant in mneed.keys():
+			required_mats[StringName(str(k))] = true
+	for r_w: Dictionary in ForgeRuneDatabase.WEAPON_RUNES:
+		var rwneed: Dictionary = r_w.get("ingredients", {}) as Dictionary
+		for k: Variant in rwneed.keys():
+			required_mats[StringName(str(k))] = true
+	for r_a: Dictionary in ForgeRuneDatabase.ARMOR_RUNES:
+		var raneed: Dictionary = r_a.get("ingredients", {}) as Dictionary
+		for k: Variant in raneed.keys():
 			required_mats[StringName(str(k))] = true
 
 	var drop_sources: Dictionary = {}
@@ -182,8 +191,8 @@ func _process(_delta: float) -> bool:
 	if max_hit_id != &"battle_axe":
 		issues.append("Identitas battle_axe hilang: avg single hit tertinggi dipegang '%s'" % String(max_hit_id))
 
-	# 4. Audit Kurva 7 Bos Bab 1-6 & Batas Mob Puncak
-	print_rich("\n[b]4. Kurva 7 Bos Bab 1–6 (Normal & Santai)[/b]")
+	# 4. Audit Kurva 6 Bos Bab 1-6 & Batas Mob Puncak
+	print_rich("\n[b]4. Kurva 6 Bos Bab 1–6 (Normal & Santai)[/b]")
 	var prev_hp: int = 0
 	var prev_atk: int = 0
 	var prev_def: int = 0

@@ -26,6 +26,8 @@ func physics_update(_delta: float) -> void:
 		var to_home: Vector2 = e.home_pos - e.global_position
 		if to_home.length() <= 10.0 or spd <= 0.0:
 			e.notify_boss_hp(false)
+			if e.data != null and e.data.id == &"golem":
+				e.return_golem_to_sleep()
 			finished.emit(&"Idle", {})
 			return
 		var dir_home: Vector2 = to_home.normalized()
@@ -33,6 +35,7 @@ func physics_update(_delta: float) -> void:
 		e.velocity = dir_home * spd
 		e.move_and_slide()
 		e.play_anim(&"move")
+		e.tick_walk_step_fx()
 		return
 
 	var to_player: Vector2 = player.global_position - e.global_position
@@ -50,6 +53,7 @@ func physics_update(_delta: float) -> void:
 		e.velocity = dir * spd
 		e.move_and_slide()
 		e.play_anim(&"move")
+		e.tick_walk_step_fx()
 	else:
 		e.velocity = Vector2.ZERO
 		e.play_anim(&"idle")

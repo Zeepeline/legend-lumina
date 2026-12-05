@@ -8,6 +8,7 @@ func enter(_msg: Dictionary) -> void:
 	var e: EnemyBase = actor as EnemyBase
 	e.velocity = Vector2.ZERO
 	e.set_attack_hitbox(false)
+	e.prepare_attack_pattern()
 	_timer = e.data.windup_sec if e.data != null else 0.45
 	var player: Node2D = e.find_player()
 	if player != null:

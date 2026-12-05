@@ -32,5 +32,5 @@ gold_min = 10
 gold_max = 20
 collision_radius = 8.0
 lunge_speed = 150.0
-drop_item_id = &"ore"
-drop_chance = 0.3
+drop_item_id = &"tusk"
+drop_chance = 0.45

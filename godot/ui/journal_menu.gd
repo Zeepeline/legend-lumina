@@ -13,11 +13,11 @@ const GEAR_ICON_TEX: Texture2D = preload("res://assets/art/ui/ic_gear.png")
 const POTION_ICON_TEX: Texture2D = preload("res://assets/art/ui/ic_potion.png")
 const COIN_ICON_TEX: Texture2D = preload("res://assets/art/ui/ic_coin.png")
 
-const COL_INK: Color = Color(0.329, 0.098, 0.125, 1.0)
-const COL_MUTED: Color = Color(0.45, 0.31, 0.22, 1.0)
-const COL_GAIN: Color = Color(0.14, 0.48, 0.21, 1.0)
-const COL_LOSS: Color = Color(0.64, 0.16, 0.11, 1.0)
-const COL_GOLD_INK: Color = Color(0.55, 0.34, 0.07, 1.0)
+const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
+const COL_MUTED: Color = Color(0.353, 0.302, 0.361, 1.0)
+const COL_GAIN: Color = Color(0.122, 0.302, 0.361, 1.0)
+const COL_LOSS: Color = Color(0.686, 0.212, 0.184, 1.0)
+const COL_GOLD_INK: Color = Color(0.478, 0.322, 0.098, 1.0)
 const COL_MP_INK: Color = Color(0.16, 0.35, 0.62, 1.0)
 const COL_DIM_SIL: Color = Color(0.08, 0.06, 0.08, 0.85)
 
@@ -104,6 +104,7 @@ func _ready() -> void:
 		EventsBus.ref.arcane_study_requested.connect(_on_arcane_study_requested)
 		EventsBus.ref.homestead_changed.connect(_rebuild_if_open)
 		EventsBus.ref.touch_controls_toggled.connect(_on_touch_toggled)
+	GrimoireOrnaments.attach_panel_vines(root_panel, panel_box, true)
 	_update_hint()
 
 
@@ -379,7 +380,9 @@ func _build_story_tab(gs: GameStateStore) -> void:
 		"highlight": true,
 		"icon": BOOK_ICON_TEX,
 		"icon_box_size": Vector2(24, 24),
-		"icon_size": 14,
+		"icon_size": 18,
+		"tag_text": "Bab Aktif",
+		"tag_tone": &"gold",
 	})
 
 	var lore_list: Array[Dictionary] = StoryDatabase.unlocked_lore(gs.story_stage, gs.flags, gs.player_name)
@@ -389,7 +392,9 @@ func _build_story_tab(gs: GameStateStore) -> void:
 			_add_card_row(str(le.get("title", "")), str(le.get("body", "")), {
 				"icon": SCROLL_ICON_TEX,
 				"icon_box_size": Vector2(22, 22),
-				"icon_size": 12,
+				"icon_size": 16,
+				"tag_text": "Lore",
+				"tag_tone": &"lavender",
 			})
 
 	var disc_list: Array[Dictionary] = StoryDatabase.unlocked_discovery_lore(gs.flags, gs.player_name)
@@ -399,7 +404,9 @@ func _build_story_tab(gs: GameStateStore) -> void:
 			_add_card_row(str(de.get("title", "")), str(de.get("body", "")), {
 				"icon": SCROLL_ICON_TEX,
 				"icon_box_size": Vector2(22, 22),
-				"icon_size": 12,
+				"icon_size": 16,
+				"tag_text": "Temuan",
+				"tag_tone": &"mist",
 			})
 
 	_build_bonds_section(gs)
@@ -416,13 +423,8 @@ func _build_bonds_section(gs: GameStateStore) -> void:
 		var alt_id: StringName = ally["alt_item"] as StringName
 		var has_gift: bool = pts < 100 and (InventoryLogic.count_item(gs.inventory, fav_id) > 0 or InventoryLogic.count_item(gs.inventory, alt_id) > 0)
 		var stars: String = "[%s%s]" % ["*".repeat(clampi(rnk, 0, 3)), ".".repeat(clampi(3 - rnk, 0, 3))]
-		var title_str: String = "%s %s · %s (%d/%d)" % [
-			tr(str(ally["name_key"])),
-			stars,
-			tr(BondDatabase.rank_title_key(rnk)),
-			pts,
-			next_th,
-		]
+		var title_str: String = "%s %s" % [tr(str(ally["name_key"])), stars]
+		var meta_bond: String = "%s (%d/%d)" % [tr(BondDatabase.rank_title_key(rnk)), pts, next_th]
 		var perk_txt: String = tr(str(ally.get("perk_key", "")))
 		var perk_state: String = ("[%s] %s" % [tr("ui_active_skill"), perk_txt]) if rnk >= 2 else ("%s (%s)" % [perk_txt, tr("ui_bond_rank_2")])
 		var desc_str: String = "%s (%s) · %s: %s / %s\n%s" % [
@@ -437,12 +439,16 @@ func _build_bonds_section(gs: GameStateStore) -> void:
 		_add_card_row(title_str, desc_str, {
 			"highlight": rnk >= 2,
 			"icon": ally_portrait(ally),
-			"icon_box_size": Vector2(30, 28),
+			"icon_box_size": Vector2(28, 28),
 			"icon_size": 22,
-			"title_color": COL_GAIN if rnk >= 3 else (COL_INK if rnk >= 2 else COL_INK),
+			"meta_right": meta_bond,
+			"meta_color": COL_GAIN if rnk >= 2 else COL_MUTED,
+			"title_color": COL_GAIN if rnk >= 3 else COL_INK,
 			"progress": bond_progress_ratio(pts),
 			"progress_color": "rose" if rnk >= 2 else "gold",
 			"progress_label": "Ikatan %d/100" % pts,
+			"tag_text": "Berkah" if rnk >= 2 else "Sekutu",
+			"tag_tone": &"sage" if rnk >= 2 else &"lavender",
 			"action_text": btn_txt,
 			"disabled": not has_gift,
 			"on_press": func() -> void: _on_give_bond_gift(aid, str(ally["name_key"])),
@@ -477,8 +483,21 @@ func _build_skills_tab(gs: GameStateStore) -> void:
 		var uses: int = int(gs.skill_uses.get(String(sid), 0))
 		var tier: int = gs.skill_tier(sid)
 		var mp_cost: int = int(sk.get("mp_cost", 0))
-		var title_txt: String = "%s · %d MP" % [tr(String(sk["name_key"])), mp_cost]
+		var title_txt: String = tr(String(sk["name_key"]))
+		var meta_mp: String = "MP %d" % mp_cost
 		var sub: String = "%s" % tr(String(sk["desc_key"])) if learned else ("%s (%s)" % [tr(String(sk["desc_key"])), tr(String(sk["where_key"]))])
+		var elem_spec: Array = ["Jurus", &"sage"]
+		match sid:
+			&"fire":
+				elem_spec = ["Api", &"coral"]
+			&"venom":
+				elem_spec = ["Racun", &"lavender"]
+			&"nova":
+				elem_spec = ["Es", &"mist"]
+			&"heal":
+				elem_spec = ["Pulih", &"sage"]
+			&"holy":
+				elem_spec = ["Cahaya", &"gold"]
 		var prog_lbl: String = ""
 		if learned:
 			if tier >= 3:
@@ -486,18 +505,22 @@ func _build_skills_tab(gs: GameStateStore) -> void:
 			else:
 				var next_cap: int = 10 if tier == 1 else 25
 				prog_lbl = "Tk.%d -> Tk.%d (%d/%d)" % [tier, tier + 1, uses, next_cap]
-		var btn_txt: String = tr("ui_locked") if not learned else (tr("ui_active_skill") if is_act else tr("ui_equip_skill"))
+		var btn_txt: String = "" if (is_act or not learned) else tr("ui_equip_skill")
 		var sk_icon: Texture2D = SpellBar.ICONS.get(sid, SpellBar.LOCK_TEX) as Texture2D
 		_add_card_row(title_txt, sub, {
 			"highlight": is_act,
 			"icon": sk_icon if learned else SpellBar.LOCK_TEX,
 			"icon_box_size": Vector2(24, 24),
-			"icon_size": 16,
+			"icon_size": 18,
 			"icon_tint": Color.WHITE if learned else Color(0.55, 0.50, 0.45, 0.72),
-			"title_color": COL_GAIN if is_act else (COL_MP_INK if learned else COL_MUTED),
+			"title_color": COL_INK if is_act else (COL_INK if learned else COL_MUTED),
+			"meta_right": meta_mp,
+			"meta_color": Color(0.345, 0.302, 0.431, 1.0),
 			"progress": skill_mastery_ratio(uses) if learned else 0.0,
 			"progress_color": "blue" if learned else "gold",
 			"progress_label": prog_lbl if learned else "Terkunci",
+			"tag_text": String(elem_spec[0]),
+			"tag_tone": elem_spec[1] as StringName,
 			"action_text": btn_txt,
 			"disabled": (not learned) or is_act,
 			"on_press": func() -> void: _on_equip_skill(sid),
@@ -511,15 +534,17 @@ func _build_archetypes_section(gs: GameStateStore) -> void:
 		var aid: StringName = arch["id"] as StringName
 		var unlocked: bool = ArchetypeDatabase.is_unlocked(aid, gs.learned_skills)
 		var is_act: bool = gs.active_archetype_id == aid
-		var btn_txt: String = tr("ui_locked") if not unlocked else (tr("ui_active_skill") if is_act else tr("ui_equip_skill"))
-		var title_txt: String = ("[Aktif] %s" % tr(String(arch["name_key"]))) if is_act else tr(String(arch["name_key"]))
+		var btn_txt: String = "" if (is_act or not unlocked) else tr("ui_equip_skill")
+		var title_txt: String = tr(String(arch["name_key"]))
 		_add_card_row(title_txt, tr(String(arch["desc_key"])), {
 			"highlight": is_act,
 			"icon": BOOK_ICON_TEX,
 			"icon_box_size": Vector2(22, 22),
-			"icon_size": 12,
+			"icon_size": 16,
 			"icon_tint": Color.WHITE if unlocked else Color(0.55, 0.5, 0.45, 0.65),
-			"title_color": COL_GAIN if is_act else (COL_INK if unlocked else COL_MUTED),
+			"title_color": COL_INK,
+			"tag_text": "Aktif" if is_act else ("Siap" if unlocked else "Terkunci"),
+			"tag_tone": &"sage" if is_act else (&"gold" if unlocked else &"lavender"),
 			"action_text": btn_txt,
 			"disabled": (not unlocked) or is_act,
 			"on_press": func() -> void: _on_select_archetype(aid),
@@ -1169,7 +1194,8 @@ func _make_progress_bar(ratio: float, color_theme: String = "gold") -> HudGradie
 	bar.custom_minimum_size = Vector2(0, 5)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.show_ghost = false
-	bar.bg_color = Color(0.24, 0.14, 0.10, 0.90)
+	bar.bg_color = Color(0.227, 0.180, 0.251, 0.94)
+	bar.border_color = Color(0.137, 0.110, 0.102, 1.0)
 	match color_theme:
 		"green":
 			bar.fill_top = Color(0.22, 0.65, 0.30, 1.0)
@@ -1192,45 +1218,56 @@ func _make_progress_bar(ratio: float, color_theme: String = "gold") -> HudGradie
 
 
 func _add_card_row(title: String, desc: String, opts: Dictionary = {}) -> PanelContainer:
-	var card: PanelContainer = PanelContainer.new()
+	var card: GrimoireCard = GrimoireCard.new()
 	var is_hi: bool = bool(opts.get("highlight", false))
-	card.theme_type_variation = &"SlotPanel" if is_hi else &"ParchmentPanel"
+	card.ink_seed = absi(title.hash()) % 997 + list_box.get_child_count() * 13
+	card.highlighted = is_hi
+	card.set_card_padding(9.0, 6.5)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if opts.has("card_modulate"):
 		card.modulate = opts["card_modulate"] as Color
 
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	var card_vb: VBoxContainer = VBoxContainer.new()
+	card_vb.add_theme_constant_override("separation", 4)
+
+	var top_row: HBoxContainer = HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 7)
 
 	var ic_tex: Texture2D = opts.get("icon", null) as Texture2D
 	if ic_tex != null:
-		var box_sz: Vector2 = opts.get("icon_box_size", Vector2(24, 24)) as Vector2
-		var ic_sz: int = int(opts.get("icon_size", 16))
-		var frame: PanelContainer = PanelContainer.new()
-		frame.theme_type_variation = &"SlotPanel"
-		frame.custom_minimum_size = box_sz
-		frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var ic: TextureRect = TextureRect.new()
-		ic.texture = ic_tex
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.custom_minimum_size = Vector2(ic_sz, ic_sz)
-		if opts.has("icon_tint"):
-			ic.modulate = opts["icon_tint"] as Color
-		frame.add_child(ic)
-		row.add_child(frame)
+		var raw_ic: float = float(opts.get("icon_size", 18))
+		var disp_ic: float = clampf(raw_ic, 16.0, 22.0)
+		var ic_tint: Color = opts.get("icon_tint", Color.WHITE) as Color
+		top_row.add_child(GrimoireCard.make_floating_icon(ic_tex, Vector2(disp_ic, disp_ic), ic_tint))
 
 	var col: VBoxContainer = VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 1)
 
+	var hdr_row: HBoxContainer = HBoxContainer.new()
+	hdr_row.add_theme_constant_override("separation", 6)
+
 	var lbl_t: Label = Label.new()
 	lbl_t.text = title
+	lbl_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_t.theme_type_variation = &"HeadLabel"
 	lbl_t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if opts.has("title_color"):
 		lbl_t.add_theme_color_override("font_color", opts["title_color"] as Color)
-	col.add_child(lbl_t)
+	hdr_row.add_child(lbl_t)
+
+	var meta_right: String = str(opts.get("meta_right", ""))
+	if not meta_right.is_empty():
+		var lbl_m: Label = Label.new()
+		lbl_m.text = meta_right
+		lbl_m.theme_type_variation = &"HeadLabel"
+		lbl_m.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		lbl_m.size_flags_horizontal = Control.SIZE_SHRINK_END
+		lbl_m.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var meta_col: Color = opts.get("meta_color", Color(0.345, 0.302, 0.431, 1.0)) as Color
+		lbl_m.add_theme_color_override("font_color", meta_col)
+		hdr_row.add_child(lbl_m)
+	col.add_child(hdr_row)
 
 	if not desc.is_empty():
 		var lbl_d: Label = Label.new()
@@ -1240,37 +1277,81 @@ func _add_card_row(title: String, desc: String, opts: Dictionary = {}) -> PanelC
 			lbl_d.add_theme_color_override("font_color", opts["desc_color"] as Color)
 		col.add_child(lbl_d)
 
+	top_row.add_child(col)
+	card_vb.add_child(top_row)
+
 	var prog: float = float(opts.get("progress", -1.0))
-	if prog >= 0.0:
-		var prog_row: HBoxContainer = HBoxContainer.new()
-		prog_row.add_theme_constant_override("separation", 5)
-		var bar: HudGradientBar = _make_progress_bar(prog, str(opts.get("progress_color", "gold")))
-		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		prog_row.add_child(bar)
-		var plbl_txt: String = str(opts.get("progress_label", ""))
-		if not plbl_txt.is_empty():
-			var plbl: Label = Label.new()
-			plbl.text = plbl_txt
-			plbl.add_theme_color_override("font_color", COL_MUTED)
-			prog_row.add_child(plbl)
-		col.add_child(prog_row)
-
-	row.add_child(col)
-
+	var footer_left: String = str(opts.get("footer_left", ""))
+	var tag_text: String = str(opts.get("tag_text", ""))
 	var action_text: String = str(opts.get("action_text", ""))
-	if not action_text.is_empty():
-		var btn: Button = Button.new()
-		btn.text = action_text
-		btn.disabled = bool(opts.get("disabled", false))
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.custom_minimum_size = Vector2(58, 20)
-		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var on_press: Callable = opts.get("on_press", Callable()) as Callable
-		if on_press.is_valid():
-			btn.pressed.connect(on_press)
-		row.add_child(btn)
+	var has_footer: bool = (
+		prog >= 0.0
+		or not footer_left.is_empty()
+		or not tag_text.is_empty()
+		or not action_text.is_empty()
+	)
+	if has_footer:
+		var rule: GrimoireDottedRule = GrimoireDottedRule.new()
+		rule.dot_seed = card.ink_seed
+		card_vb.add_child(rule)
 
-	card.add_child(row)
+		var foot_row: HBoxContainer = HBoxContainer.new()
+		foot_row.add_theme_constant_override("separation", 6)
+
+		var left_slot: VBoxContainer = VBoxContainer.new()
+		left_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		left_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		left_slot.add_theme_constant_override("separation", 2)
+
+		if not footer_left.is_empty():
+			var flbl: Label = Label.new()
+			flbl.text = footer_left
+			flbl.clip_text = true
+			flbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			flbl.add_theme_color_override("font_color", opts.get("footer_color", COL_MUTED) as Color)
+			left_slot.add_child(flbl)
+
+		if prog >= 0.0:
+			var prog_row: HBoxContainer = HBoxContainer.new()
+			prog_row.add_theme_constant_override("separation", 5)
+			var bar: HudGradientBar = _make_progress_bar(prog, str(opts.get("progress_color", "gold")))
+			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			prog_row.add_child(bar)
+			var plbl_txt: String = str(opts.get("progress_label", ""))
+			if not plbl_txt.is_empty():
+				var plbl: Label = Label.new()
+				plbl.text = plbl_txt
+				plbl.add_theme_color_override("font_color", COL_MUTED)
+				prog_row.add_child(plbl)
+			left_slot.add_child(prog_row)
+
+		foot_row.add_child(left_slot)
+
+		if not tag_text.is_empty() or not action_text.is_empty():
+			var right_slot: HBoxContainer = HBoxContainer.new()
+			right_slot.add_theme_constant_override("separation", 4)
+			right_slot.size_flags_horizontal = Control.SIZE_SHRINK_END
+			right_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			if not tag_text.is_empty():
+				var t_tone: StringName = opts.get("tag_tone", &"sage") as StringName
+				right_slot.add_child(GrimoireCard.make_tag_pill(tag_text, t_tone))
+			if not action_text.is_empty():
+				var btn: Button = Button.new()
+				btn.theme_type_variation = &"PrimaryButton"
+				btn.text = action_text
+				btn.disabled = bool(opts.get("disabled", false))
+				btn.focus_mode = Control.FOCUS_NONE
+				btn.custom_minimum_size = Vector2(54, 17)
+				btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				var on_press: Callable = opts.get("on_press", Callable()) as Callable
+				if on_press.is_valid():
+					btn.pressed.connect(on_press)
+				right_slot.add_child(btn)
+			foot_row.add_child(right_slot)
+
+		card_vb.add_child(foot_row)
+
+	card.add_child(card_vb)
 	list_box.add_child(card)
 	return card
 
@@ -1321,7 +1402,7 @@ func _add_section_header(title: String) -> void:
 	var h: Label = Label.new()
 	h.text = "— %s —" % title
 	h.theme_type_variation = &"TitleLabel"
-	h.add_theme_font_size_override("font_size", 10)
+	h.add_theme_font_size_override("font_size", 9)
 	list_box.add_child(h)
 
 
@@ -1366,7 +1447,9 @@ func _build_quests_three_layer_tab(gs: GameStateStore, snap: Dictionary) -> void
 			"highlight": true,
 			"icon": BOOK_ICON_TEX,
 			"icon_box_size": Vector2(22, 22),
-			"icon_size": 12,
+			"icon_size": 18,
+			"tag_text": "Fokus",
+			"tag_tone": &"sage",
 		})
 		var top_q: Dictionary = QuestDatabase.active_quest_for(snap, gs.claimed_quests, gs.story_stage, gs.accepted_quests)
 		if not top_q.is_empty():
@@ -1432,11 +1515,15 @@ func _append_mystery_tracker_card(gs: GameStateStore, include_midterm: bool) -> 
 		"highlight": true,
 		"icon": MAP_ICON_TEX,
 		"icon_box_size": Vector2(24, 24),
-		"icon_size": 14,
+		"icon_size": 18,
 		"title_color": COL_GOLD_INK,
+		"meta_right": "%d/%d Misteri" % [cur_tot, max_tot],
+		"meta_color": COL_GOLD_INK,
 		"progress": float(cur_tot) / maxf(1.0, float(max_tot)),
 		"progress_color": "gold",
-		"progress_label": "%d/%d Misteri" % [cur_tot, max_tot],
+		"progress_label": "%d/%d" % [cur_tot, max_tot],
+		"tag_text": "Misteri",
+		"tag_tone": &"gold",
 	})
 
 
@@ -1446,42 +1533,57 @@ func _append_quest_row(q: Dictionary, gs: GameStateStore, snap: Dictionary) -> v
 	var claimed: bool = gs.claimed_quests.has(qid)
 	var accepted: bool = gs.accepted_quests.has(qid)
 	var rew: String = tr("ui_quest_reward_fmt") % [int(q["reward_gold"]), int(q["reward_exp"])]
+	var extra_items: PackedStringArray = PackedStringArray()
 	var r_items: Dictionary = q.get("reward_items", {}) as Dictionary
 	for rk: Variant in r_items.keys():
 		var rqty: int = int(r_items[rk])
 		if rqty > 0:
-			rew += " · +%d %s" % [rqty, ItemDatabase.display_name(StringName(str(rk)))]
+			extra_items.append("+%d %s" % [rqty, ItemDatabase.display_name(StringName(str(rk)))])
 	var prog_txt: String = QuestDatabase.progress_text(q, snap)
 	var giver_key: String = String(q.get("giver_npc", ""))
-	var giver_str: String = (" · %s" % (tr("ui_quest_giver_fmt") % tr(giver_key))) if not giver_key.is_empty() else ""
+	var giver_str: String = (tr("ui_quest_giver_fmt") % tr(giver_key)) if not giver_key.is_empty() else ""
 
-	var tag: String = ""
+	var tag_pill: String = ""
+	var tag_tone: StringName = &"lavender"
 	var t_col: Color = COL_INK
 	var is_ready: bool = done and not claimed
 	if claimed:
-		tag = "[%s] " % tr("ui_quest_status_claimed")
+		tag_pill = tr("ui_quest_status_claimed")
+		tag_tone = &"mist"
 		t_col = COL_MUTED
 	elif done:
-		tag = "[%s] " % tr("ui_quest_status_ready")
+		tag_pill = tr("ui_quest_status_ready")
+		tag_tone = &"sage"
 		t_col = COL_GAIN
 	elif accepted:
-		tag = "[%s · %s] " % [tr("ui_quest_status_active"), prog_txt]
+		tag_pill = "%s · %s" % [tr("ui_quest_status_active"), prog_txt]
+		tag_tone = &"gold"
 		t_col = COL_GOLD_INK
 	else:
-		tag = "[%s] " % tr("ui_quest_status_available")
+		tag_pill = tr("ui_quest_status_available")
+		tag_tone = &"lavender"
 		t_col = COL_INK
 
-	var desc_txt: String = "%s (%s%s)" % [tr(String(q["desc_key"])), rew, giver_str]
-	var btn_txt: String = tr("ui_claimed") if claimed else (tr("ui_claim") if done else "")
-	_add_card_row(tag + tr(String(q["name_key"])), desc_txt, {
+	var desc_txt: String = tr(String(q["desc_key"]))
+	if not extra_items.is_empty():
+		desc_txt = "%s (%s)" % [desc_txt, " · ".join(extra_items)]
+	var foot_txt: String = giver_str if not giver_str.is_empty() else ("Progres: %s" % prog_txt)
+	var btn_txt: String = tr("ui_claim") if is_ready else ""
+	_add_card_row(tr(String(q["name_key"])), desc_txt, {
 		"highlight": is_ready,
 		"icon": SCROLL_ICON_TEX,
 		"icon_box_size": Vector2(22, 22),
-		"icon_size": 12,
+		"icon_size": 18,
 		"title_color": t_col,
+		"meta_right": rew,
+		"meta_color": Color(0.345, 0.302, 0.431, 1.0),
 		"desc_color": COL_MUTED if claimed else COL_INK,
+		"footer_left": foot_txt,
+		"footer_color": COL_MUTED,
+		"tag_text": tag_pill,
+		"tag_tone": tag_tone,
 		"action_text": btn_txt,
 		"disabled": claimed or not done,
 		"on_press": func() -> void: _on_claim_quest(qid),
-		"card_modulate": Color(1.0, 1.0, 1.0, 0.78) if claimed else Color.WHITE,
+		"card_modulate": Color(1.0, 1.0, 1.0, 0.80) if claimed else Color.WHITE,
 	})

@@ -12,6 +12,7 @@ const BUILDING_SCRIPT: Script = preload("res://systems/world/building_prop.gd")
 const SPAWN_SCRIPT: Script = preload("res://systems/world/spawn_point.gd")
 const BED_SCRIPT: Script = preload("res://systems/world/bed_interactable.gd")
 const SEAT_SCRIPT: Script = preload("res://systems/world/seat_interactable.gd")
+const STAIR_ZONE_SCRIPT: Script = preload("res://systems/world/stair_zone.gd")
 
 ## Pemetaan 47 signature bitmask (N,E,S,W,NE,SE,SW,NW) ke koordinat atlas gnd_edge_sprout.png (Source 1).
 const EDGE_SIG_MAP: Dictionary = {
@@ -749,6 +750,15 @@ static func add_prop(
 	add_scaled_prop(parent, scene_root, prop_name, tex_path, pos, 1.0, col_sz, walkable_z)
 
 
+const BUSH_TEX_TO_KIND: Dictionary = {
+	"res://assets/art/nature/bush_green.png": "bush_green",
+	"res://assets/art/nature/bush_berry.png": "bush_berry",
+	"res://assets/art/nature/bush_swamp.png": "bush_swamp",
+	"res://assets/art/nature/bush_snow.png": "bush_snow",
+	"res://assets/art/props/acad_bush_flower.png": "bush_flower",
+}
+
+
 static func add_scaled_prop(
 	parent: Node,
 	scene_root: Node,
@@ -759,6 +769,9 @@ static func add_scaled_prop(
 	col_sz: Vector2,
 	walkable_z: int = 0
 ) -> void:
+	if parent is Node2D and BUSH_TEX_TO_KIND.has(tex_path) and is_equal_approx(scale_val, 1.0):
+		add_nature_prop(parent as Node2D, scene_root, prop_name, String(BUSH_TEX_TO_KIND[tex_path]), pos)
+		return
 	var tex: Texture2D = load_res(tex_path) as Texture2D
 	if tex == null:
 		return
@@ -1083,8 +1096,8 @@ static func _spawn_biome_deco(ysorted: Node2D, root: Node, biome: StringName, ki
 	var z_off: int = -5
 	if biome == &"snow":
 		if kind < 3:
-			tex_path = "res://assets/art/nature/bush_snow.png"
-			col_sz = Vector2(20, 8)
+			add_nature_prop(ysorted, root, "NatDeco_%d" % idx, "bush_snow", pos)
+			return
 		elif kind < 6:
 			tex_path = "res://assets/art/nature/rock_snow.png"
 			col_sz = Vector2(18, 8)
@@ -1092,11 +1105,11 @@ static func _spawn_biome_deco(ysorted: Node2D, root: Node, biome: StringName, ki
 			tex_path = "res://assets/art/nature/clutter_pebbles.png"
 	elif biome == &"deepwood":
 		if kind == 0:
-			tex_path = "res://assets/art/nature/bush_berry.png"
-			col_sz = Vector2(20, 8)
+			add_nature_prop(ysorted, root, "NatDeco_%d" % idx, "bush_berry", pos)
+			return
 		elif kind < 3:
-			tex_path = "res://assets/art/nature/bush_green.png"
-			col_sz = Vector2(22, 8)
+			add_nature_prop(ysorted, root, "NatDeco_%d" % idx, "bush_green", pos)
+			return
 		elif kind < 5:
 			tex_path = "res://assets/art/nature/clutter_thick_grass_dark.png"
 		elif kind < 7:
@@ -1107,19 +1120,19 @@ static func _spawn_biome_deco(ysorted: Node2D, root: Node, biome: StringName, ki
 			tex_path = "res://assets/art/nature/clutter_branch.png"
 	elif biome == &"swamp":
 		if kind < 3:
-			tex_path = "res://assets/art/nature/bush_swamp.png"
-			col_sz = Vector2(22, 8)
+			add_nature_prop(ysorted, root, "NatDeco_%d" % idx, "bush_swamp", pos)
+			return
 		elif kind < 8:
 			tex_path = "res://assets/art/nature/clutter_thick_grass_dark.png"
 		else:
 			tex_path = "res://assets/art/nature/clutter_branch.png"
 	else:
 		if kind < 2:
-			tex_path = "res://assets/art/nature/bush_green.png"
-			col_sz = Vector2(20, 8)
+			add_nature_prop(ysorted, root, "NatDeco_%d" % idx, "bush_green", pos)
+			return
 		elif kind == 2:
-			tex_path = "res://assets/art/nature/bush_berry.png"
-			col_sz = Vector2(18, 8)
+			add_nature_prop(ysorted, root, "NatDeco_%d" % idx, "bush_berry", pos)
+			return
 		elif kind == 3:
 			tex_path = "res://assets/art/nature/clutter_clovers.png"
 		elif kind == 4:
@@ -1299,6 +1312,9 @@ static func add_nature_prop(
 	np.name = node_name
 	np.prop_kind = kind
 	np.position = pos
+	var is_rock_solid: bool = kind in ["rock_boulder", "rock_moss_big", "rock_big", "rock_moss", "rock_snow", "rock_dry"]
+	np.collision_layer = 1 if is_rock_solid else 0
+	np.collision_mask = 0
 	ysorted.add_child(np)
 	np.owner = root
 
@@ -1379,6 +1395,43 @@ static func add_bed(root: Node, node_name: String, pos: Vector2) -> void:
 	shape.radius = 20.0
 	col.shape = shape
 	area.add_child(col)
+	col.owner = root
+
+
+static func add_stair_zone(
+	parent: Node,
+	root: Node,
+	node_name: String,
+	center_pos: Vector2,
+	tread_size: Vector2,
+	rungs: int,
+	surface: StringName = &"wood",
+	hop_px: float = 2.0
+) -> void:
+	var area: Area2D = Area2D.new()
+	area.name = node_name
+	area.position = center_pos
+	area.collision_layer = 0
+	area.collision_mask = 10
+	area.monitoring = true
+	area.monitorable = false
+	area.z_index = -1
+	area.set_script(STAIR_ZONE_SCRIPT)
+	area.set(&"tread_size", tread_size)
+	area.set(&"rung_count", maxi(2, rungs))
+	area.set(&"surface_type", surface)
+	area.set(&"hop_pixels", hop_px)
+	parent.add_child(area)
+	area.owner = root
+
+	var col: CollisionShape2D = area.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if col == null:
+		col = CollisionShape2D.new()
+		col.name = "CollisionShape2D"
+		var rs: RectangleShape2D = RectangleShape2D.new()
+		rs.size = tread_size
+		col.shape = rs
+		area.add_child(col)
 	col.owner = root
 
 

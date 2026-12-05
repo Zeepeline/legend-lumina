@@ -1,11 +1,12 @@
 class_name PauseMenu
 extends Control
 
-const HERO_TEX_MC2: Texture2D = preload("res://assets/art/hero/hero_mc2.png")
-const HERO_TEX_SLAVE: Texture2D = preload("res://assets/art/hero/hero_mc2_slave.png")
+const MC_PIXEL_SKIN: String = "outlander_m_v7"
+const HERO_TEX_MC2: Texture2D = preload("res://assets/rig/outlander_m_v7/sheet.png")
+const HERO_TEX_SLAVE: Texture2D = HERO_TEX_MC2
 const TWEEN_DUR: float = 0.12
-const COL_TOGGLE_ON: Color = Color(1.0, 0.93, 0.64, 1.0)
-const COL_TOGGLE_OFF: Color = Color(0.76, 0.70, 0.64, 1.0)
+const COL_TOGGLE_ON: Color = Color(0.137, 0.110, 0.102, 1.0)
+const COL_TOGGLE_OFF: Color = Color(0.475, 0.430, 0.405, 1.0)
 
 const BLOCKING_MODAL_NAMES: Array[StringName] = [
 	&"InventoryMenu",
@@ -75,11 +76,12 @@ func _ready() -> void:
 
 	var face_at: AtlasTexture = AtlasTexture.new()
 	face_at.atlas = HERO_TEX_SLAVE
-	face_at.region = Rect2(20, 6, 24, 24)
+	face_at.region = PixelKitRig.get_skin_portrait_rect(MC_PIXEL_SKIN)
 	_portrait_atlas = face_at
 	session_portrait.texture = _portrait_atlas
 
 	_apply_compact_button_styles()
+	GrimoireOrnaments.attach_panel_vines(root_panel, panel_box, true)
 
 	resume_btn.pressed.connect(_close)
 	close_btn.pressed.connect(_close)
@@ -120,13 +122,11 @@ func _apply_compact_button_styles() -> void:
 		var base_sb: StyleBox = get_theme_stylebox(st, "Button")
 		if base_sb != null:
 			var dup_sb: StyleBox = base_sb.duplicate()
-			if dup_sb is StyleBoxTexture:
-				var sb_tex: StyleBoxTexture = dup_sb as StyleBoxTexture
-				sb_tex.content_margin_left = 4.0
-				sb_tex.content_margin_right = 4.0
-				sb_tex.content_margin_top = 4.0 if st == "pressed" else 3.0
-				sb_tex.content_margin_bottom = 2.0 if st == "pressed" else 3.0
-				compact_styles[st] = sb_tex
+			dup_sb.content_margin_left = 6.0
+			dup_sb.content_margin_right = 6.0
+			dup_sb.content_margin_top = 3.5 if st == "pressed" else 3.0
+			dup_sb.content_margin_bottom = 2.0 if st == "pressed" else 3.0
+			compact_styles[st] = dup_sb
 	if compact_styles.is_empty():
 		return
 	var targets: Array[Button] = [
@@ -245,6 +245,7 @@ func _refresh_labels() -> void:
 
 	if _portrait_atlas != null:
 		_portrait_atlas.atlas = HERO_TEX_MC2 if gs.skin_id == &"mc2" else HERO_TEX_SLAVE
+		_portrait_atlas.region = PixelKitRig.get_skin_portrait_rect(MC_PIXEL_SKIN)
 	var p_name: String = gs.player_name if not gs.player_name.is_empty() else "Arka"
 	session_name_label.text = "%s · %s%d" % [p_name, tr("ui_level"), gs.level]
 	session_loc_label.text = SaveService.map_display_name(gs.current_map)

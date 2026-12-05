@@ -3,6 +3,10 @@ extends CharacterBody2D
 
 const PROJECTILE_SCENE: PackedScene = preload("res://systems/combat/projectile.tscn")
 const RIG_SCENE: PackedScene = preload("res://systems/player/player_rig.tscn")
+const PIXEL_KIT_RIG_SCENE: PackedScene = preload("res://systems/player/pixel_kit_rig.tscn")
+const MC_PIXEL_SKIN: String = "outlander_m_v7"
+const PIXEL_KIT_FEET_Y: float = -28.0
+const PIXEL_KIT_SIT_Y: float = -24.0
 
 @export var move_speed: float = 92.0
 @export var roll_speed: float = 195.0
@@ -42,6 +46,11 @@ var _smoothing_restore_frames: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _interactables: Array[Area2D] = []
 var _rig: Node2D = null
+var _pixel_rig: PixelKitRig = null
+var _charge_aura: SlashVfx.ChargeAuraNode = null
+var _charge_spin_t: float = 0.0
+var _charge_spin_step_accum: float = 0.0
+var _hurt_recoil_tw: Tween = null
 var _footstep_distance: float = 0.0
 var _last_footstep_position: Vector2 = Vector2.ZERO
 var _step_side_alt: bool = false
@@ -78,6 +87,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _hurt_recoil_tw != null and _hurt_recoil_tw.is_valid():
+		_hurt_recoil_tw.kill()
+	_hurt_recoil_tw = null
 	RenderingServer.global_shader_parameter_set(&"player_world_pos", Vector2(-9999.0, -9999.0))
 	if EventsBus.ref != null:
 		if EventsBus.ref.skin_changed.is_connected(_apply_skin):
@@ -190,7 +202,25 @@ func _physics_process(delta: float) -> void:
 		if _shake_time <= 0.0:
 			camera.offset = Vector2.ZERO
 
-	if _rig != null:
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		_pixel_rig.modulate = sprite.modulate
+		if _charge_spin_t > 0.0:
+			if state_machine != null and not state_machine.is_in(&"Charge"):
+				_charge_spin_t = 0.0
+				_charge_spin_step_accum = 0.0
+				_pixel_rig.face_vec(facing)
+			else:
+				_charge_spin_t = maxf(0.0, _charge_spin_t - delta)
+				_charge_spin_step_accum += delta
+				while _charge_spin_step_accum >= 0.036:
+					_charge_spin_step_accum -= 0.036
+					_pixel_rig.rotate_step(1)
+				if _charge_spin_t <= 0.0:
+					_pixel_rig.face_vec(facing)
+		var hold_ratio: float = clampf((attack_hold_time - 0.14) / 0.28, 0.0, 1.0) if attack_hold_time >= 0.14 else 0.0
+		if _charge_aura != null:
+			_charge_aura.hold_ratio = hold_ratio
+	elif _rig != null:
 		_rig.modulate = sprite.modulate
 		var is_atk: bool = state_machine.is_in(&"Attack") or state_machine.is_in(&"Charge")
 		var is_run: bool = state_machine.is_in(&"Roll") or (state_machine.is_in(&"Move") and velocity.length() > move_speed * 1.1)
@@ -478,7 +508,81 @@ func play_directional_anim(prefix: String, use_8_dir: bool = false) -> void:
 			7:
 				suffix = "up_side"
 				flip = false
-	sprite.flip_h = flip
+	if sprite != null:
+		sprite.flip_h = flip
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		if _hurt_recoil_tw != null and _hurt_recoil_tw.is_valid():
+			_hurt_recoil_tw.kill()
+			_hurt_recoil_tw = null
+		if _charge_spin_t > 0.0 and not prefix.begins_with("atk"):
+			_charge_spin_t = 0.0
+			_charge_spin_step_accum = 0.0
+		_pixel_rig.face_vec(facing)
+		_pixel_rig.rotation = 0.0
+		_pixel_rig.scale = Vector2.ONE
+		var seat_y: float = PIXEL_KIT_SIT_Y if _is_sitting else PIXEL_KIT_FEET_Y
+		_pixel_rig.position = Vector2(0.0, seat_y)
+		if prefix.begins_with("atk"):
+			var step_idx: int = clampi(combo_step - 1, 0, 2)
+			var wpn_cur: WeaponData = current_weapon()
+			var equipped_empty: bool = GameStateStore.ref != null and GameStateStore.ref.equipped_weapon_id == &""
+			var wtype: String = "unarmed" if equipped_empty else wpn_cur.weapon_type
+			var atk_act: String = "jab"
+			var spd: float = 1.18 if step_idx >= 2 else 1.28
+			match wtype:
+				"axe":
+					var axe_seq: Array[String] = ["chop", "cross", "chop"]
+					atk_act = axe_seq[step_idx]
+					spd = 1.00 if step_idx >= 2 else 1.12
+				"spear":
+					var spear_seq: Array[String] = ["jab", "cross", "jab"]
+					atk_act = spear_seq[step_idx]
+					spd = 1.28 if step_idx >= 2 else 1.38
+				"sword":
+					var sword_seq: Array[String] = ["jab", "cross", "chop"]
+					atk_act = sword_seq[step_idx]
+					spd = 1.18 if step_idx >= 2 else 1.30
+				_:
+					var unarmed_seq: Array[String] = ["jab", "cross", "uppercut"]
+					atk_act = unarmed_seq[step_idx]
+					spd = 1.18 if step_idx >= 2 else 1.28
+			_pixel_rig.playback_speed = spd
+			_pixel_rig.restart(atk_act)
+		elif prefix == "walk":
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig.play("walk")
+		elif prefix == "run":
+			_pixel_rig.playback_speed = 1.15
+			_pixel_rig.play("run")
+		elif prefix == "roll":
+			_pixel_rig.playback_speed = 1.6
+			_pixel_rig.scale = Vector2(1.06, 0.90)
+			_pixel_rig.restart("run")
+		elif prefix == "hurt":
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig.play("idle")
+			var base_pos: Vector2 = Vector2(0.0, PIXEL_KIT_FEET_Y)
+			var push_dir: Vector2 = facing.normalized() if facing.length_squared() > 0.01 else Vector2.DOWN
+			_pixel_rig.position = base_pos - push_dir * 2.5
+			if is_inside_tree():
+				_hurt_recoil_tw = _pixel_rig.create_tween()
+				_hurt_recoil_tw.tween_property(_pixel_rig, "position", base_pos, 0.14)
+		elif prefix == "dead":
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig.hold_frame("idle", 0)
+			_pixel_rig.position = Vector2(0.0, PIXEL_KIT_FEET_Y + 6.0)
+			_pixel_rig.scale = Vector2(1.05, 0.82)
+		elif prefix.begins_with("cast"):
+			_pixel_rig.playback_speed = 1.25
+			_pixel_rig.restart("uppercut")
+		elif prefix == "sit":
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig.position = Vector2(0.0, PIXEL_KIT_SIT_Y)
+			_pixel_rig.play("idle")
+		else:
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig.play("idle")
+		return
 	if _rig != null:
 		_rig.call("face", facing)
 		if prefix.begins_with("atk"):
@@ -680,7 +784,9 @@ func begin_sitting(seat_position: Vector2, direction: Vector2 = Vector2.DOWN) ->
 	var body_shape: CollisionShape2D = get_node_or_null(^"CollisionShape2D") as CollisionShape2D
 	if body_shape != null:
 		body_shape.set_deferred(&"disabled", true)
-	if _rig != null:
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		play_directional_anim("sit", false)
+	elif _rig != null:
 		_rig.call("face", facing)
 		_rig.call("play_pose", "sit")
 
@@ -712,6 +818,18 @@ func activate_melee_hitbox(step: int) -> void:
 		melee_hitbox.damage = roundi(float(melee_hitbox.damage) * 1.15)
 	melee_hitbox.is_crit = dmg_res["is_crit"]
 	melee_hitbox.knockback = wpn.knockback * CombatMath.combo_knockback_multiplier(step)
+	melee_hitbox.element_id = &""
+	melee_hitbox.status_effect = &""
+	melee_hitbox.status_duration = 0.0
+	if GameStateStore.ref != null:
+		if GameStateStore.ref.fire_blade_timer > 0.0:
+			melee_hitbox.element_id = &"fire"
+			melee_hitbox.status_effect = &"burn"
+			melee_hitbox.status_duration = 2.8
+		elif step >= 3 and ForgeRuneDatabase.equipped_weapon_rune_id(GameStateStore.ref) == &"rune_ember":
+			melee_hitbox.element_id = &"fire"
+			melee_hitbox.status_effect = &"burn"
+			melee_hitbox.status_duration = 3.2
 	var shape_circle: CircleShape2D = melee_shape.shape as CircleShape2D
 	if shape_circle != null:
 		shape_circle.radius = wpn.hitbox_radius * (1.2 if step >= 3 else 1.0)
@@ -732,6 +850,13 @@ func activate_spin_hitbox() -> void:
 		melee_hitbox.damage = roundi(float(melee_hitbox.damage) * 1.15)
 	melee_hitbox.is_crit = dmg_res["is_crit"]
 	melee_hitbox.knockback = wpn.knockback * 2.0
+	melee_hitbox.element_id = &""
+	melee_hitbox.status_effect = &""
+	melee_hitbox.status_duration = 0.0
+	if GameStateStore.ref != null and GameStateStore.ref.fire_blade_timer > 0.0:
+		melee_hitbox.element_id = &"fire"
+		melee_hitbox.status_effect = &"burn"
+		melee_hitbox.status_duration = 3.0
 	var shape_circle: CircleShape2D = melee_shape.shape as CircleShape2D
 	if shape_circle != null:
 		shape_circle.radius = 36.0
@@ -806,7 +931,15 @@ func grant_melee_mp_on_hit(is_crit_hit: bool, target_pos: Vector2) -> int:
 func spawn_slash_fx(step: int) -> void:
 	var wpn_fx: WeaponData = current_weapon()
 	var fx_pos: Vector2 = global_position + Vector2(0.0, -12.0)
-	if _rig == null:
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		var equipped_empty: bool = GameStateStore.ref != null and GameStateStore.ref.equipped_weapon_id == &""
+		var wtype_pkr: String = "unarmed" if equipped_empty else wpn_fx.weapon_type
+		if wtype_pkr == "spear":
+			SlashVfx.spawn_thrust(get_parent(), fx_pos, facing)
+		elif wtype_pkr != "unarmed":
+			SlashVfx.spawn_swing(get_parent(), fx_pos + facing * 10.0, facing, step)
+		SlashVfx.spawn_weapon_accent(get_parent(), fx_pos, facing, step, wtype_pkr)
+	elif _rig == null:
 		SlashVfx.spawn_swing(get_parent(), fx_pos + facing * 12.0, facing, step)
 	else:
 		var wtype: String = wpn_fx.weapon_type if (GameStateStore.ref != null and GameStateStore.ref.equipped_weapon_id != &"") else "unarmed"
@@ -821,6 +954,18 @@ func spawn_slash_fx(step: int) -> void:
 
 
 func play_charge_spin_fx() -> bool:
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		_charge_spin_t = 0.30
+		_charge_spin_step_accum = 0.0
+		_pixel_rig.face_vec(facing)
+		_pixel_rig.playback_speed = 1.4
+		_pixel_rig.restart("chop")
+		var wpn_sp: WeaponData = current_weapon()
+		var eq_empty: bool = GameStateStore.ref != null and GameStateStore.ref.equipped_weapon_id == &""
+		var wtype_sp: String = "unarmed" if eq_empty else wpn_sp.weapon_type
+		var wid_sp: StringName = &"" if eq_empty else wpn_sp.id
+		SlashVfx.spawn_charge_spin(get_parent(), global_position + Vector2(0.0, -10.0), self, wtype_sp, wid_sp)
+		return true
 	if _rig == null:
 		return false
 	_rig.call("face", facing)
@@ -905,10 +1050,14 @@ func _refresh_torch_visibility(hour: float) -> void:
 	if torch_light == null:
 		return
 	var gs: GameStateStore = GameStateStore.ref
+	var has_ember_lantern: bool = gs != null and bool(gs.flags.get("ember_lantern_crafted", false))
+	var e_mult: float = 1.30 if has_ember_lantern else 1.0
+	torch_light.texture_scale = 2.65 if has_ember_lantern else 2.0
 	if gs.is_dark_cave:
 		torch_light.enabled = true
-		torch_light.set_meta(&"base_energy", 0.90)
-		torch_light.energy = 0.90
+		var cave_e: float = 0.90 * e_mult
+		torch_light.set_meta(&"base_energy", cave_e)
+		torch_light.energy = cave_e
 		return
 	if gs.is_indoor:
 		torch_light.enabled = false
@@ -921,7 +1070,7 @@ func _refresh_torch_visibility(hour: float) -> void:
 	elif hour >= 5.0 and hour < 6.5:
 		factor = 1.0 - (hour - 5.0) / 1.5
 	torch_light.enabled = factor > 0.02
-	var base_e: float = 0.62 * factor
+	var base_e: float = 0.62 * factor * e_mult
 	torch_light.set_meta(&"base_energy", base_e)
 	torch_light.energy = base_e
 
@@ -947,6 +1096,10 @@ func _rig_armor_for_equipped() -> String:
 
 
 func _sync_rig_weapon() -> void:
+	if _charge_aura != null:
+		_charge_aura.set_weapon_style(_rig_weapon_for_equipped())
+	if _pixel_rig != null:
+		return
 	if _rig != null:
 		_rig.call("set_weapon", _rig_weapon_for_equipped())
 		if _rig.has_method("set_armor"):
@@ -954,20 +1107,18 @@ func _sync_rig_weapon() -> void:
 
 
 func _setup_rig() -> void:
-	_rig = RIG_SCENE.instantiate() as Node2D
-	if _rig == null:
+	var pkr: PixelKitRig = PIXEL_KIT_RIG_SCENE.instantiate() as PixelKitRig
+	if pkr == null:
 		return
-	_rig.set("controlled", false)
-	_rig.set("weapon", _rig_weapon_for_equipped())
-	_rig.set("armor_id", _rig_armor_for_equipped())
-	var col: CollisionShape2D = _rig.get_node_or_null(^"CollisionShape2D") as CollisionShape2D
-	if col != null:
-		col.disabled = true
-	var rig_cam: Camera2D = _rig.get_node_or_null(^"Camera2D") as Camera2D
-	if rig_cam != null:
-		rig_cam.enabled = false
-		rig_cam.queue_free()
-	add_child(_rig)
+	pkr.skin = MC_PIXEL_SKIN
+	pkr.position = Vector2(0.0, PIXEL_KIT_FEET_Y)
+	add_child(pkr)
+	_pixel_rig = pkr
+	_rig = pkr
+	if _charge_aura == null:
+		_charge_aura = SlashVfx.create_charge_aura()
+		_charge_aura.set_weapon_style(_rig_weapon_for_equipped())
+		add_child(_charge_aura)
 	sprite.visible = false
 
 

@@ -3,12 +3,12 @@ extends Control
 ## Joystick sentuh kompas kayu & perkamen bergaya Art Bible:
 ## meredup lembut saat diam, menyala emas dengan 4 takik arah kompas (U/S/B/T) & pencahayaan kiri-atas saat aktif.
 
-const COL_OUTLINE: Color = Color(0.024, 0.004, 0.02, 1.0)
-const COL_WOOD_BASE: Color = Color(0.569, 0.376, 0.314, 1.0)
-const COL_WOOD_HI: Color = Color(0.718, 0.451, 0.310, 1.0)
-const COL_WOOD_SH: Color = Color(0.439, 0.231, 0.180, 1.0)
-const COL_PARCH: Color = Color(0.925, 0.808, 0.675, 1.0)
-const COL_PARCH_HI: Color = Color(0.98, 0.94, 0.86, 1.0)
+const COL_OUTLINE: Color = Color(0.137, 0.110, 0.102, 1.0)
+const COL_WOOD_BASE: Color = Color(0.318, 0.259, 0.333, 1.0)
+const COL_WOOD_HI: Color = Color(0.569, 0.486, 0.573, 1.0)
+const COL_WOOD_SH: Color = Color(0.227, 0.180, 0.251, 1.0)
+const COL_PARCH: Color = Color(0.910, 0.835, 0.710, 1.0)
+const COL_PARCH_HI: Color = Color(0.969, 0.933, 0.847, 1.0)
 const COL_BRASS: Color = Color(0.91, 0.725, 0.431, 1.0)
 const COL_NOTCH_ON: Color = Color(1.0, 0.90, 0.56, 1.0)
 

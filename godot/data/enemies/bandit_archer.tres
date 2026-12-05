@@ -31,5 +31,5 @@ gold_min = 12
 gold_max = 22
 collision_radius = 8.0
 lunge_speed = 0.0
-drop_item_id = &"ore"
-drop_chance = 0.22
+drop_item_id = &"pelt"
+drop_chance = 0.4

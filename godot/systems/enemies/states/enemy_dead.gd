@@ -35,17 +35,27 @@ func enter(_msg: Dictionary) -> void:
 		if EventsBus.ref != null:
 			EventsBus.ref.enemy_defeated.emit(e.data.id, exp_gain, gold_gain)
 		var dropped_id: StringName = &""
+		var extra_slime_id: StringName = &""
 		if gs != null and not String(e.data.drop_item_id).is_empty() and e.rng.randf() < e.data.drop_chance:
 			dropped_id = e.data.drop_item_id
 			gs.add_item(dropped_id, 1)
 			if EventsBus.ref != null:
 				EventsBus.ref.notification_requested.emit(tr("msg_drop_item") % ItemDatabase.display_name(dropped_id))
+		if gs != null:
+			extra_slime_id = ItemDatabase.roll_extra_slime_loot(e.data.id, e.rng)
+			if extra_slime_id != &"":
+				gs.add_item(extra_slime_id, 1)
+				if EventsBus.ref != null:
+					EventsBus.ref.notification_requested.emit(tr("msg_drop_item") % ItemDatabase.display_name(extra_slime_id))
 		if e.get_parent() != null:
 			DamageNumber.spawn_styled(e.get_parent(), e.global_position, "+%d EXP  +%d G" % [exp_gain, gold_gain], &"normal", Color(1.0, 0.9, 0.45))
-			if gold_gain > 0 or dropped_id != &"":
+			var primary_vis_id: StringName = dropped_id if dropped_id != &"" else extra_slime_id
+			if gold_gain > 0 or primary_vis_id != &"":
 				var pl: Node2D = e.find_player()
 				var loot_target: Vector2 = pl.global_position if (pl != null and is_instance_valid(pl)) else (e.global_position + Vector2(22.0, 4.0))
-				EnemyCombatFx.spawn_enemy_loot_drop(e.get_parent(), e.global_position + Vector2(0.0, -8.0), loot_target, gold_gain, dropped_id)
+				EnemyCombatFx.spawn_enemy_loot_drop(e.get_parent(), e.global_position + Vector2(0.0, -8.0), loot_target, gold_gain, primary_vis_id)
+				if dropped_id != &"" and extra_slime_id != &"":
+					EnemyCombatFx.spawn_enemy_loot_drop(e.get_parent(), e.global_position + Vector2(6.0, -10.0), loot_target, 0, extra_slime_id)
 		if gs != null and levels_gained > 0:
 			if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 				AudioService.ref.play_sfx_id(&"level_up")

@@ -2,26 +2,20 @@ class_name BestiaryDatabase
 extends RefCounted
 
 const ENTRIES: Array[Dictionary] = [
-	# Monster Liar (16)
-	{"id": &"bat", "res": preload("res://data/enemies/bat.tres"), "map_key": "map_forest", "holy_weak": false},
-	{"id": &"bee", "res": preload("res://data/enemies/bee.tres"), "map_key": "map_meadow", "holy_weak": false},
-	{"id": &"snake", "res": preload("res://data/enemies/snake.tres"), "map_key": "map_forest", "holy_weak": false},
+	# Monster Liar (11)
 	{"id": &"shroom", "res": preload("res://data/enemies/shroom.tres"), "map_key": "map_forest", "holy_weak": false},
-	{"id": &"boar", "res": preload("res://data/enemies/boar.tres"), "map_key": "map_training_glade", "holy_weak": false},
 	{"id": &"plant", "res": preload("res://data/enemies/plant.tres"), "map_key": "map_meadow", "holy_weak": false},
-	{"id": &"frog", "res": preload("res://data/enemies/frog.tres"), "map_key": "map_lake", "holy_weak": false},
 	{"id": &"wisp", "res": preload("res://data/enemies/wisp.tres"), "map_key": "map_lake", "holy_weak": true},
+	{"id": &"ember_slime", "res": preload("res://data/enemies/ember_slime.tres"), "map_key": "map_cave", "holy_weak": false},
 	{"id": &"skel", "res": preload("res://data/enemies/skel.tres"), "map_key": "map_cave", "holy_weak": false},
 	{"id": &"ghost", "res": preload("res://data/enemies/ghost.tres"), "map_key": "map_deepwood", "holy_weak": true},
 	{"id": &"slaver", "res": preload("res://data/enemies/slaver.tres"), "map_key": "map_road", "holy_weak": false},
 	{"id": &"bandit_archer", "res": preload("res://data/enemies/bandit_archer.tres"), "map_key": "map_deepwood", "holy_weak": false},
 	{"id": &"mimic", "res": preload("res://data/enemies/mimic.tres"), "map_key": "map_cave", "holy_weak": false},
-	{"id": &"golem", "res": preload("res://data/enemies/golem.tres"), "map_key": "map_cave", "holy_weak": false},
-	{"id": &"salam", "res": preload("res://data/enemies/salam.tres"), "map_key": "map_snow", "holy_weak": false},
+	{"id": &"golem", "res": preload("res://data/enemies/golem.tres"), "map_key": "map_deepwood", "holy_weak": false},
 	{"id": &"golemi", "res": preload("res://data/enemies/golemi.tres"), "map_key": "map_snow", "holy_weak": false},
-	# Penguasa & Bos (7)
+	# Penguasa & Bos (6)
 	{"id": &"squeen", "res": preload("res://data/enemies/squeen.tres"), "map_key": "map_deepwood", "holy_weak": false},
-	{"id": &"gsnake", "res": preload("res://data/enemies/gsnake.tres"), "map_key": "map_river", "holy_weak": false},
 	{"id": &"slaver_captain", "res": preload("res://data/enemies/slaver_captain.tres"), "map_key": "map_arena", "holy_weak": false},
 	{"id": &"golemk", "res": preload("res://data/enemies/golemk.tres"), "map_key": "map_cave", "holy_weak": false},
 	{"id": &"samurai", "res": preload("res://data/enemies/samurai.tres"), "map_key": "map_meadow", "holy_weak": false},

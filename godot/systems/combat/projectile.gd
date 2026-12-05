@@ -1,6 +1,12 @@
 class_name Projectile
 extends Hitbox
 
+const EMBER_SLIME_ATLAS: Texture2D = preload("res://assets/art/monsters/esh_ember_slime.png")
+const EMBER_CELL: float = 24.0
+const STONE_GOLEM_ATLAS: Texture2D = preload("res://assets/art/monsters/esh_golem.png")
+const GOLEM_CELL_W: float = 204.0
+const GOLEM_CELL_H: float = 136.0
+
 var direction: Vector2 = Vector2.RIGHT
 var speed: float = 135.0
 var lifetime: float = 1.6
@@ -20,6 +26,12 @@ func _ready() -> void:
 	if orb_poly != null:
 		orb_poly.color = orb_color
 		orb_poly.visible = false
+	if kind == &"golem_rock":
+		var proj_cs: CollisionShape2D = get_node_or_null(^"CollisionShape2D") as CollisionShape2D
+		if proj_cs != null and proj_cs.shape is CircleShape2D:
+			var dup_proj: CircleShape2D = (proj_cs.shape as CircleShape2D).duplicate() as CircleShape2D
+			dup_proj.radius = 12.0
+			proj_cs.shape = dup_proj
 	rotation = direction.angle()
 	body_entered.connect(_on_body_entered)
 	area_entered.connect(_on_area_entered)
@@ -40,7 +52,9 @@ func _px(x: float, y: float, col: Color, sz: float = 1.0) -> void:
 
 
 func _draw() -> void:
-	if kind == &"orb":
+	if kind == &"ember_orb":
+		_draw_ember_orb()
+	elif kind == &"orb":
 		_draw_pixel_fireball()
 	elif kind == &"arrow":
 		_draw_pixel_arrow()
@@ -50,8 +64,28 @@ func _draw() -> void:
 		_draw_pixel_wind_blade()
 	elif kind == &"rock":
 		_draw_pixel_rock()
+	elif kind == &"golem_rock":
+		_draw_golem_rock()
 	else:
 		_draw_pixel_fireball()
+
+
+func _draw_ember_orb() -> void:
+	var frame: int = int(floor(_anim_t * 12.0)) % 4
+	var source_rect: Rect2 = Rect2(float(frame) * EMBER_CELL, 9.0 * EMBER_CELL, EMBER_CELL, EMBER_CELL)
+	draw_texture_rect_region(EMBER_SLIME_ATLAS, Rect2(-12.0, -12.0, EMBER_CELL, EMBER_CELL), source_rect)
+
+
+func _draw_golem_rock() -> void:
+	var frame: int = int(floor(_anim_t * 10.0)) % 4
+	var source_rect: Rect2 = Rect2(float(frame) * GOLEM_CELL_W, 9.0 * GOLEM_CELL_H, GOLEM_CELL_W, GOLEM_CELL_H)
+	draw_set_transform(Vector2.ZERO, -rotation, Vector2.ONE)
+	draw_texture_rect_region(
+		STONE_GOLEM_ATLAS,
+		Rect2(-GOLEM_CELL_W * 0.5, -GOLEM_CELL_H * 0.5, GOLEM_CELL_W, GOLEM_CELL_H),
+		source_rect
+	)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_pixel_fireball() -> void:
@@ -147,7 +181,7 @@ func _trigger_impact_vfx() -> void:
 	if _exploded or get_parent() == null:
 		return
 	_exploded = true
-	if kind == &"orb":
+	if kind == &"orb" or kind == &"ember_orb":
 		if status_effect == &"poison" or (orb_color.g > orb_color.r + 0.12 and orb_color.g > orb_color.b + 0.12):
 			SlashVfx.spawn_impact(get_parent(), global_position, false, direction, "", &"poison")
 		else:

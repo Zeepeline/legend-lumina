@@ -38,6 +38,13 @@ const RECIPES: Array[Dictionary] = [
 		"ingredients": {"jelly": 2, "honey": 1},
 	},
 	{
+		"id": &"fire_blade_oil",
+		"name_key": "recipe_fire_blade_oil",
+		"result_id": &"fire_blade_oil",
+		"result_qty": 1,
+		"ingredients": {"ember_gel": 2, "jelly": 1},
+	},
+	{
 		"id": &"iron_sword",
 		"name_key": "recipe_iron_sword",
 		"result_id": &"iron_sword",

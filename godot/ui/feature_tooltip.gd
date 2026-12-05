@@ -6,10 +6,10 @@ const PANEL_WIDTH: float = 216.0
 const PANEL_TOP_Y: float = 26.0
 const REDRAW_STEP: float = 1.0 / 15.0
 
-const COL_INK: Color = Color(0.329, 0.098, 0.125, 1.0)
+const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
 const COL_GOLD_BRIGHT: Color = Color(1.0, 0.87, 0.44, 1.0)
 const COL_DONE_BRIGHT: Color = Color(0.56, 0.95, 0.56, 1.0)
-const COL_RETICLE_OUTLINE: Color = Color(0.08, 0.04, 0.02, 0.92)
+const COL_RETICLE_OUTLINE: Color = Color(0.137, 0.110, 0.102, 0.92)
 
 const IC_SCROLL: Texture2D = preload("res://assets/art/ui/ic_scroll.png")
 const IC_HOLY: Texture2D = preload("res://assets/art/ui/ic_holy.png")
@@ -266,7 +266,7 @@ func _build_ui() -> void:
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_title_lbl.theme_type_variation = &"LightLabel"
-	_title_lbl.add_theme_font_size_override(&"font_size", 10)
+	_title_lbl.add_theme_font_size_override(&"font_size", 9)
 	_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(_title_lbl)
@@ -274,7 +274,7 @@ func _build_ui() -> void:
 	_status_lbl = Label.new()
 	_status_lbl.name = "StatusLabel"
 	_status_lbl.theme_type_variation = &"LightLabel"
-	_status_lbl.add_theme_font_size_override(&"font_size", 10)
+	_status_lbl.add_theme_font_size_override(&"font_size", 9)
 	_status_lbl.add_theme_color_override(&"font_color", format_status_color(false))
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_status_lbl.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -285,7 +285,7 @@ func _build_ui() -> void:
 	_body_lbl = Label.new()
 	_body_lbl.name = "BodyLabel"
 	_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body_lbl.add_theme_font_size_override(&"font_size", 10)
+	_body_lbl.add_theme_font_size_override(&"font_size", 8)
 	_body_lbl.add_theme_color_override(&"font_color", COL_INK)
 	_body_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(_body_lbl)

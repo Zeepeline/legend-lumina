@@ -31,6 +31,22 @@ static func get_skin_portrait_rect(skin_name: String) -> Rect2:
 	return Rect2(33.0, 22.0, 22.0, 22.0)
 
 
+static func get_skin_idle_rect(skin_name: String) -> Rect2:
+	var meta: Dictionary = _load_meta_dict(skin_name)
+	if meta.has("packed") and meta.has("rects"):
+		var packed: Dictionary = meta["packed"] as Dictionary
+		var rects: Array = meta["rects"] as Array
+		if packed.has("S_idle"):
+			var idxs: Array = packed["S_idle"] as Array
+			if not idxs.is_empty():
+				var ridx: int = int(idxs[0])
+				if ridx >= 0 and ridx < rects.size():
+					var r: Array = rects[ridx] as Array
+					if int(r[0]) == 0:
+						return Rect2(float(r[1]), float(r[2]), maxf(1.0, float(r[3])), maxf(1.0, float(r[4])))
+	return get_skin_portrait_rect(skin_name)
+
+
 static func _load_meta_dict(skin_name: String) -> Dictionary:
 	if _meta_cache.has(skin_name):
 		return _meta_cache[skin_name] as Dictionary
@@ -60,6 +76,8 @@ var _cell: int = 88
 var _clock: float = 0.0
 var _ready_ok: bool = false
 var _frozen: bool = false
+var _stop_frame: int = -1
+var _loop_from_frame: int = -1
 var _sprite: Sprite2D = Sprite2D.new()
 
 
@@ -146,6 +164,28 @@ func hold_frame(action_name: String, frame_idx: int) -> void:
 	current_frame = clampi(frame_idx, 0, total_f - 1)
 	_clock = 0.0
 	_frozen = true
+	_stop_frame = -1
+	_loop_from_frame = -1
+	_refresh()
+
+
+func play_until(action_name: String, stop_frame: int, loop_from_frame: int = -1) -> void:
+	if not _ready_ok:
+		return
+	var anims: Dictionary = _meta["animations"] as Dictionary
+	if not anims.has(action_name):
+		return
+	var total_f: int = maxi(int((anims[action_name] as Dictionary)["frames"]), 1)
+	var clamped_stop: int = clampi(stop_frame, 0, total_f - 1)
+	var clamped_loop: int = clampi(loop_from_frame, -1, clamped_stop) if loop_from_frame >= 0 else -1
+	if current_action == action_name and _stop_frame == clamped_stop and _loop_from_frame == clamped_loop:
+		return
+	_frozen = false
+	_stop_frame = clamped_stop
+	_loop_from_frame = clamped_loop
+	current_action = action_name
+	current_frame = 0
+	_clock = 0.0
 	_refresh()
 
 
@@ -157,6 +197,8 @@ func play_from_frame(action_name: String, start_frame: int) -> void:
 		return
 	var total_f: int = maxi(int((anims[action_name] as Dictionary)["frames"]), 1)
 	_frozen = false
+	_stop_frame = -1
+	_loop_from_frame = -1
 	current_action = action_name
 	current_frame = clampi(start_frame, 0, total_f - 1)
 	_clock = 0.0
@@ -164,13 +206,15 @@ func play_from_frame(action_name: String, start_frame: int) -> void:
 
 
 func play(action_name: String) -> void:
-	if not _ready_ok or (current_action == action_name and not _frozen):
+	if not _ready_ok or (current_action == action_name and not _frozen and _stop_frame < 0):
 		return
 	var anims: Dictionary = _meta["animations"] as Dictionary
 	if not anims.has(action_name):
 		return
-	var was_frozen: bool = _frozen
+	var was_frozen: bool = _frozen or _stop_frame >= 0
 	_frozen = false
+	_stop_frame = -1
+	_loop_from_frame = -1
 	var phase: float = 0.0
 	if not was_frozen and (current_action == "walk" or current_action == "run") and (action_name == "walk" or action_name == "run"):
 		var old: Dictionary = anims[current_action] as Dictionary
@@ -190,6 +234,8 @@ func restart(action_name: String) -> void:
 	if not anims.has(action_name):
 		return
 	_frozen = false
+	_stop_frame = -1
+	_loop_from_frame = -1
 	current_action = action_name
 	current_frame = 0
 	_clock = 0.0
@@ -208,6 +254,8 @@ func _load_skin(skin_name: String) -> void:
 	current_frame = 0
 	_clock = 0.0
 	_frozen = false
+	_stop_frame = -1
+	_loop_from_frame = -1
 	_ready_ok = true
 	_refresh()
 
@@ -225,7 +273,25 @@ func _process(delta: float) -> void:
 	_clock += delta * playback_speed
 	while _clock >= duration:
 		_clock -= duration
+		if _stop_frame >= 0 and current_frame >= _stop_frame:
+			if _loop_from_frame >= 0:
+				current_frame = _loop_from_frame
+				_refresh()
+				continue
+			current_frame = _stop_frame
+			_frozen = true
+			_refresh()
+			return
 		current_frame += 1
+		if _stop_frame >= 0 and current_frame >= _stop_frame:
+			if _loop_from_frame >= 0:
+				current_frame = _stop_frame
+				_refresh()
+				continue
+			current_frame = _stop_frame
+			_frozen = true
+			_refresh()
+			return
 		if current_frame >= total_frames:
 			if bool(info.get("loop", true)):
 				current_frame = 0

@@ -21,8 +21,9 @@ const UI_SLOT_SEL_TEX: Texture2D = preload("res://assets/art/ui/slot_sel.png")
 const UI_BTN_HOVER_TEX: Texture2D = preload("res://assets/art/ui/wood_button_hover.png")
 const UI_IC_SCROLL: Texture2D = preload("res://assets/art/ui/ic_scroll.png")
 const UI_IC_HOLY: Texture2D = preload("res://assets/art/ui/ic_holy.png")
-const UI_HERO_MC2: Texture2D = preload("res://assets/art/hero/hero_mc2.png")
-const UI_HERO_SLAVE: Texture2D = preload("res://assets/art/hero/hero_mc2_slave.png")
+const MC_PIXEL_SKIN: String = "outlander_m_v7"
+const UI_HERO_MC2: Texture2D = preload("res://assets/rig/outlander_m_v7/sheet.png")
+const UI_HERO_SLAVE: Texture2D = UI_HERO_MC2
 const COL_MODAL_DIM: Color = Color(0.024, 0.004, 0.02, 0.56)
 const COL_MODAL_INK: Color = Color(0.329, 0.098, 0.125, 1.0)
 const COL_MODAL_MUTED: Color = Color(0.45, 0.31, 0.22, 1.0)
@@ -49,7 +50,6 @@ const CUTSCENE_SPEAKER_SKINS: Dictionary = {
 }
 
 const PATH_ENEMY_SCENE: String = "res://systems/enemies/enemy_base.tscn"
-const PATH_ENEMY_SNAKE: String = "res://data/enemies/snake.tres"
 const PATH_ENEMY_SLAVER: String = "res://data/enemies/slaver.tres"
 const PATH_ENEMY_SLAVER_CAPTAIN: String = "res://data/enemies/slaver_captain.tres"
 
@@ -350,7 +350,7 @@ func _on_map_changed(map_path: String, _spawn: StringName) -> void:
 	elif rid == &"river" and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) == 1:
 		call_deferred(&"_spawn_prolog_survival_items")
 	elif rid == &"river" and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) == 2:
-		call_deferred(&"_respawn_prolog_snake_if_missing")
+		call_deferred(&"_respawn_prolog_bandit_if_missing")
 	elif rid == &"river" and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) == 3:
 		call_deferred(&"_guide_to_portal", "ToForest", &"forest", "Menuju Hutan Lumina", "Ikuti panah emas ke barat menuju hutan")
 	elif rid == &"forest" and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) == 3:
@@ -602,6 +602,24 @@ func _start_prolog_bag_and_combat() -> void:
 	call_deferred(&"_start_prolog_combat_tutorial")
 
 
+func _make_prolog_bandit_data() -> EnemyData:
+	var base: EnemyData = ResourceLoader.load(PATH_ENEMY_SLAVER) as EnemyData
+	if base == null:
+		return null
+	var tut: EnemyData = base.duplicate() as EnemyData
+	if tut == null:
+		return null
+	tut.max_hp = 24
+	tut.attack = 9
+	tut.defense = 1
+	tut.move_speed = 42.0
+	tut.exp_reward = 10
+	tut.gold_min = 2
+	tut.gold_max = 5
+	tut.drop_item_id = &"tusk"
+	return tut
+
+
 func _start_prolog_combat_tutorial() -> void:
 	if _busy or GameStateStore.ref == null or SceneService.ref == null:
 		return
@@ -616,18 +634,18 @@ func _start_prolog_combat_tutorial() -> void:
 		var bush_pos: Vector2 = ambush_bush.position if ambush_bush != null else (pl.position + Vector2(-56.0, 24.0))
 
 		var enemy_ps: PackedScene = ResourceLoader.load(PATH_ENEMY_SCENE) as PackedScene
-		var snake_data: EnemyData = ResourceLoader.load(PATH_ENEMY_SNAKE) as EnemyData
-		if enemy_ps != null and snake_data != null:
+		var bandit_data: EnemyData = _make_prolog_bandit_data()
+		if enemy_ps != null and bandit_data != null:
 			spawned_en = enemy_ps.instantiate() as Node2D
-			spawned_en.name = "PrologSnake"
+			spawned_en.name = "PrologBandit"
 			spawned_en.position = bush_pos + Vector2(14.0, -4.0)
-			spawned_en.set("data", snake_data)
+			spawned_en.set("data", bandit_data)
 			spawned_en.set_physics_process(false)
 			pl.get_parent().add_child(spawned_en)
 			_prolog_nodes.append(spawned_en)
 
 	await play_narration([
-		"Srek... srek... Seekor Ular Tepi Sungai menerjang dari semak!",
+		"Srek... srek... Seorang Bandit Pengintai melompat keluar dari semak!",
 	], "")
 
 	if spawned_en != null and is_instance_valid(spawned_en):
@@ -648,10 +666,10 @@ func _start_prolog_combat_tutorial() -> void:
 			await _feature_tooltip.complete_action("Selesai!")
 		if is_inside_tree() and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) == 2:
 			var atk_hint: String = "Tombol Serang" if gs.is_touch_enabled() else "[Klik Kiri / J]"
-			_feature_tooltip.show_action("5. Serang Balik!", "Tekan %s untuk mengalahkan Ular Tepi Sungai" % atk_hint, [])
+			_feature_tooltip.show_action("5. Serang Balik!", "Tekan %s untuk mengalahkan Bandit Pengintai" % atk_hint, [])
 
 
-func _respawn_prolog_snake_if_missing() -> void:
+func _respawn_prolog_bandit_if_missing() -> void:
 	if _busy or GameStateStore.ref == null or SceneService.ref == null:
 		return
 	var gs: GameStateStore = GameStateStore.ref
@@ -662,20 +680,20 @@ func _respawn_prolog_snake_if_missing() -> void:
 		return
 	var parent_n: Node = pl.get_parent()
 	for ch: Node in parent_n.get_children():
-		if is_instance_valid(ch) and not ch.is_queued_for_deletion() and String(ch.name).begins_with("PrologSnake"):
+		if is_instance_valid(ch) and not ch.is_queued_for_deletion() and String(ch.name).begins_with("PrologBandit"):
 			var hp_v: Variant = ch.get("hp")
 			if hp_v == null or int(hp_v) > 0:
 				return
 	var enemy_ps: PackedScene = ResourceLoader.load(PATH_ENEMY_SCENE) as PackedScene
-	var snake_data: EnemyData = ResourceLoader.load(PATH_ENEMY_SNAKE) as EnemyData
-	if enemy_ps == null or snake_data == null:
+	var bandit_data: EnemyData = _make_prolog_bandit_data()
+	if enemy_ps == null or bandit_data == null:
 		return
 	var ambush_bush: Node2D = parent_n.get_node_or_null("PrologAmbushBush") as Node2D
 	var spawn_pos: Vector2 = (ambush_bush.position + Vector2(14.0, -4.0)) if ambush_bush != null else (pl.position + Vector2(-42.0, 20.0))
 	var spawned_en: Node2D = enemy_ps.instantiate() as Node2D
-	spawned_en.name = "PrologSnake"
+	spawned_en.name = "PrologBandit"
 	spawned_en.position = spawn_pos
-	spawned_en.set("data", snake_data)
+	spawned_en.set("data", bandit_data)
 	parent_n.add_child(spawned_en)
 	_prolog_nodes.append(spawned_en)
 
@@ -2499,7 +2517,7 @@ func _refresh_name_portrait() -> void:
 		return
 	var use_slave: bool = GameStateStore.ref != null and GameStateStore.ref.skin_id == &"mc2_slave"
 	_name_portrait_atlas.atlas = UI_HERO_SLAVE if use_slave else UI_HERO_MC2
-	_name_portrait_atlas.region = Rect2(20, 6, 24, 24)
+	_name_portrait_atlas.region = PixelKitRig.get_skin_portrait_rect(MC_PIXEL_SKIN)
 
 
 func _update_name_counter(raw_text: String) -> void:
@@ -2789,7 +2807,7 @@ func _build_name_modal() -> void:
 
 	_name_portrait_atlas = AtlasTexture.new()
 	_name_portrait_atlas.atlas = UI_HERO_SLAVE
-	_name_portrait_atlas.region = Rect2(20, 6, 24, 24)
+	_name_portrait_atlas.region = PixelKitRig.get_skin_portrait_rect(MC_PIXEL_SKIN)
 
 	var p_tex: TextureRect = TextureRect.new()
 	p_tex.name = "Portrait"

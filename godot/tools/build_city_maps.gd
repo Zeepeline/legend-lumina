@@ -35,14 +35,15 @@ static func _place_building(
 
 
 static func _add_wall_run_h(ysorted: Node2D, root: Node, prefix: String, x_start: float, x_end: float, y: float) -> void:
-	var x: float = x_start
-	var idx: int = 0
-	while x <= x_end:
-		MapBuilderHelper.add_prop(ysorted, root, "%sH_%d" % [prefix, idx], "res://assets/art/buildings/sp_b_citywall_h.png", Vector2(x, y), Vector2(104, 22))
-		x += 104.0
-		idx += 1
-	if x - 104.0 < x_end - 16.0:
-		MapBuilderHelper.add_prop(ysorted, root, "%sH_%d" % [prefix, idx], "res://assets/art/buildings/sp_b_citywall_h.png", Vector2(x_end, y), Vector2(104, 22))
+	if x_end <= x_start + 1.0:
+		MapBuilderHelper.add_prop(ysorted, root, "%sH_0" % prefix, "res://assets/art/buildings/sp_b_citywall_h.png", Vector2(x_start, y), Vector2(108, 22))
+		return
+	var span: float = x_end - x_start
+	var n_steps: int = maxi(1, int(ceili(span / 108.0)))
+	var step: float = span / float(n_steps)
+	for idx: int in n_steps + 1:
+		var x: float = roundf(x_start + step * float(idx))
+		MapBuilderHelper.add_prop(ysorted, root, "%sH_%d" % [prefix, idx], "res://assets/art/buildings/sp_b_citywall_h.png", Vector2(x, y), Vector2(108, 22))
 
 
 static func _add_wall_run_v(ysorted: Node2D, root: Node, prefix: String, x: float, y_start: float, y_end: float) -> void:
@@ -74,8 +75,7 @@ static func _add_garden_cluster(ysorted: Node2D, root: Node, prefix: String, pos
 	]
 	for idx: int in positions.size():
 		var tex: String = textures[idx % textures.size()]
-		var col: Vector2 = Vector2.ZERO if idx % 4 < 2 else Vector2(14, 8)
-		MapBuilderHelper.add_prop(ysorted, root, "%s_%d" % [prefix, idx], tex, positions[idx], col)
+		MapBuilderHelper.add_prop(ysorted, root, "%s_%d" % [prefix, idx], tex, positions[idx], Vector2.ZERO)
 
 
 static func _add_ground_prop(ysorted: Node2D, root: Node, node_name: String, tex_path: String, pos: Vector2) -> void:
@@ -466,7 +466,7 @@ static func _build_kgate(ts: TileSet, buildings: Dictionary) -> void:
 		Vector2(1228, 552), Vector2(1372, 552), Vector2(1228, 588), Vector2(1372, 588),
 		Vector2(1228, 692), Vector2(1372, 692), Vector2(1228, 728), Vector2(1372, 728),
 	]:
-		MapBuilderHelper.add_prop(ysorted, root, "GateBush_%d_%d" % [int(bp.x), int(bp.y)], "res://assets/art/props/acad_bush_flower.png", bp, Vector2(22, 12))
+		MapBuilderHelper.add_nature_prop(ysorted, root, "GateBush_%d_%d" % [int(bp.x), int(bp.y)], "bush_flower", bp)
 
 	MapBuilderHelper.add_chest(ysorted, root, "KGateChest1", &"kgate_c1", &"hi_potion", 1, 70, Vector2(1778, 492))
 
@@ -785,7 +785,7 @@ static func _build_kpasar(ts: TileSet, buildings: Dictionary) -> void:
 	for bp: Vector2 in [
 		Vector2(710, 540), Vector2(890, 540), Vector2(710, 700), Vector2(890, 700),
 	]:
-		MapBuilderHelper.add_prop(ysorted, root, "PasarBush_%d_%d" % [int(bp.x), int(bp.y)], "res://assets/art/props/acad_bush_flower.png", bp, Vector2(22, 12))
+		MapBuilderHelper.add_nature_prop(ysorted, root, "PasarBush_%d_%d" % [int(bp.x), int(bp.y)], "bush_flower", bp)
 
 	MapBuilderHelper.add_chest(ysorted, root, "KPasarChest1", &"kpasar_c1", &"ether", 2, 90, Vector2(620, 1020))
 
@@ -992,7 +992,7 @@ static func _build_kpermukiman(ts: TileSet, buildings: Dictionary) -> void:
 	for bp: Vector2 in [
 		Vector2(608, 432), Vector2(768, 432), Vector2(608, 568), Vector2(768, 568),
 	]:
-		MapBuilderHelper.add_prop(ysorted, root, "PermBush_%d_%d" % [int(bp.x), int(bp.y)], "res://assets/art/props/acad_bush_flower.png", bp, Vector2(22, 12))
+		MapBuilderHelper.add_nature_prop(ysorted, root, "PermBush_%d_%d" % [int(bp.x), int(bp.y)], "bush_flower", bp)
 
 	MapBuilderHelper.add_chest(ysorted, root, "KPermChest1", &"kperm_c1", &"hi_potion", 2, 85, Vector2(965, 250))
 	MapBuilderHelper.add_npc(ysorted, root, "PetugasDewan", "npc_dewan", "res://assets/art/npc/npc_sheet_pm1.png", "res://data/dialogues/dewan_greet.tres", Vector2(688, 412), "down")
@@ -1043,7 +1043,24 @@ static func _build_kakademi(ts: TileSet, _buildings: Dictionary) -> void:
 
 	_add_wall_banners(ysorted, root, "AcadWallBanN", [220.0, 460.0, 948.0, 1188.0], 78.0)
 	_add_wall_banners(ysorted, root, "AcadWallBanS", [220.0, 440.0, 968.0, 1188.0], 986.0)
-	_add_ground_prop(ysorted, root, "AcadEntryStairs", "res://assets/art/buildings/sp_b_grand_stairs.png", Vector2(704, 946))
+	MapBuilderHelper.add_prop(ysorted, root, "AcadEntryStairs", "res://assets/art/buildings/sp_b_grand_stairs.png", Vector2(704, 977), Vector2.ZERO, -1)
+	MapBuilderHelper.add_stair_zone(ysorted, root, "AcadEntryStairZone", Vector2(704.0, 944.0), Vector2(80.0, 65.0), 9, &"stone", 2.0)
+	MapBuilderHelper.add_stair_zone(ysorted, root, "AcadTerraceStairZone", Vector2(704.0, 654.0), Vector2(86.0, 108.0), 15, &"stone", 2.0)
+	for cheek_i: int in 2:
+		var cheek_body: StaticBody2D = StaticBody2D.new()
+		cheek_body.name = "AcadEntryCheekW" if cheek_i == 0 else "AcadEntryCheekE"
+		cheek_body.collision_layer = 1
+		cheek_body.collision_mask = 0
+		cheek_body.position = Vector2(656.0 if cheek_i == 0 else 752.0, 943.0)
+		root.add_child(cheek_body)
+		cheek_body.owner = root
+		var cheek_cs: CollisionShape2D = CollisionShape2D.new()
+		cheek_cs.name = "CollisionShape2D"
+		var cheek_rs: RectangleShape2D = RectangleShape2D.new()
+		cheek_rs.size = Vector2(16.0, 66.0)
+		cheek_cs.shape = cheek_rs
+		cheek_body.add_child(cheek_cs)
+		cheek_cs.owner = root
 
 	MapBuilderHelper.add_chest(ysorted, root, "KAkademiChest1", &"kakademi_c1", &"ether", 3, 100, Vector2(318, 566))
 
@@ -1058,8 +1075,8 @@ static func _build_kakademi(ts: TileSet, _buildings: Dictionary) -> void:
 	MapBuilderHelper.add_portal(root, "DoorArsip", Vector2(704, 400), "res://maps/interiors/arsip.tscn", &"default", Vector2(36, 14))
 
 	_add_wall_run_h(ysorted, root, "AcadWallN", 56.0, 1352.0, 64.0)
-	_add_wall_run_h(ysorted, root, "AcadWallSW", 56.0, 600.0, 976.0)
-	_add_wall_run_h(ysorted, root, "AcadWallSE", 808.0, 1352.0, 976.0)
+	_add_wall_run_h(ysorted, root, "AcadWallSW", 56.0, 592.0, 976.0)
+	_add_wall_run_h(ysorted, root, "AcadWallSE", 816.0, 1352.0, 976.0)
 	_add_wall_run_v(ysorted, root, "AcadWallW", 24.0, 120.0, 956.0)
 	_add_wall_run_v(ysorted, root, "AcadWallE", 1384.0, 120.0, 956.0)
 	_add_wall_tower(ysorted, root, "AcadTowerNW", Vector2(36, 92))
@@ -1121,7 +1138,11 @@ static func _build_from_layout_json(ysorted: Node2D, root: Node, json_path: Stri
 
 
 static func _add_layout_sprite(ysorted: Node2D, root: Node, node_name: String, o: Dictionary, pos: Vector2) -> void:
-	var tex: Texture2D = MapBuilderHelper.load_res(str(o["tex"])) as Texture2D
+	var tex_path_s: String = str(o["tex"])
+	if MapBuilderHelper.BUSH_TEX_TO_KIND.has(tex_path_s):
+		MapBuilderHelper.add_nature_prop(ysorted, root, node_name, String(MapBuilderHelper.BUSH_TEX_TO_KIND[tex_path_s]), pos)
+		return
+	var tex: Texture2D = MapBuilderHelper.load_res(tex_path_s) as Texture2D
 	if tex == null:
 		push_warning("Tekstur tidak ada: %s" % str(o["tex"]))
 		return
@@ -1333,7 +1354,7 @@ static func _build_kbawah(ts: TileSet, buildings: Dictionary) -> void:
 		Vector2(538, 390), Vector2(646, 390), Vector2(538, 620), Vector2(646, 620),
 		Vector2(538, 760), Vector2(646, 760), Vector2(538, 880), Vector2(646, 880),
 	]:
-		MapBuilderHelper.add_prop(ysorted, root, "KbwBush_%d_%d" % [int(bp.x), int(bp.y)], "res://assets/art/props/acad_bush_flower.png", bp, Vector2(22, 12))
+		MapBuilderHelper.add_nature_prop(ysorted, root, "KbwBush_%d_%d" % [int(bp.x), int(bp.y)], "bush_flower", bp)
 	_add_wall_banners(ysorted, root, "BawahWallBanN", [200.0, 480.0, 760.0, 1020.0], 78.0)
 	_add_wall_banners(ysorted, root, "BawahWallBanS", [200.0, 480.0, 760.0, 1020.0], 986.0)
 

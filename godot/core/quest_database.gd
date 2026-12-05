@@ -147,30 +147,6 @@ const QUESTS: Array[Dictionary] = [
 		],
 	},
 	{
-		"id": &"sq_snake_river",
-		"name_key": "sq_snake_river",
-		"desc_key": "sq_snake_river_desc",
-		"kind": "flag_any",
-		"keys": ["boss_gsnake"],
-		"reward_gold": 120,
-		"reward_exp": 90,
-		"reward_items": {&"grilled_fish": 2},
-		"category": &"bounty",
-		"giver_npc": "npc_teguh_name",
-		"board_ids": [&"board_village", &"board_market"],
-		"offer_lines": [
-			"Arus Sungai Senja akhir-akhir ini diganggu Ular Raksasa yang menghambat perahu dan nelayan setempat.",
-			"Kalau kau bisa menundukkannya di sepanjang Jalur Sungai Senja, warga tepian sungai akan sangat berterima kasih.",
-		],
-		"progress_lines": [
-			"Ular Raksasa sering muncul di bantaran Jalur Sungai Senja. Perhatikan gerakan melingkarnya sebelum menyerang.",
-		],
-		"turnin_lines": [
-			"Jalur Sungai Senja kini kembali tenang! Para nelayan sudah berani menurunkan pancing lagi.",
-			"Ambillah imbalan dan ikan bakar hangat ini sebagai tanda terima kasih kami.",
-		],
-	},
-	{
 		"id": &"sq_master_skills",
 		"name_key": "sq_master_skills",
 		"desc_key": "sq_master_skills_desc",
@@ -352,7 +328,7 @@ const QUESTS: Array[Dictionary] = [
 		"name_key": "sq_batas_ladang",
 		"desc_key": "sq_batas_ladang_desc",
 		"kind": "flag_all",
-		"keys": ["meadow_boars_cleared", "meadow_boundary_inspected", "meadow_darma_heard"],
+		"keys": ["meadow_bandits_cleared", "meadow_boundary_inspected", "meadow_darma_heard"],
 		"reward_gold": 105,
 		"reward_exp": 85,
 		"reward_items": {&"bread_mila": 2},
@@ -360,15 +336,15 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_joko_name",
 		"board_ids": [&"board_village", &"board_market"],
 		"offer_lines": [
-			"Angin kincir memang kencang, tapi hatiku sedang panas! Babi hutan merusak gandum di padang, lalu pagi tadi tahu-tahu muncul patok batas baru menggeser ladang keluargaku.",
-			"Katanya Darma, petani pendatang di sisi timur sana, dibantu utusan Serikat Dagang. Maukah kau halau 2 babi hutan, periksa patok batas di antara ladang kami, dan dengarkan sendiri penjelasan Darma?",
+			"Angin kincir memang kencang, tapi hatiku sedang panas! Bandit pengacau merusak gandum di padang, lalu pagi tadi tahu-tahu muncul patok batas baru menggeser ladang keluargaku.",
+			"Katanya Darma, petani pendatang di sisi timur sana, dibantu utusan Serikat Dagang. Maukah kau halau 2 bandit pengacau, periksa patok batas di antara ladang kami, dan dengarkan sendiri penjelasan Darma?",
 		],
 		"progress_lines": [
-			"Halau 2 babi hutan di Padang Angin, periksa Patok Batas Ladang di timur kincir, lalu ajak Darma bicara agar masalah ini selesai adil.",
+			"Halau 2 bandit pengacau di Padang Angin, periksa Patok Batas Ladang di timur kincir, lalu ajak Darma bicara agar masalah ini selesai adil.",
 		],
 		"turnin_lines": [
 			"Jadi Darma pun sebenarnya tertekan oleh utusan Serikat Dagang Simpang Rantau, dan ia bersedia membagi batas dengan adil?",
-			"Syukurlah... babi hutan juga sudah berkurang. Terima kasih sudah menengahi sebelum kami bertengkar! Bawalah upah dan roti gandum hangat dari kincir kami.",
+			"Syukurlah... bandit pengacau juga sudah berkurang. Terima kasih sudah menengahi sebelum kami bertengkar! Bawalah upah dan roti gandum hangat dari kincir kami.",
 		],
 	},
 	{
@@ -836,8 +812,6 @@ static func target_regions_for_quest(quest_id: StringName, snapshot: Dictionary 
 			return [&"kgate", &"kpasar"]
 		&"sq_bandit_hutan":
 			return [&"deepwood"]
-		&"sq_snake_river":
-			return [&"river"]
 		&"sq_master_skills":
 			var learned: Array = snapshot.get("learned_skills", []) as Array
 			var targets: Array[StringName] = []

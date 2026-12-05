@@ -34,6 +34,8 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _rig: Node2D = null
 var _pixel_rig: PixelKitRig = null
 var _rig_combo_step: int = 0
+var _rig_windup_act: String = ""
+var _rig_windup_peak: int = -1
 var _combat_mat: ShaderMaterial = null
 var _flash_tween: Tween = null
 var _hp_trail_fill: ColorRect = null
@@ -41,6 +43,13 @@ var _hp_trail_tween: Tween = null
 var _combat_fx: EnemyCombatFx = null
 var _active_telegraph: EnemyCombatFx = null
 var _last_aggro_alert_ms: int = -10000
+var _ember_attack_step: int = 0
+var _ember_pattern: StringName = &"shoot"
+var _golem_attack_step: int = 0
+var _golem_pattern: StringName = &"punch"
+var _golem_asleep: bool = false
+var _golem_waking_t: float = 0.0
+var _last_walk_dust_frame: int = -1
 const AI_CULL_DIST_SQ: float = 560.0 * 560.0
 const AI_CULL_CHECK_STEP: float = 0.35
 
@@ -136,6 +145,10 @@ func get_body_visual_height() -> float:
 		return _pixel_rig.get_visual_height() * sc
 	if _rig != null and is_instance_valid(_rig):
 		return 38.0 * sc
+	if data != null and data.id == &"golem":
+		if _golem_asleep:
+			return 44.0 * sc
+		return 104.0 * sc
 	if data != null:
 		return float(data.frame_size.y) * sc
 	return 24.0
@@ -187,7 +200,7 @@ func spawn_attack_telegraph(duration: float, is_chain: bool = false) -> void:
 	if data.is_boss and not is_chain:
 		spawn_boss_telegraph(duration)
 		return
-	var is_ranged: bool = data.ai_type == "ranged"
+	var is_ranged: bool = uses_ranged_attack()
 	_active_telegraph = EnemyCombatFx.spawn_enemy_telegraph(
 		get_parent(),
 		self,
@@ -206,7 +219,142 @@ func supports_chain_attack() -> bool:
 		return false
 	if data.is_boss and phase2:
 		return true
-	return data.id == &"slaver" or data.id == &"golem" or data.id == &"golemi"
+	if data.id == &"golem":
+		return _golem_pattern == &"punch"
+	return data.id == &"slaver" or data.id == &"golemi"
+
+
+func prepare_attack_pattern() -> void:
+	if data == null:
+		return
+	if data.id == &"ember_slime":
+		const PATTERNS: Array[StringName] = [&"shoot", &"tackle", &"shoot", &"burst"]
+		_ember_pattern = PATTERNS[_ember_attack_step % PATTERNS.size()]
+		_ember_attack_step = (_ember_attack_step + 1) % PATTERNS.size()
+		return
+	if data.id == &"golem":
+		const GOLEM_PATTERNS: Array[StringName] = [&"punch", &"throw", &"punch", &"slam"]
+		var chosen: StringName = GOLEM_PATTERNS[_golem_attack_step % GOLEM_PATTERNS.size()]
+		_golem_attack_step = (_golem_attack_step + 1) % GOLEM_PATTERNS.size()
+		var pl_g: Node2D = find_player()
+		if pl_g != null and is_instance_valid(pl_g):
+			var dist_g: float = global_position.distance_to(pl_g.global_position)
+			if dist_g > 76.0 and chosen == &"slam":
+				chosen = &"throw"
+			elif dist_g <= 56.0 and chosen == &"throw":
+				chosen = &"slam"
+		_golem_pattern = chosen
+
+
+func uses_ranged_attack() -> bool:
+	if data == null or data.ai_type != "ranged":
+		return false
+	if data.id == &"ember_slime":
+		return _ember_pattern != &"tackle"
+	if data.id == &"golem":
+		return _golem_pattern != &"punch"
+	return true
+
+
+func get_attack_phase_duration() -> float:
+	if data != null and data.id == &"golem":
+		match _golem_pattern:
+			&"slam":
+				return 0.56
+			&"throw":
+				return 0.48
+			&"punch":
+				return 0.50
+	return data.attack_sec if data != null else 0.25
+
+
+func get_ranged_release_delay() -> float:
+	if data != null and data.id == &"golem":
+		if _golem_pattern == &"slam" or _golem_pattern == &"throw":
+			return 0.27
+	return 0.08
+
+
+func is_sleeping_golem() -> bool:
+	return data != null and data.id == &"golem" and _golem_asleep
+
+
+func is_waking_golem() -> bool:
+	return data != null and data.id == &"golem" and _golem_waking_t > 0.0
+
+
+func start_golem_awaken() -> float:
+	if data == null or data.id != &"golem":
+		return 0.0
+	_golem_asleep = false
+	_golem_waking_t = 1.02
+	if sprite != null and sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"awaken"):
+		sprite.play(&"awaken")
+	_spawn_golem_effect(10, 0, 3, 10.0, Vector2(0.0, 2.0))
+	_spawn_golem_effect(11, 0, 4, 10.0, Vector2(0.0, -2.0))
+	var pl_awk: Player = find_player() as Player
+	if pl_awk != null and is_instance_valid(pl_awk) and pl_awk.global_position.distance_to(global_position) <= 220.0:
+		pl_awk.shake_camera(1.6, 0.22)
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_sfx_id(&"boss_roar", &"SFX", -7.5, 0.74)
+	return _golem_waking_t
+
+
+func tick_golem_awaken(delta: float) -> bool:
+	if not is_waking_golem():
+		return false
+	_golem_waking_t -= delta
+	if _golem_waking_t <= 0.0:
+		_golem_waking_t = 0.0
+		_spawn_golem_effect(10, 0, 3, 12.0, Vector2(0.0, 2.0))
+		return true
+	return false
+
+
+func return_golem_to_sleep() -> void:
+	if data == null or data.id != &"golem":
+		return
+	_golem_asleep = true
+	_golem_waking_t = 0.0
+	_last_walk_dust_frame = -1
+	_spawn_golem_effect(10, 0, 3, 10.0, Vector2(0.0, 2.0))
+	play_anim(&"dormant")
+
+
+func tick_walk_step_fx() -> void:
+	if data == null or data.id != &"golem" or sprite == null or get_parent() == null:
+		return
+	if sprite.animation != &"move" or not sprite.is_playing():
+		_last_walk_dust_frame = -1
+		return
+	var cur_f: int = sprite.frame
+	if cur_f == _last_walk_dust_frame:
+		return
+	_last_walk_dust_frame = cur_f
+	if cur_f == 1 or cur_f == 3:
+		_spawn_golem_effect(10, 0, 2, 13.0, Vector2(facing.x * 16.0, 2.0))
+		var pl_st: Player = find_player() as Player
+		if pl_st != null and is_instance_valid(pl_st) and pl_st.global_position.distance_to(global_position) <= 96.0:
+			pl_st.shake_camera(0.40, 0.045)
+
+
+func trigger_melee_ground_impact() -> void:
+	if data == null or get_parent() == null:
+		return
+	if data.id == &"golem" and _golem_pattern == &"punch":
+		var fist_dir: Vector2 = facing.normalized() if facing.length_squared() > 0.01 else Vector2.RIGHT
+		var fist_pos: Vector2 = position + Vector2(fist_dir.x * 42.0, -2.0)
+		SlashVfx.spawn_ground_fissure(get_parent(), fist_pos, 42.0, fist_dir, true, false)
+		_spawn_golem_effect(10, 0, 3, 12.0, Vector2(fist_dir.x * 36.0, 2.0))
+		_spawn_golem_effect(11, 0, 4, 11.0, Vector2(fist_dir.x * 40.0, 0.0))
+		var pl_hit: Player = find_player() as Player
+		if pl_hit != null and is_instance_valid(pl_hit) and pl_hit.global_position.distance_to(global_position) <= 220.0:
+			pl_hit.shake_camera(1.8, 0.12)
+		if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+			AudioService.ref.play_sfx_id(&"hit", &"SFX", -4.0, 0.72)
+	elif data.id == &"golemi":
+		var ice_dir: Vector2 = facing.normalized() if facing.length_squared() > 0.01 else Vector2.RIGHT
+		SlashVfx.spawn_ground_fissure(get_parent(), position + ice_dir * 18.0 + Vector2(0.0, 3.0), 28.0, ice_dir, true, true)
 
 
 func _setup_from_data() -> void:
@@ -216,9 +364,10 @@ func _setup_from_data() -> void:
 	hp = max_hp
 	if data.ai_type == "fly":
 		collision_mask = 0
-	var circle: CircleShape2D = body_shape.shape as CircleShape2D
-	if circle != null:
-		circle.radius = data.collision_radius
+	if body_shape != null and body_shape.shape is CircleShape2D:
+		var dup_body: CircleShape2D = (body_shape.shape as CircleShape2D).duplicate() as CircleShape2D
+		dup_body.radius = data.collision_radius
+		body_shape.shape = dup_body
 	sprite.scale = Vector2(data.sprite_scale, data.sprite_scale)
 	sprite.modulate = data.sprite_tint
 	sprite.offset = Vector2(0.0, -float(data.frame_size.y) * 0.5)
@@ -228,6 +377,29 @@ func _setup_from_data() -> void:
 		play_anim(&"idle")
 	elif data.sprite_sheet != null:
 		sprite.sprite_frames = _build_sprite_frames(data.sprite_sheet, data.frame_size)
+		if data.id == &"golem":
+			_golem_asleep = true
+			_golem_waking_t = 0.0
+			sprite.offset = Vector2(0.0, -float(data.frame_size.y) * 0.5 + 8.0)
+			if hp_bar_bg != null:
+				hp_bar_bg.offset_top = -112.0
+				hp_bar_bg.offset_bottom = -108.0
+			var g_shadow: Node2D = get_node_or_null(^"Shadow") as Node2D
+			if g_shadow != null:
+				g_shadow.scale = Vector2(5.2, 2.4) * data.sprite_scale
+			if hurtbox != null:
+				hurtbox.position = Vector2(0.0, -32.0)
+				var hurt_cs: CollisionShape2D = hurtbox.get_node_or_null(^"CollisionShape2D") as CollisionShape2D
+				if hurt_cs != null and hurt_cs.shape is CircleShape2D:
+					var dup_hurt: CircleShape2D = (hurt_cs.shape as CircleShape2D).duplicate() as CircleShape2D
+					dup_hurt.radius = 36.0
+					hurt_cs.shape = dup_hurt
+			if hitbox != null:
+				var hit_cs: CollisionShape2D = hitbox.get_node_or_null(^"CollisionShape2D") as CollisionShape2D
+				if hit_cs != null and hit_cs.shape is CircleShape2D:
+					var dup_hit: CircleShape2D = (hit_cs.shape as CircleShape2D).duplicate() as CircleShape2D
+					dup_hit.radius = 26.0
+					hit_cs.shape = dup_hit
 		play_anim(&"idle")
 	_ensure_combat_material()
 
@@ -300,6 +472,33 @@ func _build_sprite_frames(tex: Texture2D, fsize: Vector2i) -> SpriteFrames:
 		[&"hurt", 4, 10.0, false, 2],
 		[&"alert", 5, 8.0, false, 4],
 	]
+	if data != null and data.id == &"ember_slime":
+		specs = [
+			[&"idle", 0, 6.0, true, 4],
+			[&"move", 1, 9.0, true, 4],
+			[&"alert", 2, 8.0, false, 2],
+			[&"hurt", 3, 12.0, false, 2],
+			[&"wind", 4, 9.0, true, 4],
+			[&"tackle", 5, 14.0, false, 6],
+			[&"shoot", 6, 12.0, false, 5],
+			[&"burst", 7, 12.0, false, 6],
+			[&"dead", 8, 10.0, false, 5],
+		]
+	elif data != null and data.id == &"golem":
+		specs = [
+			[&"idle", 0, 5.5, true, 4],
+			[&"move", 1, 8.8, true, 6],
+			[&"alert", 2, 7.0, false, 2],
+			[&"hurt", 3, 10.0, false, 2],
+			[&"wind", 4, 8.0, false, 4],
+			[&"atk", 5, 12.0, false, 6],
+			[&"punch", 5, 12.0, false, 6],
+			[&"slam", 6, 11.0, false, 6],
+			[&"throw", 7, 10.5, false, 5],
+			[&"dead", 8, 9.5, false, 6],
+			[&"dormant", 13, 1.0, false, 1],
+			[&"awaken", 13, 6.2, false, 6],
+		]
 	for spec: Array in specs:
 		var anim_name: StringName = spec[0]
 		var row: int = spec[1]
@@ -317,32 +516,52 @@ func _build_sprite_frames(tex: Texture2D, fsize: Vector2i) -> SpriteFrames:
 	return sf
 
 
+func _rig_windup_peak_frame(act_name: String) -> int:
+	match act_name:
+		"jab":
+			return 3
+		"cross":
+			return 4
+		"uppercut", "chop":
+			return 5
+		"bow_shoot", "staff_cast":
+			return 7
+		_:
+			return 3
+
+
 func play_anim(anim_name: StringName) -> void:
 	if _pixel_rig != null and is_instance_valid(_pixel_rig):
 		_pixel_rig.face_vec(facing)
 		var has_melee_wpn: bool = data != null and data.ai_type != "ranged" and not data.rig_weapon.is_empty()
 		match anim_name:
 			&"wind":
+				_pixel_rig.playback_speed = 1.10 if phase2 else 1.0
 				if data != null and data.ai_type == "ranged":
 					if _pixel_rig.has_action("bow_shoot"):
-						_pixel_rig.hold_frame("bow_shoot", 7)
+						_rig_windup_act = "bow_shoot"
+						_rig_windup_peak = 7
+						_pixel_rig.play_until("bow_shoot", 7)
 					elif _pixel_rig.has_action("staff_cast"):
-						_pixel_rig.hold_frame("staff_cast", 7)
+						_rig_windup_act = "staff_cast"
+						_rig_windup_peak = 7
+						_pixel_rig.play_until("staff_cast", 7)
 					else:
-						_pixel_rig.hold_frame("cross", 3)
+						_rig_windup_act = "cross"
+						_rig_windup_peak = 4
+						_pixel_rig.play_until("cross", 4)
 				else:
 					var combo_arr: Array[String] = PIXEL_KIT_WEAPON_COMBO if has_melee_wpn else PIXEL_KIT_COMBO
 					var next_act: String = combo_arr[_rig_combo_step % combo_arr.size()]
-					var wind_f: int = 2
-					match next_act:
-						"cross":
-							wind_f = 3
-						"uppercut":
-							wind_f = 4
-						"chop":
-							wind_f = 5
-					_pixel_rig.hold_frame(next_act, wind_f)
+					var wind_f: int = _rig_windup_peak_frame(next_act)
+					_rig_windup_act = next_act
+					_rig_windup_peak = wind_f
+					_pixel_rig.play_until(next_act, wind_f)
 			&"atk":
+				var prev_wind_act: String = _rig_windup_act
+				var prev_wind_peak: int = _rig_windup_peak
+				_rig_windup_act = ""
+				_rig_windup_peak = -1
 				if data != null and data.ai_type == "ranged":
 					_pixel_rig.playback_speed = 1.15 if phase2 else 1.0
 					if _pixel_rig.has_action("bow_shoot"):
@@ -357,11 +576,17 @@ func play_anim(anim_name: StringName) -> void:
 					var atk_act: String = combo_arr[step_idx]
 					_rig_combo_step = (_rig_combo_step + 1) % combo_arr.size()
 					_pixel_rig.playback_speed = 1.15 if phase2 else 1.0
-					_pixel_rig.play(atk_act)
+					if prev_wind_act == atk_act and prev_wind_peak >= 0:
+						# Lanjutkan mulus tepat dari puncak ancang-ancang tanpa balik ke frame 0!
+						_pixel_rig.play_from_frame(atk_act, prev_wind_peak + 1)
+					else:
+						_pixel_rig.restart(atk_act)
 					if has_melee_wpn and get_parent() != null and DisplayServer.get_name() != "headless":
 						var accent_id: StringName = &"crystal_sword" if (data != null and data.id == &"samurai") else &"iron_sword"
 						SlashVfx.spawn_weapon_accent(get_parent(), global_position + Vector2(0.0, -12.0), facing, step_idx + 1, "sword", accent_id)
 			&"hurt":
+				_rig_windup_act = ""
+				_rig_windup_peak = -1
 				_pixel_rig.playback_speed = 1.0
 				_pixel_rig.play("idle")
 				var sc_cur: float = data.sprite_scale if data != null else 1.0
@@ -371,9 +596,13 @@ func play_anim(anim_name: StringName) -> void:
 					var tw_h: Tween = _pixel_rig.create_tween()
 					tw_h.tween_property(_pixel_rig, "position", base_pos, 0.14)
 			&"move":
+				_rig_windup_act = ""
+				_rig_windup_peak = -1
 				_pixel_rig.playback_speed = 1.15 if phase2 else 1.0
 				_pixel_rig.play("run" if phase2 else "walk")
 			_:
+				_rig_windup_act = ""
+				_rig_windup_peak = -1
 				_pixel_rig.playback_speed = 1.0
 				_pixel_rig.play("idle")
 		return
@@ -425,9 +654,20 @@ func play_anim(anim_name: StringName) -> void:
 		if _rig.has_method(&"play_pose"):
 			_rig.call(&"play_pose", target_pose)
 		return
-	if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(anim_name):
-		if sprite.animation != anim_name or not sprite.is_playing():
-			sprite.play(anim_name)
+	var resolved_anim: StringName = anim_name
+	if data != null and data.id == &"ember_slime" and anim_name == &"atk":
+		resolved_anim = _ember_pattern
+	elif data != null and data.id == &"golem":
+		if anim_name == &"atk":
+			resolved_anim = _golem_pattern
+		elif anim_name == &"idle":
+			if _golem_waking_t > 0.0:
+				return
+			if _golem_asleep:
+				resolved_anim = &"dormant"
+	if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(resolved_anim):
+		if sprite.animation != resolved_anim or not sprite.is_playing():
+			sprite.play(resolved_anim)
 
 
 func face_toward(dir: Vector2) -> void:
@@ -505,6 +745,8 @@ func _sync_status_vfx() -> void:
 		body_h = _pixel_rig.get_visual_height() * sc
 	elif _rig != null and is_instance_valid(_rig):
 		body_h = 38.0 * sc
+	elif data != null and data.id == &"golem":
+		body_h = 104.0 * sc
 	elif data != null:
 		body_h = float(data.frame_size.y) * sc
 	if hp_bar_bg != null:
@@ -566,11 +808,14 @@ func set_attack_hitbox(enabled: bool) -> void:
 	if data == null:
 		return
 	hitbox.damage = effective_attack()
-	hitbox.knockback = 135.0
+	hitbox.knockback = 175.0 if data.id == &"golem" else 135.0
 	var atk_st: Dictionary = StatusEffects.enemy_attack_status(data.id)
 	hitbox.status_effect = atk_st.get("id", &"") as StringName if not atk_st.is_empty() else &""
 	hitbox.status_duration = float(atk_st.get("duration", 0.0)) if not atk_st.is_empty() else 0.0
-	hitbox.position = Vector2(0.0, -8.0) + facing * 14.0
+	if data.id == &"golem":
+		hitbox.position = Vector2(0.0, -22.0) + facing * 38.0
+	else:
+		hitbox.position = Vector2(0.0, -8.0) + facing * 14.0
 	hitbox.set_active(enabled)
 
 
@@ -580,6 +825,31 @@ func fire_ranged_projectile() -> void:
 	var base_dir: Vector2 = facing.normalized()
 	if base_dir.length_squared() < 0.01:
 		base_dir = Vector2.RIGHT
+	if data.id == &"ember_slime":
+		if _ember_pattern == &"burst":
+			_spawn_ember_effect(3, 2, 9.0)
+			trigger_aoe_burst(62.0, effective_attack(), Color(1.0, 0.42, 0.10, 0.90))
+			for burst_index: int in 8:
+				var burst_dir: Vector2 = Vector2.RIGHT.rotated(TAU * float(burst_index) / 8.0)
+				_spawn_single_projectile(
+					burst_dir, 92.0, roundi(float(effective_attack()) * 0.55),
+					&"ember_orb", data.projectile_color, 0.72
+				)
+		else:
+			_spawn_single_projectile(base_dir, 138.0, effective_attack(), &"ember_orb", data.projectile_color, 1.55)
+		return
+	if data.id == &"golem":
+		if _golem_pattern == &"slam":
+			SlashVfx.spawn_ground_fissure(get_parent(), position + Vector2(0.0, -2.0), 74.0, Vector2.ZERO, false, false)
+			_spawn_golem_effect(12, 0, 4, 11.0, Vector2(0.0, 2.0))
+			_spawn_golem_effect(11, 0, 4, 11.0, Vector2(0.0, 0.0))
+			trigger_aoe_burst(82.0, effective_attack(), Color(0.87, 0.75, 0.64, 0.88))
+			if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+				AudioService.ref.play_sfx_id(&"crit", &"SFX", -3.0, 0.68)
+		else:
+			_spawn_golem_effect(10, 0, 3, 11.0, Vector2(base_dir.x * 26.0, 0.0))
+			_spawn_single_projectile(base_dir, 148.0, effective_attack(), &"golem_rock", data.projectile_color, 1.75)
+		return
 	if data.is_boss and data.id == &"witch":
 		var angles_w: PackedFloat32Array = PackedFloat32Array([-18.0, 0.0, 18.0]) if not phase2 else PackedFloat32Array([-32.0, -16.0, 0.0, 16.0, 32.0])
 		for deg: float in angles_w:
@@ -633,7 +903,7 @@ func _spawn_single_projectile(
 	proj.speed = spd
 	proj.lifetime = life
 	proj.damage = dmg
-	proj.knockback = 85.0
+	proj.knockback = 145.0 if p_kind == &"golem_rock" else 85.0
 	proj.orb_color = p_col
 	proj.kind = p_kind
 	var p_st: Dictionary = StatusEffects.enemy_attack_status(data.id if data != null else &"", p_kind)
@@ -642,13 +912,14 @@ func _spawn_single_projectile(
 		proj.status_duration = float(p_st["duration"])
 	proj.collision_layer = 32
 	proj.collision_mask = 3
-	var spawn_y: float = -12.0
+	var spawn_y: float = -44.0 if p_kind == &"golem_rock" else -12.0
 	if _pixel_rig != null:
 		if data != null and data.id == &"witch":
 			spawn_y = -20.0
 		elif p_kind == &"arrow":
 			spawn_y = -16.0
-	proj.position = position + Vector2(0.0, spawn_y) + proj.direction * 10.0
+	var forward_off: float = 30.0 if p_kind == &"golem_rock" else 10.0
+	proj.position = position + Vector2(0.0, spawn_y) + proj.direction * forward_off
 	get_parent().add_child(proj)
 	return proj
 
@@ -678,7 +949,7 @@ func spawn_boss_telegraph(duration: float) -> void:
 			"flash_col": Color(0.92, 0.98, 1.0, 1.0) if is_ice else Color(1.0, 0.94, 0.82, 1.0),
 		})
 	else:
-		# Koridor terjang lurus piksel dengan panah >>> untuk bos melee (samurai, slaver_captain, gsnake, squeen)
+		# Koridor terjang lurus piksel dengan panah >>> untuk bos melee (samurai, slaver_captain, golemk, squeen)
 		var dash_len: float = maxf(48.0, data.lunge_speed * data.attack_sec + 18.0)
 		SlashVfx.spawn_boss_telegraph(get_parent(), position, &"line", dir, duration, {
 			"dash_len": dash_len,
@@ -690,7 +961,15 @@ func spawn_boss_telegraph(duration: float) -> void:
 
 
 func trigger_melee_boss_special(at_start: bool) -> void:
-	if data == null or not data.is_boss or get_parent() == null:
+	if data == null or get_parent() == null:
+		return
+	if data.id == &"ember_slime" and _ember_pattern == &"tackle":
+		if not at_start:
+			_spawn_ember_effect(0, 3, 12.0)
+		return
+	if data.id == &"golem" and _golem_pattern == &"punch":
+		return
+	if not data.is_boss:
 		return
 	var dir: Vector2 = facing.normalized()
 	if dir.length_squared() < 0.01:
@@ -712,6 +991,7 @@ func trigger_melee_boss_special(at_start: bool) -> void:
 			)
 	elif not at_start and data.id == &"golemk":
 		var quake_rad: float = 66.0 if phase2 else 52.0
+		SlashVfx.spawn_ground_fissure(get_parent(), position + Vector2(0.0, 4.0), quake_rad * 0.92, Vector2.ZERO, false, false)
 		trigger_aoe_burst(quake_rad, effective_attack(), Color(0.86, 0.72, 0.48, 0.88))
 		if phase2:
 			for i_r: int in 4:
@@ -745,6 +1025,74 @@ func trigger_aoe_burst(radius: float, dmg: int, fx_color: Color) -> void:
 			pl.hurtbox.hurt.emit(aoe_hb)
 			aoe_hb.free()
 		pl.shake_camera(2.2, 0.14)
+
+
+func _spawn_ember_effect(first_column: int, frame_count: int, fps: float) -> void:
+	if data == null or data.sprite_sheet == null or get_parent() == null:
+		return
+	var frames: SpriteFrames = SpriteFrames.new()
+	frames.remove_animation(&"default")
+	frames.add_animation(&"effect")
+	frames.set_animation_speed(&"effect", fps)
+	frames.set_animation_loop(&"effect", false)
+	for local_index: int in frame_count:
+		var atlas_frame: AtlasTexture = AtlasTexture.new()
+		atlas_frame.atlas = data.sprite_sheet
+		atlas_frame.region = Rect2(
+			float(first_column + local_index) * 24.0,
+			10.0 * 24.0,
+			24.0,
+			24.0
+		)
+		frames.add_frame(&"effect", atlas_frame)
+	var effect: AnimatedSprite2D = AnimatedSprite2D.new()
+	effect.sprite_frames = frames
+	effect.animation = &"effect"
+	effect.offset = Vector2(0.0, -12.0)
+	effect.scale = Vector2(data.sprite_scale, data.sprite_scale)
+	effect.z_index = 3
+	get_parent().add_child(effect)
+	effect.global_position = global_position
+	effect.animation_finished.connect(effect.queue_free)
+	effect.play()
+
+
+func _spawn_golem_effect(
+	row_idx: int,
+	first_column: int,
+	frame_count: int,
+	fps: float,
+	pos_offset: Vector2 = Vector2.ZERO
+) -> void:
+	if data == null or data.sprite_sheet == null or get_parent() == null:
+		return
+	var cw: float = float(data.frame_size.x)
+	var ch: float = float(data.frame_size.y)
+	var frames: SpriteFrames = SpriteFrames.new()
+	frames.remove_animation(&"default")
+	frames.add_animation(&"effect")
+	frames.set_animation_speed(&"effect", fps)
+	frames.set_animation_loop(&"effect", false)
+	for local_index: int in frame_count:
+		var atlas_frame: AtlasTexture = AtlasTexture.new()
+		atlas_frame.atlas = data.sprite_sheet
+		atlas_frame.region = Rect2(
+			float(first_column + local_index) * cw,
+			float(row_idx) * ch,
+			cw,
+			ch
+		)
+		frames.add_frame(&"effect", atlas_frame)
+	var effect: AnimatedSprite2D = AnimatedSprite2D.new()
+	effect.sprite_frames = frames
+	effect.animation = &"effect"
+	effect.offset = Vector2.ZERO if row_idx == 12 else Vector2(0.0, -ch * 0.5 + 8.0)
+	effect.scale = Vector2(data.sprite_scale, data.sprite_scale)
+	effect.z_index = -1 if row_idx == 12 else 3
+	get_parent().add_child(effect)
+	effect.global_position = global_position + pos_offset
+	effect.animation_finished.connect(effect.queue_free)
+	effect.play()
 
 
 func notify_boss_hp(active: bool) -> void:
@@ -812,6 +1160,9 @@ func apply_direct_damage(
 ) -> void:
 	if state_machine.is_in(&"Dead"):
 		return
+	if _golem_asleep or _golem_waking_t > 0.0:
+		_golem_asleep = false
+		_golem_waking_t = 0.0
 	var effective_dmg: int = maxi(1, dmg)
 	var was_punish: bool = is_punishable
 	if was_punish:
@@ -838,7 +1189,8 @@ func apply_direct_damage(
 
 	var hit_dir: Vector2 = knockback_vec.normalized() if knockback_vec.length_squared() > 0.01 else -facing
 	var show_crit: bool = is_crit_hit or was_punish
-	SlashVfx.spawn_impact(get_parent(), global_position + Vector2(0.0, -10.0), show_crit, hit_dir, weapon_type, element_id)
+	var imp_y: float = -32.0 if (data != null and data.id == &"golem") else -10.0
+	SlashVfx.spawn_impact(get_parent(), global_position + Vector2(0.0, imp_y), show_crit, hit_dir, weapon_type, element_id)
 	_flash_white()
 	if was_punish:
 		var punish_y: float = (hp_bar_bg.offset_top + 10.0) if (hp_bar_bg != null and hp_bar_bg.visible) else -28.0
@@ -885,11 +1237,11 @@ func set_telegraph_glow(active: bool) -> void:
 
 static func death_vfx_archetype(enemy_id: StringName) -> StringName:
 	match enemy_id:
-		&"frog", &"shroom", &"plant", &"squeen", &"gsnake", &"snake":
+		&"shroom", &"plant", &"squeen":
 			return &"slime"
 		&"skel":
 			return &"bone"
-		&"ghost", &"wisp", &"witch":
+		&"ghost", &"witch":
 			return &"spirit"
 		&"golem", &"golemk", &"mimic":
 			return &"stone"
@@ -897,7 +1249,7 @@ static func death_vfx_archetype(enemy_id: StringName) -> StringName:
 			return &"ice_stone"
 		&"kryos":
 			return &"frost"
-		&"salam":
+		&"wisp", &"ember_slime":
 			return &"ember"
 		_:
 			return &"beast"
@@ -905,17 +1257,35 @@ static func death_vfx_archetype(enemy_id: StringName) -> StringName:
 
 func play_death_dissolve(duration: float = 0.38) -> Tween:
 	var mat: ShaderMaterial = _ensure_combat_material()
+	var is_ember: bool = data != null and data.id == &"ember_slime"
+	var is_golem_dead: bool = data != null and data.id == &"golem"
+	var has_custom_dead: bool = is_ember or is_golem_dead
+	if has_custom_dead:
+		play_anim(&"dead")
+	if is_golem_dead:
+		_spawn_golem_effect(10, 0, 3, 10.0, Vector2(0.0, 2.0))
 	mat.set_shader_parameter(&"rim_amount", 0.0)
-	mat.set_shader_parameter(&"flash_amount", 0.85)
+	mat.set_shader_parameter(&"flash_amount", 0.0 if has_custom_dead else 0.85)
 	mat.set_shader_parameter(&"dissolve_t", 0.0)
-	if get_parent() != null:
-		var eid: StringName = data.id if data != null else &"boar"
-		var is_b: bool = data != null and data.is_boss
-		SlashVfx.spawn_enemy_death_vfx(get_parent(), position + Vector2(0.0, -10.0), death_vfx_archetype(eid), is_b)
 	var tw: Tween = create_tween()
-	tw.tween_method(_set_shader_flash, 0.85, 0.0, 0.08)
+	if has_custom_dead:
+		tw.tween_interval(0.56 if is_golem_dead else 0.42)
+		tw.tween_callback(_spawn_current_death_vfx)
+	else:
+		_spawn_current_death_vfx()
+		tw.tween_method(_set_shader_flash, 0.85, 0.0, 0.08)
 	tw.tween_method(_set_shader_dissolve, 0.0, 1.0, duration)
 	return tw
+
+
+func _spawn_current_death_vfx() -> void:
+	if get_parent() == null:
+		return
+	var enemy_id: StringName = data.id if data != null else &"slaver"
+	var is_boss_enemy: bool = data != null and data.is_boss
+	SlashVfx.spawn_enemy_death_vfx(
+		get_parent(), position + Vector2(0.0, -10.0), death_vfx_archetype(enemy_id), is_boss_enemy
+	)
 
 
 func _set_shader_flash(v: float) -> void:

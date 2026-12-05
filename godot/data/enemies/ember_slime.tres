@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/art/monsters/esh_ember_slime.png" id="2_tex"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"ember_slime"
+name_key = "enemy_ember_slime_name"
+sprite_sheet = ExtResource("2_tex")
+frame_size = Vector2i(24, 24)
+ai_type = "ranged"
+sprite_tint = Color(1, 1, 1, 1)
+sprite_scale = 1.5
+projectile_color = Color(1, 0.42, 0.1, 1)
+projectile_kind = &"ember_orb"
+max_hp = 68
+attack = 17
+defense = 4
+move_speed = 46.0
+aggro_radius = 132.0
+attack_range = 72.0
+leash_radius = 220.0
+windup_sec = 0.48
+attack_sec = 0.42
+recover_sec = 0.68
+exp_reward = 32
+gold_min = 6
+gold_max = 11
+collision_radius = 9.0
+lunge_speed = 185.0
+drop_item_id = &"jelly"
+drop_chance = 0.42

@@ -12,6 +12,7 @@ const TEX_MAP: Dictionary = {
 	"bush_berry": "res://assets/art/nature/bush_berry.png",
 	"bush_swamp": "res://assets/art/nature/bush_swamp.png",
 	"bush_snow": "res://assets/art/nature/bush_snow.png",
+	"bush_flower": "res://assets/art/props/acad_bush_flower.png",
 	"rock_big": "res://assets/art/nature/rock_big.png",
 	"rock_small": "res://assets/art/nature/rock_small.png",
 	"rock_moss": "res://assets/art/nature/rock_moss.png",
@@ -27,6 +28,28 @@ const TEX_MAP: Dictionary = {
 	"thick_grass_dry": "res://assets/art/nature/clutter_thick_grass_dry.png",
 	"clovers": "res://assets/art/nature/clutter_clovers.png",
 	"pebbles": "res://assets/art/nature/clutter_pebbles.png",
+	"grass_tuft_spring": "res://assets/art/nature/grass_tuft_spring.png",
+	"grass_flower_spring": "res://assets/art/nature/grass_flower_spring.png",
+	"grass_tuft_forest": "res://assets/art/nature/grass_tuft_forest.png",
+	"grass_flower_forest": "res://assets/art/nature/grass_flower_forest.png",
+	"grass_tuft_river": "res://assets/art/nature/grass_tuft_river.png",
+	"grass_tuft_dry": "res://assets/art/nature/grass_tuft_dry.png",
+	"grass_flower_dry": "res://assets/art/nature/grass_flower_dry.png",
+	"grass_tuft_swamp": "res://assets/art/nature/grass_tuft_swamp.png",
+	"grass_tuft_snow": "res://assets/art/nature/grass_tuft_snow.png",
+	"grass_mid_spring": "res://assets/art/nature/grass_mid_spring.png",
+	"grass_mid_forest": "res://assets/art/nature/grass_mid_forest.png",
+	"grass_mid_river": "res://assets/art/nature/grass_mid_river.png",
+	"grass_mid_dry": "res://assets/art/nature/grass_mid_dry.png",
+	"grass_mid_swamp": "res://assets/art/nature/grass_mid_swamp.png",
+	"grass_mid_snow": "res://assets/art/nature/grass_mid_snow.png",
+	"reed_plume_spring": "res://assets/art/nature/reed_plume_spring.png",
+	"reed_plume_forest": "res://assets/art/nature/reed_plume_forest.png",
+	"reed_plume_gold": "res://assets/art/nature/reed_plume_gold.png",
+	"reed_plume_gold_b": "res://assets/art/nature/reed_plume_gold_b.png",
+	"reed_plume_snow": "res://assets/art/nature/reed_plume_snow.png",
+	"reed_cattail": "res://assets/art/nature/reed_cattail.png",
+	"reed_cattail_swamp": "res://assets/art/nature/reed_cattail_swamp.png",
 }
 
 static var _shared_mats: Dictionary = {}
@@ -39,6 +62,11 @@ static var _shared_mats: Dictionary = {}
 
 var _sprite: Sprite2D = null
 var _is_bush: bool = false
+
+
+func _init() -> void:
+	collision_layer = 0
+	collision_mask = 0
 
 
 func _ready() -> void:
@@ -78,7 +106,13 @@ func _rebuild_visual() -> void:
 	_sprite.rotation = 0.0
 	_sprite.scale = Vector2.ONE
 	if tex != null:
-		if prop_kind.begins_with("bush_") or prop_kind.begins_with("rock_"):
+		if prop_kind.begins_with("grass_mid_") or prop_kind.begins_with("reed_"):
+			_sprite.offset = Vector2(0.0, -tex.get_height() * 0.5 + 2.0)
+			_sprite.z_index = 0
+		elif prop_kind.begins_with("grass_tuft_") or prop_kind.begins_with("grass_flower_"):
+			_sprite.offset = Vector2(0.0, -tex.get_height() * 0.35)
+			_sprite.z_index = -2
+		elif prop_kind.begins_with("bush_") or prop_kind.begins_with("rock_"):
 			_sprite.offset = Vector2(0.0, -tex.get_height() * 0.42)
 			_sprite.z_index = 0
 		else:
@@ -117,7 +151,14 @@ func _rebuild_visual() -> void:
 func _apply_foliage_material() -> void:
 	if _sprite == null:
 		return
-	var is_swayable: bool = _is_bush or prop_kind.begins_with("thick_grass") or prop_kind == "clovers"
+	var is_reed: bool = prop_kind.begins_with("reed_")
+	var is_mid_grass: bool = prop_kind.begins_with("grass_mid_")
+	var is_tuft: bool = (
+		prop_kind.begins_with("thick_grass")
+		or prop_kind.begins_with("grass_tuft_")
+		or prop_kind.begins_with("grass_flower_")
+	)
+	var is_swayable: bool = _is_bush or is_reed or is_mid_grass or is_tuft or prop_kind == "clovers"
 	if Engine.is_editor_hint() or not is_swayable:
 		_sprite.material = null
 		return
@@ -125,7 +166,15 @@ func _apply_foliage_material() -> void:
 	if not high:
 		_sprite.material = null
 		return
-	var preset: String = "bush" if _is_bush else ("grass" if prop_kind.begins_with("thick_grass") else "clover")
+	var preset: String = "clover"
+	if _is_bush:
+		preset = "bush"
+	elif is_reed:
+		preset = "reed"
+	elif is_mid_grass:
+		preset = "mid_grass"
+	elif is_tuft:
+		preset = "grass"
 	_sprite.material = _get_shared_mat(preset)
 
 
@@ -138,13 +187,23 @@ static func _get_shared_mat(preset: String) -> ShaderMaterial:
 		"bush":
 			mat.set_shader_parameter(&"sway_speed", 1.8)
 			mat.set_shader_parameter(&"sway_pixels", 1.2)
+			mat.set_shader_parameter(&"part_radius", 26.0)
+			mat.set_shader_parameter(&"part_pixels", 4.5)
+		"reed":
+			mat.set_shader_parameter(&"sway_speed", 2.0)
+			mat.set_shader_parameter(&"sway_pixels", 1.8)
 			mat.set_shader_parameter(&"part_radius", 24.0)
-			mat.set_shader_parameter(&"part_pixels", 3.5)
+			mat.set_shader_parameter(&"part_pixels", 4.5)
+		"mid_grass":
+			mat.set_shader_parameter(&"sway_speed", 2.1)
+			mat.set_shader_parameter(&"sway_pixels", 1.5)
+			mat.set_shader_parameter(&"part_radius", 23.0)
+			mat.set_shader_parameter(&"part_pixels", 4.0)
 		"grass":
 			mat.set_shader_parameter(&"sway_speed", 2.2)
-			mat.set_shader_parameter(&"sway_pixels", 1.4)
-			mat.set_shader_parameter(&"part_radius", 20.0)
-			mat.set_shader_parameter(&"part_pixels", 3.0)
+			mat.set_shader_parameter(&"sway_pixels", 1.2)
+			mat.set_shader_parameter(&"part_radius", 18.0)
+			mat.set_shader_parameter(&"part_pixels", 2.5)
 		_:
 			mat.set_shader_parameter(&"sway_speed", 2.0)
 			mat.set_shader_parameter(&"sway_pixels", 1.0)

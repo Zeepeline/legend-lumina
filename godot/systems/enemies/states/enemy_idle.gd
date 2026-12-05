@@ -16,13 +16,28 @@ func enter(_msg: Dictionary) -> void:
 
 func physics_update(delta: float) -> void:
 	var e: EnemyBase = actor as EnemyBase
+	if e.is_waking_golem():
+		e.velocity = Vector2.ZERO
+		if e.tick_golem_awaken(delta):
+			e.trigger_aggro_alert()
+			finished.emit(&"Chase", {})
+		return
+
 	var player: Node2D = e.find_player()
 	if player != null and e.data != null:
 		var dist_to_player: float = e.global_position.distance_to(player.global_position)
 		if dist_to_player <= e.data.aggro_radius:
+			if e.is_sleeping_golem():
+				e.face_toward(player.global_position - e.global_position)
+				e.start_golem_awaken()
+				return
 			e.trigger_aggro_alert()
 			finished.emit(&"Chase", {})
 			return
+
+	if e.is_sleeping_golem():
+		e.velocity = Vector2.ZERO
+		return
 
 	_timer -= delta
 	if _timer <= 0.0:

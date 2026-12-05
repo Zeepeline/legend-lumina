@@ -77,8 +77,8 @@ static func _build_training_glade(ts: TileSet) -> void:
 	MapBuilderHelper.apply_grass_autotile(grass, grid, 40, 30)
 
 	MapBuilderHelper.add_tree_ring(ysorted, root, 640, 480, 74, "big_dark", "tall_dark", [Rect2(260, 0, 120, 100)])
-	MapBuilderHelper.add_enemy(ysorted, root, "BoarWest", "boar", Vector2(190, 310))
-	MapBuilderHelper.add_enemy(ysorted, root, "BoarEast", "boar", Vector2(425, 295))
+	MapBuilderHelper.add_enemy(ysorted, root, "ShroomGladeW", "shroom", Vector2(190, 310))
+	MapBuilderHelper.add_enemy(ysorted, root, "ArcherGladeE", "bandit_archer", Vector2(425, 295))
 	MapBuilderHelper.add_enemy(ysorted, root, "SlaverScout", "slaver", Vector2(332, 365))
 	MapBuilderHelper.add_animal(ysorted, root, "RabbitGlade", "rabbit", Vector2(160, 210))
 
@@ -119,15 +119,15 @@ static func _build_forest(ts: TileSet) -> void:
 	MapBuilderHelper.add_animal(ysorted, root, "RabbitForest1", "rabbit", Vector2(420, 175))
 	MapBuilderHelper.add_animal(ysorted, root, "RabbitForest2", "rabbit", Vector2(820, 920))
 
-	MapBuilderHelper.add_enemy(ysorted, root, "BoarF1", "boar", Vector2(490, 230))
-	MapBuilderHelper.add_enemy(ysorted, root, "BoarF2", "boar", Vector2(760, 460))
-	MapBuilderHelper.add_enemy(ysorted, root, "BatF1", "bat", Vector2(440, 390))
-	MapBuilderHelper.add_enemy(ysorted, root, "BatF2", "bat", Vector2(680, 740))
+	MapBuilderHelper.add_enemy(ysorted, root, "SlaverF1", "slaver", Vector2(490, 230))
+	MapBuilderHelper.add_enemy(ysorted, root, "PlantF1", "plant", Vector2(760, 460))
+	MapBuilderHelper.add_enemy(ysorted, root, "ArcherF1", "bandit_archer", Vector2(440, 390))
+	MapBuilderHelper.add_enemy(ysorted, root, "WispF1", "wisp", Vector2(680, 740))
 	MapBuilderHelper.add_enemy(ysorted, root, "ShroomF1", "shroom", Vector2(205, 760))
 	MapBuilderHelper.add_enemy(ysorted, root, "ShroomF2", "shroom", Vector2(480, 960))
-	MapBuilderHelper.add_enemy(ysorted, root, "SnakeF1", "snake", Vector2(960, 830))
-	MapBuilderHelper.add_enemy(ysorted, root, "SnakeF2", "snake", Vector2(1080, 580))
-	MapBuilderHelper.add_enemy(ysorted, root, "BoarF3", "boar", Vector2(860, 1020))
+	MapBuilderHelper.add_enemy(ysorted, root, "PlantF2", "plant", Vector2(960, 830))
+	MapBuilderHelper.add_enemy(ysorted, root, "ArcherF2", "bandit_archer", Vector2(1080, 580))
+	MapBuilderHelper.add_enemy(ysorted, root, "SlaverF2", "slaver", Vector2(860, 1020))
 
 	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(512, 120))
 	MapBuilderHelper.add_spawn(spawns, root, "FromVillage", &"from_village", Vector2(512, 62))
@@ -192,11 +192,11 @@ static func _build_meadow(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_animal(ysorted, root, "DuckM", "duck", Vector2(575, 760))
 
 	MapBuilderHelper.add_enemy(ysorted, root, "BossSamurai", "samurai", Vector2(1240, 720))
-	MapBuilderHelper.add_enemy(ysorted, root, "BeeM1", "bee", Vector2(752, 260))
-	MapBuilderHelper.add_enemy(ysorted, root, "BoarM1", "boar", Vector2(640, 420))
+	MapBuilderHelper.add_enemy(ysorted, root, "PlantM2", "plant", Vector2(752, 260))
+	MapBuilderHelper.add_enemy(ysorted, root, "BanditM1", "slaver", Vector2(640, 420))
 	MapBuilderHelper.add_enemy(ysorted, root, "PlantM1", "plant", Vector2(560, 540))
-	MapBuilderHelper.add_enemy(ysorted, root, "BoarM2", "boar", Vector2(1010, 560))
-	MapBuilderHelper.add_enemy(ysorted, root, "SnakeM1", "snake", Vector2(400, 760))
+	MapBuilderHelper.add_enemy(ysorted, root, "BanditM2", "bandit_archer", Vector2(1010, 560))
+	MapBuilderHelper.add_enemy(ysorted, root, "SlaverM3", "slaver", Vector2(400, 760))
 
 	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(340, 340))
 	MapBuilderHelper.add_spawn(spawns, root, "FromVillage", &"from_village", Vector2(62, 586))
@@ -248,10 +248,10 @@ static func _build_lake(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_npc(ysorted, root, "NenekRatih", "npc_ratih_name", "res://assets/art/npc/npc_ratih.png", "res://data/dialogues/ratih_greet.tres", Vector2(1045, 560), "left")
 	MapBuilderHelper.add_animal(ysorted, root, "DuckLake", "duck", Vector2(980, 620))
 
-	MapBuilderHelper.add_enemy(ysorted, root, "FrogL1", "frog", Vector2(300, 740))
+	MapBuilderHelper.add_enemy(ysorted, root, "PlantL1", "plant", Vector2(300, 740))
 	MapBuilderHelper.add_enemy(ysorted, root, "WispL1", "wisp", Vector2(240, 800))
 	MapBuilderHelper.add_enemy(ysorted, root, "WispL2", "wisp", Vector2(560, 220))
-	MapBuilderHelper.add_enemy(ysorted, root, "FrogL2", "frog", Vector2(1180, 820))
+	MapBuilderHelper.add_enemy(ysorted, root, "GhostL1", "ghost", Vector2(1180, 820))
 
 	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(1120, 500))
 	MapBuilderHelper.add_spawn(spawns, root, "FromVillage", &"from_village", Vector2(1348, 500))
@@ -330,10 +330,11 @@ static func _build_cave(ts: TileSet) -> void:
 	MapBuilderHelper.add_chest(ysorted, root, "CaveChest3", &"cave_g3", &"ether", 2, 60, Vector2(620, 260))
 
 	MapBuilderHelper.add_enemy(ysorted, root, "BossGolemK", "golemk", Vector2(900, 465))
-	MapBuilderHelper.add_enemy(ysorted, root, "BatC1", "bat", Vector2(400, 680))
+	MapBuilderHelper.add_enemy(ysorted, root, "SkelC2", "skel", Vector2(400, 680))
 	MapBuilderHelper.add_enemy(ysorted, root, "SkelC1", "skel", Vector2(455, 725))
 	MapBuilderHelper.add_enemy(ysorted, root, "GhostC1", "ghost", Vector2(300, 430))
-	MapBuilderHelper.add_enemy(ysorted, root, "GolemC1", "golem", Vector2(600, 310))
+	MapBuilderHelper.add_enemy(ysorted, root, "EmberSlimeC1", "ember_slime", Vector2(520, 505))
+	MapBuilderHelper.add_enemy(ysorted, root, "EmberSlimeC2", "ember_slime", Vector2(735, 650))
 	MapBuilderHelper.add_enemy(ysorted, root, "MimicC1", "mimic", Vector2(890, 790))
 
 	MapBuilderHelper.add_borders(root, [
@@ -369,10 +370,10 @@ static func _build_swamp(ts: TileSet) -> void:
 	MapBuilderHelper.add_chest(ysorted, root, "SwampChest3", &"swamp_s3", &"crystal_sword", 1, 150, Vector2(640, 880))
 
 	MapBuilderHelper.add_enemy(ysorted, root, "BossMorgath", "witch", Vector2(640, 800))
-	MapBuilderHelper.add_enemy(ysorted, root, "FrogSw1", "frog", Vector2(350, 540))
+	MapBuilderHelper.add_enemy(ysorted, root, "PlantSw1", "plant", Vector2(350, 540))
 	MapBuilderHelper.add_enemy(ysorted, root, "WispSw1", "wisp", Vector2(712, 376))
 	MapBuilderHelper.add_enemy(ysorted, root, "ShroomSw1", "shroom", Vector2(820, 480))
-	MapBuilderHelper.add_enemy(ysorted, root, "SnakeSw1", "snake", Vector2(760, 620))
+	MapBuilderHelper.add_enemy(ysorted, root, "GhostSw1", "ghost", Vector2(760, 620))
 
 	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(640, 120))
 	MapBuilderHelper.add_spawn(spawns, root, "FromMeadow", &"from_meadow", Vector2(640, 62))
@@ -416,9 +417,9 @@ static func _build_snow(ts: TileSet) -> void:
 
 	MapBuilderHelper.add_enemy(ysorted, root, "BossKryos", "kryos", Vector2(640, 225))
 	MapBuilderHelper.add_enemy(ysorted, root, "GolemIce1", "golemi", Vector2(560, 600))
-	MapBuilderHelper.add_enemy(ysorted, root, "Salam1", "salam", Vector2(330, 820))
-	MapBuilderHelper.add_enemy(ysorted, root, "Salam2", "salam", Vector2(860, 900))
-	MapBuilderHelper.add_enemy(ysorted, root, "BatSnow1", "bat", Vector2(900, 700))
+	MapBuilderHelper.add_enemy(ysorted, root, "GolemIce2", "golemi", Vector2(330, 820))
+	MapBuilderHelper.add_enemy(ysorted, root, "GhostSnow1", "ghost", Vector2(860, 900))
+	MapBuilderHelper.add_enemy(ysorted, root, "WispSnow1", "wisp", Vector2(900, 700))
 
 	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(640, 1080))
 	MapBuilderHelper.add_spawn(spawns, root, "FromMeadow", &"from_meadow", Vector2(640, 1136))
@@ -434,7 +435,7 @@ static func _build_snow(ts: TileSet) -> void:
 	MapBuilderHelper.save_scene(root, "res://maps/snow.tscn")
 
 
-static func _build_deepwood(ts: TileSet, buildings: Dictionary) -> void:
+static func _build_deepwood(ts: TileSet, _buildings: Dictionary) -> void:
 	var cols: int = 150
 	var rows: int = 112
 	var m: Dictionary = MapBuilderHelper.create_outdoor_base("Deepwood", ts, cols, rows)
@@ -457,11 +458,11 @@ static func _build_deepwood(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_npc(ysorted, root, "Sambo", "npc_sambo_name", "res://assets/art/npc/npc_mc_darma.png", "res://data/dialogues/sambo_greet.tres", Vector2(1310, 810), "down")
 	# Micro-landmark: Perkemahan Penjelajah Sambo (obor, semak beri)
 	MapBuilderHelper.add_prop(ysorted, root, "DwCampFire", "res://assets/art/buildings/bandit_camp/bandit_campfire.png", Vector2(1272, 798), Vector2(18, 12))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwCampBushP", "res://assets/art/nature/bush_berry.png", Vector2(1258, 836), 1.0, Vector2(18, 8))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "DwCampBushP", "bush_berry", Vector2(1258, 836))
 	# Lorong rahasia & peti tersembunyi di celah utara (ala Secret Woods)
 	MapBuilderHelper.add_chest(ysorted, root, "DwSecretChest", &"dw_secret", &"hi_potion", 2, 180, Vector2(1460, 215))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwSecretBush1", "res://assets/art/nature/bush_berry.png", Vector2(1425, 225), 1.0, Vector2(18, 8))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "DwSecretBush2", "res://assets/art/nature/bush_berry.png", Vector2(1495, 225), 1.0, Vector2(18, 8))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "DwSecretBush1", "bush_berry", Vector2(1425, 225))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "DwSecretBush2", "bush_berry", Vector2(1495, 225))
 	MapBuilderHelper.add_chest(ysorted, root, "DwChest1", &"dw_c1", &"crystal_sword", 1, 120, Vector2(560, 420))
 	MapBuilderHelper.add_chest(ysorted, root, "DwChest2", &"dw_c2", &"iron_chainmail", 1, 0, Vector2(1940, 1390))
 	MapBuilderHelper.add_chest(ysorted, root, "DwChest3", &"dw_c3", &"hi_potion", 2, 100, Vector2(340, 1510))
@@ -482,18 +483,18 @@ static func _build_deepwood(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_enemy(ysorted, root, "GhostDw1", "ghost", Vector2(640, 410))
 	MapBuilderHelper.add_enemy(ysorted, root, "GhostDw2", "ghost", Vector2(1180, 620))
 	MapBuilderHelper.add_enemy(ysorted, root, "GhostDw3", "ghost", Vector2(920, 320))
-	MapBuilderHelper.add_enemy(ysorted, root, "GolemDw1", "golem", Vector2(820, 470))
-	MapBuilderHelper.add_enemy(ysorted, root, "GolemDw2", "golem", Vector2(1460, 1360))
-	MapBuilderHelper.add_enemy(ysorted, root, "BoarDw1", "boar", Vector2(1880, 430))
-	MapBuilderHelper.add_enemy(ysorted, root, "BoarDw2", "boar", Vector2(1540, 960))
-	MapBuilderHelper.add_enemy(ysorted, root, "BoarDw3", "boar", Vector2(2120, 680))
-	MapBuilderHelper.add_enemy(ysorted, root, "SnakeDw1", "snake", Vector2(1060, 1180))
-	MapBuilderHelper.add_enemy(ysorted, root, "SnakeDw2", "snake", Vector2(1980, 1020))
+	MapBuilderHelper.add_enemy(ysorted, root, "GolemDw1", "golem", Vector2(916, 486))
+	MapBuilderHelper.add_enemy(ysorted, root, "GolemDw2", "golem", Vector2(1496, 1372))
+	MapBuilderHelper.add_enemy(ysorted, root, "ArcherDw2", "bandit_archer", Vector2(1880, 430))
+	MapBuilderHelper.add_enemy(ysorted, root, "PlantDw1", "plant", Vector2(1540, 960))
+	MapBuilderHelper.add_enemy(ysorted, root, "SkelDw1", "skel", Vector2(2120, 680))
+	MapBuilderHelper.add_enemy(ysorted, root, "ShroomDw3", "shroom", Vector2(1060, 1180))
+	MapBuilderHelper.add_enemy(ysorted, root, "PlantDw2", "plant", Vector2(1980, 1020))
 	MapBuilderHelper.add_enemy(ysorted, root, "ShroomDw1", "shroom", Vector2(1320, 440))
 	MapBuilderHelper.add_enemy(ysorted, root, "ShroomDw2", "shroom", Vector2(760, 980))
-	MapBuilderHelper.add_enemy(ysorted, root, "BatDw1", "bat", Vector2(1680, 560))
-	MapBuilderHelper.add_enemy(ysorted, root, "BatDw2", "bat", Vector2(1240, 1060))
-	MapBuilderHelper.add_enemy(ysorted, root, "BatDw3", "bat", Vector2(520, 1140))
+	MapBuilderHelper.add_enemy(ysorted, root, "WispDw1", "wisp", Vector2(1680, 560))
+	MapBuilderHelper.add_enemy(ysorted, root, "GhostDw4", "ghost", Vector2(1240, 1060))
+	MapBuilderHelper.add_enemy(ysorted, root, "ArcherDw3", "bandit_archer", Vector2(520, 1140))
 
 	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(2260, 402))
 	MapBuilderHelper.add_spawn(spawns, root, "FromForest", &"from_forest", Vector2(2330, 402))
@@ -589,11 +590,11 @@ static func _build_river(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_chest(ysorted, root, "RiverChest1", &"rv_1", &"hi_potion", 1, 90, Vector2(1840, 225))
 	MapBuilderHelper.add_chest(ysorted, root, "RiverChest2", &"rv_2", &"ether", 2, 70, Vector2(2280, 860))
 
-	MapBuilderHelper.add_enemy(ysorted, root, "BossGSnake", "gsnake", Vector2(1620, 420))
-	MapBuilderHelper.add_enemy(ysorted, root, "FrogRv1", "frog", Vector2(560, 640))
-	MapBuilderHelper.add_enemy(ysorted, root, "FrogRv2", "frog", Vector2(1380, 660))
-	MapBuilderHelper.add_enemy(ysorted, root, "BeeRv1", "bee", Vector2(920, 250))
-	MapBuilderHelper.add_enemy(ysorted, root, "BeeRv2", "bee", Vector2(1980, 260))
+	MapBuilderHelper.add_enemy(ysorted, root, "SlaverRv1", "slaver", Vector2(1620, 420))
+	MapBuilderHelper.add_enemy(ysorted, root, "WispRv1", "wisp", Vector2(560, 640))
+	MapBuilderHelper.add_enemy(ysorted, root, "ArcherRv1", "bandit_archer", Vector2(1380, 660))
+	MapBuilderHelper.add_enemy(ysorted, root, "ShroomRv1", "shroom", Vector2(920, 250))
+	MapBuilderHelper.add_enemy(ysorted, root, "PlantRv2", "plant", Vector2(1980, 260))
 	MapBuilderHelper.add_enemy(ysorted, root, "PlantRv1", "plant", Vector2(2140, 360))
 
 	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(92, 624))
@@ -636,9 +637,9 @@ static func _build_road(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_chest(ysorted, root, "RoadChest2", &"road_c2", &"ether", 2, 50, Vector2(545, 230))
 	MapBuilderHelper.add_animal(ysorted, root, "RabbitRoad", "rabbit", Vector2(340, 1520))
 
-	MapBuilderHelper.add_enemy(ysorted, root, "BoarRd1", "boar", Vector2(320, 1600))
-	MapBuilderHelper.add_enemy(ysorted, root, "BeeRd1", "bee", Vector2(580, 1380))
-	MapBuilderHelper.add_enemy(ysorted, root, "BoarRd2", "boar", Vector2(560, 880))
+	MapBuilderHelper.add_enemy(ysorted, root, "ArcherRd1", "bandit_archer", Vector2(320, 1600))
+	MapBuilderHelper.add_enemy(ysorted, root, "PlantRd1", "plant", Vector2(580, 1380))
+	MapBuilderHelper.add_enemy(ysorted, root, "ArcherRd2", "bandit_archer", Vector2(560, 880))
 	MapBuilderHelper.add_enemy(ysorted, root, "SlaverRd1", "slaver", Vector2(390, 595))
 	MapBuilderHelper.add_enemy(ysorted, root, "SlaverRd2", "slaver", Vector2(490, 320))
 

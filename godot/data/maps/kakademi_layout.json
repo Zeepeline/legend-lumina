@@ -18,7 +18,7 @@
    "rect": [
     531,
     596,
-    119,
+    118,
     44
    ]
   },
@@ -26,9 +26,9 @@
    "kind": "wall",
    "name": "AcadTerraceWallE",
    "rect": [
-    758,
+    759,
     596,
-    119,
+    118,
     44
    ]
   },
@@ -69,7 +69,7 @@
    "tex": "res://assets/art/academy/stairs.png",
    "pos": [
     704,
-    714
+    710
    ],
    "flip": false,
    "z": -1,
@@ -79,20 +79,20 @@
    "kind": "wall",
    "name": "AcadStairCheekW",
    "rect": [
-    646,
+    648,
     600,
-    14,
-    112
+    17,
+    109
    ]
   },
   {
    "kind": "wall",
    "name": "AcadStairCheekE",
    "rect": [
-    748,
+    743,
     600,
-    14,
-    112
+    17,
+    109
    ]
   },
   {
@@ -1388,12 +1388,7 @@
     178
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1403,12 +1398,7 @@
     206
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1418,12 +1408,7 @@
     512
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1433,12 +1418,7 @@
     512
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1448,12 +1428,7 @@
     702
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1463,12 +1438,7 @@
     702
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1478,12 +1448,7 @@
     710
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1493,12 +1458,7 @@
     766
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1508,12 +1468,7 @@
     814
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1523,12 +1478,7 @@
     814
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1538,12 +1488,7 @@
     178
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1553,12 +1498,7 @@
     206
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1568,12 +1508,7 @@
     512
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1583,12 +1518,7 @@
     512
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1598,12 +1528,7 @@
     702
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1613,12 +1538,7 @@
     702
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1628,12 +1548,7 @@
     710
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1643,12 +1558,7 @@
     766
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1658,12 +1568,7 @@
     814
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "sprite",
@@ -1673,12 +1578,7 @@
     814
    ],
    "flip": false,
-   "z": 0,
-   "col": [
-    24,
-    14
-   ],
-   "col_y": 0
+   "z": 0
   },
   {
    "kind": "tree",
@@ -2414,7 +2314,7 @@
    "kind": "sprite",
    "tex": "res://assets/art/academy/lamp_banner.png",
    "pos": [
-    646,
+    632,
     708
    ],
    "flip": false,
@@ -2444,7 +2344,7 @@
    "kind": "sprite",
    "tex": "res://assets/art/academy/lamp_banner.png",
    "pos": [
-    762,
+    776,
     708
    ],
    "flip": false,

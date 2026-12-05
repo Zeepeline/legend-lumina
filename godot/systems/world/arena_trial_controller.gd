@@ -3,11 +3,11 @@ extends Node
 
 const ENEMY_SCENE_PATH: String = "res://systems/enemies/enemy_base.tscn"
 const ENEMY_SLAVER: EnemyData = preload("res://data/enemies/slaver.tres")
-const ENEMY_BOAR: EnemyData = preload("res://data/enemies/boar.tres")
 const ENEMY_ARCHER: EnemyData = preload("res://data/enemies/bandit_archer.tres")
+const ENEMY_SKEL: EnemyData = preload("res://data/enemies/skel.tres")
 const ENEMY_GOLEM: EnemyData = preload("res://data/enemies/golem.tres")
 const ENEMY_GOLEMI: EnemyData = preload("res://data/enemies/golemi.tres")
-const ENEMY_SALAM: EnemyData = preload("res://data/enemies/salam.tres")
+const ENEMY_WISP: EnemyData = preload("res://data/enemies/wisp.tres")
 const ENEMY_SLAVER_CAPT: EnemyData = preload("res://data/enemies/slaver_captain.tres")
 const ENEMY_SAMURAI: EnemyData = preload("res://data/enemies/samurai.tres")
 
@@ -111,7 +111,7 @@ func start_trial(tier: int) -> void:
 			wave_specs = [
 				[ENEMY_SLAVER, Vector2(150, 168), 1.0],
 				[ENEMY_SLAVER, Vector2(298, 168), 1.0],
-				[ENEMY_BOAR, Vector2(224, 128), 1.15],
+				[ENEMY_ARCHER, Vector2(224, 128), 1.0],
 			]
 		2:
 			wave_specs = [
@@ -122,13 +122,13 @@ func start_trial(tier: int) -> void:
 		3:
 			wave_specs = [
 				[ENEMY_GOLEMI, Vector2(146, 168), 1.15],
-				[ENEMY_SALAM, Vector2(302, 168), 1.2],
+				[ENEMY_SKEL, Vector2(302, 168), 1.25],
 				[ENEMY_SLAVER_CAPT, Vector2(224, 126), 0.85],
 			]
 		_:
 			wave_specs = [
 				[ENEMY_GOLEMI, Vector2(142, 170), 1.25],
-				[ENEMY_SALAM, Vector2(306, 170), 1.25],
+				[ENEMY_WISP, Vector2(306, 170), 1.35],
 				[ENEMY_ARCHER, Vector2(168, 126), 1.30],
 				[ENEMY_SAMURAI, Vector2(280, 126), 0.90],
 			]

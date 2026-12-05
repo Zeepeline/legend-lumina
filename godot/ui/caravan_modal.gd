@@ -14,16 +14,16 @@ const IC_SUN: Texture2D = preload("res://assets/art/ui/ic_sun.png")
 const IC_HOLY: Texture2D = preload("res://assets/art/ui/ic_holy.png")
 const IC_BOOK: Texture2D = preload("res://assets/art/ui/ic_book.png")
 
-const COL_DIM: Color = Color(0.024, 0.004, 0.02, 0.56)
-const COL_INK: Color = Color(0.329, 0.098, 0.125, 1.0)
-const COL_MUTED: Color = Color(0.45, 0.31, 0.22, 1.0)
-const COL_GOLD_INK: Color = Color(0.55, 0.34, 0.07, 1.0)
+const COL_DIM: Color = Color(0.08, 0.06, 0.11, 0.56)
+const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
+const COL_MUTED: Color = Color(0.353, 0.302, 0.361, 1.0)
+const COL_GOLD_INK: Color = Color(0.478, 0.322, 0.098, 1.0)
 const COL_GOLD_BRIGHT: Color = Color(1.0, 0.87, 0.44, 1.0)
-const COL_GAIN: Color = Color(0.14, 0.48, 0.21, 1.0)
-const COL_LOSS: Color = Color(0.64, 0.16, 0.11, 1.0)
-const COL_DIVIDER: Color = Color(0.58, 0.42, 0.28, 0.45)
-const COL_BAR_BG: Color = Color(0.24, 0.14, 0.10, 0.90)
-const COL_BAR_BORDER: Color = Color(0.024, 0.004, 0.02, 1.0)
+const COL_GAIN: Color = Color(0.122, 0.302, 0.361, 1.0)
+const COL_LOSS: Color = Color(0.686, 0.212, 0.184, 1.0)
+const COL_DIVIDER: Color = Color(0.318, 0.259, 0.333, 0.55)
+const COL_BAR_BG: Color = Color(0.227, 0.180, 0.251, 0.94)
+const COL_BAR_BORDER: Color = Color(0.137, 0.110, 0.102, 1.0)
 
 const MODAL_SIZE: Vector2 = Vector2(436.0, 250.0)
 
@@ -155,13 +155,11 @@ func _cache_compact_styles() -> void:
 		var base_sb: StyleBox = get_theme_stylebox(st, "Button")
 		if base_sb != null:
 			var dup_sb: StyleBox = base_sb.duplicate()
-			if dup_sb is StyleBoxTexture:
-				var sb_tex: StyleBoxTexture = dup_sb as StyleBoxTexture
-				sb_tex.content_margin_left = 4.0
-				sb_tex.content_margin_right = 4.0
-				sb_tex.content_margin_top = 3.0 if st == "pressed" else 2.0
-				sb_tex.content_margin_bottom = 1.0 if st == "pressed" else 2.0
-				_compact_btn_styles[st] = sb_tex
+			dup_sb.content_margin_left = 4.0
+			dup_sb.content_margin_right = 4.0
+			dup_sb.content_margin_top = 3.0 if st == "pressed" else 2.0
+			dup_sb.content_margin_bottom = 1.0 if st == "pressed" else 2.0
+			_compact_btn_styles[st] = dup_sb
 	_sb_plank_compact = _make_compact_sb("PlankPanel", 4.0, 2.0)
 	_sb_parch_compact = _make_compact_sb("ParchmentPanel", 4.0, 3.0)
 	_sb_slot_compact = _make_compact_sb("SlotPanel", 4.0, 2.0)
@@ -173,12 +171,10 @@ func _make_compact_sb(variation: String, pad_x: float, pad_y: float) -> StyleBox
 	if base_sb == null:
 		return null
 	var dup_sb: StyleBox = base_sb.duplicate()
-	if dup_sb is StyleBoxTexture:
-		var sb_tex: StyleBoxTexture = dup_sb as StyleBoxTexture
-		sb_tex.content_margin_left = pad_x
-		sb_tex.content_margin_right = pad_x
-		sb_tex.content_margin_top = pad_y
-		sb_tex.content_margin_bottom = pad_y
+	dup_sb.content_margin_left = pad_x
+	dup_sb.content_margin_right = pad_x
+	dup_sb.content_margin_top = pad_y
+	dup_sb.content_margin_bottom = pad_y
 	return dup_sb
 
 
@@ -190,6 +186,12 @@ func _apply_btn_styles(btn: Button) -> void:
 
 
 func _make_card_panel(variation: StringName) -> PanelContainer:
+	if variation == &"ParchmentPanel" or variation == &"SlotPanel":
+		var gcard: GrimoireCard = GrimoireCard.new()
+		gcard.highlighted = (variation == &"SlotPanel")
+		gcard.ink_seed = absi(variation.hash()) % 500 + (_list_box.get_child_count() if _list_box != null else 0) * 19
+		gcard.set_card_padding(7.0, 4.5)
+		return gcard
 	var card: PanelContainer = PanelContainer.new()
 	card.theme_type_variation = variation
 	var sb: StyleBox = _sb_slot_compact if variation == &"SlotPanel" else _sb_parch_compact
@@ -200,11 +202,9 @@ func _make_card_panel(variation: StringName) -> PanelContainer:
 
 func _make_icon_box(icon_tex: Texture2D, box_px: float, icon_px: float) -> PanelContainer:
 	var frame: PanelContainer = PanelContainer.new()
-	frame.theme_type_variation = &"SlotPanel"
+	frame.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
 	frame.custom_minimum_size = Vector2(box_px, box_px)
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if _sb_icon_frame != null:
-		frame.add_theme_stylebox_override(&"panel", _sb_icon_frame)
 	var rect: TextureRect = TextureRect.new()
 	rect.texture = icon_tex
 	rect.custom_minimum_size = Vector2(icon_px, icon_px)
@@ -444,6 +444,7 @@ func _build_ui() -> void:
 	seal_btn.pressed.connect(close_modal)
 	_root.add_child(seal_btn)
 	_close_btn = seal_btn
+	GrimoireOrnaments.attach_panel_vines(_root, _panel, true)
 
 
 func _on_tab_travel_pressed() -> void:

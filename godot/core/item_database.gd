@@ -31,6 +31,9 @@ const ITEMS: Array[ItemData] = [
 	preload("res://data/items/fish.tres"),
 	preload("res://data/items/grilled_fish.tres"),
 	preload("res://data/items/antidote.tres"),
+	preload("res://data/items/ember_gel.tres"),
+	preload("res://data/items/ember_core.tres"),
+	preload("res://data/items/fire_blade_oil.tres"),
 ]
 
 
@@ -152,3 +155,15 @@ static func sell_price(id: StringName) -> int:
 		return int(ch.get("sell_price", 0))
 	var it: ItemData = get_item(id)
 	return it.sell_price if it != null else 0
+
+
+## Mengundi drop sekunder & langka Slime Bara (8% Inti Bara, 28% Gel Bara) tanpa mengubah EnemyData.
+static func roll_extra_slime_loot(enemy_id: StringName, rng: RandomNumberGenerator) -> StringName:
+	if rng == null or not String(enemy_id).contains("ember_slime"):
+		return &""
+	var roll: float = rng.randf()
+	if roll < 0.08:
+		return &"ember_core"
+	if roll < 0.36:
+		return &"ember_gel"
+	return &""

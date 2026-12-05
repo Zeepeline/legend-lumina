@@ -1,11 +1,14 @@
 class_name TitleScreen
 extends Control
 
-const HERO_TEX: Texture2D = preload("res://assets/art/hero/hero_mc2.png")
-const COL_MUTED: Color = Color(0.45, 0.31, 0.22, 1.0)
-const COL_BTN_GOLD: Color = Color(1.0, 0.93, 0.64, 1.0)
-const COL_BTN_NORMAL: Color = Color(0.925, 0.808, 0.675, 1.0)
-const COL_WARN_CONFIRM: Color = Color(1.0, 0.62, 0.48, 1.0)
+const MC_PIXEL_SKIN: String = "outlander_m_v7"
+const HERO_TEX: Texture2D = preload("res://assets/rig/outlander_m_v7/sheet.png")
+const CURSOR_TEX: Texture2D = preload("res://assets/art/ui/grimoire_cursor.png")
+const COL_MUTED: Color = Color(0.32, 0.24, 0.22, 1.0)
+const COL_BTN_GOLD: Color = Color(0.98, 0.91, 0.66, 1.0)
+const COL_BTN_NORMAL: Color = Color(0.96, 0.92, 0.84, 1.0)
+const COL_BTN_DISABLED: Color = Color(0.66, 0.62, 0.70, 0.55)
+const COL_WARN_CONFIRM: Color = Color(0.665, 0.165, 0.140, 1.0)
 const TWEEN_DUR: float = 0.13
 const FIREFLY_COUNT: int = 18
 const AMBIENT_REDRAW_STEP: float = 1.0 / 20.0
@@ -47,6 +50,93 @@ var _t: float = 0.0
 var _redraw_accum: float = 0.0
 var _face_atlas: AtlasTexture = null
 var _panel_tween: Tween = null
+var _menu_cursors: Dictionary = {}
+
+
+func _setup_modern_menu_buttons() -> void:
+	var sb_norm: StyleBoxEmpty = StyleBoxEmpty.new()
+	sb_norm.content_margin_left = 18.0
+	sb_norm.content_margin_top = 4.0
+	sb_norm.content_margin_right = 8.0
+	sb_norm.content_margin_bottom = 4.0
+
+	var sb_focus: StorybookStyleBox = StorybookStyleBox.create(&"hud_dark", 91, Color(0.165, 0.262, 0.294, 0.94))
+	sb_focus.ink_color = Color(0.925, 0.780, 0.431, 0.96)
+	sb_focus.inner_ink_color = Color(0.945, 0.875, 0.735, 0.46)
+	sb_focus.edge_color = Color(0.075, 0.130, 0.155, 0.30)
+	sb_focus.rim_color = Color(0.118, 0.196, 0.224, 0.94)
+	sb_focus.corner_radius = 3.4
+	sb_focus.wobble_amp = 0.36
+	sb_focus.content_margin_left = 18.0
+	sb_focus.content_margin_top = 4.0
+	sb_focus.content_margin_right = 8.0
+	sb_focus.content_margin_bottom = 4.0
+
+	var sb_press: StorybookStyleBox = StorybookStyleBox.create(&"hud_dark", 92, Color(0.224, 0.341, 0.376, 0.96))
+	sb_press.ink_color = Color(0.980, 0.902, 0.659, 1.0)
+	sb_press.inner_ink_color = Color(0.965, 0.910, 0.760, 0.60)
+	sb_press.edge_color = Color(0.100, 0.175, 0.200, 0.32)
+	sb_press.rim_color = Color(0.160, 0.255, 0.285, 0.96)
+	sb_press.draw_shadow = false
+	sb_press.corner_radius = 3.4
+	sb_press.wobble_amp = 0.36
+	sb_press.content_margin_left = 18.0
+	sb_press.content_margin_top = 5.0
+	sb_press.content_margin_right = 8.0
+	sb_press.content_margin_bottom = 3.0
+
+	var btns: Array[Button] = [continue_btn, new_game_btn, slots_btn, quit_btn]
+	for b: Button in btns:
+		if b == null:
+			continue
+		b.add_theme_stylebox_override("normal", sb_norm)
+		b.add_theme_stylebox_override("disabled", sb_norm)
+		b.add_theme_stylebox_override("hover", sb_focus)
+		b.add_theme_stylebox_override("focus", sb_focus)
+		b.add_theme_stylebox_override("pressed", sb_press)
+		b.add_theme_stylebox_override("hover_pressed", sb_press)
+		b.add_theme_color_override("font_color", COL_BTN_NORMAL)
+		b.add_theme_color_override("font_hover_color", COL_BTN_GOLD)
+		b.add_theme_color_override("font_focus_color", COL_BTN_GOLD)
+		b.add_theme_color_override("font_pressed_color", COL_BTN_GOLD)
+		b.add_theme_color_override("font_hover_pressed_color", COL_BTN_GOLD)
+		b.add_theme_color_override("font_disabled_color", COL_BTN_DISABLED)
+		b.add_theme_font_size_override("font_size", 9)
+
+		var cur: TextureRect = TextureRect.new()
+		cur.name = "CursorIcon"
+		cur.texture = CURSOR_TEX
+		cur.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		cur.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cur.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cur.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		cur.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+		cur.offset_left = 5.0
+		cur.offset_top = -4.5
+		cur.offset_right = 14.0
+		cur.offset_bottom = 4.5
+		cur.visible = false
+		b.add_child(cur)
+		_menu_cursors[b] = cur
+
+		b.focus_entered.connect(_sync_menu_cursors)
+		b.focus_exited.connect(_sync_menu_cursors)
+		b.mouse_entered.connect(func() -> void: _on_menu_hover(b))
+		b.mouse_exited.connect(_sync_menu_cursors)
+
+
+func _on_menu_hover(btn: Button) -> void:
+	if btn != null and not btn.disabled and btn.visible:
+		btn.grab_focus()
+	_sync_menu_cursors()
+
+
+func _sync_menu_cursors() -> void:
+	for b_var: Variant in _menu_cursors.keys():
+		var b: Button = b_var as Button
+		var cur: TextureRect = _menu_cursors[b] as TextureRect
+		if b != null and cur != null:
+			cur.visible = b.visible and not b.disabled and b.has_focus()
 
 
 ## Memformat durasi bermain dalam detik menjadi teks ringkas (<1m / Xm / Xj YYm).
@@ -111,7 +201,7 @@ func _ready() -> void:
 
 	var face_at: AtlasTexture = AtlasTexture.new()
 	face_at.atlas = HERO_TEX
-	face_at.region = Rect2(20, 6, 24, 24)
+	face_at.region = PixelKitRig.get_skin_portrait_rect(MC_PIXEL_SKIN)
 	_face_atlas = face_at
 
 	if ambient_fx != null:
@@ -121,6 +211,7 @@ func _ready() -> void:
 	slots_btn.pressed.connect(func() -> void: _show_slots("manage"))
 	quit_btn.pressed.connect(_on_quit_pressed)
 	slots_back_btn.pressed.connect(_show_main)
+	_setup_modern_menu_buttons()
 	if OS.has_feature("web") or OS.has_feature("mobile"):
 		quit_btn.visible = false
 	if EventsBus.ref != null:
@@ -152,7 +243,7 @@ func _process(delta: float) -> void:
 	if ambient_fx != null:
 		ambient_fx.queue_redraw()
 	if banner_box != null:
-		banner_box.position.y = 2.0 + roundf(sin(_t * 1.6) * 1.0)
+		banner_box.position.y = 4.0 + roundf(sin(_t * 1.6) * 1.0)
 
 
 func _draw_ambient_fx() -> void:
@@ -162,12 +253,21 @@ func _draw_ambient_fx() -> void:
 	var h: float = ambient_fx.size.y
 	if w <= 0.0 or h <= 0.0:
 		return
-	# Vignette tepi atas & bawah lembut untuk menonjolkan desa hidup di tengah layar.
-	for band: int in 5:
-		var alpha_v: float = 0.24 - float(band) * 0.045
-		var band_col: Color = Color(0.03, 0.02, 0.05, alpha_v)
-		ambient_fx.draw_rect(Rect2(0.0, float(band) * 9.0, w, 9.0), band_col)
-		ambient_fx.draw_rect(Rect2(0.0, h - float(band + 1) * 9.0, w, 9.0), band_col)
+	# Tirai gradien gelap-plum kiri ke kanan (20 strip) agar menu kiri terbaca tegas & sisi kanan dunia tetap cerah.
+	var grad_w: float = minf(w * 0.56, 260.0)
+	var strips: int = 20
+	var strip_w: float = grad_w / float(strips)
+	for s_i: int in strips:
+		var t_g: float = 1.0 - float(s_i) / float(strips)
+		var g_alpha: float = 0.78 * t_g * t_g
+		ambient_fx.draw_rect(Rect2(float(s_i) * strip_w, 0.0, ceilf(strip_w) + 1.0, h), Color(0.10, 0.075, 0.135, g_alpha))
+
+	# Vignette tepi atas & bawah tipis untuk kedalaman sinematik.
+	for band: int in 4:
+		var alpha_v: float = 0.20 - float(band) * 0.045
+		var band_col: Color = Color(0.09, 0.07, 0.12, alpha_v)
+		ambient_fx.draw_rect(Rect2(0.0, float(band) * 8.0, w, 8.0), band_col)
+		ambient_fx.draw_rect(Rect2(0.0, h - float(band + 1) * 8.0, w, 8.0), band_col)
 
 	# 18 partikel kunang-kunang cahaya Lumina melayang pelan ke atas secara deterministik.
 	for i: int in FIREFLY_COUNT:
@@ -318,6 +418,7 @@ func _show_main() -> void:
 		continue_btn.grab_focus()
 	else:
 		new_game_btn.grab_focus()
+	_sync_menu_cursors()
 
 
 func _show_slots(mode: String) -> void:
@@ -343,22 +444,23 @@ func _rebuild_slots() -> void:
 	for slot_num: int in range(1, SaveService.MAX_SLOTS + 1):
 		var info: Dictionary = SaveService.ref.get_slot_summary(slot_num, sdir) if SaveService.ref != null else {"exists": false}
 		var exists: bool = bool(info.get("exists", false))
-		var card: PanelContainer = PanelContainer.new()
-		card.theme_type_variation = &"ParchmentPanel"
+		var card: GrimoireCard = GrimoireCard.new()
+		card.ink_seed = slot_num * 37 + 13
+		card.set_card_padding(8.5, 5.0)
 
 		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 5)
+		row.add_theme_constant_override("separation", 7)
 		card.add_child(row)
 
 		var p_frame: PanelContainer = PanelContainer.new()
 		p_frame.name = "PortraitFrame_%d" % slot_num
 		p_frame.theme_type_variation = &"SlotPanel"
-		p_frame.custom_minimum_size = Vector2(28, 28)
+		p_frame.custom_minimum_size = Vector2(26, 26)
 		p_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var p_tex: TextureRect = TextureRect.new()
 		p_tex.name = "Portrait_%d" % slot_num
 		p_tex.texture = _face_atlas
-		p_tex.custom_minimum_size = Vector2(20, 20)
+		p_tex.custom_minimum_size = Vector2(17, 17)
 		p_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		p_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		p_tex.modulate.a = 1.0 if exists else 0.25
@@ -395,8 +497,11 @@ func _rebuild_slots() -> void:
 				start_btn.text = "Yakin Timpa?" if ow_confirm else tr("ui_slot_overwrite")
 				if ow_confirm:
 					start_btn.add_theme_color_override("font_color", COL_WARN_CONFIRM)
+				else:
+					start_btn.theme_type_variation = &"PrimaryButton"
 				start_btn.pressed.connect(func() -> void: _on_overwrite_slot_pressed(slot_num))
 			else:
+				start_btn.theme_type_variation = &"PrimaryButton"
 				start_btn.text = tr("ui_slot_start_here")
 				start_btn.pressed.connect(func() -> void: start_new_game_in_slot(slot_num))
 			start_btn.custom_minimum_size = Vector2(78, 20)
@@ -406,6 +511,7 @@ func _rebuild_slots() -> void:
 			if exists:
 				var load_b: Button = Button.new()
 				load_b.name = "LoadBtn_%d" % slot_num
+				load_b.theme_type_variation = &"PrimaryButton"
 				load_b.text = tr("ui_slot_play")
 				load_b.custom_minimum_size = Vector2(54, 20)
 				load_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -425,6 +531,7 @@ func _rebuild_slots() -> void:
 			else:
 				var new_b: Button = Button.new()
 				new_b.name = "NewBtn_%d" % slot_num
+				new_b.theme_type_variation = &"PrimaryButton"
 				new_b.text = tr("ui_slot_start_here")
 				new_b.custom_minimum_size = Vector2(76, 20)
 				new_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER

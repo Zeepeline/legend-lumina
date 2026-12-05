@@ -3,8 +3,13 @@ extends Control
 ## HUD utama bergaya kayu & perkamen piksel: panel status berpotret, tombol ikon kayu, papan info, catatan misi, bilah jurus kayu.
 
 const PEACE_FADE_DELAY: float = 5.0
+const MC_PIXEL_SKIN: String = "outlander_m_v7"
+const HERO_TEX_MC2: Texture2D = preload("res://assets/rig/outlander_m_v7/sheet.png")
+const HERO_TEX_SLAVE: Texture2D = HERO_TEX_MC2
+const COL_SAGE_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
 
 @onready var stats_panel: PanelContainer = $StatsPanel
+@onready var portrait_rect: TextureRect = $StatsPanel/HBox/PortraitFrame/Portrait
 @onready var hp_bar: HudGradientBar = $StatsPanel/HBox/VBox/HpBar
 @onready var hp_label: Label = $StatsPanel/HBox/VBox/HpBar/HpLabel
 @onready var sta_bar: HudGradientBar = $StatsPanel/HBox/VBox/StaBar
@@ -34,7 +39,7 @@ const PEACE_FADE_DELAY: float = 5.0
 @onready var quest_name_btn: Button = $TopRightCapsule/HBox/QuestNameBtn
 @onready var quest_title_label: Label = $QuestCard/VBox/Header/QuestTitleLabel
 @onready var quest_toggle_btn: Button = $QuestCard/VBox/Header/QuestToggleBtn
-@onready var quest_divider: ColorRect = $QuestCard/VBox/QuestDivider
+@onready var quest_divider: Control = $QuestCard/VBox/QuestDivider
 @onready var quest_desc_label: Label = $QuestCard/VBox/QuestDescLabel
 
 @onready var region_banner: PanelContainer = $RegionBanner
@@ -97,7 +102,7 @@ func _ready() -> void:
 	if EventsBus.ref != null:
 		EventsBus.ref.player_stats_changed.connect(_refresh_stats)
 		EventsBus.ref.inventory_changed.connect(_refresh_stats)
-		EventsBus.ref.skill_changed.connect(func(_s: StringName) -> void: _refresh_stats())
+		EventsBus.ref.skill_changed.connect(_on_skill_changed)
 		EventsBus.ref.quest_updated.connect(_refresh_quest_card)
 		EventsBus.ref.interact_prompt_changed.connect(_on_interact_prompt)
 		EventsBus.ref.map_changed.connect(_on_map_changed)
@@ -108,6 +113,9 @@ func _ready() -> void:
 		EventsBus.ref.boss_hp_changed.connect(_on_boss_hp_changed)
 		if EventsBus.ref.has_signal(&"status_effects_changed"):
 			EventsBus.ref.status_effects_changed.connect(_refresh_status_pill)
+		if EventsBus.ref.has_signal(&"skin_changed"):
+			EventsBus.ref.skin_changed.connect(_on_skin_changed)
+		EventsBus.ref.touch_controls_toggled.connect(_on_touch_toggled)
 
 	journal_button.pressed.connect(func() -> void: _tap_action(&"journal"))
 	bag_button.pressed.connect(func() -> void: _tap_action(&"inventory"))
@@ -118,6 +126,7 @@ func _ready() -> void:
 	quest_name_btn.pressed.connect(_toggle_quest_card)
 	stats_panel.mouse_entered.connect(_wake_stats_panel)
 
+	_refresh_portrait()
 	_refresh_stats()
 	_refresh_quest_card()
 	_setup_meal_buff_pill()
@@ -131,8 +140,69 @@ func _ready() -> void:
 	_sync_minimap_position()
 	if GameStateStore.ref != null:
 		_on_time_changed(GameStateStore.ref.world_hour)
+		_on_touch_toggled(GameStateStore.ref.is_touch_enabled())
 		if GameStateStore.ref.is_touch_enabled():
 			_device = "touch"
+
+
+func _exit_tree() -> void:
+	if EventsBus.ref != null:
+		if EventsBus.ref.player_stats_changed.is_connected(_refresh_stats):
+			EventsBus.ref.player_stats_changed.disconnect(_refresh_stats)
+		if EventsBus.ref.inventory_changed.is_connected(_refresh_stats):
+			EventsBus.ref.inventory_changed.disconnect(_refresh_stats)
+		if EventsBus.ref.skill_changed.is_connected(_on_skill_changed):
+			EventsBus.ref.skill_changed.disconnect(_on_skill_changed)
+		if EventsBus.ref.quest_updated.is_connected(_refresh_quest_card):
+			EventsBus.ref.quest_updated.disconnect(_refresh_quest_card)
+		if EventsBus.ref.interact_prompt_changed.is_connected(_on_interact_prompt):
+			EventsBus.ref.interact_prompt_changed.disconnect(_on_interact_prompt)
+		if EventsBus.ref.map_changed.is_connected(_on_map_changed):
+			EventsBus.ref.map_changed.disconnect(_on_map_changed)
+		if EventsBus.ref.notification_requested.is_connected(_show_toast):
+			EventsBus.ref.notification_requested.disconnect(_show_toast)
+		if EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
+			EventsBus.ref.time_of_day_changed.disconnect(_on_time_changed)
+		if EventsBus.ref.has_signal(&"day_changed") and EventsBus.ref.day_changed.is_connected(_on_day_changed):
+			EventsBus.ref.day_changed.disconnect(_on_day_changed)
+		if EventsBus.ref.boss_hp_changed.is_connected(_on_boss_hp_changed):
+			EventsBus.ref.boss_hp_changed.disconnect(_on_boss_hp_changed)
+		if EventsBus.ref.has_signal(&"status_effects_changed") and EventsBus.ref.status_effects_changed.is_connected(_refresh_status_pill):
+			EventsBus.ref.status_effects_changed.disconnect(_refresh_status_pill)
+		if EventsBus.ref.has_signal(&"skin_changed") and EventsBus.ref.skin_changed.is_connected(_on_skin_changed):
+			EventsBus.ref.skin_changed.disconnect(_on_skin_changed)
+		if EventsBus.ref.touch_controls_toggled.is_connected(_on_touch_toggled):
+			EventsBus.ref.touch_controls_toggled.disconnect(_on_touch_toggled)
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
+	if _stats_tween != null and _stats_tween.is_valid():
+		_stats_tween.kill()
+
+
+func _on_skill_changed(_s: StringName) -> void:
+	_refresh_stats()
+
+
+func _on_skin_changed(_skin_id: StringName) -> void:
+	_refresh_portrait()
+
+
+func _refresh_portrait() -> void:
+	if portrait_rect == null or GameStateStore.ref == null:
+		return
+	var at: AtlasTexture = portrait_rect.texture as AtlasTexture
+	if at != null:
+		at.atlas = HERO_TEX_MC2 if GameStateStore.ref.skin_id == &"mc2" else HERO_TEX_SLAVE
+		at.region = PixelKitRig.get_skin_portrait_rect(MC_PIXEL_SKIN)
+
+
+func _on_touch_toggled(enabled: bool) -> void:
+	if prompt_panel == null:
+		return
+	prompt_panel.offset_top = -92.0 if enabled else -72.0
+	prompt_panel.offset_bottom = -72.0 if enabled else -52.0
 
 
 func _process(delta: float) -> void:
@@ -184,21 +254,21 @@ func _process(delta: float) -> void:
 
 
 func _setup_meal_buff_pill() -> void:
-	var clock_row: HBoxContainer = get_node_or_null("ClockRow") as HBoxContainer
+	var clock_row: Container = get_node_or_null("ClockRow") as Container
 	if clock_row == null or _meal_buff_plank != null:
 		return
 	_meal_buff_plank = PanelContainer.new()
 	_meal_buff_plank.name = "MealBuffPlank"
 	_meal_buff_plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_meal_buff_plank.theme_type_variation = &"PlankPanel"
+	_meal_buff_plank.theme_type_variation = &"GrimoireSagePanel"
 	_meal_buff_plank.visible = false
 	clock_row.add_child(_meal_buff_plank)
 
 	_meal_buff_label = Label.new()
 	_meal_buff_label.name = "MealBuffLabel"
-	_meal_buff_label.theme_type_variation = &"LightLabel"
-	_meal_buff_label.add_theme_font_size_override(&"font_size", 10)
-	_meal_buff_label.add_theme_color_override(&"font_color", Color(1.0, 0.90, 0.58, 1.0))
+	_meal_buff_label.theme_type_variation = &"HeadLabel"
+	_meal_buff_label.add_theme_font_size_override(&"font_size", 8)
+	_meal_buff_label.add_theme_color_override(&"font_color", COL_SAGE_INK)
 	_meal_buff_plank.add_child(_meal_buff_label)
 
 
@@ -218,7 +288,7 @@ func _refresh_meal_buff() -> void:
 
 
 func _setup_astro_buff_pill() -> void:
-	var clock_row: HBoxContainer = get_node_or_null("ClockRow") as HBoxContainer
+	var clock_row: Container = get_node_or_null("ClockRow") as Container
 	if clock_row == null or _astro_buff_plank != null:
 		return
 	_astro_buff_plank = PanelContainer.new()
@@ -231,7 +301,7 @@ func _setup_astro_buff_pill() -> void:
 	_astro_buff_label = Label.new()
 	_astro_buff_label.name = "AstroBuffLabel"
 	_astro_buff_label.theme_type_variation = &"LightLabel"
-	_astro_buff_label.add_theme_font_size_override(&"font_size", 10)
+	_astro_buff_label.add_theme_font_size_override(&"font_size", 8)
 	_astro_buff_plank.add_child(_astro_buff_label)
 
 
@@ -253,7 +323,7 @@ func _refresh_astro_buff() -> void:
 
 
 func _setup_status_pill() -> void:
-	var clock_row: HBoxContainer = get_node_or_null("ClockRow") as HBoxContainer
+	var clock_row: Container = get_node_or_null("ClockRow") as Container
 	if clock_row == null or _status_plank != null:
 		return
 	_status_plank = PanelContainer.new()
@@ -266,7 +336,7 @@ func _setup_status_pill() -> void:
 	_status_label = Label.new()
 	_status_label.name = "StatusEffectLabel"
 	_status_label.theme_type_variation = &"LightLabel"
-	_status_label.add_theme_font_size_override(&"font_size", 10)
+	_status_label.add_theme_font_size_override(&"font_size", 8)
 	_status_plank.add_child(_status_label)
 
 
@@ -550,7 +620,7 @@ func _toggle_quest_card() -> void:
 func _sync_minimap_position() -> void:
 	if _minimap_hud == null:
 		return
-	var top_y: float = 88.0 if quest_card.visible else 24.0
+	var top_y: float = 94.0 if quest_card.visible else 30.0
 	_minimap_hud.set_vertical_offset(top_y)
 
 

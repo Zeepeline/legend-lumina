@@ -30,5 +30,5 @@ gold_min = 4
 gold_max = 8
 collision_radius = 8.0
 lunge_speed = 0.0
-drop_item_id = &"potion"
-drop_chance = 0.25
+drop_item_id = &"honey"
+drop_chance = 0.45

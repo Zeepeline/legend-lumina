@@ -166,7 +166,7 @@ const COMMUTER_DEFS: Array[Dictionary] = [
 	{
 		"id": &"KomuterPengelanaTaro",
 		"display_name": "Taro (Pelintas Kafilah)",
-		"skin": "outlander_m_v7",
+		"skin": "pengelana_v7",
 		"speed": 34.0,
 		"lines": [
 			"Begitu tiba di Gerbang Kota, aku langsung berjalan ke Pasar Lumina mencari bekal.",

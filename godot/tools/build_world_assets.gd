@@ -11,11 +11,33 @@ func _init() -> void:
 	var buildings: Dictionary = _build_all_buildings()
 	var only_map: String = OS.get_environment("ONLY_MAP")
 	if only_map != "":
-		WildMapsBuilder.build_selected(ts, buildings, only_map.split(",", false))
+		var parts: PackedStringArray = only_map.split(",", false)
+		var wild_parts: PackedStringArray = PackedStringArray()
+		var has_outdoor: bool = false
+		var has_city: bool = false
+		for raw_p: String in parts:
+			var p: String = raw_p.strip_edges()
+			if p == "village":
+				_build_village_map(ts, buildings)
+				has_outdoor = true
+			elif p == "kakademi":
+				CityMapsBuilder._build_kakademi(ts, buildings)
+				has_city = true
+			elif p.begins_with("k"):
+				CityMapsBuilder.build_all(ts, buildings)
+				has_city = true
+			else:
+				wild_parts.append(p)
+				has_outdoor = true
+		if not wild_parts.is_empty():
+			WildMapsBuilder.build_selected(ts, buildings, wild_parts)
 		_run_post_generator("res://tools/generate_tilemaps.gd")
-		_run_post_generator("res://tools/fix_outdoor_tiles.gd")
+		if has_outdoor:
+			_run_post_generator("res://tools/fix_outdoor_tiles.gd")
+		if has_city:
+			_run_post_generator("res://tools/fix_city_tiles.gd")
 		_run_post_generator("res://tools/scatter_bushes_rocks.gd")
-		print_rich("[color=green]Selected wild maps (%s) generated successfully.[/color]" % only_map)
+		print_rich("[color=green]Selected maps (%s) generated successfully.[/color]" % only_map)
 		quit(0)
 		return
 	if OS.get_environment("ONLY_CITY") == "1":
@@ -658,43 +680,51 @@ func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 					crop_tex = "res://assets/art/props/crop_wheat.png" if cx >= bx0 + 5 else "res://assets/art/props/crop_carrot.png"
 				MapBuilderHelper.add_scaled_prop(ysorted, root, "Crop_%s_%d_%d" % [btag, cx, cy], crop_tex, Vector2(cx * 16 + 8, cy * 16 + 15), 1.0, Vector2.ZERO, -1)
 
-	# Tangga kayu-batu HANYA di 4 batas elevasi nyata (tebing utara, teras NE, tebing selatan, tebing tenggara)
+	# Tangga kayu-batu 1:1 (48x28, scale 1.0) di 4 batas elevasi nyata, sejajar tinggi 100% dengan tembok batu (28 px)
+	var st_pos: Array[Vector2] = [
+		Vector2(512, 68), Vector2(846, 178), Vector2(512, 678), Vector2(824, 588),
+	]
 	for st_i: int in 4:
-		var st_pos: Array[Vector2] = [
-			Vector2(512, 74), Vector2(846, 186), Vector2(512, 682), Vector2(824, 596),
-		]
-		MapBuilderHelper.add_scaled_prop(ysorted, root, "VillageStairs_%d" % st_i, "res://assets/art/props/village_stairs.png", st_pos[st_i], 0.95, Vector2.ZERO, -2)
+		MapBuilderHelper.add_prop(ysorted, root, "VillageStairs_%d" % st_i, "res://assets/art/props/village_stairs.png", st_pos[st_i], Vector2.ZERO, -1)
+		MapBuilderHelper.add_stair_zone(ysorted, root, "VillageStairZone_%d" % st_i, st_pos[st_i] + Vector2(0.0, -14.0), Vector2(28.0, 26.0), 4, &"wood", 2.0)
 
-	# Tebing batu rendah berlumut menyambung rapat mengapit kiri-kanan tangga (kolisi penuh, hanya tangga yg terbuka)
+	# Tebing batu rendah berlumut menyambung rapat mengapit kiri-kanan tangga tanpa celah (overlap 3 px ke pipi batu tangga)
 	var sw_pos: Array[Vector2] = [
-		# Tebing Utara (mengapit tangga x=512)
-		Vector2(180, 68), Vector2(240, 68), Vector2(300, 68), Vector2(360, 68), Vector2(420, 68), Vector2(462, 68),
-		Vector2(562, 68), Vector2(622, 68), Vector2(682, 68),
-		# Teras Pohon Keramat NE (mengapit tangga x=846, ujung memakai sudut miring 45 derajat)
-		Vector2(764, 178), Vector2(796, 178), Vector2(896, 178), Vector2(944, 178),
-		# Tebing Selatan (mengapit tangga x=512)
-		Vector2(120, 678), Vector2(180, 678), Vector2(240, 678), Vector2(300, 678), Vector2(360, 678), Vector2(420, 678), Vector2(462, 678),
-		Vector2(562, 678), Vector2(622, 678), Vector2(682, 678), Vector2(742, 678),
-		# Tebing Tenggara (mengapit kanan tangga x=824)
-		Vector2(874, 588), Vector2(934, 588), Vector2(994, 588),
+		# Tebing Utara (mengapit tangga x=512, y=68)
+		Vector2(159, 68), Vector2(219, 68), Vector2(279, 68), Vector2(339, 68), Vector2(399, 68), Vector2(459, 68),
+		Vector2(565, 68), Vector2(625, 68), Vector2(685, 68),
+		# Teras Pohon Keramat NE (mengapit tangga x=846, y=178; ujung memakai sudut siku 90 derajat)
+		Vector2(760, 178), Vector2(793, 178), Vector2(899, 178), Vector2(959, 178),
+		# Tebing Selatan (mengapit tangga x=512, y=678 lalu berbelok siku naik ke Tebing Tenggara)
+		Vector2(119, 678), Vector2(179, 678), Vector2(239, 678), Vector2(299, 678), Vector2(359, 678), Vector2(399, 678), Vector2(459, 678),
+		Vector2(565, 678), Vector2(625, 678), Vector2(685, 678), Vector2(735, 678),
+		# Tebing Tenggara (kanan tangga x=824, y=588)
+		Vector2(877, 588), Vector2(937, 588), Vector2(997, 588),
 	]
 	for sw_i: int in sw_pos.size():
 		MapBuilderHelper.add_prop(ysorted, root, "VillageStoneWall_%d" % sw_i, "res://assets/art/props/village_stone_wall_h.png", sw_pos[sw_i], Vector2(62, 14))
-	# Sudut miring 45 derajat + sisi tebing vertikal menutup ujung kiri & kanan Teras Timur Laut
-	MapBuilderHelper.add_prop(ysorted, root, "VillageCliffCornerL", "res://assets/art/props/village_stone_wall_corner.png", Vector2(732, 178), Vector2(26, 26))
+	# Pengapit kiri tangga Tenggara (40x28 px) menyatu tepat dari sudut belokan vertikal x=777 ke pipi tangga x=800..809
+	MapBuilderHelper.add_prop(ysorted, root, "VillageStoneWallSE_L", "res://assets/art/props/village_stone_wall_short.png", Vector2(789, 588), Vector2(38, 14))
+
+	# Sudut siku 90 derajat (24x28) + sisi tebing vertikal rapat (16x60) di Teras Timur Laut & sambungan Selatan->Tenggara
+	MapBuilderHelper.add_prop(ysorted, root, "VillageCliffCornerL", "res://assets/art/props/village_stone_wall_corner.png", Vector2(722, 178), Vector2(22, 22))
 	var cl_n: Node = ysorted.get_node_or_null("VillageCliffCornerL")
 	if cl_n != null:
 		var sp_cl: Sprite2D = cl_n.get_node_or_null("Sprite2D") as Sprite2D
 		if sp_cl != null:
 			sp_cl.flip_h = true
-	MapBuilderHelper.add_prop(ysorted, root, "VillageCliffCornerR", "res://assets/art/props/village_stone_wall_corner.png", Vector2(988, 178), Vector2(26, 26))
-	for sv_i: int in 4:
-		var sv_pos: Array[Vector2] = [
-			Vector2(724, 146), Vector2(724, 82),
-			Vector2(996, 146), Vector2(996, 82),
-		]
-		MapBuilderHelper.add_prop(ysorted, root, "VillageCliffSide_%d" % sv_i, "res://assets/art/props/village_stone_wall_v.png", sv_pos[sv_i], Vector2(14, 58))
-		if sv_i >= 2:
+	MapBuilderHelper.add_prop(ysorted, root, "VillageCliffCornerR", "res://assets/art/props/village_stone_wall_corner.png", Vector2(997, 178), Vector2(22, 22))
+	MapBuilderHelper.add_prop(ysorted, root, "VillageCliffCornerSE", "res://assets/art/props/village_stone_wall_corner.png", Vector2(773, 678), Vector2(22, 22))
+
+	var sv_pos: Array[Vector2] = [
+		Vector2(718, 152), Vector2(718, 96), Vector2(718, 40),
+		Vector2(1001, 152), Vector2(1001, 96), Vector2(1001, 40),
+		Vector2(777, 654), Vector2(777, 646),
+	]
+	for sv_i: int in sv_pos.size():
+		var sv_z: int = -1 if sv_i >= 6 else 0
+		MapBuilderHelper.add_prop(ysorted, root, "VillageCliffSide_%d" % sv_i, "res://assets/art/props/village_stone_wall_v.png", sv_pos[sv_i], Vector2(14, 58), sv_z)
+		if sv_i >= 3:
 			var sv_n: Node = ysorted.get_node_or_null("VillageCliffSide_%d" % sv_i)
 			if sv_n != null:
 				var sp_v: Sprite2D = sv_n.get_node_or_null("Sprite2D") as Sprite2D
@@ -734,7 +764,7 @@ func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 		[Vector2(276, 678), "tall"],
 		# Tepi Timur & Tenggara
 		[Vector2(984, 272), "big"], [Vector2(984, 434), "tall"],
-		[Vector2(936, 542), "big"], [Vector2(844, 668), "big"], [Vector2(968, 656), "big"],
+		[Vector2(936, 542), "big"], [Vector2(898, 668), "big"], [Vector2(968, 656), "big"],
 	]
 	for idx: int in tree_placements.size():
 		var tp: Array = tree_placements[idx]
@@ -747,7 +777,7 @@ func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 			Vector2(352, 326), Vector2(646, 326), Vector2(316, 400), Vector2(664, 394),
 			Vector2(142, 152), Vector2(780, 146),
 		]
-		MapBuilderHelper.add_prop(ysorted, root, "VillageFlowerBush_%d" % b_idx, "res://assets/art/props/acad_bush_flower.png", bp_list[b_idx], Vector2(20, 10))
+		MapBuilderHelper.add_nature_prop(ysorted, root, "VillageFlowerBush_%d" % b_idx, "bush_flower", bp_list[b_idx])
 
 	MapBuilderHelper.add_prop(ysorted, root, "CrateCart", "res://assets/art/props/crateCart.png", Vector2(564, 224), Vector2(34, 14))
 	MapBuilderHelper.add_prop(ysorted, root, "BenchPlazaN", "res://assets/art/props/benchWood.png", Vector2(498, 202), Vector2(26, 8))
@@ -774,13 +804,13 @@ func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_prop(ysorted, root, "LumberChopBlock", "res://assets/art/props/village_chop_block.png", Vector2(138, 212), Vector2(18, 10))
 	MapBuilderHelper.add_prop(ysorted, root, "LumberSpareStump", "res://assets/art/props/city/city_chop_stump.png", Vector2(62, 192), Vector2(16, 10))
 
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "VillageBush1", "res://assets/art/nature/bush_green.png", Vector2(166, 104), 1.0, Vector2(22, 8))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "VillageBush2", "res://assets/art/nature/bush_berry.png", Vector2(274, 202), 1.0, Vector2(20, 8))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "VillageBush3", "res://assets/art/nature/bush_green.png", Vector2(642, 104), 1.0, Vector2(22, 8))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "VillageBush4", "res://assets/art/nature/bush_berry.png", Vector2(788, 124), 1.0, Vector2(20, 8))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "VillageBush5", "res://assets/art/nature/bush_green.png", Vector2(306, 434), 1.0, Vector2(20, 8))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "VillageBush6", "res://assets/art/nature/bush_berry.png", Vector2(412, 518), 1.0, Vector2(20, 8))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "VillageBush7", "res://assets/art/nature/bush_green.png", Vector2(732, 556), 1.0, Vector2(20, 8))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush1", "bush_green", Vector2(166, 104))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush2", "bush_berry", Vector2(274, 202))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush3", "bush_green", Vector2(642, 104))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush4", "bush_berry", Vector2(788, 124))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush5", "bush_green", Vector2(306, 434))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush6", "bush_berry", Vector2(412, 518))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush7", "bush_green", Vector2(732, 556))
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "VillageGrass1", "res://assets/art/nature/clutter_thick_grass.png", Vector2(215, 600), 1.0, Vector2.ZERO, -4)
 	MapBuilderHelper.add_scaled_prop(ysorted, root, "VillageGrass2", "res://assets/art/nature/clutter_thick_grass.png", Vector2(824, 306), 1.0, Vector2.ZERO, -4)
 
@@ -794,7 +824,7 @@ func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 	MapBuilderHelper.add_npc(ysorted, root, "Sekar", "npc_sekar_name", "res://assets/art/npc/npc_sheet_ps1.png", "res://data/dialogues/sekar_greet.tres", Vector2(210, 622), "down")
 	MapBuilderHelper.add_npc(ysorted, root, "MbakAyu", "npc_ayu_name", "res://assets/art/npc/npc_sheet_in1.png", "res://data/dialogues/ayu_greet.tres", Vector2(470, 404), "right")
 	MapBuilderHelper.add_npc(ysorted, root, "BuSari", "npc_merchant_name", "res://assets/art/npc/npc_mc_merchant.png", "res://data/dialogues/merchant_greet.tres", Vector2(730, 245), "down", 0.0, &"village_market", "ui_shop_village", market_items)
-	MapBuilderHelper.add_npc(ysorted, root, "PakBesi", "npc_smith_name", "res://assets/art/npc/npc_sheet_smith.png", "res://data/dialogues/smith_greet.tres", Vector2(856, 568), "left", 0.0, &"village_smith", "ui_shop_smith", smith_items)
+	MapBuilderHelper.add_npc(ysorted, root, "PakBesi", "npc_smith_name", "res://assets/art/npc/npc_sheet_smith.png", "res://data/dialogues/smith_greet.tres", Vector2(876, 558), "left", 0.0, &"village_smith", "ui_shop_smith", smith_items)
 	MapBuilderHelper.add_npc(ysorted, root, "Penjaga", "npc_guard_name", "res://assets/art/npc/npc_sheet_guard.png", "res://data/dialogues/guard_greet.tres", Vector2(468, 650), "right")
 	MapBuilderHelper.add_npc(ysorted, root, "BuLastri", "npc_lastri_name", "res://assets/art/npc/npc_sheet_ps1.png", "res://data/dialogues/lastri_greet.tres", Vector2(828, 302), "right")
 	MapBuilderHelper.add_npc(ysorted, root, "PakTarma", "npc_lumberjack_name", "res://assets/art/npc/npc_sheet_ps2.png", "res://data/dialogues/lumberjack_greet.tres", Vector2(114, 214), "right")

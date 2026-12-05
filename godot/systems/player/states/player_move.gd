@@ -9,7 +9,12 @@ func enter(_msg: Dictionary) -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs != null and gs.stamina >= 14.0:
 		_sprint_exhausted = false
-	p.play_directional_anim("walk", true)
+	if p.attack_hold_time >= 0.12 and p._pixel_rig != null and is_instance_valid(p._pixel_rig) and p._pixel_rig.has_action("windup"):
+		p._pixel_rig.face_vec(p.facing)
+		p._pixel_rig.playback_speed = 1.0
+		p._pixel_rig.play_until("windup", 9, 6)
+	else:
+		p.play_directional_anim("walk", true)
 
 
 func physics_update(delta: float) -> void:
@@ -46,7 +51,15 @@ func physics_update(delta: float) -> void:
 	elif gs != null and p.stamina_delay <= 0.0:
 		gs.regen_stamina(delta, 0.85)
 	p.update_facing(dir)
+	var is_charging: bool = p.attack_hold_time >= 0.12 and p._pixel_rig != null and is_instance_valid(p._pixel_rig) and p._pixel_rig.has_action("windup")
 	var spd_mult: float = gs.total_speed_mult() if gs != null else 1.0
-	p.velocity = dir * (p.move_speed * spd_mult * (1.5 if sprinting else 1.0))
+	var stair_mult: float = StairZone.get_pace_multiplier(p, dir)
+	var move_factor: float = 0.58 if is_charging else (1.5 if sprinting else 1.0)
+	p.velocity = dir * (p.move_speed * spd_mult * stair_mult * move_factor)
 	p.move_and_slide()
-	p.play_directional_anim("run" if sprinting else "walk", true)
+	if is_charging:
+		p._pixel_rig.face_vec(p.facing)
+		p._pixel_rig.playback_speed = 1.0
+		p._pixel_rig.play_until("windup", 9, 6)
+	else:
+		p.play_directional_anim("run" if sprinting else "walk", true)

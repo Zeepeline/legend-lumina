@@ -1,12 +1,12 @@
 class_name CollectionDatabase
 extends RefCounted
 ## Katalog Rak Koleksi Loteng Rumah Arka (R-04):
-## Menyatukan 18 pajangan visual dalam 3 kategori (7 Piala Bos, 6 Curio & Ikan Pancing, 5 Prasasti Kuno)
+## Menyatukan 17 pajangan visual dalam 3 kategori (6 Piala Bos, 6 Curio & Ikan Pancing, 5 Prasasti Kuno)
 ## yang otomatis menyala dari progres nyata GameStateStore dan memberi bonus pasif ringan
 ## begitu Sayap Loteng & Rak Koleksi (&"gallery_wing") selesai dibangun.
 
 const ENTRIES: Array[Dictionary] = [
-	# === KATEGORI 1: 7 PIALA BOS BENUA LUMINA (Baris 0 spritesheet, pedestal utara) ===
+	# === KATEGORI 1: 6 PIALA BOS BENUA LUMINA (Baris 0 spritesheet, pedestal utara) ===
 	{
 		"id": &"trophy_squeen",
 		"category": &"boss",
@@ -20,23 +20,11 @@ const ENTRIES: Array[Dictionary] = [
 		"enemy_id": &"squeen",
 	},
 	{
-		"id": &"trophy_gsnake",
-		"category": &"boss",
-		"sheet_col": 1,
-		"sheet_row": 0,
-		"slot_pos": Vector2(64.0, 48.0),
-		"name_key": "col_boss_gsnake_name",
-		"desc_key": "col_boss_gsnake_desc",
-		"hint_key": "col_boss_gsnake_hint",
-		"flag": &"boss_gsnake",
-		"enemy_id": &"gsnake",
-	},
-	{
 		"id": &"trophy_slaver_captain",
 		"category": &"boss",
 		"sheet_col": 2,
 		"sheet_row": 0,
-		"slot_pos": Vector2(92.0, 48.0),
+		"slot_pos": Vector2(70.0, 48.0),
 		"name_key": "col_boss_slaver_name",
 		"desc_key": "col_boss_slaver_desc",
 		"hint_key": "col_boss_slaver_hint",
@@ -48,7 +36,7 @@ const ENTRIES: Array[Dictionary] = [
 		"category": &"boss",
 		"sheet_col": 3,
 		"sheet_row": 0,
-		"slot_pos": Vector2(120.0, 48.0),
+		"slot_pos": Vector2(104.0, 48.0),
 		"name_key": "col_boss_golemk_name",
 		"desc_key": "col_boss_golemk_desc",
 		"hint_key": "col_boss_golemk_hint",
@@ -60,7 +48,7 @@ const ENTRIES: Array[Dictionary] = [
 		"category": &"boss",
 		"sheet_col": 4,
 		"sheet_row": 0,
-		"slot_pos": Vector2(148.0, 48.0),
+		"slot_pos": Vector2(138.0, 48.0),
 		"name_key": "col_boss_samurai_name",
 		"desc_key": "col_boss_samurai_desc",
 		"hint_key": "col_boss_samurai_hint",
@@ -72,7 +60,7 @@ const ENTRIES: Array[Dictionary] = [
 		"category": &"boss",
 		"sheet_col": 5,
 		"sheet_row": 0,
-		"slot_pos": Vector2(176.0, 48.0),
+		"slot_pos": Vector2(172.0, 48.0),
 		"name_key": "col_boss_witch_name",
 		"desc_key": "col_boss_witch_desc",
 		"hint_key": "col_boss_witch_hint",
@@ -84,7 +72,7 @@ const ENTRIES: Array[Dictionary] = [
 		"category": &"boss",
 		"sheet_col": 6,
 		"sheet_row": 0,
-		"slot_pos": Vector2(204.0, 48.0),
+		"slot_pos": Vector2(206.0, 48.0),
 		"name_key": "col_boss_kryos_name",
 		"desc_key": "col_boss_kryos_desc",
 		"hint_key": "col_boss_kryos_hint",
@@ -267,7 +255,7 @@ static func counts_by_category(gs: GameStateStore) -> Dictionary:
 
 
 ## Bonus pasif ringan dari pajangan Rak Koleksi (aktif setelah Sayap Loteng dibangun):
-## - Piala Bos: +2 Max HP per piala (maks +14), +1 ATK saat >= 4 piala bos
+## - Piala Bos: +2 Max HP per piala (maks +12), +1 ATK saat >= 4 piala bos
 ## - Curio & Pancing: +1 Max MP per pajangan (maks +6), +2% Crit saat Arwana Lumina terpajang
 ## - Prasasti Kuno: +1 DEF (>= 2 prasasti), +2 DEF (5/5 prasasti), +1 MAG (>= 3 prasasti)
 static func compute_bonuses(gs: GameStateStore) -> Dictionary:

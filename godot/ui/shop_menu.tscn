@@ -1,8 +1,12 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://ui/shop_menu.gd" id="1_shop"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/seal_close.png" id="2_seal"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_coin.png" id="3_coin"]
+[ext_resource type="Script" path="res://ui/grimoire_card.gd" id="4_gcard"]
+[ext_resource type="Script" path="res://ui/grimoire_dotted_rule.gd" id="5_grule"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_nobox"]
 
 [node name="ShopMenu" type="Control"]
 process_mode = 3
@@ -22,7 +26,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.024, 0.004, 0.02, 0.55)
+color = Color(0.08, 0.06, 0.11, 0.56)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -41,7 +45,7 @@ layout_mode = 2
 layout_mode = 0
 offset_left = 204.0
 offset_top = 1.0
-offset_right = 412.0
+offset_right = 408.0
 offset_bottom = 18.0
 theme_override_constants/separation = 3
 
@@ -88,7 +92,7 @@ stretch_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.478, 0.29, 0.047, 1)
+theme_override_colors/font_color = Color(0.478, 0.322, 0.098, 1)
 text = "Emas: 40 G"
 vertical_alignment = 1
 clip_text = true
@@ -97,14 +101,16 @@ text_overrun_behavior = 3
 [node name="HintLabel" type="Label" parent="Center/Root/Panel/VBox/StatusBar"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
 text = "[Q/E] Tab · [W/S] Pilih"
 vertical_alignment = 1
 
-[node name="SubDivider" type="ColorRect" parent="Center/Root/Panel/VBox"]
-custom_minimum_size = Vector2(0, 1)
+[node name="SubDivider" type="Control" parent="Center/Root/Panel/VBox"]
+custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
-color = Color(0.91, 0.725, 0.431, 0.85)
+mouse_filter = 2
+script = ExtResource("5_grule")
+dot_seed = 27
 
 [node name="BodyHBox" type="HBoxContainer" parent="Center/Root/Panel/VBox"]
 layout_mode = 2
@@ -118,18 +124,26 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="ListBox" type="VBoxContainer" parent="Center/Root/Panel/VBox/BodyHBox/Scroll"]
+[node name="ScrollMargin" type="MarginContainer" parent="Center/Root/Panel/VBox/BodyHBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_top = 1
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 2
+
+[node name="ListBox" type="VBoxContainer" parent="Center/Root/Panel/VBox/BodyHBox/Scroll/ScrollMargin"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 3
+theme_override_constants/separation = 4
 
 [node name="InspectCard" type="PanelContainer" parent="Center/Root/Panel/VBox/BodyHBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(162, 0)
 layout_mode = 2
 size_flags_vertical = 3
-theme_type_variation = &"SlotPanel"
+script = ExtResource("4_gcard")
+ink_seed = 57
 
 [node name="InspectVBox" type="VBoxContainer" parent="Center/Root/Panel/VBox/BodyHBox/InspectCard"]
 layout_mode = 2
@@ -140,10 +154,10 @@ layout_mode = 2
 theme_override_constants/separation = 5
 
 [node name="IconFrame" type="PanelContainer" parent="Center/Root/Panel/VBox/BodyHBox/InspectCard/InspectVBox/InspectHeader"]
-custom_minimum_size = Vector2(28, 28)
+custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
 size_flags_vertical = 4
-theme_type_variation = &"ParchmentPanel"
+theme_override_styles/panel = SubResource("StyleBoxEmpty_nobox")
 
 [node name="InspectIcon" type="TextureRect" parent="Center/Root/Panel/VBox/BodyHBox/InspectCard/InspectVBox/InspectHeader/IconFrame"]
 unique_name_in_owner = true
@@ -169,15 +183,16 @@ text_overrun_behavior = 3
 [node name="InspectKind" type="Label" parent="Center/Root/Panel/VBox/BodyHBox/InspectCard/InspectVBox/InspectHeader/TitleCol"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.31, 0.22, 1)
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
 text = ""
 clip_text = true
 text_overrun_behavior = 3
 
-[node name="InspectDivider" type="ColorRect" parent="Center/Root/Panel/VBox/BodyHBox/InspectCard/InspectVBox"]
-custom_minimum_size = Vector2(0, 1)
+[node name="InspectDivider" type="Control" parent="Center/Root/Panel/VBox/BodyHBox/InspectCard/InspectVBox"]
+custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
-color = Color(0.91, 0.725, 0.431, 0.85)
+script = ExtResource("5_grule")
+dot_seed = 57
 
 [node name="PriceBox" type="PanelContainer" parent="Center/Root/Panel/VBox/BodyHBox/InspectCard/InspectVBox"]
 layout_mode = 2
@@ -203,7 +218,7 @@ text_overrun_behavior = 3
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.329, 0.098, 0.125, 1)
+theme_override_colors/font_color = Color(0.137, 0.11, 0.102, 1)
 text = ""
 autowrap_mode = 3
 max_lines_visible = 4
@@ -214,6 +229,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 21)
 layout_mode = 2
 focus_mode = 0
+theme_type_variation = &"PrimaryButton"
 text = "Beli"
 clip_text = true
 text_overrun_behavior = 3
@@ -221,7 +237,7 @@ text_overrun_behavior = 3
 [node name="TitlePlate" type="PanelContainer" parent="Center/Root"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 8.0
+offset_left = 10.0
 offset_right = 198.0
 offset_bottom = 19.0
 theme_type_variation = &"PlankPanel"

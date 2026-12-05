@@ -88,8 +88,8 @@ const SCHEDULES: Dictionary = {
 		},
 	],
 	"PakBesi": [
-		{"start": 6.0, "end": 19.0, "pos": Vector2(856, 568), "facing": "left", "pose": "forge", "activity": "Menempa pedang di landasan"},
-		{"start": 19.0, "end": 6.0, "pos": Vector2(856, 568), "facing": "down", "pose": "idle", "activity": "Menutup bengkel"},
+		{"start": 6.0, "end": 19.0, "pos": Vector2(876, 558), "facing": "left", "pose": "forge", "activity": "Menempa pedang di landasan"},
+		{"start": 19.0, "end": 6.0, "pos": Vector2(876, 558), "facing": "down", "pose": "idle", "activity": "Menutup bengkel"},
 	],
 	"BuSari": [
 		{"start": 6.0, "end": 20.0, "pos": Vector2(730, 245), "facing": "down", "pose": "sell", "activity": "Menawarkan dagangan warung"},

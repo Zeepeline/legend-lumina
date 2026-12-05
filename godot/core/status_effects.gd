@@ -1,9 +1,9 @@
 class_name StatusEffects
 extends RefCounted
 ## Definisi & logika murni Efek Status Tempur Benua Lumina:
-## - poison (Racun): DoT berkala dari Rawa Senja / ular / Morgath / jurus Awan Racun.
+## - poison (Racun): DoT berkala dari Rawa Senja / jamur racun / Morgath / jurus Awan Racun.
 ## - freeze (Beku): Memperlambat kecepatan gerak -35% dari Puncak Beku / Kryos / jurus Ledakan Es.
-## - burn (Terbakar): DoT api cepat dari Salamander / jurus Bola Api.
+## - burn (Terbakar): DoT api cepat dari Wisp / jurus Bola Api.
 
 const STATUS_SPECS: Dictionary = {
 	&"poison": {
@@ -44,9 +44,9 @@ const STATUS_SPECS: Dictionary = {
 	},
 }
 
-const POISON_ENEMIES: Array[StringName] = [&"snake", &"gsnake", &"squeen", &"shroom", &"witch", &"plant"]
+const POISON_ENEMIES: Array[StringName] = [&"squeen", &"shroom", &"witch", &"plant"]
 const FREEZE_ENEMIES: Array[StringName] = [&"golemi", &"kryos"]
-const BURN_ENEMIES: Array[StringName] = [&"salam", &"wisp"]
+const BURN_ENEMIES: Array[StringName] = [&"wisp", &"ember_slime"]
 
 
 static func is_valid_status(status_id: StringName) -> bool:

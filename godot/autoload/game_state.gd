@@ -83,9 +83,17 @@ var visual_quality_high: bool = true
 var quest_compass: bool = true
 ## Minimap sudut layar luar ruangan (toggle tombol N atau Menu Jeda): true = Aktif, false = Mati.
 var show_minimap: bool = true
+const CAMERA_ZOOM_WIDE: float = 0.75
+const CAMERA_ZOOM_CLOSE: float = 1.0
+## Jarak kamera luar ruangan: true = Luas (0.75x diorama), false = Dekat (1.0x fokus aksi/Android).
+var camera_wide: bool = true
 ## Buff masakan hangat aktif (id resep dari CookingDatabase & sisa durasi detik).
 var active_meal_id: StringName = &""
 var meal_buff_timer: float = 0.0
+## Durasi & bonus olesan Minyak Bilah Api pada senjata (+3 ATK & status Bakar saat menebas).
+const FIRE_BLADE_DURATION: float = 60.0
+const FIRE_BLADE_ATK_BONUS: int = 3
+var fire_blade_timer: float = 0.0
 ## Jejak Cahaya (Corpse Run): emas yang jatuh di lokasi gugur terakhir dan dapat diambil kembali.
 var lost_gold_amount: int = 0
 var lost_gold_map: String = ""
@@ -127,6 +135,10 @@ func _process(delta: float) -> void:
 			meal_buff_timer = maxf(0.0, meal_buff_timer - delta)
 			if meal_buff_timer <= 0.0:
 				active_meal_id = &""
+				_emit_stats()
+		if fire_blade_timer > 0.0:
+			fire_blade_timer = maxf(0.0, fire_blade_timer - delta)
+			if fire_blade_timer <= 0.0:
 				_emit_stats()
 		if not is_indoor and not is_dark_cave:
 			var next_hour: float = world_hour + delta / 25.0
@@ -218,7 +230,7 @@ func is_immune_to_status(status_id: StringName) -> bool:
 		&"poison":
 			return bool(cb["immune_poison"])
 		&"freeze":
-			return bool(cb["immune_freeze"])
+			return bool(cb["immune_freeze"]) or meal_grants_freeze_immunity() or ForgeRuneDatabase.equipped_armor_grants_freeze_immunity(self)
 		&"burn":
 			return bool(cb["immune_burn"])
 		_:
@@ -252,7 +264,8 @@ func total_attack() -> int:
 	var wpn: WeaponData = ItemDatabase.get_weapon(equipped_weapon_id)
 	var wpn_up_atk: int = CraftLogic.weapon_upgrade_atk(get_weapon_upgrade_level(equipped_weapon_id))
 	var home_atk: int = 1 if has_homestead_upgrade(&"workshop") else 0
-	return attack + wpn.damage_bonus + wpn_up_atk + meal_attack_bonus() + home_atk + int(charm_bonuses()["atk"]) + int(bond_bonuses()["atk"]) + int(collection_bonuses()["atk"]) + int(astro_bonuses()["atk"])
+	var oil_atk: int = FIRE_BLADE_ATK_BONUS if fire_blade_timer > 0.0 else 0
+	return attack + wpn.damage_bonus + wpn_up_atk + meal_attack_bonus() + home_atk + oil_atk + int(charm_bonuses()["atk"]) + int(bond_bonuses()["atk"]) + int(collection_bonuses()["atk"]) + int(astro_bonuses()["atk"])
 
 
 func total_defense() -> int:
@@ -302,6 +315,13 @@ func meal_fish_focus_mult() -> float:
 	return float(m.get("fish_focus_mult", 1.0))
 
 
+func meal_grants_freeze_immunity() -> bool:
+	if active_meal_id == &"" or meal_buff_timer <= 0.0:
+		return false
+	var m: Dictionary = CookingDatabase.get_meal(active_meal_id)
+	return bool(m.get("immune_freeze", false))
+
+
 func apply_meal_buff(meal_id: StringName) -> void:
 	var m: Dictionary = CookingDatabase.get_meal(meal_id)
 	if m.is_empty():
@@ -320,6 +340,8 @@ func apply_meal_buff(meal_id: StringName) -> void:
 		stamina = max_stamina
 	elif sta_amt > 0.0:
 		stamina = minf(max_stamina, stamina + sta_amt)
+	if bool(m.get("immune_freeze", false)) and has_status(&"freeze"):
+		clear_status(&"freeze")
 	_emit_inventory()
 	_emit_stats()
 
@@ -416,6 +438,7 @@ func reset() -> void:
 	is_dark_cave = false
 	active_meal_id = &""
 	meal_buff_timer = 0.0
+	fire_blade_timer = 0.0
 	lost_gold_amount = 0
 	lost_gold_map = ""
 	lost_gold_pos = Vector2.ZERO
@@ -433,6 +456,7 @@ func reset() -> void:
 	play_time_sec = 0.0
 	quest_compass = true
 	show_minimap = true
+	camera_wide = true
 	_emit_stats()
 	_emit_inventory()
 	if EventsBus.ref != null:
@@ -743,6 +767,8 @@ func add_item(id: StringName, qty: int = 1) -> void:
 		grant_charm(id)
 		return
 	InventoryLogic.add_item(inventory, id, qty)
+	if qty > 0 and id == &"ember_gel":
+		flags["ember_broth_known"] = true
 	_emit_inventory()
 
 
@@ -752,6 +778,18 @@ func use_item(id: StringName) -> bool:
 		return false
 	if InventoryLogic.count_item(inventory, id) <= 0:
 		return false
+	if id == &"fire_blade_oil":
+		if fire_blade_timer > FIRE_BLADE_DURATION - 1.0 and not has_status(&"freeze"):
+			return false
+		if not InventoryLogic.remove_item(inventory, id, 1):
+			return false
+		clear_status(&"freeze")
+		fire_blade_timer = FIRE_BLADE_DURATION
+		_emit_inventory()
+		_emit_stats()
+		if EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit(TranslationServer.translate("msg_fire_blade_applied"))
+		return true
 	var need_hp: bool = item.heal_amount > 0 and hp < total_max_hp()
 	var need_mp: bool = item.mp_amount > 0 and mp < total_max_mp()
 	var need_cure: bool = item.cures_status and has_any_status()
@@ -959,6 +997,8 @@ func equip_armor(id: StringName) -> bool:
 	if not owned_armors.has(id) or not ItemDatabase.has_armor(id):
 		return false
 	equipped_armor_id = id
+	if is_immune_to_status(&"freeze") and has_status(&"freeze"):
+		clear_status(&"freeze")
 	hp = mini(hp, total_max_hp())
 	_emit_stats()
 	_emit_inventory()
@@ -1251,8 +1291,8 @@ func record_enemy_kill(enemy_id: StringName) -> void:
 	var key: String = String(enemy_id)
 	if not key.is_empty():
 		defeated_enemies[key] = int(defeated_enemies.get(key, 0)) + 1
-		if enemy_id == &"boar" and int(defeated_enemies[key]) >= 2:
-			flags["meadow_boars_cleared"] = true
+		if (enemy_id == &"slaver" or enemy_id == &"bandit_archer") and get_group_kills([&"slaver", &"bandit_archer"]) >= 2:
+			flags["meadow_bandits_cleared"] = true
 	record_kill()
 	_notify_newly_completed_quests(prev_done)
 
@@ -1313,7 +1353,7 @@ func quest_snapshot() -> Dictionary:
 		"env_training_hits": int(flags.get("env_training_hits", 0)),
 		"env_wood_chopped": int(flags.get("env_wood_chopped", 0)),
 		"env_landmarks_inspected": int(flags.get("env_landmarks_inspected", 0)),
-		"boar_kills": get_enemy_kills(&"boar"),
+		"bandit_kills": get_group_kills([&"slaver", &"bandit_archer"]),
 	}
 
 
@@ -1458,6 +1498,21 @@ func toggle_minimap() -> bool:
 	return show_minimap
 
 
+func get_outdoor_camera_zoom() -> float:
+	return CAMERA_ZOOM_WIDE if camera_wide else CAMERA_ZOOM_CLOSE
+
+
+func set_camera_wide(wide: bool) -> bool:
+	camera_wide = wide
+	if EventsBus.ref != null:
+		EventsBus.ref.camera_zoom_changed.emit(get_outdoor_camera_zoom())
+	return camera_wide
+
+
+func toggle_camera_wide() -> bool:
+	return set_camera_wide(not camera_wide)
+
+
 func toggle_visual_quality() -> bool:
 	return set_visual_quality_high(not visual_quality_high)
 
@@ -1574,6 +1629,7 @@ func to_dict() -> Dictionary:
 		"visual_quality_high": visual_quality_high,
 		"quest_compass": quest_compass,
 		"show_minimap": show_minimap,
+		"camera_wide": camera_wide,
 		"lost_gold_amount": lost_gold_amount,
 		"lost_gold_map": lost_gold_map,
 		"lost_gold_pos_x": lost_gold_pos.x,
@@ -1587,6 +1643,7 @@ func to_dict() -> Dictionary:
 		"map_pin_world_y": map_pin_world_pos.y,
 		"show_map_npcs": show_map_npcs,
 		"world_cooldowns": world_cooldowns.duplicate(),
+		"fire_blade_timer": fire_blade_timer,
 	}
 
 
@@ -1741,6 +1798,7 @@ func from_dict(d: Dictionary) -> void:
 	visual_quality_high = bool(d.get("visual_quality_high", true))
 	quest_compass = bool(d.get("quest_compass", true))
 	show_minimap = bool(d.get("show_minimap", true))
+	camera_wide = bool(d.get("camera_wide", true))
 	lost_gold_amount = maxi(0, int(d.get("lost_gold_amount", 0)))
 	lost_gold_map = str(d.get("lost_gold_map", "")) if lost_gold_amount > 0 else ""
 	lost_gold_pos = Vector2(float(d.get("lost_gold_pos_x", 0.0)), float(d.get("lost_gold_pos_y", 0.0)))
@@ -1777,6 +1835,7 @@ func from_dict(d: Dictionary) -> void:
 			var deadline_wc: float = float(wc_var[k_wc])
 			if not cd_key.is_empty() and deadline_wc > play_time_sec:
 				world_cooldowns[cd_key] = deadline_wc
+	fire_blade_timer = clampf(float(d.get("fire_blade_timer", 0.0)), 0.0, FIRE_BLADE_DURATION)
 	hp = clampi(int(d.get("hp", max_hp)), 1, total_max_hp())
 	mp = clampi(int(d.get("mp", max_mp)), 0, total_max_mp())
 	_emit_stats()

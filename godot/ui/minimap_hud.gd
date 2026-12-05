@@ -11,10 +11,14 @@ const MAP_H: int = 48
 const PAD: int = 2
 const REFRESH_INTERVAL: float = 0.14
 
-const COL_OUTLINE: Color = Color(0.12, 0.08, 0.06, 0.96)
-const COL_BORDER_GOLD: Color = Color(0.88, 0.74, 0.44, 0.90)
+const COL_OUTLINE: Color = Color(0.137, 0.110, 0.102, 0.96)
+const COL_BORDER_GOLD: Color = Color(0.925, 0.855, 0.710, 0.88)
 const COL_BRIDGE_WOOD: Color = Color(0.82, 0.58, 0.34, 1.0)
 const COL_BRIDGE_EDGE: Color = Color(0.36, 0.22, 0.14, 1.0)
+
+const FLOURISH_TEX: Texture2D = preload("res://assets/art/ui/grimoire_flourish.png")
+const VINE_TR_TEX: Texture2D = preload("res://assets/art/ui/grimoire_vine_tr.png")
+const VINE_BL_TEX: Texture2D = preload("res://assets/art/ui/grimoire_vine_bl.png")
 
 static var _terrain_tex_cache: Dictionary = {}
 
@@ -207,7 +211,7 @@ static func build_terrain_image(chunk_node: Node, region_rect: Rect2i, rid: Stri
 
 func _ready() -> void:
 	name = "MinimapHud"
-	theme_type_variation = &"SlotPanel"
+	theme_type_variation = &"GrimoireDarkPanel"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -215,25 +219,56 @@ func _ready() -> void:
 	anchor_right = 1.0
 	anchor_top = 0.0
 	anchor_bottom = 0.0
-	offset_left = -78.0
-	offset_right = -4.0
-	offset_top = 24.0
-	offset_bottom = 86.0
+	offset_left = -90.0
+	offset_right = -6.0
+	offset_top = 30.0
+	offset_bottom = 100.0
 
 	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.add_theme_constant_override(&"separation", 1)
+	vbox.add_theme_constant_override(&"separation", 2)
 	vbox.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(vbox)
 
+	var hdr_row: HBoxContainer = HBoxContainer.new()
+	hdr_row.name = "HeaderRow"
+	hdr_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hdr_row.add_theme_constant_override(&"separation", 2)
+	hdr_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(hdr_row)
+
+	var fl_left: TextureRect = TextureRect.new()
+	fl_left.name = "FlourishLeft"
+	fl_left.texture = FLOURISH_TEX
+	fl_left.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	fl_left.custom_minimum_size = Vector2(9.0, 5.0)
+	fl_left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fl_left.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fl_left.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	fl_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr_row.add_child(fl_left)
+
 	_title_lbl = Label.new()
 	_title_lbl.name = "RegionMiniLabel"
+	_title_lbl.theme_type_variation = &"LightLabel"
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_title_lbl.add_theme_font_size_override(&"font_size", 10)
-	_title_lbl.add_theme_color_override(&"font_color", Color(0.24, 0.14, 0.09, 1.0))
+	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_lbl.add_theme_font_size_override(&"font_size", 7)
 	_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_lbl.text = "Desa Lumina"
-	vbox.add_child(_title_lbl)
+	hdr_row.add_child(_title_lbl)
+
+	var fl_right: TextureRect = TextureRect.new()
+	fl_right.name = "FlourishRight"
+	fl_right.texture = FLOURISH_TEX
+	fl_right.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	fl_right.flip_h = true
+	fl_right.custom_minimum_size = Vector2(9.0, 5.0)
+	fl_right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fl_right.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fl_right.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	fl_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr_row.add_child(fl_right)
 
 	_canvas = Control.new()
 	_canvas.name = "MinimapCanvas"
@@ -246,11 +281,49 @@ func _ready() -> void:
 	_canvas.gui_input.connect(_on_canvas_gui_input)
 	vbox.add_child(_canvas)
 
+	_setup_corner_vines()
+
 	if EventsBus.ref != null:
 		EventsBus.ref.minimap_toggled.connect(_on_minimap_toggled)
 		EventsBus.ref.map_changed.connect(_on_map_changed)
 		EventsBus.ref.quest_updated.connect(refresh_now)
 	refresh_now()
+
+
+func _setup_corner_vines() -> void:
+	var decor: Control = Control.new()
+	decor.name = "VineDecor"
+	decor.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	decor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(decor)
+
+	var v_tr: TextureRect = TextureRect.new()
+	v_tr.name = "VineTR"
+	v_tr.texture = VINE_TR_TEX
+	v_tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	v_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	v_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	v_tr.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	v_tr.offset_left = -15.0
+	v_tr.offset_top = -4.0
+	v_tr.offset_right = 4.0
+	v_tr.offset_bottom = 15.0
+	decor.add_child(v_tr)
+
+	var v_bl: TextureRect = TextureRect.new()
+	v_bl.name = "VineBL"
+	v_bl.texture = VINE_BL_TEX
+	v_bl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	v_bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v_bl.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	v_bl.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	v_bl.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	v_bl.offset_left = -4.0
+	v_bl.offset_top = -15.0
+	v_bl.offset_right = 15.0
+	v_bl.offset_bottom = 4.0
+	decor.add_child(v_bl)
 
 
 func _exit_tree() -> void:
@@ -351,7 +424,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func set_vertical_offset(top_y: float) -> void:
 	offset_top = top_y
-	offset_bottom = top_y + 62.0
+	offset_bottom = top_y + 70.0
 
 
 func get_active_region_id() -> StringName:
@@ -644,10 +717,24 @@ func _on_canvas_draw() -> void:
 	var pc: Vector2 = _to_canvas(_player_local, sz)
 	_draw_player_marker(pc)
 
-	# 9. Bingkai kayu-emas luar + siku sudut piksel 1-px
-	_canvas.draw_rect(Rect2(Vector2.ZERO, sz), COL_BORDER_GOLD, false, 1.0)
-	for corner: Vector2 in [
-		Vector2(0.0, 0.0), Vector2(sz.x - 2.0, 0.0),
-		Vector2(0.0, sz.y - 2.0), Vector2(sz.x - 2.0, sz.y - 2.0),
-	]:
-		_canvas.draw_rect(Rect2(corner, Vector2(2.0, 2.0)), Color(1.0, 0.90, 0.58, 1.0))
+	# 9. Bingkai kartografi ganda hand-drawn krem hangat + tinta arang
+	var frame_pts: PackedVector2Array = PackedVector2Array([
+		Vector2(0.8, 0.8),
+		Vector2(sz.x * 0.5, 0.55),
+		Vector2(sz.x - 0.8, 0.8),
+		Vector2(sz.x - 0.55, sz.y * 0.5),
+		Vector2(sz.x - 0.8, sz.y - 0.8),
+		Vector2(sz.x * 0.5, sz.y - 0.55),
+		Vector2(0.8, sz.y - 0.8),
+		Vector2(0.55, sz.y * 0.5),
+		Vector2(0.8, 0.8),
+	])
+	_canvas.draw_polyline(frame_pts, COL_BORDER_GOLD, 0.85, true)
+	var inner_pts: PackedVector2Array = PackedVector2Array([
+		Vector2(2.0, 2.0),
+		Vector2(sz.x - 2.0, 2.0),
+		Vector2(sz.x - 2.0, sz.y - 2.0),
+		Vector2(2.0, sz.y - 2.0),
+		Vector2(2.0, 2.0),
+	])
+	_canvas.draw_polyline(inner_pts, Color(COL_OUTLINE.r, COL_OUTLINE.g, COL_OUTLINE.b, 0.45), 0.55, true)

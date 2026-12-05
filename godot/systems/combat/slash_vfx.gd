@@ -569,6 +569,282 @@ class PixelVfxCanvas extends Node2D:
 			return
 
 
+## Dekal & partikel retakan tanah piksel murni saat Golem menghantam tanah (Ground Slam & Punch Smash).
+## Menggambar cekungan kawah pusat + cincin kerak amblas + 7-9 retakan bercabang Y-fork berbibir terang + bongkahan batu memantul,
+## lalu menutup kembali dengan matriks Bayer 4x4 Dither tajam (0 #000000, 0 alpha blur, hemat CPU Android).
+class GroundFissureNode extends Node2D:
+	const BAYER_4X4: Array[int] = [
+		0,  8,  2, 10,
+		12, 4, 14,  6,
+		3, 11,  1,  9,
+		15, 7, 13,  5,
+	]
+	const COL_ABYSS: Color = Color(0.11, 0.086, 0.15, 1.0)    # #1c1626 (0 #000000!)
+	const COL_TRENCH: Color = Color(0.24, 0.20, 0.29, 1.0)   # dinding celah batu
+	const COL_RIM_HI: Color = Color(0.88, 0.78, 0.65, 1.0)   # bibir tanah terangkat terang
+	const COL_RIM_MID: Color = Color(0.69, 0.59, 0.48, 1.0)  # bibir tanah sekunder
+	const COL_EMBER_CORE: Color = Color(1.0, 0.94, 0.62, 1.0)
+	const COL_EMBER_MID: Color = Color(0.94, 0.49, 0.16, 1.0)
+	const COL_ICE_ABYSS: Color = Color(0.12, 0.24, 0.42, 1.0)
+	const COL_ICE_RIM: Color = Color(0.84, 0.96, 1.0, 1.0)
+	const RY_PERSP: float = 0.50
+
+	var radius: float = 64.0
+	var duration: float = 1.35
+	var elapsed: float = 0.0
+	var dir_vec: Vector2 = Vector2.RIGHT
+	var is_directional: bool = false
+	var is_ice: bool = false
+	var _redraw_accum: float = 0.0
+	var _cracks: Array[Dictionary] = []
+	var _chunks: Array[Dictionary] = []
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		z_index = -1
+		_build_geometry()
+		set_process(true)
+		queue_redraw()
+
+	func _det_hash(seed_i: int) -> float:
+		var v: float = sin(float(seed_i) * 12.9898 + position.x * 0.13 + position.y * 0.07) * 43758.5453
+		return v - floorf(v)
+
+	func _build_geometry() -> void:
+		_cracks.clear()
+		_chunks.clear()
+
+		var base_ang: float = dir_vec.angle() if dir_vec.length_squared() > 0.001 else 0.0
+		var crack_count: int = 5 if is_directional else 7
+		for c_i: int in crack_count:
+			var ang: float
+			var len_scale: float = 1.0
+			if is_directional:
+				var fan: float = lerpf(-0.92, 0.92, float(c_i) / float(maxi(1, crack_count - 1)))
+				ang = base_ang + fan + lerpf(-0.06, 0.06, _det_hash(c_i * 11 + 5))
+				len_scale = lerpf(0.82, 1.16, 1.0 - absf(fan) * 0.48)
+			else:
+				ang = TAU * float(c_i) / float(crack_count) + 0.22 + lerpf(-0.09, 0.09, _det_hash(c_i * 13 + 1))
+				# Buat urat samping kiri-kanan sedikit lebih panjang mengikuti rentang dua kepalan Golem
+				var horiz_boost: float = 1.0 + absf(cos(ang)) * 0.18
+				len_scale = lerpf(0.78, 0.98, _det_hash(c_i * 17 + 9)) * horiz_boost
+
+			var max_r: float = radius * len_scale
+			var seg_cnt: int = clampi(int(roundf(max_r / 10.5)), 4, 7)
+			var pts: Array[Vector2] = [Vector2.ZERO]
+			var cur_ang: float = ang
+			var fork_pts: Array[Vector2] = []
+			var fork_idx: int = maxi(2, int(roundf(float(seg_cnt) * 0.55)))
+			for s_i: int in range(1, seg_cnt + 1):
+				var frac: float = float(s_i) / float(seg_cnt)
+				var bend_sign: float = 1.0 if ((s_i + c_i) % 2 == 0) else -1.0
+				var bend_mag: float = lerpf(0.06, 0.13, _det_hash(c_i * 31 + s_i * 5))
+				cur_ang += bend_sign * bend_mag
+				var rr: float = max_r * frac
+				var p_next: Vector2 = Vector2(cos(cur_ang) * rr, sin(cur_ang) * rr * RY_PERSP)
+				pts.append(p_next)
+				if s_i == fork_idx and max_r >= 28.0:
+					var f_sign: float = -bend_sign
+					var f_ang1: float = cur_ang + f_sign * 0.42
+					var f_ang2: float = f_ang1 + f_sign * 0.12
+					var r_f1: float = rr + max_r * 0.18
+					var r_f2: float = rr + max_r * 0.32
+					fork_pts.append(p_next)
+					fork_pts.append(Vector2(cos(f_ang1) * r_f1, sin(f_ang1) * r_f1 * RY_PERSP))
+					fork_pts.append(Vector2(cos(f_ang2) * r_f2, sin(f_ang2) * r_f2 * RY_PERSP))
+			_cracks.append({
+				"pts": pts,
+				"fork": fork_pts,
+				"fork_frac": float(fork_idx) / float(seg_cnt),
+			})
+
+		var chunk_cnt: int = 5 if is_directional else 8
+		for k_i: int in chunk_cnt:
+			var c_ang: float = (
+				base_ang + lerpf(-0.95, 0.95, float(k_i) / float(maxi(1, chunk_cnt - 1)))
+				if is_directional
+				else TAU * float(k_i) / float(chunk_cnt) + 0.35
+			)
+			var dist0: float = radius * lerpf(0.14, 0.32, _det_hash(k_i * 29 + 2))
+			var start_p: Vector2 = Vector2(cos(c_ang) * dist0, sin(c_ang) * dist0 * RY_PERSP)
+			var out_spd: float = lerpf(26.0, 58.0, _det_hash(k_i * 37 + 4)) * (radius / 58.0)
+			var ground_y: float = start_p.y + sin(c_ang) * lerpf(6.0, 16.0, _det_hash(k_i * 41)) * RY_PERSP
+			_chunks.append({
+				"pos": start_p,
+				"vel": Vector2(cos(c_ang) * out_spd, sin(c_ang) * out_spd * RY_PERSP - lerpf(50.0, 86.0, _det_hash(k_i * 43))),
+				"ground_y": ground_y,
+				"bounced": false,
+				"settled": false,
+				"big": (k_i % 3 == 0),
+			})
+
+	func _process(delta: float) -> void:
+		elapsed += delta
+		if elapsed >= duration:
+			queue_free()
+			return
+		var active_physics: bool = false
+		for ch: Dictionary in _chunks:
+			if bool(ch["settled"]):
+				continue
+			active_physics = true
+			var p: Vector2 = ch["pos"] as Vector2
+			var v: Vector2 = ch["vel"] as Vector2
+			v.y += 340.0 * delta
+			p += v * delta
+			var gy: float = float(ch["ground_y"])
+			if v.y > 0.0 and p.y >= gy:
+				p.y = gy
+				if not bool(ch["bounced"]):
+					ch["bounced"] = true
+					v.y = -absf(v.y) * 0.32
+					v.x *= 0.55
+				else:
+					ch["settled"] = true
+					v = Vector2.ZERO
+			ch["pos"] = p
+			ch["vel"] = v
+
+		var step: float = 0.016 if (elapsed < 0.32 or active_physics) else 0.066
+		_redraw_accum += delta
+		if _redraw_accum >= step:
+			_redraw_accum = 0.0
+			queue_redraw()
+
+	func _passes_bayer(ix: int, iy: int, keep_ratio: float) -> bool:
+		if keep_ratio >= 0.99:
+			return true
+		if keep_ratio <= 0.01:
+			return false
+		var bx: int = posmod(ix, 4)
+		var by: int = posmod(iy, 4)
+		var thresh: float = (float(BAYER_4X4[by * 4 + bx]) + 0.5) / 16.0
+		return keep_ratio > thresh
+
+	func _px_dither(x: float, y: float, col: Color, keep_ratio: float) -> void:
+		var ix: int = roundi(x)
+		var iy: int = roundi(y)
+		if not _passes_bayer(ix, iy, keep_ratio):
+			return
+		draw_rect(Rect2(float(ix), float(iy), 1.0, 1.0), col)
+
+	func _draw_fissure_pass(
+		p0: Vector2,
+		p1: Vector2,
+		width_px: int,
+		layer_mode: int,
+		col: Color,
+		keep_ratio: float
+	) -> void:
+		var dist: float = p0.distance_to(p1)
+		var steps: int = maxi(1, int(ceilf(dist)))
+		var dv: Vector2 = p1 - p0
+		var perp: Vector2 = Vector2(0.0, -1.0) if absf(dv.x) >= absf(dv.y) else Vector2(1.0 if dv.y >= 0.0 else -1.0, 0.0)
+		for i: int in range(steps + 1):
+			var p: Vector2 = p0.lerp(p1, float(i) / float(steps))
+			if layer_mode == 0:
+				# Lapis bawah: bibir tanah terangkat terang di sisi atas/luar + dinding parit batu
+				var rim_d: float = 2.0 if width_px >= 3 else 1.0
+				_px_dither(p.x + perp.x * rim_d, p.y + perp.y * rim_d, col, keep_ratio)
+				if width_px >= 2:
+					var wall_c: Color = COL_ICE_ABYSS if is_ice else COL_TRENCH
+					_px_dither(p.x - perp.x, p.y - perp.y, wall_c, keep_ratio)
+					if width_px >= 3:
+						_px_dither(p.x + perp.x, p.y + perp.y, wall_c, keep_ratio)
+			else:
+				# Lapis atas: celah jurang gelap murni menyambung tanpa pernah tertutup rim segmen tetangga!
+				_px_dither(p.x, p.y, col, keep_ratio)
+				if width_px >= 3:
+					_px_dither(p.x + perp.x, p.y + perp.y, COL_ABYSS if not is_ice else COL_ICE_ABYSS, keep_ratio)
+
+	func _draw() -> void:
+		var t: float = clampf(elapsed / maxf(0.01, duration), 0.0, 1.0)
+		var prop: float = clampf(elapsed / 0.10, 0.0, 1.0)
+		var fade_keep: float = 1.0 if t < 0.66 else clampf(1.0 - (t - 0.66) / 0.34, 0.0, 1.0)
+		var c_dark: Color = COL_ICE_ABYSS if is_ice else COL_ABYSS
+		var c_rim: Color = COL_ICE_RIM if is_ice else COL_RIM_HI
+		var c_rim_sub: Color = COL_FREEZE_MID if is_ice else COL_RIM_MID
+
+		# Dua pass terpisah (Pass 0 = bibir tanah terangkat & dinding batu; Pass 1 = inti celah jurang + urat bara)
+		# agar inti celah retakan menyambung 100% bersih dari pusat bintang sampai ke ujung ranting!
+		for pass_i: int in 2:
+			# Simpul retakan pusat tak beraturan (bukan lingkaran hitam polos!)
+			if pass_i == 0:
+				for ox: int in range(-5, 6):
+					for oy: int in range(-3, 4):
+						if abs(ox) + abs(oy) * 2 <= 6:
+							_px_dither(float(ox), float(oy) - 1.0, c_rim, fade_keep)
+							_px_dither(float(ox), float(oy), COL_TRENCH if not is_ice else COL_ICE_ABYSS, fade_keep)
+			else:
+				for ox2: int in range(-4, 5):
+					for oy2: int in range(-2, 3):
+						if abs(ox2) + abs(oy2) * 2 <= 4:
+							var center_hot: bool = (not is_ice) and elapsed < 0.20 and (abs(ox2) + abs(oy2) <= 2)
+							var cc: Color = (COL_EMBER_CORE if elapsed < 0.09 else COL_EMBER_MID) if center_hot else c_dark
+							_px_dither(float(ox2), float(oy2), cc, fade_keep)
+
+			for cr: Dictionary in _cracks:
+				var pts: Array = cr["pts"] as Array
+				var seg_total: int = pts.size() - 1
+				if seg_total <= 0:
+					continue
+				var reach_f: float = prop * float(seg_total)
+				for s_i: int in seg_total:
+					if float(s_i) >= reach_f:
+						break
+					var seg_u: float = float(s_i) / float(seg_total)
+					var tip_keep: float = clampf(fade_keep * 1.18 - seg_u * (1.0 - fade_keep) * 0.55, 0.0, 1.0)
+					if tip_keep <= 0.02:
+						continue
+					var p0: Vector2 = pts[s_i] as Vector2
+					var p1: Vector2 = pts[s_i + 1] as Vector2
+					var sub_t: float = clampf(reach_f - float(s_i), 0.0, 1.0)
+					if sub_t < 1.0:
+						p1 = p0.lerp(p1, sub_t)
+					var w_px: int = 3 if (s_i == 0 and radius >= 46.0) else (2 if s_i <= 1 else 1)
+					if pass_i == 0:
+						_draw_fissure_pass(p0, p1, w_px, 0, c_rim if s_i < 2 else c_rim_sub, tip_keep)
+					else:
+						var hot_vein: bool = (not is_ice) and elapsed < 0.20 and s_i <= 1
+						var core_col: Color = (COL_EMBER_CORE if (elapsed < 0.08 and s_i == 0) else COL_EMBER_MID) if hot_vein else c_dark
+						_draw_fissure_pass(p0, p1, w_px, 1, core_col, tip_keep)
+
+				var fork_pts: Array = cr["fork"] as Array
+				var fork_frac: float = float(cr["fork_frac"])
+				if fork_pts.size() >= 3 and prop > fork_frac:
+					var f_prop: float = clampf((prop - fork_frac) / maxf(0.1, 1.0 - fork_frac), 0.0, 1.0)
+					var f_keep: float = clampf(fade_keep * 1.05 - 0.22 * (1.0 - fade_keep), 0.0, 1.0)
+					if f_keep > 0.02:
+						var fp0: Vector2 = fork_pts[0] as Vector2
+						var fp1: Vector2 = fork_pts[1] as Vector2
+						var fp2: Vector2 = fork_pts[2] as Vector2
+						var f_col: Color = c_rim_sub if pass_i == 0 else c_dark
+						if f_prop <= 0.5:
+							_draw_fissure_pass(fp0, fp0.lerp(fp1, f_prop * 2.0), 1, pass_i, f_col, f_keep)
+						else:
+							_draw_fissure_pass(fp0, fp1, 1, pass_i, f_col, f_keep)
+							_draw_fissure_pass(fp1, fp1.lerp(fp2, (f_prop - 0.5) * 2.0), 1, pass_i, f_col, f_keep)
+
+		# Bongkahan batu berfaset 3-warna yang terpental & mendarat di tepi retakan
+		var ch_hi: Color = COL_ICE_RIM if is_ice else Color(0.74, 0.70, 0.68, 1.0)
+		var ch_sh: Color = COL_FREEZE_MID if is_ice else Color(0.42, 0.37, 0.46, 1.0)
+		for ch: Dictionary in _chunks:
+			var cp: Vector2 = ch["pos"] as Vector2
+			var is_big: bool = bool(ch["big"])
+			var cx_i: float = roundf(cp.x)
+			var cy_i: float = roundf(cp.y)
+			if not _passes_bayer(int(cx_i), int(cy_i), fade_keep):
+				continue
+			if is_big:
+				draw_rect(Rect2(cx_i - 2.0, cy_i - 2.0, 5.0, 4.0), c_dark)
+				draw_rect(Rect2(cx_i - 1.0, cy_i - 1.0, 3.0, 2.0), ch_sh)
+				draw_rect(Rect2(cx_i - 1.0, cy_i - 1.0, 2.0, 1.0), ch_hi)
+			else:
+				draw_rect(Rect2(cx_i - 1.0, cy_i - 1.0, 4.0, 3.0), c_dark)
+				draw_rect(Rect2(cx_i, cy_i, 2.0, 1.0), ch_hi)
+				draw_rect(Rect2(cx_i + 1.0, cy_i, 1.0, 1.0), ch_sh)
+
+
 ## T-27: Tanda peringatan serangan bos 100% pixel-art (Bayer 2x2 dither + gelombang isi + panah >>>, 0 Polygon2D/Line2D).
 class BossTelegraphNode extends Node2D:
 	var shape_kind: StringName = &"line"  # &"circle", &"cone", &"line"
@@ -1668,6 +1944,29 @@ static func spawn_boss_telegraph(
 	if params.has("flash_col"):
 		node.flash_col = params["flash_col"] as Color
 	parent.add_child(node)
+	return node
+
+
+## Munculkan kawah & retakan tanah bercabang piksel saat Golem menghantam lantai (Ground Slam / Punch Smash).
+static func spawn_ground_fissure(
+	parent: Node,
+	world_pos: Vector2,
+	radius: float,
+	dir: Vector2 = Vector2.ZERO,
+	is_directional: bool = false,
+	is_ice: bool = false
+) -> GroundFissureNode:
+	if parent == null:
+		return null
+	var node: GroundFissureNode = GroundFissureNode.new()
+	node.name = "GroundFissure"
+	node.position = world_pos.round()
+	node.radius = maxf(18.0, radius)
+	node.dir_vec = dir.normalized() if dir.length_squared() > 0.001 else Vector2.RIGHT
+	node.is_directional = is_directional
+	node.is_ice = is_ice
+	node.duration = 1.15 if is_directional else 1.40
+	parent.add_child(node, true)
 	return node
 
 

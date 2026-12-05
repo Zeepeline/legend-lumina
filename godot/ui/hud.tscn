@@ -1,20 +1,91 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://ui/spellbar.gd" id="2_spell"]
 [ext_resource type="Script" path="res://ui/hud_bar.gd" id="3_bar"]
 [ext_resource type="Script" path="res://ui/hud_icon.gd" id="4_icon"]
-[ext_resource type="Texture2D" path="res://assets/art/hero/hero_mc2.png" id="5_hero"]
+[ext_resource type="Texture2D" path="res://assets/rig/outlander_m_v7/sheet.png" id="5_hero"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_book.png" id="6_book"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_bag.png" id="7_bag"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_map.png" id="8_map"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_gear.png" id="9_gear"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_scroll.png" id="10_scroll"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/ic_menu.png" id="11_menu"]
+[ext_resource type="Script" path="res://ui/storybook_style_box.gd" id="11_sb"]
+[ext_resource type="Script" path="res://ui/grimoire_dotted_rule.gd" id="12_grule"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/grimoire_ic_heart.png" id="13_icheart"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/grimoire_ic_leaf.png" id="14_icleaf"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/grimoire_ic_star.png" id="15_icstar"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/grimoire_ic_menu.png" id="16_icmenu"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/grimoire_vine_tl.png" id="17_vinetl"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/grimoire_star4.png" id="18_star4"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_face"]
 atlas = ExtResource("5_hero")
-region = Rect2(20, 6, 24, 24)
+region = Rect2(1, 1, 22, 22)
+
+[sub_resource type="StyleBox" id="StyleBoxTexture_portrait"]
+content_margin_left = 3.0
+content_margin_top = 3.0
+content_margin_right = 3.0
+content_margin_bottom = 3.0
+script = ExtResource("11_sb")
+variant = &"slot_plum"
+ink_seed = 71
+draw_shadow = false
+corner_radius = 3.2
+wobble_amp = 0.36
+
+[sub_resource type="StyleBox" id="StyleBoxTexture_lav"]
+content_margin_left = 3.0
+content_margin_top = 2.0
+content_margin_right = 3.0
+content_margin_bottom = 2.0
+script = ExtResource("11_sb")
+variant = &"hud_pill"
+use_custom_colors = true
+fill_color = Color(0.755, 0.68, 0.79, 1)
+rim_color = Color(0.64, 0.56, 0.68, 1)
+edge_color = Color(0.45, 0.365, 0.495, 0.24)
+ink_color = Color(0.137, 0.11, 0.102, 0.94)
+inner_ink_color = Color(0.955, 0.905, 0.825, 0.46)
+ink_seed = 72
+corner_radius = 3.6
+wobble_amp = 0.38
+
+[sub_resource type="StyleBox" id="StyleBoxTexture_lav_h"]
+content_margin_left = 3.0
+content_margin_top = 2.0
+content_margin_right = 3.0
+content_margin_bottom = 2.0
+script = ExtResource("11_sb")
+variant = &"hud_pill"
+use_custom_colors = true
+fill_color = Color(0.835, 0.765, 0.87, 1)
+rim_color = Color(0.72, 0.64, 0.76, 1)
+edge_color = Color(0.945, 0.845, 0.56, 0.45)
+ink_color = Color(0.137, 0.11, 0.102, 0.96)
+inner_ink_color = Color(0.96, 0.9, 0.68, 0.68)
+ink_seed = 73
+corner_radius = 3.6
+wobble_amp = 0.38
+
+[sub_resource type="StyleBox" id="StyleBoxTexture_lav_p"]
+content_margin_left = 3.0
+content_margin_top = 3.0
+content_margin_right = 3.0
+content_margin_bottom = 1.0
+script = ExtResource("11_sb")
+variant = &"hud_pill"
+use_custom_colors = true
+fill_color = Color(0.635, 0.565, 0.67, 1)
+rim_color = Color(0.52, 0.45, 0.56, 1)
+edge_color = Color(0.32, 0.25, 0.37, 0.3)
+ink_color = Color(0.137, 0.11, 0.102, 0.96)
+inner_ink_color = Color(0.93, 0.85, 0.72, 0.42)
+ink_seed = 74
+draw_shadow = false
+corner_radius = 3.6
+wobble_amp = 0.38
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_flat"]
 
@@ -30,19 +101,21 @@ script = ExtResource("1_hud")
 
 [node name="StatsPanel" type="PanelContainer" parent="."]
 layout_mode = 0
-offset_left = 4.0
-offset_top = 4.0
-offset_right = 102.0
-offset_bottom = 42.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 136.0
+offset_bottom = 48.0
+theme_type_variation = &"GrimoireDarkPanel"
 
 [node name="HBox" type="HBoxContainer" parent="StatsPanel"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 5
 
 [node name="PortraitFrame" type="PanelContainer" parent="StatsPanel/HBox"]
-custom_minimum_size = Vector2(24, 26)
+custom_minimum_size = Vector2(26, 26)
 layout_mode = 2
-theme_type_variation = &"SlotPanel"
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxTexture_portrait")
 
 [node name="Portrait" type="TextureRect" parent="StatsPanel/HBox/PortraitFrame"]
 layout_mode = 2
@@ -50,15 +123,61 @@ texture = SubResource("AtlasTexture_face")
 expand_mode = 1
 stretch_mode = 5
 
+[node name="IconCol" type="VBoxContainer" parent="StatsPanel/HBox"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="HeartIcon" type="TextureRect" parent="StatsPanel/HBox/IconCol"]
+texture_filter = 2
+custom_minimum_size = Vector2(7, 7)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("13_icheart")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LeafIcon" type="TextureRect" parent="StatsPanel/HBox/IconCol"]
+texture_filter = 2
+custom_minimum_size = Vector2(7, 5)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("14_icleaf")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StarIcon" type="TextureRect" parent="StatsPanel/HBox/IconCol"]
+texture_filter = 2
+custom_minimum_size = Vector2(7, 6)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("15_icstar")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ExpSpacer" type="Control" parent="StatsPanel/HBox/IconCol"]
+custom_minimum_size = Vector2(7, 6)
+layout_mode = 2
+mouse_filter = 2
+
 [node name="VBox" type="VBoxContainer" parent="StatsPanel/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_constants/separation = 2
 
 [node name="HpBar" type="Control" parent="StatsPanel/HBox/VBox"]
-custom_minimum_size = Vector2(60, 7)
+custom_minimum_size = Vector2(70, 6)
 layout_mode = 2
 script = ExtResource("3_bar")
+bg_color = Color(0.227, 0.18, 0.251, 1)
+border_color = Color(0.137, 0.11, 0.102, 1)
+fill_top = Color(0.839, 0.376, 0.314, 1)
+fill_bottom = Color(0.58, 0.212, 0.184, 1)
+ghost_top = Color(0.91, 0.745, 0.361, 1)
+ghost_bottom = Color(0.91, 0.745, 0.361, 1)
+highlight = Color(0.941, 0.58, 0.502, 1)
 show_ghost = true
 
 [node name="HpLabel" type="Label" parent="StatsPanel/HBox/VBox/HpBar"]
@@ -74,22 +193,24 @@ text = "100/100"
 horizontal_alignment = 1
 
 [node name="StaBar" type="Control" parent="StatsPanel/HBox/VBox"]
-custom_minimum_size = Vector2(60, 3)
+custom_minimum_size = Vector2(70, 4)
 layout_mode = 2
 script = ExtResource("3_bar")
-bg_color = Color(0.29, 0.35, 0.2, 1)
-fill_top = Color(0.651, 0.671, 0.251, 1)
-fill_bottom = Color(0.471, 0.545, 0.31, 1)
-highlight = Color(0.651, 0.671, 0.251, 1)
+bg_color = Color(0.165, 0.196, 0.165, 1)
+border_color = Color(0.137, 0.11, 0.102, 1)
+fill_top = Color(0.361, 0.69, 0.345, 1)
+fill_bottom = Color(0.196, 0.451, 0.208, 1)
+highlight = Color(0.604, 0.878, 0.541, 1)
 
 [node name="MpBar" type="Control" parent="StatsPanel/HBox/VBox"]
-custom_minimum_size = Vector2(60, 6)
+custom_minimum_size = Vector2(70, 5)
 layout_mode = 2
 script = ExtResource("3_bar")
-bg_color = Color(0.188, 0.204, 0.345, 1)
-fill_top = Color(0.243, 0.471, 0.745, 1)
-fill_bottom = Color(0.16, 0.33, 0.56, 1)
-highlight = Color(0.51, 0.745, 0.902, 1)
+bg_color = Color(0.145, 0.165, 0.267, 1)
+border_color = Color(0.137, 0.11, 0.102, 1)
+fill_top = Color(0.376, 0.494, 0.769, 1)
+fill_bottom = Color(0.227, 0.31, 0.522, 1)
+highlight = Color(0.62, 0.729, 0.941, 1)
 
 [node name="MpLabel" type="Label" parent="StatsPanel/HBox/VBox/MpBar"]
 visible = false
@@ -109,7 +230,9 @@ theme_override_constants/separation = 3
 
 [node name="LevelLabel" type="Label" parent="StatsPanel/HBox/VBox/ExpRow"]
 layout_mode = 2
-theme_type_variation = &"HeadLabel"
+theme_type_variation = &"LightLabel"
+theme_override_colors/font_color = Color(0.925, 0.875, 0.735, 1)
+theme_override_font_sizes/font_size = 7
 text = "Lv 1"
 
 [node name="ExpBar" type="Control" parent="StatsPanel/HBox/VBox/ExpRow"]
@@ -118,22 +241,37 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 script = ExtResource("3_bar")
-bg_color = Color(0.804, 0.667, 0.471, 1)
-fill_top = Color(0.94, 0.76, 0.443, 1)
-fill_bottom = Color(0.8, 0.6, 0.3, 1)
-highlight = Color(0.98, 0.94, 0.86, 1)
+bg_color = Color(0.227, 0.18, 0.251, 1)
+border_color = Color(0.137, 0.11, 0.102, 1)
+fill_top = Color(0.886, 0.722, 0.337, 1)
+fill_bottom = Color(0.6, 0.451, 0.173, 1)
+highlight = Color(0.973, 0.878, 0.58, 1)
 
 [node name="ExpFill" type="Control" parent="StatsPanel/HBox/VBox/ExpRow/ExpBar"]
 layout_mode = 0
 mouse_filter = 2
 
-[node name="ClockRow" type="HBoxContainer" parent="."]
+[node name="PortraitVine" type="TextureRect" parent="."]
+texture_filter = 2
 layout_mode = 0
-offset_left = 4.0
-offset_top = 44.0
-offset_right = 102.0
-offset_bottom = 61.0
-theme_override_constants/separation = 3
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 22.0
+offset_bottom = 22.0
+mouse_filter = 2
+texture = ExtResource("17_vinetl")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ClockRow" type="HFlowContainer" parent="."]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 51.0
+offset_right = 142.0
+offset_bottom = 92.0
+mouse_filter = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 3
 
 [node name="ClockPlank" type="PanelContainer" parent="ClockRow"]
 layout_mode = 2
@@ -142,7 +280,7 @@ theme_type_variation = &"PlankPanel"
 
 [node name="TimeGroup" type="HBoxContainer" parent="ClockRow/ClockPlank"]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 3
 
 [node name="TimeIcon" type="Control" parent="ClockRow/ClockPlank/TimeGroup"]
 custom_minimum_size = Vector2(7, 9)
@@ -153,26 +291,49 @@ icon_kind = "sun"
 [node name="TimeLabel" type="Label" parent="ClockRow/ClockPlank/TimeGroup"]
 layout_mode = 2
 theme_type_variation = &"LightLabel"
-text = "09:00"
+theme_override_font_sizes/font_size = 8
+text = "H1 09:00"
 
 [node name="MenuToggle" type="Button" parent="ClockRow"]
-custom_minimum_size = Vector2(19, 19)
+custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
 focus_mode = 0
-icon = ExtResource("11_menu")
-icon_alignment = 1
+theme_override_styles/normal = SubResource("StyleBoxTexture_lav")
+theme_override_styles/hover = SubResource("StyleBoxTexture_lav_h")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_lav_p")
+theme_override_styles/hover_pressed = SubResource("StyleBoxTexture_lav_p")
+theme_override_styles/focus = SubResource("StyleBoxTexture_lav_h")
+
+[node name="MenuIcon" type="TextureRect" parent="ClockRow/MenuToggle"]
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -6.0
+offset_top = -5.5
+offset_right = 6.0
+offset_bottom = 5.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("16_icmenu")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="QuickBar" type="VBoxContainer" parent="."]
 visible = false
 layout_mode = 0
-offset_left = 4.0
-offset_top = 63.0
-offset_right = 84.0
-offset_bottom = 151.0
-theme_override_constants/separation = 2
+offset_left = 6.0
+offset_top = 73.0
+offset_right = 92.0
+offset_bottom = 165.0
+theme_override_constants/separation = 3
 
 [node name="JournalButton" type="Button" parent="QuickBar"]
-custom_minimum_size = Vector2(80, 20)
+custom_minimum_size = Vector2(84, 20)
 layout_mode = 2
 focus_mode = 0
 text = "Jurnal"
@@ -180,7 +341,7 @@ icon = ExtResource("6_book")
 alignment = 0
 
 [node name="BagButton" type="Button" parent="QuickBar"]
-custom_minimum_size = Vector2(80, 20)
+custom_minimum_size = Vector2(84, 20)
 layout_mode = 2
 focus_mode = 0
 text = "Tas"
@@ -188,7 +349,7 @@ icon = ExtResource("7_bag")
 alignment = 0
 
 [node name="MapButton" type="Button" parent="QuickBar"]
-custom_minimum_size = Vector2(80, 20)
+custom_minimum_size = Vector2(84, 20)
 layout_mode = 2
 focus_mode = 0
 text = "Peta"
@@ -196,7 +357,7 @@ icon = ExtResource("8_map")
 alignment = 0
 
 [node name="MenuButton" type="Button" parent="QuickBar"]
-custom_minimum_size = Vector2(80, 20)
+custom_minimum_size = Vector2(84, 20)
 layout_mode = 2
 focus_mode = 0
 text = "Menu"
@@ -205,7 +366,7 @@ alignment = 0
 
 [node name="DevButton" type="Button" parent="QuickBar"]
 visible = false
-custom_minimum_size = Vector2(80, 20)
+custom_minimum_size = Vector2(84, 20)
 layout_mode = 2
 focus_mode = 0
 text = "Dev"
@@ -217,15 +378,15 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -192.0
-offset_top = 4.0
-offset_right = -4.0
-offset_bottom = 20.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = 26.0
 grow_horizontal = 0
-theme_type_variation = &"PlankPanel"
+theme_type_variation = &"GrimoireDarkPanel"
 
 [node name="HBox" type="HBoxContainer" parent="TopRightCapsule"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 4
 
 [node name="CompassIcon" type="Control" parent="TopRightCapsule/HBox"]
 visible = false
@@ -248,10 +409,11 @@ icon_kind = "coin"
 [node name="GoldLabel" type="Label" parent="TopRightCapsule/HBox"]
 layout_mode = 2
 theme_type_variation = &"LightLabel"
+theme_override_font_sizes/font_size = 8
 text = "0"
 
 [node name="Gap2" type="Control" parent="TopRightCapsule/HBox"]
-custom_minimum_size = Vector2(2, 0)
+custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
 mouse_filter = 2
 
@@ -264,22 +426,26 @@ icon_kind = "potion"
 [node name="FlaskLabel" type="Label" parent="TopRightCapsule/HBox"]
 layout_mode = 2
 theme_type_variation = &"LightLabel"
+theme_override_font_sizes/font_size = 8
 text = "3"
 
 [node name="PotionCountLabel" type="Label" parent="TopRightCapsule/HBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.651, 0.671, 0.251, 1)
+theme_type_variation = &"LightLabel"
+theme_override_colors/font_color = Color(0.96, 0.86, 0.58, 1)
+theme_override_font_sizes/font_size = 8
 text = "+0"
 
 [node name="Divider" type="ColorRect" parent="TopRightCapsule/HBox"]
 custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
 mouse_filter = 2
-color = Color(0.024, 0.004, 0.02, 1)
+color = Color(0.56, 0.655, 0.665, 0.7)
 
 [node name="QuestIcon" type="TextureRect" parent="TopRightCapsule/HBox"]
-custom_minimum_size = Vector2(10, 10)
+custom_minimum_size = Vector2(9, 9)
 layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 2
 texture = ExtResource("10_scroll")
 expand_mode = 1
@@ -296,10 +462,11 @@ icon_kind = "quest_arrow"
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-theme_override_colors/font_color = Color(0.94, 0.76, 0.443, 1)
-theme_override_colors/font_hover_color = Color(0.98, 0.94, 0.86, 1)
-theme_override_colors/font_pressed_color = Color(0.98, 0.94, 0.86, 1)
+theme_override_colors/font_color = Color(0.961, 0.925, 0.839, 1)
+theme_override_colors/font_hover_color = Color(0.988, 0.933, 0.706, 1)
+theme_override_colors/font_pressed_color = Color(0.988, 0.933, 0.706, 1)
 theme_override_constants/h_separation = 0
+theme_override_font_sizes/font_size = 8
 theme_override_styles/normal = SubResource("StyleBoxEmpty_flat")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_flat")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_flat")
@@ -307,16 +474,26 @@ text = "-"
 alignment = 0
 text_overrun_behavior = 3
 
+[node name="QuestStarIcon" type="TextureRect" parent="TopRightCapsule/HBox"]
+texture_filter = 2
+custom_minimum_size = Vector2(7, 7)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("18_star4")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="QuestCard" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -168.0
-offset_top = 23.0
-offset_right = -3.0
-offset_bottom = 50.0
+offset_left = -184.0
+offset_top = 30.0
+offset_right = -6.0
+offset_bottom = 62.0
 grow_horizontal = 0
 theme_type_variation = &"ParchmentPanel"
 
@@ -337,22 +514,23 @@ text = "MISI"
 custom_minimum_size = Vector2(11, 9)
 layout_mode = 2
 focus_mode = 0
-theme_override_colors/font_color = Color(0.329, 0.098, 0.125, 1)
-theme_override_colors/font_hover_color = Color(0.639, 0.161, 0.11, 1)
-theme_override_colors/font_pressed_color = Color(0.639, 0.161, 0.11, 1)
+theme_override_colors/font_color = Color(0.318, 0.259, 0.333, 1)
+theme_override_colors/font_hover_color = Color(0.788, 0.341, 0.282, 1)
+theme_override_colors/font_pressed_color = Color(0.788, 0.341, 0.282, 1)
 theme_override_styles/normal = SubResource("StyleBoxEmpty_flat")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_flat")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_flat")
 text = "x"
 
-[node name="QuestDivider" type="ColorRect" parent="QuestCard/VBox"]
-custom_minimum_size = Vector2(0, 1)
+[node name="QuestDivider" type="Control" parent="QuestCard/VBox"]
+custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 mouse_filter = 2
-color = Color(0.914, 0.725, 0.431, 1)
+script = ExtResource("12_grule")
+dot_seed = 77
 
 [node name="QuestDescLabel" type="Label" parent="QuestCard/VBox"]
-custom_minimum_size = Vector2(135, 0)
+custom_minimum_size = Vector2(138, 0)
 layout_mode = 2
 text = "-"
 autowrap_mode = 3
@@ -363,40 +541,48 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -68.0
+offset_left = -74.0
 offset_top = 42.0
-offset_right = 68.0
-offset_bottom = 70.0
+offset_right = 74.0
+offset_bottom = 72.0
 grow_horizontal = 2
 mouse_filter = 2
+theme_type_variation = &"GrimoireDarkPanel"
 
 [node name="VBox" type="VBoxContainer" parent="RegionBanner"]
 layout_mode = 2
 theme_override_constants/separation = 1
 
-[node name="TopGoldLine" type="ColorRect" parent="RegionBanner/VBox"]
-custom_minimum_size = Vector2(0, 1)
+[node name="TopGoldLine" type="Control" parent="RegionBanner/VBox"]
+custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 mouse_filter = 2
-color = Color(0.94, 0.76, 0.443, 1)
+script = ExtResource("12_grule")
+dot_color = Color(0.91, 0.745, 0.361, 0.85)
+dot_seed = 81
 
 [node name="RegionSubtitleLabel" type="Label" parent="RegionBanner/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.569, 0.376, 0.314, 1)
+theme_type_variation = &"LightLabel"
+theme_override_colors/font_color = Color(0.76, 0.845, 0.84, 1)
+theme_override_font_sizes/font_size = 7
 text = "Wilayah"
 horizontal_alignment = 1
 
 [node name="RegionTitleLabel" type="Label" parent="RegionBanner/VBox"]
 layout_mode = 2
-theme_type_variation = &"HeadLabel"
+theme_type_variation = &"LightLabel"
+theme_override_colors/font_color = Color(0.98, 0.92, 0.74, 1)
 text = "Desa Lumina"
 horizontal_alignment = 1
 
-[node name="BottomGoldLine" type="ColorRect" parent="RegionBanner/VBox"]
-custom_minimum_size = Vector2(0, 1)
+[node name="BottomGoldLine" type="Control" parent="RegionBanner/VBox"]
+custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 mouse_filter = 2
-color = Color(0.94, 0.76, 0.443, 1)
+script = ExtResource("12_grule")
+dot_color = Color(0.91, 0.745, 0.361, 0.85)
+dot_seed = 82
 
 [node name="BossPanel" type="PanelContainer" parent="."]
 visible = false
@@ -404,12 +590,13 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -100.0
-offset_top = 30.0
-offset_right = 100.0
-offset_bottom = 62.0
+offset_left = -102.0
+offset_top = 28.0
+offset_right = 102.0
+offset_bottom = 58.0
 grow_horizontal = 2
 mouse_filter = 2
+theme_type_variation = &"GrimoireDarkPanel"
 
 [node name="VBox" type="VBoxContainer" parent="BossPanel"]
 layout_mode = 2
@@ -417,7 +604,8 @@ theme_override_constants/separation = 2
 
 [node name="BossNameLabel" type="Label" parent="BossPanel/VBox"]
 layout_mode = 2
-theme_type_variation = &"HeadLabel"
+theme_type_variation = &"LightLabel"
+theme_override_colors/font_color = Color(0.98, 0.91, 0.72, 1)
 text = "BOS"
 horizontal_alignment = 1
 
@@ -437,7 +625,7 @@ offset_right = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.024, 0.004, 0.02, 1)
+color = Color(0.137, 0.11, 0.102, 1)
 
 [node name="PromptPanel" type="PanelContainer" parent="."]
 visible = false
@@ -447,14 +635,14 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -50.0
-offset_top = -52.0
-offset_right = 50.0
-offset_bottom = -33.0
+offset_left = -58.0
+offset_top = -72.0
+offset_right = 58.0
+offset_bottom = -52.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_type_variation = &"PlankPanel"
+theme_type_variation = &"GrimoireDarkPanel"
 
 [node name="PromptLabel" type="Label" parent="PromptPanel"]
 layout_mode = 2
@@ -470,10 +658,10 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -68.0
-offset_top = -29.0
-offset_right = 68.0
-offset_bottom = -2.0
+offset_left = -78.0
+offset_top = -48.0
+offset_right = 78.0
+offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 0
 script = ExtResource("2_spell")
@@ -485,9 +673,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -110.0
-offset_top = 96.0
+offset_top = 92.0
 offset_right = 110.0
-offset_bottom = 114.0
+offset_bottom = 110.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_type_variation = &"ParchmentPanel"
