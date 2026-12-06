@@ -134,19 +134,23 @@ def main():
         LIMB_SRC, OUT_ROT = base + 'limbs_src.png', base + 'limbs_rot.png'
     src = np.array(Image.open(SRC).convert('RGBA'))
     fill = src.copy()
-    for r in range(src.shape[0] // CELL):
-        for c in range(src.shape[1] // CELL):
-            ys, xs = r * CELL, c * CELL
-            cell = strip_outline(src[ys:ys + CELL, xs:xs + CELL])
-            if r == 1:
+    pcell = CELL
+    if char is not None:   # karakter besar (cut_tpose.py) bisa memakai sel kepala/badan lebih besar
+        pcell = int(json.load(open(base + 'rig.json')).get('part_cell', CELL))
+    for r in range(src.shape[0] // pcell):
+        for c in range(src.shape[1] // pcell):
+            ys, xs = r * pcell, c * pcell
+            cell = strip_outline(src[ys:ys + pcell, xs:xs + pcell])
+            if r == 1 and pcell == CELL:
                 cell = cover_thigh_skin(cell)
-            fill[ys:ys + CELL, xs:xs + CELL] = cell
+            fill[ys:ys + pcell, xs:xs + pcell] = cell
     Image.fromarray(fill).save(OUT_FILL)
 
     n_ang = 360 // STEP
     # Ruas lengan & kaki base model dipotong dari gambar asli oleh tools/rig/cut_base_limbs.py (char_limbs_src.png):
     # 8 ruas × 5 arah, pivot (16, 8) di tiap sel 32; sendi bawah ruas atas di (16, 8 + panjang ruas).
     lsrc = np.array(Image.open(LIMB_SRC).convert('RGBA'))
+    N_DIR = lsrc.shape[1] // CELL   # 5 arah (timur = cermin) atau 8 arah (cut_tpose.py)
     atlas = np.zeros((N_PARTS * N_DIR * RCELL, n_ang * RCELL, 4), np.uint8)
     for pi in range(N_PARTS):
         for d in range(N_DIR):

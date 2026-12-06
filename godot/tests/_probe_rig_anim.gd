@@ -30,7 +30,7 @@ func _initialize() -> void:
 	_anim.stop()
 	_anim.active = false
 	_cap = SubViewport.new()
-	_cap.size = Vector2i(64, 64)
+	_cap.size = _vp.size   # skin besar (cut_tpose.py) memakai viewport lebih besar
 	_cap.transparent_bg = true
 	_cap.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	_cap.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -42,6 +42,8 @@ func _initialize() -> void:
 	root.add_child(_cap)
 	var dirs: Array = [["S", Vector2(0, 1)], ["SW", Vector2(-1, 1).normalized()], ["W", Vector2(-1, 0)],
 		["NW", Vector2(-1, -1).normalized()], ["N", Vector2(0, -1)]]
+	if OS.get_environment("RIG_DIRS8") != "":   # skin 8 arah: arah timur punya gambar sendiri
+		dirs.append_array([["NE", Vector2(1, -1).normalized()], ["E", Vector2(1, 0)], ["SE", Vector2(1, 1).normalized()]])
 	for item: Array in dirs:
 		var dv: Vector2 = item[1]
 		if OS.get_environment("RIG_ONLY") != "":   # hanya animasi dasar tertentu, mis. RIG_ONLY=sit
@@ -101,6 +103,7 @@ func _apply_pose(anim_name: StringName, t: float) -> void:
 			continue
 		var v: Variant = a.value_track_interpolate(i, t)
 		node.set_indexed(NodePath(np.get_concatenated_subnames()), v)
+	_player.call("apply_skin_offsets", String(anim_name))
 
 
 func _process(_delta: float) -> bool:

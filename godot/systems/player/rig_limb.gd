@@ -32,6 +32,8 @@ const N_DIRS: int = 5
 var joints: Array = RigLimbData.JOINT
 ## Ukuran sel atlas RotSprite (tokoh 48; hewan besar memakai sel lebih besar).
 var cell: float = CELL
+## Jumlah kolom arah di atlas (5, atau 8 untuk skin cut_tpose.py).
+var n_dirs: int = N_DIRS
 var _dir_col: int = 0
 ## Sudut mutlak yang sudah dibulatkan ke langkah 15° (radian) — sama dengan gambar yang tampil.
 var quant_angle: float = 0.0
@@ -64,7 +66,7 @@ func apply_skin(tex: Texture2D, skin_joints: Array) -> void:
 
 
 func set_dir_col(col: int) -> void:
-	_dir_col = clampi(col, 0, N_DIRS - 1)
+	_dir_col = clampi(col, 0, n_dirs - 1)
 	_refresh()
 
 
@@ -76,11 +78,11 @@ func _parent_angle() -> float:
 func _refresh() -> void:
 	var idx: int = posmod(roundi(rad_to_deg(_parent_angle() + pose_angle) / STEP_DEG), N_ANGLES)
 	quant_angle = deg_to_rad(float(idx) * STEP_DEG)
-	region_rect = Rect2(float(idx) * cell, float(part * N_DIRS + _dir_col) * cell, cell, cell)
+	region_rect = Rect2(float(idx) * cell, float(part * n_dirs + _dir_col) * cell, cell, cell)
 	if part == 4 or part == 5:
 		var wpn: RigWeapon = get_node_or_null(^"Weapon") as RigWeapon
 		if wpn != null:
-			var grip: Vector2 = (RigLimbData.GRIP[part - 4] as Array)[_dir_col] as Vector2
+			var grip: Vector2 = (RigLimbData.GRIP[part - 4] as Array)[_dir_col if _dir_col < 5 else [3, 2, 1][_dir_col - 5]] as Vector2
 			wpn.position = grip.rotated(quant_angle).round()
 			wpn.set_base_angle(quant_angle)
 	if part <= 3:
