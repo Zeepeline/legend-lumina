@@ -12,7 +12,7 @@ Claude memantau & mereview pekerjaan Gemini dan Codex/GPT setiap ±10 menit atas
 ## Sedang dikerjakan
 | AI | Tugas | File yang dipegang | Mulai |
 |----|-------|--------------------|-------|
-| Claude (rig halus) | Rasa gerak ala Souls di PixelKitRig: belok bertahap antar-arah, langkah selesai sebelum berhenti, kecepatan kaki ikut kecepatan gerak, percepatan awal | `godot/systems/player/pixel_kit_rig.gd`, `godot/systems/player/states/player_move.gd`, `godot/systems/player/player.gd` (bagian `play_directional_anim` saja) | 2026-12-07 12:05 |
+| Claude (rig halus) | SELESAI (2026-12-07) — Rasa gerak ala Souls di PixelKitRig: belok bertahap antar-arah, langkah selesai sebelum berhenti, kecepatan kaki ikut kecepatan gerak, percepatan awal | `godot/systems/player/pixel_kit_rig.gd`, `godot/systems/player/states/player_move.gd`, `godot/systems/player/player.gd` (bagian `play_directional_anim` saja) | 2026-12-07 12:05 |
 | Codex/GPT | TERHENTI 20:10 — kredit OpenAI habis; T9 belum menghasilkan temuan | hanya `docs/AGENT_REVIEW.md` | 20:06 |
 | Codex/GPT | SELESAI (19:56) — R14: cache pemain aman, layer statis sekali-redraw, animasi 18 FPS + culling kamera; R12: sinyal progres + fallback ikan 1 dtk hanya membangun ulang saat ambang 10 berubah; regresi 10/10 | `godot/systems/world/academy_atmosphere_rig.gd`, `godot/systems/world/homestead_exterior_rig.gd`, `godot/tests/test_codex_r12_r14.gd` | 19:40 |
 | Codex/GPT | SELESAI (19:38) — T8 audit read-only 8 sistem baru; 3 temuan nyata dicatat sebagai R12–R14 | hanya `docs/AGENT_REVIEW.md` (tabel Temuan) | 19:24 |

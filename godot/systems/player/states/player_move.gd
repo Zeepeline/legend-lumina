@@ -2,6 +2,8 @@ class_name PlayerMoveState
 extends State
 
 var _sprint_exhausted: bool = false
+## Waktu dari diam ke kecepatan penuh (detik).
+const ACCEL_TIME: float = 0.09
 
 
 func enter(_msg: Dictionary) -> void:
@@ -55,7 +57,11 @@ func physics_update(delta: float) -> void:
 	var spd_mult: float = gs.total_speed_mult() if gs != null else 1.0
 	var stair_mult: float = StairZone.get_pace_multiplier(p, dir)
 	var move_factor: float = 0.58 if is_charging else (1.5 if sprinting else 1.0)
-	p.velocity = dir * (p.move_speed * spd_mult * stair_mult * move_factor)
+	# rasa berat ala Souls: kecepatan dicapai dalam ACCEL_TIME (bukan seketika), dan kaki diputar sesuai kecepatan
+	# nyata (mulai jalan, tangga, belok) supaya telapak tidak meluncur di tanah
+	var full: float = p.move_speed * spd_mult * move_factor
+	var target: Vector2 = dir * (full * stair_mult)
+	p.velocity = p.velocity.move_toward(target, full / ACCEL_TIME * delta)
 	p.move_and_slide()
 	if is_charging:
 		p._pixel_rig.face_vec(p.facing)
@@ -63,3 +69,6 @@ func physics_update(delta: float) -> void:
 		p._pixel_rig.play_until("windup", 9, 6)
 	else:
 		p.play_directional_anim("run" if sprinting else "walk", true)
+		if p._pixel_rig != null and is_instance_valid(p._pixel_rig) and full > 0.0:
+			var ratio: float = clampf(p.velocity.length() / full, 0.55, 1.0)
+			p._pixel_rig.playback_speed *= ratio

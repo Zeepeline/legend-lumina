@@ -66,6 +66,11 @@ static func _load_meta_dict(skin_name: String) -> Dictionary:
 			_load_skin(skin)
 
 @export var playback_speed: float = 1.0
+## Rasa gerak ala Souls (2026-12-07): belok bertahap lewat arah di antaranya, langkah diselesaikan dulu sebelum
+## berdiri diam. Matikan untuk perilaku lama (langsung ganti arah & langsung diam).
+@export var smooth_motion: bool = true
+## Detik per 45° saat belok bertahap (180° = 4 langkah ≈ 0,13 dtk).
+const TURN_STEP_TIME: float = 0.033
 
 var current_dir: String = "S"
 var current_action: String = "idle"
@@ -79,6 +84,11 @@ var _frozen: bool = false
 var _stop_frame: int = -1
 var _loop_from_frame: int = -1
 var _sprite: Sprite2D = Sprite2D.new()
+var _target_dir: String = "S"
+var _turn_clock: float = 0.0
+## Berhenti dari jalan/lari: kaki dilanjutkan (2×) sampai frame melintas (kedua kaki rapat, ¼ & ¾ siklus) lalu diam.
+var _settle_to: String = ""
+var _settle_frame: int = -1
 
 
 func _ready() -> void:
@@ -131,19 +141,50 @@ func face_vec(v: Vector2) -> void:
 	if v.length_squared() < 0.01:
 		return
 	var idx: int = posmod(roundi(atan2(-v.x, v.y) / (PI / 4.0)), 8)
-	face_dir(DIRS[idx])
+	face_dir(DIRS[idx], false)   # dari arah gerak/target: belok bertahap
 
 
-func face_dir(dir_name: String) -> void:
-	if not (dir_name in DIRS) or current_dir == dir_name:
+## Hadap arah 8-mata-angin. snap = langsung (bawaan, untuk pemanggil yang menyetel arah eksplisit);
+## face_vec() memakai belok bertahap.
+func face_dir(dir_name: String, snap: bool = true) -> void:
+	if not (dir_name in DIRS):
 		return
-	current_dir = dir_name
+	_target_dir = dir_name
+	# serangan/aksi tak berulang = arah dikunci saat mulai (langsung), selain itu belok bertahap
+	if snap or not smooth_motion or not is_action_looping():
+		if current_dir == dir_name:
+			return
+		current_dir = dir_name
+		_turn_clock = 0.0
+		_refresh()
+		return
+	if current_dir != dir_name and _turn_clock <= 0.0:
+		_turn_one_step()
+
+
+## Langsung menghadap (tanpa belok bertahap), mis. awal serangan/guling.
+func snap_face_vec(v: Vector2) -> void:
+	if v.length_squared() < 0.01:
+		return
+	face_dir(DIRS[posmod(roundi(atan2(-v.x, v.y) / (PI / 4.0)), 8)], true)
+
+
+func _turn_one_step() -> void:
+	var cur: int = DIRS.find(current_dir)
+	var diff: int = posmod(DIRS.find(_target_dir) - cur, 8)
+	if diff == 0:
+		return
+	var step: int = 1 if diff < 4 else -1
+	if diff == 4:   # berbalik 180°: lewat arah yang menghadap kamera (S), bukan memunggungi
+		step = -1 if cur in [1, 2, 3] else 1
+	current_dir = DIRS[posmod(cur + step, 8)]
+	_turn_clock = TURN_STEP_TIME
 	_refresh()
 
 
 func rotate_step(step: int) -> void:
 	var idx: int = posmod(DIRS.find(current_dir) + step, DIRS.size())
-	face_dir(DIRS[idx])
+	face_dir(DIRS[idx], true)
 
 
 func has_action(action_name: String) -> bool:
@@ -154,6 +195,8 @@ func has_action(action_name: String) -> bool:
 
 
 func hold_frame(action_name: String, frame_idx: int) -> void:
+	_settle_frame = -1
+	_settle_to = ""
 	if not _ready_ok:
 		return
 	var anims: Dictionary = _meta["animations"] as Dictionary
@@ -170,6 +213,8 @@ func hold_frame(action_name: String, frame_idx: int) -> void:
 
 
 func play_until(action_name: String, stop_frame: int, loop_from_frame: int = -1) -> void:
+	_settle_frame = -1
+	_settle_to = ""
 	if not _ready_ok:
 		return
 	var anims: Dictionary = _meta["animations"] as Dictionary
@@ -190,6 +235,8 @@ func play_until(action_name: String, stop_frame: int, loop_from_frame: int = -1)
 
 
 func play_from_frame(action_name: String, start_frame: int) -> void:
+	_settle_frame = -1
+	_settle_to = ""
 	if not _ready_ok:
 		return
 	var anims: Dictionary = _meta["animations"] as Dictionary
@@ -206,11 +253,32 @@ func play_from_frame(action_name: String, start_frame: int) -> void:
 
 
 func play(action_name: String) -> void:
-	if not _ready_ok or (current_action == action_name and not _frozen and _stop_frame < 0):
+	if not _ready_ok:
+		return
+	if _settle_frame >= 0:
+		if action_name == _settle_to:
+			return
+		_settle_frame = -1   # jalan lagi sebelum sempat diam → lanjutkan siklus kaki tanpa putus
+		_settle_to = ""
+		if action_name == current_action:
+			return
+	if current_action == action_name and not _frozen and _stop_frame < 0:
 		return
 	var anims: Dictionary = _meta["animations"] as Dictionary
 	if not anims.has(action_name):
 		return
+	if smooth_motion and action_name == "idle" and (current_action == "walk" or current_action == "run") \
+			and not _frozen and _stop_frame < 0:
+		var n: int = maxi(int((anims[current_action] as Dictionary)["frames"]), 1)
+		var best: int = -1
+		for p: int in [n / 4, 3 * n / 4]:
+			var ahead: int = posmod(p - current_frame, n)
+			if ahead <= n / 4 and (best < 0 or ahead < posmod(best - current_frame, n)):
+				best = p
+		if best >= 0 and best != current_frame:
+			_settle_to = action_name
+			_settle_frame = best
+			return
 	var was_frozen: bool = _frozen or _stop_frame >= 0
 	_frozen = false
 	_stop_frame = -1
@@ -228,6 +296,11 @@ func play(action_name: String) -> void:
 
 
 func restart(action_name: String) -> void:
+	_settle_frame = -1
+	_settle_to = ""
+	if current_dir != _target_dir:   # aksi baru (serangan/guling) mengunci arah tujuan langsung
+		current_dir = _target_dir
+	_turn_clock = 0.0
 	if not _ready_ok:
 		return
 	var anims: Dictionary = _meta["animations"] as Dictionary
@@ -261,7 +334,15 @@ func _load_skin(skin_name: String) -> void:
 
 
 func _process(delta: float) -> void:
-	if not _ready_ok or _frozen:
+	if not _ready_ok:
+		return
+	if _turn_clock > 0.0:
+		_turn_clock -= delta
+		if _turn_clock <= 0.0:
+			_turn_clock = 0.0
+			if current_dir != _target_dir:
+				_turn_one_step()
+	if _frozen:
 		return
 	var anims: Dictionary = _meta["animations"] as Dictionary
 	if not anims.has(current_action):
@@ -270,9 +351,15 @@ func _process(delta: float) -> void:
 	var fps: float = maxf(float(info["fps"]), 1.0)
 	var total_frames: int = maxi(int(info["frames"]), 1)
 	var duration: float = 1.0 / fps
-	_clock += delta * playback_speed
+	_clock += delta * playback_speed * (2.0 if _settle_frame >= 0 else 1.0)
 	while _clock >= duration:
 		_clock -= duration
+		if _settle_frame >= 0 and current_frame == _settle_frame:
+			var to: String = _settle_to
+			_settle_frame = -1
+			_settle_to = ""
+			play(to)
+			return
 		if _stop_frame >= 0 and current_frame >= _stop_frame:
 			if _loop_from_frame >= 0:
 				current_frame = _loop_from_frame

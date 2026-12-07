@@ -517,7 +517,10 @@ func play_directional_anim(prefix: String, use_8_dir: bool = false) -> void:
 		if _charge_spin_t > 0.0 and not prefix.begins_with("atk"):
 			_charge_spin_t = 0.0
 			_charge_spin_step_accum = 0.0
-		_pixel_rig.face_vec(facing)
+		if prefix.begins_with("atk") or prefix == "roll" or prefix == "hurt" or prefix == "dead" or prefix.begins_with("cast"):
+			_pixel_rig.snap_face_vec(facing)   # aksi = arah dikunci seketika; jalan/diam = belok bertahap
+		else:
+			_pixel_rig.face_vec(facing)
 		_pixel_rig.rotation = 0.0
 		_pixel_rig.scale = Vector2.ONE
 		var seat_y: float = PIXEL_KIT_SIT_Y if _is_sitting else PIXEL_KIT_FEET_Y
