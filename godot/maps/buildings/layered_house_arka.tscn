@@ -1,0 +1,111 @@
+[gd_scene format=3 uid="uid://cogu2l0jci07k"]
+
+[ext_resource type="Script" uid="uid://c41luvogomk5x" path="res://systems/world/layered_building.gd" id="1_jrygl"]
+[ext_resource type="Texture2D" uid="uid://bvugfoam2cwmo" path="res://assets/art/buildings/layered/house_arka_porch_floor.png" id="2_j27w2"]
+[ext_resource type="Texture2D" uid="uid://sfuqhvrryaom" path="res://assets/art/buildings/layered/house_arka_body.png" id="3_cmbyj"]
+[ext_resource type="Texture2D" uid="uid://dnd5r3cu3j0r1" path="res://assets/art/buildings/layered/house_arka_front_railing.png" id="4_ctyai"]
+[ext_resource type="Texture2D" uid="uid://yl07sqc6uv6n" path="res://assets/art/buildings/layered/house_arka_roof.png" id="5_uqgus"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_t68ro"]
+size = Vector2(36, 52)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_8mss2"]
+size = Vector2(227, 60)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_8rh5h"]
+size = Vector2(115, 11)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_oqu3k"]
+size = Vector2(68, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ljooo"]
+size = Vector2(90, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7o0n0"]
+size = Vector2(6, 42)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_qi25m"]
+size = Vector2(6, 42)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_06qjq"]
+size = Vector2(286, 114)
+
+[node name="LayeredHouseArka" type="Node2D" unique_id=229324105]
+y_sort_enabled = true
+script = ExtResource("1_jrygl")
+polish_bounds = Rect2(40, 219, 234, 39)
+stairs_gap_x = Vector2(107, 185)
+porch_light_pos = Vector2(-1, -56)
+porch_light_scale = Vector2(0.82, 0.54)
+chimney_positions = PackedVector2Array(-70, -269, 102, -269)
+lantern_pos = Vector2(-40, -108)
+
+[node name="PorchFloor" type="Sprite2D" parent="." unique_id=936211238]
+z_index = -1
+texture_filter = 1
+texture = ExtResource("2_j27w2")
+centered = false
+offset = Vector2(-147, -277)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=1401779882]
+position = Vector2(0, -76)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="Body" unique_id=1209170424]
+texture_filter = 1
+texture = ExtResource("3_cmbyj")
+centered = false
+offset = Vector2(-147, -201)
+
+[node name="WallAnnexCol" type="CollisionShape2D" parent="Body" unique_id=883791267]
+position = Vector2(-119, -31)
+shape = SubResource("RectangleShape2D_t68ro")
+
+[node name="WallMainCol" type="CollisionShape2D" parent="Body" unique_id=977622256]
+position = Vector2(12.5, -23)
+shape = SubResource("RectangleShape2D_8mss2")
+
+[node name="WallDoorRecessCol" type="CollisionShape2D" parent="Body" unique_id=1856238496]
+position = Vector2(-1.5, 12.5)
+shape = SubResource("RectangleShape2D_8rh5h")
+
+[node name="FrontRailing" type="StaticBody2D" parent="." unique_id=1335399217]
+position = Vector2(0, -28)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="FrontRailing" unique_id=883948881]
+texture_filter = 1
+texture = ExtResource("4_ctyai")
+centered = false
+offset = Vector2(-147, -249)
+
+[node name="FrontRailLeftCol" type="CollisionShape2D" parent="FrontRailing" unique_id=1719944511]
+position = Vector2(-73, -3)
+shape = SubResource("RectangleShape2D_oqu3k")
+
+[node name="FrontRailRightCol" type="CollisionShape2D" parent="FrontRailing" unique_id=1369874196]
+position = Vector2(82, -3)
+shape = SubResource("RectangleShape2D_ljooo")
+
+[node name="SideRailLeftCol" type="CollisionShape2D" parent="FrontRailing" unique_id=453322346]
+position = Vector2(-104, -20)
+shape = SubResource("RectangleShape2D_7o0n0")
+
+[node name="SideRailRightCol" type="CollisionShape2D" parent="FrontRailing" unique_id=1893536762]
+position = Vector2(124, -20)
+shape = SubResource("RectangleShape2D_qi25m")
+
+[node name="Roof" type="Sprite2D" parent="." unique_id=1974012220]
+z_index = 5
+texture_filter = 1
+texture = ExtResource("5_uqgus")
+centered = false
+offset = Vector2(-147, -277)
+
+[node name="RoofFadeArea" type="Area2D" parent="." unique_id=2101039834]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoofFadeArea" unique_id=1218721843]
+position = Vector2(1, -182)
+shape = SubResource("RectangleShape2D_06qjq")

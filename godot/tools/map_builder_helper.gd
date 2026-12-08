@@ -1459,3 +1459,65 @@ static func _strip_generated_node_ids(path: String) -> void:
 	assert(output != null, "Gagal menulis scene generator deterministik: %s" % path)
 	output.store_string(stable_source)
 	output.close()
+
+
+static func _edge_8dir(
+	n: bool, e: bool, s: bool, w: bool,
+	nw: bool, ne: bool, se: bool, sw: bool,
+	alt_variant: bool,
+	base_row: int, corner_row: int, sub_row: int, diag_row: int
+) -> Vector2i:
+	var card: int = (1 if n else 0) | (2 if e else 0) | (4 if s else 0) | (8 if w else 0)
+	var c_nw: bool = nw and not n and not w
+	var c_ne: bool = ne and not n and not e
+	var c_se: bool = se and not s and not e
+	var c_sw: bool = sw and not s and not w
+	var om: int = (1 if c_nw else 0) | (2 if c_ne else 0) | (4 if c_se else 0) | (8 if c_sw else 0)
+	if card == 0:
+		return Vector2i(om, corner_row) if om > 0 else Vector2i(-1, -1)
+	if om == 0:
+		if alt_variant:
+			match card:
+				1: return Vector2i(12, sub_row)
+				2: return Vector2i(13, sub_row)
+				4: return Vector2i(14, sub_row)
+				8: return Vector2i(15, sub_row)
+		return Vector2i(card, base_row)
+	match card:
+		1:
+			var sub: int = (1 if c_se else 0) | (2 if c_sw else 0)
+			return Vector2i(sub - 1, sub_row)
+		2:
+			var sub: int = (1 if c_nw else 0) | (2 if c_sw else 0)
+			return Vector2i(3 + sub - 1, sub_row)
+		4:
+			var sub: int = (1 if c_nw else 0) | (2 if c_ne else 0)
+			return Vector2i(6 + sub - 1, sub_row)
+		8:
+			var sub: int = (1 if c_ne else 0) | (2 if c_se else 0)
+			return Vector2i(9 + sub - 1, sub_row)
+		3:
+			return Vector2i(0, diag_row)
+		6:
+			return Vector2i(1, diag_row)
+		12:
+			return Vector2i(2, diag_row)
+		9:
+			return Vector2i(3, diag_row)
+	return Vector2i(card, base_row)
+
+
+static func grass_edge_8dir(
+	n: bool, e: bool, s: bool, w: bool,
+	nw: bool, ne: bool, se: bool, sw: bool,
+	alt_variant: bool
+) -> Vector2i:
+	return _edge_8dir(n, e, s, w, nw, ne, se, sw, alt_variant, 4, 11, 12, 13)
+
+
+static func bank_edge_8dir(
+	n: bool, e: bool, s: bool, w: bool,
+	nw: bool, ne: bool, se: bool, sw: bool,
+	alt_variant: bool
+) -> Vector2i:
+	return _edge_8dir(n, e, s, w, nw, ne, se, sw, alt_variant, 14, 15, 16, 17)

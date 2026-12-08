@@ -8,8 +8,8 @@
 [ext_resource type="Resource" path="res://data/enemies/golemk.tres" id="6_k2ody"]
 [ext_resource type="Resource" path="res://data/enemies/skel.tres" id="7_f6hqk"]
 [ext_resource type="Resource" path="res://data/enemies/ghost.tres" id="8_ktfoo"]
+[ext_resource type="Resource" path="res://data/enemies/ember_slime.tres" id="9_8khu5"]
 [ext_resource type="Resource" path="res://data/enemies/mimic.tres" id="10_2hqkf"]
-[ext_resource type="Resource" path="res://data/enemies/ember_slime.tres" id="14_ember"]
 [ext_resource type="Script" path="res://systems/world/spawn_point.gd" id="11_e4677"]
 [ext_resource type="PackedScene" path="res://systems/world/portal.tscn" id="12_qagea"]
 [ext_resource type="Script" path="res://systems/world/portal.gd" id="13_wjx2j"]
@@ -145,49 +145,49 @@ reward_gold = 60
 [node name="BossGolemK" type="CharacterBody2D" parent="YSorted" instance=ExtResource("4_rgsiq")]
 position = Vector2(900, 465)
 collision_layer = 4
-collision_mask = 13
+collision_mask = 141
 script = ExtResource("5_n4o3j")
 data = ExtResource("6_k2ody")
 
 [node name="SkelC2" type="CharacterBody2D" parent="YSorted" instance=ExtResource("4_rgsiq")]
 position = Vector2(400, 680)
 collision_layer = 4
-collision_mask = 13
+collision_mask = 141
 script = ExtResource("5_n4o3j")
 data = ExtResource("7_f6hqk")
 
 [node name="SkelC1" type="CharacterBody2D" parent="YSorted" instance=ExtResource("4_rgsiq")]
 position = Vector2(455, 725)
 collision_layer = 4
-collision_mask = 13
+collision_mask = 141
 script = ExtResource("5_n4o3j")
 data = ExtResource("7_f6hqk")
 
 [node name="GhostC1" type="CharacterBody2D" parent="YSorted" instance=ExtResource("4_rgsiq")]
 position = Vector2(300, 430)
 collision_layer = 4
-collision_mask = 13
+collision_mask = 141
 script = ExtResource("5_n4o3j")
 data = ExtResource("8_ktfoo")
 
 [node name="EmberSlimeC1" type="CharacterBody2D" parent="YSorted" instance=ExtResource("4_rgsiq")]
 position = Vector2(520, 505)
 collision_layer = 4
-collision_mask = 13
+collision_mask = 141
 script = ExtResource("5_n4o3j")
-data = ExtResource("14_ember")
+data = ExtResource("9_8khu5")
 
 [node name="EmberSlimeC2" type="CharacterBody2D" parent="YSorted" instance=ExtResource("4_rgsiq")]
 position = Vector2(735, 650)
 collision_layer = 4
-collision_mask = 13
+collision_mask = 141
 script = ExtResource("5_n4o3j")
-data = ExtResource("14_ember")
+data = ExtResource("9_8khu5")
 
 [node name="MimicC1" type="CharacterBody2D" parent="YSorted" instance=ExtResource("4_rgsiq")]
 position = Vector2(890, 790)
 collision_layer = 4
-collision_mask = 13
+collision_mask = 141
 script = ExtResource("5_n4o3j")
 data = ExtResource("10_2hqkf")
 

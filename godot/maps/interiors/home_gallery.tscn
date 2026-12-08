@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/interior/int_home_gallery.png" id="1_galbg"]
+[ext_resource type="Texture2D" path="res://assets/art/interior/layered/home_gallery_bg.png" id="1_galbg"]
 [ext_resource type="Script" path="res://systems/world/spawn_point.gd" id="2_spawn"]
 [ext_resource type="Script" path="res://systems/world/portal.gd" id="4_portal_gd"]
 

@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/ground/gnd_city_cobble.png" id="4_ajp2j"]
 [ext_resource type="Texture2D" path="res://assets/art/ground/gnd_sand_sprout.png" id="5_1xxqg"]
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_5ctbl"]
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_yqejd"]
 texture = ExtResource("1_yqejd")
 0:0/0 = 0
 0:0/0/custom_data_0 = true
@@ -265,7 +265,7 @@ texture = ExtResource("1_yqejd")
 7:7/0/custom_data_1 = &"dirt"
 7:7/0/custom_data_2 = &"dirt"
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_sthj8"]
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_5vtse"]
 texture = ExtResource("2_5vtse")
 0:0/0 = 0
 0:0/0/terrain_set = 0
@@ -809,7 +809,7 @@ texture = ExtResource("2_5vtse")
 7:7/0/custom_data_1 = &"grass"
 7:7/0/custom_data_2 = &"grass"
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_kjlif"]
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_8qhe3"]
 texture = ExtResource("3_8qhe3")
 0:0/animation_columns = 4
 0:0/animation_speed = 4.0
@@ -822,7 +822,7 @@ texture = ExtResource("3_8qhe3")
 0:0/0/custom_data_1 = &"water"
 0:0/0/custom_data_2 = &"water"
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_4wqbc"]
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ajp2j"]
 texture = ExtResource("4_ajp2j")
 0:0/0 = 0
 0:0/0/custom_data_0 = true
@@ -889,7 +889,7 @@ texture = ExtResource("4_ajp2j")
 3:3/0/custom_data_1 = &"stone"
 3:3/0/custom_data_2 = &"cobble"
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_hvy4l"]
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_1xxqg"]
 texture = ExtResource("5_1xxqg")
 0:0/0 = 0
 0:0/0/custom_data_0 = true
@@ -968,8 +968,8 @@ custom_data_layer_1/name = "footstep"
 custom_data_layer_1/type = 21
 custom_data_layer_2/name = "terrain_type"
 custom_data_layer_2/type = 21
-sources/0 = SubResource("TileSetAtlasSource_5ctbl")
-sources/1 = SubResource("TileSetAtlasSource_sthj8")
-sources/2 = SubResource("TileSetAtlasSource_kjlif")
-sources/3 = SubResource("TileSetAtlasSource_4wqbc")
-sources/4 = SubResource("TileSetAtlasSource_hvy4l")
+sources/0 = SubResource("TileSetAtlasSource_yqejd")
+sources/1 = SubResource("TileSetAtlasSource_5vtse")
+sources/2 = SubResource("TileSetAtlasSource_8qhe3")
+sources/3 = SubResource("TileSetAtlasSource_ajp2j")
+sources/4 = SubResource("TileSetAtlasSource_1xxqg")

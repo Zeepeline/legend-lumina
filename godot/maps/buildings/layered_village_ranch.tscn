@@ -1,0 +1,306 @@
+[gd_scene format=3 uid="uid://c5onqp2h0r23x"]
+
+[ext_resource type="Script" uid="uid://c41luvogomk5x" path="res://systems/world/layered_building.gd" id="1_lb_scr"]
+[ext_resource type="Texture2D" uid="uid://20vd3lf3rnx3" path="res://assets/art/buildings/layered/village_ranch_porch_floor.png" id="2_porch"]
+[ext_resource type="Texture2D" uid="uid://04n0niady04j" path="res://assets/art/buildings/layered/village_ranch_north_fence.png" id="3_nfence"]
+[ext_resource type="Texture2D" uid="uid://ucmsfwi2cimr" path="res://assets/art/buildings/layered/village_ranch_body.png" id="4_body"]
+[ext_resource type="Texture2D" uid="uid://b1okcj3jct46j" path="res://assets/art/buildings/layered/village_ranch_bay_posts.png" id="5_posts"]
+[ext_resource type="Texture2D" uid="uid://cauaqyybsuvy2" path="res://assets/art/buildings/layered/village_ranch_front_railing.png" id="6_rail"]
+[ext_resource type="Texture2D" uid="uid://bt2u0rntcxk8v" path="res://assets/art/buildings/layered/village_ranch_roof.png" id="7_roof"]
+[ext_resource type="Texture2D" uid="uid://v1u00ftntkxx" path="res://assets/art/buildings/layered/village_ranch_pen_front.png" id="8_pen_front"]
+[ext_resource type="Texture2D" uid="uid://b1xwj34tmfoue" path="res://assets/art/buildings/layered/village_ranch_south_gate_open.png" id="9_south_gate_open"]
+[ext_resource type="Texture2D" uid="uid://decjo6wowk225" path="res://assets/art/buildings/layered/village_ranch_south_gate_closed.png" id="10_south_gate_closed"]
+[ext_resource type="Texture2D" uid="uid://d2oq3w6pqhkw7" path="res://assets/art/buildings/layered/village_ranch_pen_gate_open.png" id="11_pen_gate_open"]
+[ext_resource type="Texture2D" uid="uid://bdjvpnlu2oq0c" path="res://assets/art/buildings/layered/village_ranch_pen_gate_closed.png" id="12_pen_gate_closed"]
+[ext_resource type="Script" uid="uid://caqmi7o51etw2" path="res://systems/world/ranch_gate_interactable.gd" id="13_ranch_gate"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_nfence"]
+size = Vector2(244, 14)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pen_north_props"]
+size = Vector2(54, 17)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cottage_wing"]
+size = Vector2(94, 82)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_barn_wing"]
+size = Vector2(92, 74)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_left_supply"]
+size = Vector2(36, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pen_west_upper"]
+size = Vector2(8, 114)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_stable_rear"]
+size = Vector2(112, 62)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_shelter_post_l"]
+size = Vector2(12, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_shelter_post_r"]
+size = Vector2(12, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pen_west_mid"]
+size = Vector2(8, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trough_bale"]
+size = Vector2(72, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pen_west_lower"]
+size = Vector2(8, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pen_front_l"]
+size = Vector2(60, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pen_front_r"]
+size = Vector2(69, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pen_gate_closed"]
+size = Vector2(42, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pen_gate_interact"]
+size = Vector2(44, 34)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_south_l"]
+size = Vector2(168, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_south_r"]
+size = Vector2(168, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_west_fence"]
+size = Vector2(9, 102)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_east_fence"]
+size = Vector2(9, 208)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_south_gate_closed"]
+size = Vector2(76, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_south_gate_interact"]
+size = Vector2(66, 36)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_barn_fade"]
+size = Vector2(190, 102)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_shelter_fade"]
+size = Vector2(112, 160)
+
+[node name="LayeredVillageRanch" type="Node2D" unique_id=495066525]
+y_sort_enabled = true
+script = ExtResource("1_lb_scr")
+polish_bounds = Rect2(10, 232, 412, 8)
+stairs_gap_x = Vector2(174, 258)
+porch_light_pos = Vector2(-60, -106)
+porch_light_scale = Vector2(0.85, 0.58)
+chimney_positions = PackedVector2Array(-168, -233)
+lantern_pos = Vector2(-34, -126)
+has_dirt_apron = false
+
+[node name="PorchFloor" type="Sprite2D" parent="." unique_id=1858538786]
+z_index = -1
+texture_filter = 1
+texture = ExtResource("2_porch")
+centered = false
+offset = Vector2(-216, -248)
+
+[node name="NorthFence" type="StaticBody2D" parent="." unique_id=318490939]
+position = Vector2(0, -202)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="NorthFence" unique_id=1660528392]
+texture_filter = 1
+texture = ExtResource("3_nfence")
+centered = false
+offset = Vector2(-216, -46)
+
+[node name="NorthFenceCol" type="CollisionShape2D" parent="NorthFence" unique_id=845411353]
+position = Vector2(84, -7)
+shape = SubResource("RectangleShape2D_nfence")
+
+[node name="PenNorthPropsCol" type="CollisionShape2D" parent="NorthFence" unique_id=1684165289]
+position = Vector2(61, 6.5)
+shape = SubResource("RectangleShape2D_pen_north_props")
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=1304336003]
+position = Vector2(0, -90)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="Body" unique_id=1442305606]
+texture_filter = 1
+texture = ExtResource("4_body")
+centered = false
+offset = Vector2(-216, -158)
+
+[node name="FarmCottageWingCol" type="CollisionShape2D" parent="Body" unique_id=1419504279]
+position = Vector2(-153, -33)
+shape = SubResource("RectangleShape2D_cottage_wing")
+
+[node name="FarmBarnWingCol" type="CollisionShape2D" parent="Body" unique_id=694400200]
+position = Vector2(-60, -37)
+shape = SubResource("RectangleShape2D_barn_wing")
+
+[node name="LeftSupplyCol" type="CollisionShape2D" parent="Body" unique_id=824543203]
+position = Vector2(-178, 14)
+shape = SubResource("RectangleShape2D_left_supply")
+
+[node name="PenWestUpperCol" type="CollisionShape2D" parent="Body" unique_id=1041493566]
+position = Vector2(32, -55)
+shape = SubResource("RectangleShape2D_pen_west_upper")
+
+[node name="StableRearCol" type="CollisionShape2D" parent="Body" unique_id=247699763]
+position = Vector2(142, -31)
+shape = SubResource("RectangleShape2D_stable_rear")
+
+[node name="BayPosts" type="StaticBody2D" parent="." unique_id=1044364163]
+position = Vector2(0, -68)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="BayPosts" unique_id=1389207491]
+texture_filter = 1
+texture = ExtResource("5_posts")
+centered = false
+offset = Vector2(-216, -180)
+
+[node name="ShelterPostLCol" type="CollisionShape2D" parent="BayPosts" unique_id=27349418]
+position = Vector2(100, -3)
+shape = SubResource("RectangleShape2D_shelter_post_l")
+
+[node name="ShelterPostRCol" type="CollisionShape2D" parent="BayPosts" unique_id=1238092104]
+position = Vector2(188, -3)
+shape = SubResource("RectangleShape2D_shelter_post_r")
+
+[node name="PenWestMidRailCol" type="CollisionShape2D" parent="BayPosts" unique_id=1344551951]
+position = Vector2(32, -10)
+shape = SubResource("RectangleShape2D_pen_west_mid")
+
+[node name="TroughAndBaleCol" type="CollisionShape2D" parent="BayPosts" unique_id=544109472]
+position = Vector2(162, 0)
+shape = SubResource("RectangleShape2D_trough_bale")
+
+[node name="PenFront" type="StaticBody2D" parent="." unique_id=1202466582]
+position = Vector2(0, -42)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="PenFront" unique_id=1424656086]
+texture_filter = 1
+texture = ExtResource("8_pen_front")
+centered = false
+offset = Vector2(-216, -206)
+
+[node name="PenGateOpenSprite" type="Sprite2D" parent="PenFront" unique_id=1146434765]
+visible = false
+texture_filter = 1
+position = Vector2(109, -11)
+texture = ExtResource("11_pen_gate_open")
+
+[node name="PenGateClosedSprite" type="Sprite2D" parent="PenFront" unique_id=1160107629]
+texture_filter = 1
+position = Vector2(109, -11)
+texture = ExtResource("12_pen_gate_closed")
+
+[node name="PenWestLowerCol" type="CollisionShape2D" parent="PenFront" unique_id=1819385999]
+position = Vector2(32, -12)
+shape = SubResource("RectangleShape2D_pen_west_lower")
+
+[node name="PenFrontLeftCol" type="CollisionShape2D" parent="PenFront" unique_id=1237755770]
+position = Vector2(58, -3)
+shape = SubResource("RectangleShape2D_pen_front_l")
+
+[node name="PenFrontRightCol" type="CollisionShape2D" parent="PenFront" unique_id=473900725]
+position = Vector2(164.5, -3)
+shape = SubResource("RectangleShape2D_pen_front_r")
+
+[node name="PenGateClosedCol" type="CollisionShape2D" parent="PenFront" unique_id=255002804]
+position = Vector2(109, -3)
+shape = SubResource("RectangleShape2D_pen_gate_closed")
+
+[node name="PenGateInteract" type="Area2D" parent="PenFront" unique_id=1725095835]
+position = Vector2(109, -3)
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("13_ranch_gate")
+starts_open = false
+open_prompt_text = "[E] Buka Pintu Kandang"
+close_prompt_text = "[E] Tutup Pintu Kandang"
+open_sprite_path = NodePath("../PenGateOpenSprite")
+closed_sprite_path = NodePath("../PenGateClosedSprite")
+closed_collider_path = NodePath("../PenGateClosedCol")
+push_clear_half_width = 23.0
+
+[node name="InteractCol" type="CollisionShape2D" parent="PenFront/PenGateInteract" unique_id=1387418351]
+shape = SubResource("RectangleShape2D_pen_gate_interact")
+
+[node name="FrontRailing" type="StaticBody2D" parent="." unique_id=1753304630]
+position = Vector2(0, -8)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="FrontRailing" unique_id=1171769641]
+texture_filter = 1
+texture = ExtResource("6_rail")
+centered = false
+offset = Vector2(-216, -240)
+
+[node name="SouthGateOpenSprite" type="Sprite2D" parent="FrontRailing" unique_id=1195415438]
+texture_filter = 1
+position = Vector2(0, -12)
+texture = ExtResource("9_south_gate_open")
+
+[node name="SouthGateClosedSprite" type="Sprite2D" parent="FrontRailing" unique_id=322128373]
+visible = false
+texture_filter = 1
+position = Vector2(0, -12)
+texture = ExtResource("10_south_gate_closed")
+
+[node name="SouthFenceLeftCol" type="CollisionShape2D" parent="FrontRailing" unique_id=2045023527]
+position = Vector2(-122, -3)
+shape = SubResource("RectangleShape2D_south_l")
+
+[node name="SouthFenceRightCol" type="CollisionShape2D" parent="FrontRailing" unique_id=1312891902]
+position = Vector2(122, -3)
+shape = SubResource("RectangleShape2D_south_r")
+
+[node name="WestFenceCol" type="CollisionShape2D" parent="FrontRailing" unique_id=894319251]
+position = Vector2(-201.5, -49)
+shape = SubResource("RectangleShape2D_west_fence")
+
+[node name="EastFenceCol" type="CollisionShape2D" parent="FrontRailing" unique_id=1146540040]
+position = Vector2(201.5, -102)
+shape = SubResource("RectangleShape2D_east_fence")
+
+[node name="SouthGateClosedCol" type="CollisionShape2D" parent="FrontRailing" unique_id=802882830]
+position = Vector2(0, -3)
+shape = SubResource("RectangleShape2D_south_gate_closed")
+disabled = true
+
+[node name="SouthGateInteract" type="Area2D" parent="FrontRailing" unique_id=1759664997]
+position = Vector2(0, -3)
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("13_ranch_gate")
+open_sprite_path = NodePath("../SouthGateOpenSprite")
+closed_sprite_path = NodePath("../SouthGateClosedSprite")
+closed_collider_path = NodePath("../SouthGateClosedCol")
+push_clear_half_width = 38.0
+
+[node name="InteractCol" type="CollisionShape2D" parent="FrontRailing/SouthGateInteract" unique_id=1612399667]
+shape = SubResource("RectangleShape2D_south_gate_interact")
+
+[node name="Roof" type="Sprite2D" parent="." unique_id=2047089468]
+z_index = 5
+texture_filter = 1
+texture = ExtResource("7_roof")
+centered = false
+offset = Vector2(-216, -248)
+
+[node name="RoofFadeArea" type="Area2D" parent="." unique_id=1126763300]
+collision_layer = 0
+collision_mask = 2
+
+[node name="BarnRoofFadeCol" type="CollisionShape2D" parent="RoofFadeArea" unique_id=311349751]
+position = Vector2(-105, -181)
+shape = SubResource("RectangleShape2D_barn_fade")
+
+[node name="ShelterRoofFadeCol" type="CollisionShape2D" parent="RoofFadeArea" unique_id=1033314399]
+position = Vector2(138, -148)
+shape = SubResource("RectangleShape2D_shelter_fade")

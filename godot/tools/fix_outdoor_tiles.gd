@@ -113,7 +113,7 @@ func _init() -> void:
 		protected_land[rid] = p_land
 		protected_any[rid] = p_any
 
-	# 2. Pembersihan morfologis intra-peta (titik nyasar, pulau pasir lepas, gerigi 1-ubin)
+	# 2. Pembersihan morfologis intra-peta (titik nyasar, konversi sabuk pasir datar ke rumput v4, gerigi 1-ubin)
 	for rid: String in OUTDOOR_MAPS:
 		if not grids.has(rid):
 			continue
@@ -121,6 +121,18 @@ func _init() -> void:
 		var rect: Rect2i = dims[rid] as Rect2i
 		var p_land: Dictionary = protected_land[rid] as Dictionary
 		var p_any: Dictionary = protected_any[rid] as Dictionary
+		if rid == "snow":
+			for gi: int in grid.size():
+				if grid[gi] == 2:
+					grid[gi] = 5
+		elif rid == "swamp":
+			for gi: int in grid.size():
+				if grid[gi] == 2:
+					grid[gi] = 6
+		else:
+			for gi: int in grid.size():
+				if grid[gi] == 2:
+					grid[gi] = 0
 		_clean_intra_map(rid, grid, rect.size.x, rect.size.y, p_land, p_any)
 
 	# 3. Penyelarasan tepi bersama antar-wilayah & transisi bioma organik (snow<->meadow, river<->swamp)
@@ -137,11 +149,21 @@ func _init() -> void:
 		_remove_isolated_1tile(grid, rect.size.x, rect.size.y, p_land, p_any)
 
 	# 5. Terapkan ke GroundTerrain, bersihkan GroundDeco, & segarkan GroundEdge, lalu simpan .tscn
+	var only_env: String = OS.get_environment("ONLY_MAP").strip_edges()
+	var only_list: Array[String] = []
+	if not only_env.is_empty():
+		for part: String in only_env.split(",", false):
+			var p_clean: String = part.strip_edges()
+			if not p_clean.is_empty():
+				only_list.append(p_clean)
 	var total_changed: int = 0
 	for rid: String in OUTDOOR_MAPS:
 		if not roots.has(rid):
 			continue
 		var r: Node2D = roots[rid] as Node2D
+		if not only_list.is_empty() and not only_list.has(rid):
+			r.free()
+			continue
 		var gt: TileMapLayer = r.get_node_or_null("GroundTerrain") as TileMapLayer
 		var ge: TileMapLayer = r.get_node_or_null("GroundEdge") as TileMapLayer
 		var gd: TileMapLayer = r.get_node_or_null("GroundDeco") as TileMapLayer
@@ -177,7 +199,13 @@ func _init() -> void:
 					deco_cleaned += 1
 
 		if ge != null:
-			_rebuild_ground_edge(ge, grid, rect)
+			var farm_cells: Dictionary = {}
+			for fname: String in ["FarmSoil", "GroundFarm"]:
+				var ftml: TileMapLayer = r.get_node_or_null(fname) as TileMapLayer
+				if ftml != null:
+					for fc: Vector2i in ftml.get_used_cells():
+						farm_cells[fc] = true
+			_rebuild_ground_edge(ge, gt, rid, grid, rect, farm_cells)
 
 		total_changed += changed
 		MapBuilderHelper.save_scene(r, "res://maps/%s.tscn" % rid)
@@ -185,6 +213,7 @@ func _init() -> void:
 			rid, changed, deco_cleaned
 		])
 
+	roots.clear()
 	print_rich("[color=green]fix_outdoor_tiles: selesai merapikan 9 wilayah luar kota (total %d sel diubah).[/color]" % total_changed)
 	quit(0)
 
@@ -517,15 +546,11 @@ func _resolve_border_pair(
 		elif k2 == 3 and not pl1.has(v1) and not pa1.has(v1):
 			g1[y1 * w1 + x1] = 3
 		else:
-			# Bila sisi seberang tidak boleh jadi air, ubah tepi air tunggal menjadi pantai pasir halus
+			# Bila sisi seberang tidak boleh jadi air, ubah tepi air tunggal menjadi rumput bantaran Opsi B
 			if k1 == 3 and not pa1.has(v1):
-				g1[y1 * w1 + x1] = 2
-				if k2 == 0 and not pa2.has(v2):
-					g2[y2 * w2 + x2] = 2
+				g1[y1 * w1 + x1] = 0
 			elif k2 == 3 and not pa2.has(v2):
-				g2[y2 * w2 + x2] = 2
-				if k1 == 0 and not pa1.has(v1):
-					g1[y1 * w1 + x1] = 2
+				g2[y2 * w2 + x2] = 0
 		return
 	# Prioritas 2: Sambungkan jalan tanah mulus menyeberang batas (1..2 sel ke dalam bila rumput)
 	if k1 == 1 and k2 == 0 and not pa2.has(v2):
@@ -677,43 +702,79 @@ func _feather_river_swamp(
 					g_sw[ys * w_sw + dx] = 0
 
 
-func _rebuild_ground_edge(ge: TileMapLayer, grid: Array[int], rect: Rect2i) -> void:
+func _rebuild_ground_edge(
+	ge: TileMapLayer,
+	gt: TileMapLayer,
+	rid: String,
+	grid: Array[int],
+	rect: Rect2i,
+	farm_cells: Dictionary = {}
+) -> void:
 	ge.clear()
 	var w: int = rect.size.x
 	var h: int = rect.size.y
+	var use_steep: bool = rid != "snow" and rid != "swamp"
 	for y: int in h:
 		for x: int in w:
 			var cell: Vector2i = Vector2i(rect.position.x + x, rect.position.y + y)
+			if farm_cells.has(cell):
+				continue
 			var k: int = grid[y * w + x]
 			var hv: int = _hash(cell.x, cell.y)
 			if k == 3:
-				# Air menyentuh daratan -> tepian pantai (Baris 5)
-				var sm: int = 0
-				if y > 0 and grid[(y - 1) * w + x] != 3: sm |= 1
-				if x < w - 1 and grid[y * w + (x + 1)] != 3: sm |= 2
-				if y < h - 1 and grid[(y + 1) * w + x] != 3: sm |= 4
-				if x > 0 and grid[y * w + (x - 1)] != 3: sm |= 8
-				if sm > 0:
-					var alt_s: int = 0
-					if (sm == 1 or sm == 4) and (hv % 2 == 1):
-						alt_s = TileSetAtlasSource.TRANSFORM_FLIP_H
-					elif (sm == 2 or sm == 8) and (hv % 2 == 1):
-						alt_s = TileSetAtlasSource.TRANSFORM_FLIP_V
-					ge.set_cell(cell, 0, Vector2i(sm, 5), alt_s)
+				if use_steep:
+					# Bantaran sungai curam 3/4 Opsi B (autotile 8-arah penuh Baris 14..17, 0 FLIP_V!)
+					var bn: bool = y > 0 and grid[(y - 1) * w + x] != 3
+					var be: bool = x < w - 1 and grid[y * w + (x + 1)] != 3
+					var bs: bool = y < h - 1 and grid[(y + 1) * w + x] != 3
+					var bw: bool = x > 0 and grid[y * w + (x - 1)] != 3
+					var bnw: bool = y > 0 and x > 0 and grid[(y - 1) * w + (x - 1)] != 3
+					var bne: bool = y > 0 and x < w - 1 and grid[(y - 1) * w + (x + 1)] != 3
+					var bse: bool = y < h - 1 and x < w - 1 and grid[(y + 1) * w + (x + 1)] != 3
+					var bsw: bool = y < h - 1 and x > 0 and grid[(y + 1) * w + (x - 1)] != 3
+					var b_atlas: Vector2i = MapBuilderHelper.bank_edge_8dir(bn, be, bs, bw, bnw, bne, bse, bsw, ((cell.x + cell.y) & 1) == 1)
+					if b_atlas.x >= 0:
+						ge.set_cell(cell, 0, b_atlas, 0)
+					elif gt != null and gt.get_cell_atlas_coords(cell).y == 1:
+						# Air dalam menyentuh air dangkal -> transisi dither mulus (Baris 18)
+						var wd: int = 0
+						if y > 0 and grid[(y - 1) * w + x] == 3 and gt.get_cell_atlas_coords(cell + Vector2i(0, -1)).y == 0:
+							wd |= 1
+						if x < w - 1 and grid[y * w + (x + 1)] == 3 and gt.get_cell_atlas_coords(cell + Vector2i(1, 0)).y == 0:
+							wd |= 2
+						if y < h - 1 and grid[(y + 1) * w + x] == 3 and gt.get_cell_atlas_coords(cell + Vector2i(0, 1)).y == 0:
+							wd |= 4
+						if x > 0 and grid[y * w + (x - 1)] == 3 and gt.get_cell_atlas_coords(cell + Vector2i(-1, 0)).y == 0:
+							wd |= 8
+						if wd > 0:
+							ge.set_cell(cell, 0, Vector2i(wd, 18), 0)
+				else:
+					# Bioma salju/rawa -> tepian pantai datar (Baris 5)
+					var sm: int = 0
+					if y > 0 and grid[(y - 1) * w + x] != 3: sm |= 1
+					if x < w - 1 and grid[y * w + (x + 1)] != 3: sm |= 2
+					if y < h - 1 and grid[(y + 1) * w + x] != 3: sm |= 4
+					if x > 0 and grid[y * w + (x - 1)] != 3: sm |= 8
+					if sm > 0:
+						var alt_s: int = 0
+						if (sm == 1 or sm == 4) and (hv % 2 == 1):
+							alt_s = TileSetAtlasSource.TRANSFORM_FLIP_H
+						elif (sm == 2 or sm == 8) and (hv % 2 == 1):
+							alt_s = TileSetAtlasSource.TRANSFORM_FLIP_V
+						ge.set_cell(cell, 0, Vector2i(sm, 5), alt_s)
 			elif k == 1 or k == 2 or k == 4 or k == 5 or k == 6:
-				# Jalan / pasir / salju / rawa menyentuh rumput hijau -> pinggiran rumput bergerigi alami (Baris 4)!
-				var gm: int = 0
-				if y > 0 and grid[(y - 1) * w + x] == 0: gm |= 1
-				if x < w - 1 and grid[y * w + (x + 1)] == 0: gm |= 2
-				if y < h - 1 and grid[(y + 1) * w + x] == 0: gm |= 4
-				if x > 0 and grid[y * w + (x - 1)] == 0: gm |= 8
-				if gm > 0:
-					var alt_g: int = 0
-					if (gm == 1 or gm == 4) and (hv % 2 == 1):
-						alt_g = TileSetAtlasSource.TRANSFORM_FLIP_H
-					elif (gm == 2 or gm == 8) and (hv % 2 == 1):
-						alt_g = TileSetAtlasSource.TRANSFORM_FLIP_V
-					ge.set_cell(cell, 0, Vector2i(gm, 4), alt_g)
+				# Jalan / pasir / salju / rawa menyentuh rumput hijau -> tepian rumput organik 8-arah penuh (Baris 4 & 11..13)!
+				var gn: bool = y > 0 and grid[(y - 1) * w + x] == 0
+				var ge_b: bool = x < w - 1 and grid[y * w + (x + 1)] == 0
+				var gs_b: bool = y < h - 1 and grid[(y + 1) * w + x] == 0
+				var gw_b: bool = x > 0 and grid[y * w + (x - 1)] == 0
+				var gnw: bool = y > 0 and x > 0 and grid[(y - 1) * w + (x - 1)] == 0
+				var gne: bool = y > 0 and x < w - 1 and grid[(y - 1) * w + (x + 1)] == 0
+				var gse: bool = y < h - 1 and x < w - 1 and grid[(y + 1) * w + (x + 1)] == 0
+				var gsw: bool = y < h - 1 and x > 0 and grid[(y + 1) * w + (x - 1)] == 0
+				var g_atlas: Vector2i = MapBuilderHelper.grass_edge_8dir(gn, ge_b, gs_b, gw_b, gnw, gne, gse, gsw, ((cell.x + cell.y) & 1) == 1)
+				if g_atlas.x >= 0:
+					ge.set_cell(cell, 0, g_atlas, 0)
 				elif k == 2:
 					# Pasir menyentuh jalan tanah -> transisi tanah-pasir (Baris 6)
 					var dm: int = 0

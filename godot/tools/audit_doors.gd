@@ -51,9 +51,9 @@ func _init() -> void:
 				var ti: Node2D = tps.instantiate() as Node2D
 				var t_portals: Array[Portal] = []
 				var t_spawns: Dictionary = {}
-				var _s: Array[Dictionary] = []
-				var _sp: Array[Dictionary] = []
-				_collect(ti, Vector2.ZERO, t_portals, t_spawns, _s, _sp)
+				var unused_s: Array[Dictionary] = []
+				var unused_sp: Array[Dictionary] = []
+				_collect(ti, Vector2.ZERO, t_portals, t_spawns, unused_s, unused_sp)
 				if not t_spawns.has(p.target_spawn_id):
 					issues.append("target interior tidak punya spawn '%s'" % String(p.target_spawn_id))
 				for tp: Portal in t_portals:

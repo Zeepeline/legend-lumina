@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/swamp_ruin_arch_rig.gd" id="1_mn6t7"]
+[ext_resource type="Texture2D" path="res://assets/art/swamp/swamp_ruin_arch_base.png" id="2_n6vn0"]
+[ext_resource type="Texture2D" path="res://assets/art/swamp/swamp_ruin_arch_body.png" id="3_ldh5g"]
+[ext_resource type="Texture2D" path="res://assets/art/swamp/swamp_ruin_arch_top_fade.png" id="4_qwdc6"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_65oid"]
+size = Vector2(46, 34)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r7xyf"]
+size = Vector2(46, 34)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_xnbjd"]
+size = Vector2(168, 92)
+
+[node name="SwampRuinArch" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_mn6t7")
+pillar_rune_positions = PackedVector2Array(-56, -56, 56, -56)
+crystal_positions = PackedVector2Array(-40, -34, 40, -34)
+
+[node name="BaseSprite" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+texture = ExtResource("2_n6vn0")
+centered = false
+offset = Vector2(-102, -156)
+
+[node name="Body" type="StaticBody2D" parent="."]
+position = Vector2(0, -26)
+collision_mask = 0
+
+[node name="BodySprite" type="Sprite2D" parent="Body"]
+texture_filter = 1
+texture = ExtResource("3_ldh5g")
+centered = false
+offset = Vector2(-102, -130)
+
+[node name="ColPillarL" type="CollisionShape2D" parent="Body"]
+position = Vector2(-56, -16)
+shape = SubResource("RectangleShape2D_65oid")
+
+[node name="ColPillarR" type="CollisionShape2D" parent="Body"]
+position = Vector2(56, -16)
+shape = SubResource("RectangleShape2D_r7xyf")
+
+[node name="TopFade" type="Sprite2D" parent="."]
+z_index = 4
+texture_filter = 1
+texture = ExtResource("4_qwdc6")
+centered = false
+offset = Vector2(-102, -156)
+
+[node name="TopFadeArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TopFadeArea"]
+position = Vector2(0, -98)
+shape = SubResource("RectangleShape2D_xnbjd")
+
+[node name="VisibleOnScreenNotifier2D" type="VisibleOnScreenNotifier2D" parent="."]
+rect = Rect2(-120, -176, 240, 196)

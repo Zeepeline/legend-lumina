@@ -7,7 +7,7 @@
 size = Vector2(70, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_a7umf"]
-size = Vector2(82, 40)
+size = Vector2(82, 176)
 
 [node name="Blades" type="StaticBody2D"]
 collision_mask = 0
@@ -15,7 +15,7 @@ script = ExtResource("1_insra")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource("2_yqrry")
-offset = Vector2(0, -40)
+offset = Vector2(0, -108)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -18)
@@ -26,5 +26,5 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea"]
-position = Vector2(0, -56)
+position = Vector2(0, -124)
 shape = SubResource("RectangleShape2D_a7umf")

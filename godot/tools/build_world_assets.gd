@@ -8,7 +8,7 @@ func _init() -> void:
 	var ts: TileSet = _build_tileset()
 	ResourceSaver.save(ts, TILESET_PATH)
 	ts = MapBuilderHelper.load_res(TILESET_PATH) as TileSet
-	var buildings: Dictionary = _build_all_buildings()
+	var buildings: Dictionary = _load_existing_buildings() if OS.get_environment("SKIP_BUILDINGS") == "1" else _build_all_buildings()
 	var only_map: String = OS.get_environment("ONLY_MAP")
 	if only_map != "":
 		var parts: PackedStringArray = only_map.split(",", false)
@@ -63,6 +63,8 @@ func _init() -> void:
 func _run_post_generator(script_path: String) -> void:
 	var args: PackedStringArray = PackedStringArray([
 		"--headless",
+		"--audio-driver",
+		"Dummy",
 		"--path",
 		ProjectSettings.globalize_path("res://"),
 		"--script",
@@ -204,18 +206,18 @@ func _build_tileset() -> TileSet:
 
 func _build_all_buildings() -> Dictionary:
 	var specs: Array[Array] = [
-		["house_a", "res://assets/art/buildings/sp_houseA.png", Vector2(98, 44), true],
-		["house_b", "res://assets/art/buildings/sp_houseB.png", Vector2(96, 44), true],
-		["house_c", "res://assets/art/buildings/sp_houseC.png", Vector2(98, 44), true],
+		["house_a", "res://assets/art/buildings/sp_houseA.png", Vector2(88, 42), true],
+		["house_b", "res://assets/art/buildings/sp_houseB.png", Vector2(86, 42), true],
+		["house_c", "res://assets/art/buildings/sp_houseC.png", Vector2(92, 42), true],
 		["house_brown", "res://assets/art/buildings/sp_house_brown_cottage.png", Vector2(102, 44), true],
 		["house_red", "res://assets/art/buildings/sp_house_red_cottage.png", Vector2(102, 44), true],
 		["house_proto", "res://assets/art/buildings/sp_house_proto.png", Vector2(118, 46), true],
-		["house_thatch", "res://assets/art/buildings/sp_house_thatch.png", Vector2(102, 44), true],
-		["house_thatch_flip", "res://assets/art/buildings/sp_house_thatch.png", Vector2(102, 44), true, true],
-		["house_thatch_l", "res://assets/art/buildings/sp_house_thatch_l.png", Vector2(140, 48), true],
-		["house_thatch_l_flip", "res://assets/art/buildings/sp_house_thatch_l.png", Vector2(140, 48), true, true],
-		["blacksmith", "res://assets/art/buildings/sp_blacksmith_forge.png", Vector2(104, 46), true],
-		["blacksmith_thatch", "res://assets/art/buildings/sp_blacksmith_thatch.png", Vector2(108, 46), true],
+		["house_thatch", "res://assets/art/buildings/sp_house_thatch.png", Vector2(92, 42), true],
+		["house_thatch_flip", "res://assets/art/buildings/sp_house_thatch.png", Vector2(92, 42), true, true],
+		["house_thatch_l", "res://assets/art/buildings/sp_house_thatch_l.png", Vector2(130, 48), true],
+		["house_thatch_l_flip", "res://assets/art/buildings/sp_house_thatch_l.png", Vector2(130, 48), true, true],
+		["blacksmith", "res://assets/art/buildings/sp_blacksmith_forge.png", Vector2(138, 46), true],
+		["blacksmith_thatch", "res://assets/art/buildings/sp_blacksmith_thatch.png", Vector2(106, 44), true],
 		["well", "res://assets/art/buildings/sp_b_well.png", Vector2(32, 18), false],
 		["market_stall", "res://assets/art/buildings/sp_b_i_market.png", Vector2(54, 22), false],
 		["windmill", "res://assets/art/buildings/sp_b_windmill.png", Vector2(70, 32), true],
@@ -227,11 +229,11 @@ func _build_all_buildings() -> Dictionary:
 		["balai_dewan", "res://assets/art/buildings/sp_b_balaiDewan.png", Vector2(100, 56), true],
 		["academy", "res://assets/art/buildings/sp_b_academy.png", Vector2(220, 44), true],
 		["blades", "res://assets/art/buildings/sp_b_blades.png", Vector2(70, 32), true],
-		["city_house_1", "res://assets/art/buildings/sp_b_cityHouse1.png", Vector2(90, 42), true],
-		["city_house_2", "res://assets/art/buildings/sp_b_cityHouse2.png", Vector2(90, 42), true],
-		["city_house_3", "res://assets/art/buildings/sp_b_cityHouse3.png", Vector2(90, 42), true],
-		["city_house_4", "res://assets/art/buildings/sp_b_cityHouse4.png", Vector2(90, 42), true],
-		["city_house_5", "res://assets/art/buildings/sp_b_cityHouse5.png", Vector2(90, 42), true],
+		["city_house_1", "res://assets/art/buildings/sp_b_cityHouse1.png", Vector2(66, 42), true],
+		["city_house_2", "res://assets/art/buildings/sp_b_cityHouse2.png", Vector2(66, 42), true],
+		["city_house_3", "res://assets/art/buildings/sp_b_cityHouse3.png", Vector2(66, 42), true],
+		["city_house_4", "res://assets/art/buildings/sp_b_cityHouse4.png", Vector2(68, 42), true],
+		["city_house_5", "res://assets/art/buildings/sp_b_cityHouse5.png", Vector2(68, 42), true],
 		["stall_butcher", "res://assets/art/buildings/sp_b_stall_butcher.png", Vector2(96, 36), false],
 		["stall_food", "res://assets/art/buildings/sp_b_stall_food.png", Vector2(96, 36), false],
 		["stall_potion", "res://assets/art/buildings/sp_b_stall_potion.png", Vector2(96, 36), false],
@@ -298,6 +300,32 @@ func _build_all_buildings() -> Dictionary:
 	var fountain_path: String = "res://maps/buildings/%s.tscn" % fountain_id
 	_save_animated_fountain_scene(fountain_path)
 	scenes[fountain_id] = MapBuilderHelper.load_res(fountain_path) as PackedScene
+	scenes["city_founder_statue"] = MapBuilderHelper.load_res("res://maps/buildings/city_founder_statue.tscn") as PackedScene
+	for layered_key: String in [
+		"layered_stall_food", "layered_stall_weapon", "layered_stall_butcher",
+		"layered_stall_scroll", "layered_stall_potion", "layered_market_pavilion", "layered_village_ranch",
+	]:
+		var layered_ps: PackedScene = MapBuilderHelper.load_res("res://maps/buildings/%s.tscn" % layered_key) as PackedScene
+		if layered_ps != null:
+			scenes[layered_key] = layered_ps
+	return scenes
+
+
+func _load_existing_buildings() -> Dictionary:
+	var scenes: Dictionary = {}
+	var dir: DirAccess = DirAccess.open("res://maps/buildings")
+	if dir == null:
+		return scenes
+	dir.list_dir_begin()
+	var fname: String = dir.get_next()
+	while fname != "":
+		if not dir.current_is_dir() and fname.ends_with(".tscn"):
+			var key: String = fname.get_basename()
+			var ps: PackedScene = MapBuilderHelper.load_res("res://maps/buildings/" + fname) as PackedScene
+			if ps != null:
+				scenes[key] = ps
+		fname = dir.get_next()
+	dir.list_dir_end()
 	return scenes
 
 
@@ -455,43 +483,79 @@ func _save_animated_fountain_scene(save_path: String) -> void:
 
 
 func _build_interiors(ts: TileSet) -> void:
-	# 1. Home (int_room1.png: 127x111)
-	_build_image_room("res://maps/interiors/home.tscn", "Home", "res://assets/art/interior/int_room1.png", false,
-		127, 111, Vector2(58, 86), Vector2(58, 102), &"from_home",
-		[Rect2(93, 42, 24, 14), Rect2(95, 56, 22, 11), Rect2(33, 56, 42, 22), Rect2(10, 64, 14, 28), Rect2(103, 72, 14, 20)],
-		44, 72, 92, Vector2(92, 52), Vector2(24, 52), &"home_c1", &"bread_mila", 1, 15, "", "", "")
+	build_village_interiors(ts)
 
-	# 2. Inn (int_room2.png: 136x112)
-	_build_image_room("res://maps/interiors/inn.tscn", "Inn", "res://assets/art/interior/int_room2.png", false,
-		136, 112, Vector2(68, 86), Vector2(68, 102), &"from_inn",
-		[Rect2(92, 42, 34, 6), Rect2(11, 42, 13, 9), Rect2(111, 48, 15, 16), Rect2(10, 60, 26, 32), Rect2(100, 65, 26, 27)],
-		54, 83, 92, Vector2(22, 68), Vector2.ZERO, &"", &"", 0, 0,
-		"BuRina", "npc_inn_name", "res://assets/art/npc/npc_inn.png", Vector2(66, 54), "res://data/dialogues/inn_greet.tres")
 
-	# 3. Elder Home (int_room3.png: 127x109)
-	_build_image_room("res://maps/interiors/elderhome.tscn", "ElderHome", "res://assets/art/interior/int_room3.png", false,
-		127, 109, Vector2(62, 82), Vector2(62, 98), &"from_elderhome",
-		[Rect2(10, 42, 14, 23), Rect2(93, 42, 23, 14), Rect2(50, 52, 23, 24), Rect2(73, 52, 13, 22), Rect2(103, 53, 11, 12), Rect2(103, 68, 14, 20), Rect2(10, 72, 26, 16)],
-		48, 77, 88, Vector2.ZERO, Vector2(78, 48), &"elder_c1", &"ether", 2, 45, "", "", "")
+static func build_village_interiors(ts: TileSet) -> void:
+	# 1. Home (home_bg.png: 320x224 ber-3-layer Floor/Walls/Props)
+	_build_image_room("res://maps/interiors/home.tscn", "Home", "res://assets/art/interior/layered/home_bg.png", false,
+		320, 224, Vector2(160, 188), Vector2(160, 214), &"from_home",
+		[
+			Rect2(28, 56, 38, 16), Rect2(124, 56, 38, 16),
+			Rect2(244, 78, 22, 22), Rect2(268, 72, 32, 44),
+			Rect2(34, 104, 76, 46), Rect2(24, 182, 38, 22),
+			Rect2(124, 184, 16, 20), Rect2(280, 180, 16, 22),
+		],
+		143, 177, 206, Vector2(260, 104), Vector2(86, 78), &"home_c1", &"bread_mila", 1, 15, "", "", "")
 
-	# 4. Lina Home (int_room1.png flipped: 127x111)
-	_build_image_room("res://maps/interiors/linahome.tscn", "LinaHome", "res://assets/art/interior/int_room1.png", true,
-		127, 111, Vector2(69, 86), Vector2(69, 102), &"from_linahome",
-		[Rect2(10, 42, 24, 14), Rect2(10, 56, 22, 11), Rect2(52, 56, 42, 22), Rect2(103, 64, 14, 28), Rect2(10, 72, 14, 20)],
-		55, 83, 92, Vector2.ZERO, Vector2.ZERO, &"", &"", 0, 0,
-		"BuWulan", "npc_mom_name", "res://assets/art/npc/npc_mom.png", Vector2(88, 54), "res://data/dialogues/mom_greet.tres")
+	# 2. Inn — Aula Kedai & Penginapan Daun Emas (480x320 ber-3-layer)
+	build_village_inn_scene()
 
-	# 5. Kuil Penjaga Cahaya (interior kuil batu 20x16 = 320x256)
+	# 3. Elder Home (elderhome_bg.png: 320x224 ber-3-layer Floor/Walls/Props)
+	_build_image_room("res://maps/interiors/elderhome.tscn", "ElderHome", "res://assets/art/interior/layered/elderhome_bg.png", false,
+		320, 224, Vector2(160, 188), Vector2(160, 214), &"from_elderhome",
+		[
+			Rect2(26, 56, 38, 16), Rect2(74, 56, 36, 16), Rect2(212, 56, 36, 16),
+			Rect2(268, 74, 32, 44), Rect2(106, 100, 104, 48),
+			Rect2(34, 142, 36, 28), Rect2(26, 182, 16, 22), Rect2(258, 182, 36, 22),
+		],
+		143, 177, 206, Vector2.ZERO, Vector2(160, 78), &"elder_c1", &"ether", 2, 45, "", "", "")
+
+	# 4. Lina Home (linahome_bg.png: 320x224 ber-3-layer Floor/Walls/Props)
+	_build_image_room("res://maps/interiors/linahome.tscn", "LinaHome", "res://assets/art/interior/layered/linahome_bg.png", false,
+		320, 224, Vector2(160, 188), Vector2(160, 214), &"from_linahome",
+		[
+			Rect2(24, 56, 72, 30), Rect2(224, 56, 34, 16), Rect2(268, 70, 32, 44),
+			Rect2(114, 116, 92, 44), Rect2(24, 146, 16, 18), Rect2(24, 178, 36, 24),
+			Rect2(278, 180, 16, 22),
+		],
+		143, 177, 206, Vector2.ZERO, Vector2.ZERO, &"", &"", 0, 0,
+		"BuWulan", "npc_mom_name", "res://assets/art/npc/npc_mom.png", Vector2(160, 96), "res://data/dialogues/mom_greet.tres")
+
+	# 5. Kuil Penjaga Cahaya (temple_bg.png: 320x256 ber-3-layer Floor/Walls/Props)
 	var m: Dictionary = MapBuilderHelper.create_outdoor_base("Temple", ts, 20, 16)
 	var root: Node2D = m["root"]
 	var dirt: TileMapLayer = m["dirt"]
 	var grass: TileMapLayer = m["grass"]
+	var sand: TileMapLayer = m["sand"]
+	var water: TileMapLayer = m["water"]
 	var ysorted: Node2D = m["ysorted"]
 	var spawns: Node2D = m["spawns"]
 	root.set_meta("is_indoor", true)
 	root.set_meta("camera_zoom", 1.5)
-	dirt.modulate = Color(0.62, 0.66, 0.78)
+	dirt.queue_free()
 	grass.queue_free()
+	sand.queue_free()
+	water.queue_free()
+	if root.has_node("GroundSprite"):
+		root.get_node("GroundSprite").queue_free()
+
+	var t_bg_dark: ColorRect = ColorRect.new()
+	t_bg_dark.name = "Backdrop"
+	t_bg_dark.color = Color(0.094, 0.059, 0.055, 1.0)
+	t_bg_dark.position = Vector2(-240, -160)
+	t_bg_dark.size = Vector2(800, 576)
+	t_bg_dark.z_index = -5
+	root.add_child(t_bg_dark)
+	t_bg_dark.owner = root
+
+	var t_bg: Sprite2D = Sprite2D.new()
+	t_bg.name = "RoomBg"
+	t_bg.texture = MapBuilderHelper.load_res("res://assets/art/interior/layered/temple_bg.png") as Texture2D
+	t_bg.centered = false
+	t_bg.z_index = -2
+	root.add_child(t_bg)
+	t_bg.owner = root
 
 	var altar: LuminaCrystalRig = LuminaCrystalRig.new()
 	altar.name = "LuminaCrystalAltar"
@@ -504,15 +568,163 @@ func _build_interiors(ts: TileSet) -> void:
 	MapBuilderHelper.add_npc(ysorted, root, "PendetaElian", "npc_priest_name", "res://assets/art/npc/npc_sheet_tp1.png", "res://data/dialogues/priest_greet.tres", Vector2(215, 130), "left")
 	MapBuilderHelper.add_chest(ysorted, root, "TempleChest", &"temple_c1", &"crystal_sword", 1, 80, Vector2(96, 135))
 	MapBuilderHelper.add_borders(root, [
-		Rect2(0, 0, 320, 44), Rect2(0, 0, 24, 256), Rect2(296, 0, 24, 256),
-		Rect2(0, 240, 132, 24), Rect2(188, 240, 132, 24),
+		Rect2(0, 0, 320, 62), Rect2(0, 0, 16, 256), Rect2(304, 0, 16, 256),
+		Rect2(0, 240, 140, 20), Rect2(180, 240, 140, 20),
+		Rect2(24, 58, 30, 18), Rect2(266, 58, 30, 18),
+		Rect2(104, 72, 14, 24), Rect2(202, 72, 14, 24),
+		Rect2(44, 164, 62, 12), Rect2(44, 190, 62, 12),
+		Rect2(214, 164, 62, 12), Rect2(214, 190, 62, 12),
+		Rect2(114, 208, 14, 24), Rect2(192, 208, 14, 24),
 	])
 	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(160, 206))
 	MapBuilderHelper.add_portal(root, "ToLake", Vector2(160, 244), "res://maps/lake.tscn", &"from_temple", Vector2(44, 18))
 	MapBuilderHelper.save_scene(root, "res://maps/interiors/temple.tscn")
 
 
-func _build_image_room(
+func _build_village_inn() -> void:
+	build_village_inn_scene()
+
+
+static func build_village_inn_scene() -> void:
+	var root: Node2D = Node2D.new()
+	root.name = "Inn"
+	root.set_meta("is_indoor", true)
+	root.set_meta("camera_zoom", 1.25)
+	root.set_meta("map_bounds", Rect2i(0, 0, 480, 320))
+
+	var backdrop: ColorRect = ColorRect.new()
+	backdrop.name = "Backdrop"
+	backdrop.color = Color(0.094, 0.059, 0.055, 1.0)
+	backdrop.position = Vector2(-240.0, -160.0)
+	backdrop.size = Vector2(960.0, 640.0)
+	backdrop.z_index = -5
+	root.add_child(backdrop)
+	backdrop.owner = root
+
+	# Layer 1: Latar Interior Kedai Makan Desa Imagen Pixel-Clean (480x320, 0 #000000, 0 semi-alpha)
+	var bg: Sprite2D = Sprite2D.new()
+	bg.name = "RoomShell"
+	var shell_path: String = "res://assets/art/interior/tavern/tavern_imagen_bg.png"
+	bg.texture = ResourceLoader.load(shell_path) as Texture2D
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bg.centered = false
+	bg.z_index = -2
+	root.add_child(bg)
+	bg.owner = root
+
+	# Layer 2: NPC & Irisan Y-Sort Konter Saji + Titik Duduk SeatInteractable
+	var ysorted: Node2D = Node2D.new()
+	ysorted.name = "YSorted"
+	ysorted.y_sort_enabled = true
+	root.add_child(ysorted)
+	ysorted.owner = root
+
+	# Pemilik kedai (Bu Rina / Penduduk Desa) berdiri alami di balik konter saji
+	MapBuilderHelper.add_npc(
+		ysorted, root, "BuRina", "npc_inn_name",
+		"res://assets/art/npc/npc_inn.png",
+		"res://data/dialogues/inn_greet.tres",
+		Vector2(232, 86), "down"
+	)
+
+	# Irisan Y-Sort bagian depan konter saji (y=118) agar kaki BuRina (y=86) tertutup alami di balik konter
+	var bar_ov: Sprite2D = Sprite2D.new()
+	bar_ov.name = "BarFrontOverlay"
+	var ov_path: String = "res://assets/art/interior/tavern/tavern_imagen_counter_overlay.png"
+	bar_ov.texture = ResourceLoader.load(ov_path) as Texture2D
+	bar_ov.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bar_ov.position = Vector2(231.0, 118.0)
+	bar_ov.offset = Vector2(0.0, -19.0)
+	ysorted.add_child(bar_ov)
+	bar_ov.owner = root
+
+	# Titik duduk SeatInteractable di 2 stool konter & bangku/kursi utama ruang makan
+	var seat_script: Script = ResourceLoader.load("res://systems/world/seat_interactable.gd") as Script
+	var inn_seats: Array[Dictionary] = [
+		{"name": "CounterStool_1", "pos": Vector2(211.0, 124.0), "dir": "up"},
+		{"name": "CounterStool_2", "pos": Vector2(279.0, 124.0), "dir": "up"},
+		{"name": "SeatLeftBenchS", "pos": Vector2(50.0, 222.0), "dir": "up"},
+		{"name": "SeatCenterLW", "pos": Vector2(133.0, 198.0), "dir": "right"},
+		{"name": "SeatCenterLE", "pos": Vector2(184.0, 198.0), "dir": "left"},
+		{"name": "SeatCenterLE2", "pos": Vector2(184.0, 270.0), "dir": "left"},
+		{"name": "SeatCenterRW", "pos": Vector2(313.0, 198.0), "dir": "right"},
+		{"name": "SeatCenterRE", "pos": Vector2(364.0, 198.0), "dir": "left"},
+		{"name": "SeatCenterRW2", "pos": Vector2(313.0, 270.0), "dir": "right"},
+		{"name": "SeatRoundNE", "pos": Vector2(402.0, 200.0), "dir": "right"},
+	]
+	for s_cfg: Dictionary in inn_seats:
+		var seat: Area2D = Area2D.new()
+		seat.name = str(s_cfg["name"])
+		seat.collision_layer = 64
+		seat.collision_mask = 0
+		seat.position = s_cfg["pos"] as Vector2
+		seat.set_script(seat_script)
+		var dir_str: String = str(s_cfg["dir"])
+		var face_v: Vector2 = Vector2.DOWN
+		match dir_str:
+			"up":
+				face_v = Vector2.UP
+			"left":
+				face_v = Vector2.LEFT
+			"right":
+				face_v = Vector2.RIGHT
+		seat.set(&"seat_facing", face_v)
+		ysorted.add_child(seat)
+		seat.owner = root
+		var sc: CollisionShape2D = CollisionShape2D.new()
+		sc.name = "CollisionShape2D"
+		var csh: CircleShape2D = CircleShape2D.new()
+		csh.radius = 14.0
+		sc.shape = csh
+		seat.add_child(sc)
+		sc.owner = root
+
+	# Tabrakan dinding, dapur terbuka (x=68..108), konter, tangga/balkon, meja, & prop sudut sesuai grid 480x320
+	MapBuilderHelper.add_borders(root, [
+		# Dinding luar keliling
+		Rect2(0, 0, 480, 18),
+		Rect2(0, 0, 18, 304),
+		Rect2(462, 0, 18, 304),
+		Rect2(0, 294, 223, 26),
+		Rect2(257, 294, 223, 26),
+		# Dapur kiri atas (bukaan pintu di x=68..108)
+		Rect2(16, 16, 134, 64),
+		Rect2(16, 98, 52, 22),
+		Rect2(108, 98, 52, 22),
+		Rect2(18, 136, 44, 24),
+		Rect2(114, 134, 34, 26),
+		# Belakang konter (lemari & tong tepi) + Konter Saji utama + 2 tong kiri konter
+		Rect2(158, 16, 162, 58),
+		Rect2(159, 92, 144, 24),
+		Rect2(160, 116, 18, 30),
+		# Zona tangga, balkon, papan tempelan, & prop kanan atas
+		Rect2(322, 16, 142, 134),
+		# Meja-meja ruang makan & prop sudut
+		Rect2(22, 180, 57, 36),
+		Rect2(42, 246, 34, 32),
+		Rect2(142, 174, 34, 48),
+		Rect2(142, 246, 34, 48),
+		Rect2(322, 174, 34, 48),
+		Rect2(322, 246, 34, 48),
+		Rect2(410, 184, 34, 30),
+		Rect2(406, 246, 34, 30),
+		Rect2(20, 274, 20, 20),
+		Rect2(188, 274, 18, 20),
+		Rect2(278, 268, 22, 26),
+		Rect2(438, 212, 22, 24),
+		Rect2(438, 272, 22, 22),
+	])
+
+	var spawns: Node2D = Node2D.new()
+	spawns.name = "SpawnPoints"
+	root.add_child(spawns)
+	spawns.owner = root
+	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(240, 274))
+	MapBuilderHelper.add_portal(root, "ToVillage", Vector2(240, 304), "res://maps/village.tscn", &"from_inn", Vector2(36, 18))
+	MapBuilderHelper.save_scene(root, "res://maps/interiors/inn.tscn")
+
+
+static func _build_image_room(
 	save_path: String,
 	node_name: String,
 	bg_path: String,
@@ -541,7 +753,7 @@ func _build_image_room(
 	var root: Node2D = Node2D.new()
 	root.name = node_name
 	root.set_meta("is_indoor", true)
-	root.set_meta("camera_zoom", 2.0)
+	root.set_meta("camera_zoom", 1.45 if w >= 280 else 2.0)
 	root.set_meta("map_bounds", Rect2i(0, 0, w, h))
 
 	var bg_dark: ColorRect = ColorRect.new()
@@ -575,8 +787,10 @@ func _build_image_room(
 	if not npc_node.is_empty():
 		MapBuilderHelper.add_npc(ysorted, root, npc_node, npc_key, npc_tex, npc_dlg, npc_pos, "down")
 
+	var top_wall_h: int = 62 if w >= 280 else 42
+	var side_wall_w: int = 16 if w >= 280 else 10
 	var walls: Array[Rect2] = [
-		Rect2(0, 0, w, 42), Rect2(0, 0, 10, h), Rect2(w - 10, 0, 10, h),
+		Rect2(0, 0, w, top_wall_h), Rect2(0, 0, side_wall_w, h), Rect2(w - side_wall_w, 0, side_wall_w, h),
 		Rect2(0, fb, dl, h - fb), Rect2(dr, fb, w - dr, h - fb),
 	]
 	walls.append_array(solid_rects)
@@ -587,8 +801,8 @@ func _build_image_room(
 	root.add_child(spawns)
 	spawns.owner = root
 	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", entry_pos)
-	if save_path.ends_with("home.tscn"):
-		MapBuilderHelper.add_spawn(spawns, root, "FromGallery", &"from_gallery", Vector2(82, 56))
+	if save_path.ends_with("/home.tscn"):
+		MapBuilderHelper.add_spawn(spawns, root, "FromGallery", &"from_gallery", Vector2(254, 72))
 
 	MapBuilderHelper.add_portal(root, "ToVillage", exit_pos, "res://maps/village.tscn", village_spawn, Vector2(dr - dl, 16))
 	MapBuilderHelper.save_scene(root, save_path)
@@ -618,7 +832,7 @@ func _add_fence_v(ysorted: Node2D, root: Node, prefix: String, x: float, y_start
 
 func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 	var cols: int = 64
-	var rows: int = 45
+	var rows: int = 63
 	var m: Dictionary = MapBuilderHelper.create_outdoor_base("Village", ts, cols, rows)
 	var root: Node2D = m["root"]
 	var ysorted: Node2D = m["ysorted"]
@@ -626,18 +840,17 @@ func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 
 	MapBuilderHelper.build_ground_from_custom_png(m, &"village", &"village", false)
 
-	# Pagar kayu mengelilingi 3 petak ladang (1 kiri tengah berpintu timur agar petani bisa masuk, 2 kanan tengah terbuka)
-	_add_fence_h(ysorted, root, "FarmFenceW_N", 84.0, 218.0, 260.0)
-	_add_fence_h(ysorted, root, "FarmFenceW_S", 84.0, 218.0, 362.0)
-	_add_fence_v(ysorted, root, "FarmFenceW_L", 74.0, 266.0, 360.0)
-	# Sisi kanan ladang barat dibuka di tengah (y=302..348) sebagai gerbang masuk Pak Darto & pemain
-	MapBuilderHelper.add_prop(ysorted, root, "FarmFenceW_RV_0", "res://assets/art/props/prop_wood_fence_v.png", Vector2(228.0, 266.0), Vector2(10, 24))
-	MapBuilderHelper.add_prop(ysorted, root, "FarmFenceW_RV_1", "res://assets/art/props/prop_wood_fence_v.png", Vector2(228.0, 290.0), Vector2(10, 24))
-	MapBuilderHelper.add_prop(ysorted, root, "FarmFenceW_RV_4", "res://assets/art/props/prop_wood_fence_v.png", Vector2(228.0, 360.0), Vector2(10, 24))
-	_add_fence_h(ysorted, root, "FarmFenceE1_N", 794.0, 948.0, 260.0)
-	_add_fence_h(ysorted, root, "FarmFenceE1_S", 794.0, 948.0, 346.0)
-	_add_fence_h(ysorted, root, "FarmFenceE2_N", 798.0, 948.0, 392.0)
-	_add_fence_h(ysorted, root, "FarmFenceE2_S", 798.0, 948.0, 488.0)
+	# Pagar kayu mengelilingi 3 petak ladang (1 di Timur Laut menghadap barat ke jalan NE, 2 kanan terbuka)
+	_add_fence_h(ysorted, root, "FarmFenceW_N", 926.0, 980.0, 250.0)
+	_add_fence_h(ysorted, root, "FarmFenceW_S", 926.0, 980.0, 374.0)
+	_add_fence_v(ysorted, root, "FarmFenceW_R", 998.0, 256.0, 368.0)
+	# Sisi kiri ladang timur laut dibuka di tengah (y=276..348) sebagai gerbang masuk Pak Darto & pemain
+	MapBuilderHelper.add_prop(ysorted, root, "FarmFenceW_LV_0", "res://assets/art/props/prop_wood_fence_v.png", Vector2(904.0, 260.0), Vector2(10, 24))
+	MapBuilderHelper.add_prop(ysorted, root, "FarmFenceW_LV_4", "res://assets/art/props/prop_wood_fence_v.png", Vector2(904.0, 364.0), Vector2(10, 24))
+	_add_fence_h(ysorted, root, "FarmFenceE1_N", 796.0, 948.0, 586.0)
+	_add_fence_h(ysorted, root, "FarmFenceE1_S", 796.0, 948.0, 678.0)
+	_add_fence_h(ysorted, root, "FarmFenceE2_N", 796.0, 948.0, 698.0)
+	_add_fence_h(ysorted, root, "FarmFenceE2_S", 796.0, 948.0, 790.0)
 
 	# Layer tanah garap modular (FarmSoil TileMapLayer 16x16) + tanaman sayur/gandum terpisah per petak
 	var farm_ts: TileSet = TileSet.new()
@@ -656,9 +869,9 @@ func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 	root.add_child(farm_layer)
 	farm_layer.owner = root
 	var farm_beds: Array[Array] = [
-		[5, 17, 13, 21, "west"],
-		[50, 17, 58, 20, "east1"],
-		[50, 25, 58, 29, "east2"],
+		[57, 16, 61, 22, "west"],
+		[50, 37, 58, 41, "east1"],
+		[50, 44, 58, 48, "east2"],
 	]
 	for bed: Array in farm_beds:
 		var bx0: int = int(bed[0])
@@ -682,7 +895,7 @@ func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 
 	# Tangga kayu-batu 1:1 (48x28, scale 1.0) di 4 batas elevasi nyata, sejajar tinggi 100% dengan tembok batu (28 px)
 	var st_pos: Array[Vector2] = [
-		Vector2(512, 68), Vector2(846, 178), Vector2(512, 678), Vector2(824, 588),
+		Vector2(512, 68), Vector2(846, 178), Vector2(512, 966), Vector2(824, 876),
 	]
 	for st_i: int in 4:
 		MapBuilderHelper.add_prop(ysorted, root, "VillageStairs_%d" % st_i, "res://assets/art/props/village_stairs.png", st_pos[st_i], Vector2.ZERO, -1)
@@ -695,16 +908,16 @@ func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 		Vector2(565, 68), Vector2(625, 68), Vector2(685, 68),
 		# Teras Pohon Keramat NE (mengapit tangga x=846, y=178; ujung memakai sudut siku 90 derajat)
 		Vector2(760, 178), Vector2(793, 178), Vector2(899, 178), Vector2(959, 178),
-		# Tebing Selatan (mengapit tangga x=512, y=678 lalu berbelok siku naik ke Tebing Tenggara)
-		Vector2(119, 678), Vector2(179, 678), Vector2(239, 678), Vector2(299, 678), Vector2(359, 678), Vector2(399, 678), Vector2(459, 678),
-		Vector2(565, 678), Vector2(625, 678), Vector2(685, 678), Vector2(735, 678),
-		# Tebing Tenggara (kanan tangga x=824, y=588)
-		Vector2(877, 588), Vector2(937, 588), Vector2(997, 588),
+		# Tebing Selatan (mengapit tangga x=512, y=966 lalu berbelok siku naik ke Tebing Tenggara)
+		Vector2(119, 966), Vector2(179, 966), Vector2(239, 966), Vector2(299, 966), Vector2(359, 966), Vector2(399, 966), Vector2(459, 966),
+		Vector2(565, 966), Vector2(625, 966), Vector2(685, 966), Vector2(735, 966),
+		# Tebing Tenggara (kanan tangga x=824, y=876)
+		Vector2(877, 876), Vector2(937, 876), Vector2(997, 876),
 	]
 	for sw_i: int in sw_pos.size():
 		MapBuilderHelper.add_prop(ysorted, root, "VillageStoneWall_%d" % sw_i, "res://assets/art/props/village_stone_wall_h.png", sw_pos[sw_i], Vector2(62, 14))
 	# Pengapit kiri tangga Tenggara (40x28 px) menyatu tepat dari sudut belokan vertikal x=777 ke pipi tangga x=800..809
-	MapBuilderHelper.add_prop(ysorted, root, "VillageStoneWallSE_L", "res://assets/art/props/village_stone_wall_short.png", Vector2(789, 588), Vector2(38, 14))
+	MapBuilderHelper.add_prop(ysorted, root, "VillageStoneWallSE_L", "res://assets/art/props/village_stone_wall_short.png", Vector2(789, 876), Vector2(38, 14))
 
 	# Sudut siku 90 derajat (24x28) + sisi tebing vertikal rapat (16x60) di Teras Timur Laut & sambungan Selatan->Tenggara
 	MapBuilderHelper.add_prop(ysorted, root, "VillageCliffCornerL", "res://assets/art/props/village_stone_wall_corner.png", Vector2(722, 178), Vector2(22, 22))
@@ -714,12 +927,12 @@ func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 		if sp_cl != null:
 			sp_cl.flip_h = true
 	MapBuilderHelper.add_prop(ysorted, root, "VillageCliffCornerR", "res://assets/art/props/village_stone_wall_corner.png", Vector2(997, 178), Vector2(22, 22))
-	MapBuilderHelper.add_prop(ysorted, root, "VillageCliffCornerSE", "res://assets/art/props/village_stone_wall_corner.png", Vector2(773, 678), Vector2(22, 22))
+	MapBuilderHelper.add_prop(ysorted, root, "VillageCliffCornerSE", "res://assets/art/props/village_stone_wall_corner.png", Vector2(773, 966), Vector2(22, 22))
 
 	var sv_pos: Array[Vector2] = [
 		Vector2(718, 152), Vector2(718, 96), Vector2(718, 40),
 		Vector2(1001, 152), Vector2(1001, 96), Vector2(1001, 40),
-		Vector2(777, 654), Vector2(777, 646),
+		Vector2(777, 942), Vector2(777, 934),
 	]
 	for sv_i: int in sv_pos.size():
 		var sv_z: int = -1 if sv_i >= 6 else 0
@@ -731,18 +944,14 @@ func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 				if sp_v != null:
 					sp_v.flip_h = true
 
-	# Tata letak bangunan desa mengikuti 10 kavling hijau pada referensi pemilik
+	# 6 Bangunan 4-Layer Skala Full Arch (`LayeredBuilding`) di peta 1024x1008
 	var b_placements: Array[Array] = [
-		["HouseJoko", "house_thatch", Vector2(296, 166)],
-		["HouseDarto", "house_thatch_flip", Vector2(426, 178)],
-		["Inn", "house_thatch_l", Vector2(614, 174)],
-		["HouseLastri", "house_thatch_flip", Vector2(380, 308)],
-		["MarketStall", "market_stall", Vector2(640, 298)],
-		["HouseArka", "house_thatch_l_flip", Vector2(372, 456)],
-		["Blacksmith", "blacksmith_thatch", Vector2(640, 456)],
-		["HouseEast", "house_thatch_flip", Vector2(174, 598)],
-		["HouseSouth", "house_thatch", Vector2(376, 602)],
-		["VillageWell", "well", Vector2(512, 368)],
+		["VillageRanch", "layered_village_ranch", Vector2(260, 318)],
+		["HouseSouth", "layered_house_cottage", Vector2(146, 580)],
+		["HouseLastri", "layered_house_cottage_flip", Vector2(374, 580)],
+		["Inn", "layered_house_arka_flip", Vector2(700, 468)],
+		["HouseArka", "layered_house_arka", Vector2(324, 916)],
+		["HouseEast", "layered_house_cottage_flip", Vector2(652, 856)],
 	]
 	for bp: Array in b_placements:
 		var b_inst: Node2D = (buildings[bp[1]] as PackedScene).instantiate() as Node2D
@@ -751,20 +960,20 @@ func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 		ysorted.add_child(b_inst)
 		b_inst.owner = root
 
-	# Pepohonan klaster organik (bebas dari jalan & kavling rumah, mengikuti referensi pemilik)
+	# Pepohonan klaster organik (bebas dari jalan, teras, & seluruh atap/teras 7 rumah Full Arch)
 	var tree_placements: Array[Array] = [
 		# Teras Pohon Keramat Timur Laut (klaster rimbun)
 		[Vector2(822, 114), "big"], [Vector2(860, 108), "big"], [Vector2(898, 114), "big"],
 		[Vector2(972, 82), "tall"], [Vector2(978, 160), "big"],
-		# Tepi Utara (di luar tebing & kavling)
-		[Vector2(52, 68), "big"], [Vector2(116, 48), "big"], [Vector2(236, 48), "big"],
+		# Tepi Utara (di luar tebing & bebas VillageRanch)
+		[Vector2(22, 96), "big"], [Vector2(116, 48), "big"], [Vector2(236, 48), "big"],
 		[Vector2(594, 72), "big"], [Vector2(652, 46), "big"], [Vector2(708, 116), "tall"],
 		# Tepi Barat & Barat Daya
-		[Vector2(38, 344), "big"], [Vector2(52, 590), "big"], [Vector2(246, 488), "big"],
-		[Vector2(276, 678), "tall"],
+		[Vector2(22, 320), "big"], [Vector2(22, 566), "big"], [Vector2(72, 940), "big"],
+		[Vector2(136, 920), "big"], [Vector2(206, 994), "tall"], [Vector2(660, 994), "big"],
 		# Tepi Timur & Tenggara
-		[Vector2(984, 272), "big"], [Vector2(984, 434), "tall"],
-		[Vector2(936, 542), "big"], [Vector2(898, 668), "big"], [Vector2(968, 656), "big"],
+		[Vector2(984, 486), "big"], [Vector2(984, 624), "tall"],
+		[Vector2(984, 796), "big"], [Vector2(898, 956), "big"], [Vector2(968, 944), "big"],
 	]
 	for idx: int in tree_placements.size():
 		var tp: Array = tree_placements[idx]
@@ -773,86 +982,81 @@ func _build_village_map(ts: TileSet, buildings: Dictionary) -> void:
 	# Semak berbunga (acad_bush_flower.png) di sekitar plaza & tepi jalan
 	for b_idx: int in 10:
 		var bp_list: Array[Vector2] = [
-			Vector2(468, 306), Vector2(552, 306), Vector2(456, 376), Vector2(552, 376),
-			Vector2(352, 326), Vector2(646, 326), Vector2(316, 400), Vector2(664, 394),
-			Vector2(142, 152), Vector2(780, 146),
+			Vector2(552, 212), Vector2(900, 216), Vector2(332, 162), Vector2(258, 464),
+			Vector2(556, 550), Vector2(674, 590), Vector2(214, 916), Vector2(746, 878),
+			Vector2(112, 866), Vector2(556, 942),
 		]
 		MapBuilderHelper.add_nature_prop(ysorted, root, "VillageFlowerBush_%d" % b_idx, "bush_flower", bp_list[b_idx])
 
-	MapBuilderHelper.add_prop(ysorted, root, "CrateCart", "res://assets/art/props/crateCart.png", Vector2(564, 224), Vector2(34, 14))
-	MapBuilderHelper.add_prop(ysorted, root, "BenchPlazaN", "res://assets/art/props/benchWood.png", Vector2(498, 202), Vector2(26, 8))
-	MapBuilderHelper.add_prop(ysorted, root, "BenchPlazaE", "res://assets/art/props/benchWood.png", Vector2(692, 416), Vector2(26, 8))
-	MapBuilderHelper.add_prop(ysorted, root, "BenchMarket", "res://assets/art/props/benchWood.png", Vector2(704, 274), Vector2(26, 8))
-	MapBuilderHelper.add_prop(ysorted, root, "LampCenter", "res://assets/art/props/lampPost.png", Vector2(440, 305), Vector2(10, 6))
-	MapBuilderHelper.add_prop(ysorted, root, "LampSouth", "res://assets/art/props/lampPost.png", Vector2(425, 490), Vector2(10, 6))
-	MapBuilderHelper.add_prop(ysorted, root, "Planter1", "res://assets/art/props/planter.png", Vector2(318, 212), Vector2(28, 8))
-	MapBuilderHelper.add_prop(ysorted, root, "Planter2", "res://assets/art/props/planter.png", Vector2(578, 565), Vector2(28, 8))
-	MapBuilderHelper.add_prop(ysorted, root, "Pot1", "res://assets/art/props/pot.png", Vector2(396, 220), Vector2(14, 6))
-	MapBuilderHelper.add_prop(ysorted, root, "Pot2", "res://assets/art/props/pot.png", Vector2(550, 566), Vector2(14, 6))
+	MapBuilderHelper.add_prop(ysorted, root, "BenchPlazaN", "res://assets/art/props/benchWood.png", Vector2(590, 476), Vector2(26, 8))
+	MapBuilderHelper.add_prop(ysorted, root, "BenchPlazaE", "res://assets/art/props/benchWood.png", Vector2(576, 878), Vector2(26, 8))
+	MapBuilderHelper.add_prop(ysorted, root, "BenchMarket", "res://assets/art/props/benchWood.png", Vector2(704, 562), Vector2(26, 8))
+	MapBuilderHelper.add_prop(ysorted, root, "LampCenter", "res://assets/art/props/lampPost.png", Vector2(460, 586), Vector2(10, 6))
+	MapBuilderHelper.add_prop(ysorted, root, "LampSouth", "res://assets/art/props/lampPost.png", Vector2(476, 922), Vector2(10, 6))
 
-	# Perlengkapan ladang barat & timur (tong air, peti panen sayur, karung gandum, gembor)
-	MapBuilderHelper.add_prop(ysorted, root, "FarmWaterBarrelW", "res://assets/art/props/city/city_water_barrel.png", Vector2(246, 368), Vector2(18, 10))
-	MapBuilderHelper.add_prop(ysorted, root, "FarmCrateW", "res://assets/art/props/city/city_crate_veggies.png", Vector2(244, 268), Vector2(18, 10))
-	MapBuilderHelper.add_prop(ysorted, root, "FarmWaterBarrelE", "res://assets/art/props/city/city_water_barrel.png", Vector2(776, 368), Vector2(18, 10))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "FarmWateringCanE", "res://assets/art/props/city/city_watering_can.png", Vector2(796, 372), 0.72, Vector2.ZERO)
-	MapBuilderHelper.add_prop(ysorted, root, "FarmCrateE", "res://assets/art/props/city/city_crate_veggies.png", Vector2(778, 256), Vector2(18, 10))
-	MapBuilderHelper.add_prop(ysorted, root, "FarmSackE", "res://assets/art/props/city/city_sack_grain.png", Vector2(778, 492), Vector2(16, 10))
-
-	# Kamp Penebang Kayu Desa di tepi hutan barat laut (gudang kayu, gerobak angkut, balok tebang, tunggul cadangan)
-	MapBuilderHelper.add_prop(ysorted, root, "LumberWoodShed", "res://assets/art/props/city/city_wood_shed.png", Vector2(100, 170), Vector2(34, 14))
-	MapBuilderHelper.add_prop(ysorted, root, "LumberHandcart", "res://assets/art/props/city/city_handcart.png", Vector2(174, 174), Vector2(26, 12))
-	MapBuilderHelper.add_prop(ysorted, root, "LumberChopBlock", "res://assets/art/props/village_chop_block.png", Vector2(138, 212), Vector2(18, 10))
-	MapBuilderHelper.add_prop(ysorted, root, "LumberSpareStump", "res://assets/art/props/city/city_chop_stump.png", Vector2(62, 192), Vector2(16, 10))
-
-	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush1", "bush_green", Vector2(166, 104))
-	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush2", "bush_berry", Vector2(274, 202))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush1", "bush_green", Vector2(20, 180))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush2", "bush_berry", Vector2(16, 424))
 	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush3", "bush_green", Vector2(642, 104))
-	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush4", "bush_berry", Vector2(788, 124))
-	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush5", "bush_green", Vector2(306, 434))
-	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush6", "bush_berry", Vector2(412, 518))
-	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush7", "bush_green", Vector2(732, 556))
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "VillageGrass1", "res://assets/art/nature/clutter_thick_grass.png", Vector2(215, 600), 1.0, Vector2.ZERO, -4)
-	MapBuilderHelper.add_scaled_prop(ysorted, root, "VillageGrass2", "res://assets/art/nature/clutter_thick_grass.png", Vector2(824, 306), 1.0, Vector2.ZERO, -4)
+	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush4", "bush_berry", Vector2(804, 132))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush5", "bush_green", Vector2(778, 844))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush6", "bush_berry", Vector2(474, 954))
+	MapBuilderHelper.add_nature_prop(ysorted, root, "VillageBush7", "bush_green", Vector2(772, 536))
+	MapBuilderHelper.add_scaled_prop(ysorted, root, "VillageGrass1", "res://assets/art/nature/clutter_thick_grass.png", Vector2(214, 882), 1.0, Vector2.ZERO, -4)
+	MapBuilderHelper.add_scaled_prop(ysorted, root, "VillageGrass2", "res://assets/art/nature/clutter_thick_grass.png", Vector2(824, 594), 1.0, Vector2.ZERO, -4)
 
 	var market_items: Array[StringName] = [&"potion", &"hi_potion", &"ether", &"bread_mila", &"honey"]
-	var smith_items: Array[StringName] = [&"iron_sword", &"steel_sword", &"iron_spear", &"battle_axe", &"leather_vest", &"iron_chainmail"]
+	var smith_items: Array[StringName] = [&"wood_axe", &"iron_sword", &"steel_sword", &"iron_spear", &"battle_axe", &"leather_vest", &"iron_chainmail"]
 	MapBuilderHelper.add_npc(ysorted, root, "TetuaBram", "npc_elder_name", "res://assets/art/npc/npc_mc_elder.png", "res://data/dialogues/elder_intro.tres", Vector2(486, 145), "down")
-	MapBuilderHelper.add_npc(ysorted, root, "PakDarto", "npc_farmer_name", "res://assets/art/npc/npc_sheet_farmer.png", "res://data/dialogues/farmer_greet.tres", Vector2(315, 250), "right", 16.0)
-	MapBuilderHelper.add_npc(ysorted, root, "Lina", "npc_lina_name", "res://assets/art/npc/npc_mc_girl.png", "res://data/dialogues/villager_greet.tres", Vector2(398, 250), "left", 16.0)
-	MapBuilderHelper.add_npc(ysorted, root, "PakKarta", "npc_karta_name", "res://assets/art/npc/npc_sheet_ps2.png", "res://data/dialogues/karta_greet.tres", Vector2(470, 236), "left")
-	MapBuilderHelper.add_npc(ysorted, root, "KakekWiryo", "npc_wiryo_name", "res://assets/art/npc/npc_sheet_pm2.png", "res://data/dialogues/wiryo_greet.tres", Vector2(600, 380), "down")
-	MapBuilderHelper.add_npc(ysorted, root, "Sekar", "npc_sekar_name", "res://assets/art/npc/npc_sheet_ps1.png", "res://data/dialogues/sekar_greet.tres", Vector2(210, 622), "down")
-	MapBuilderHelper.add_npc(ysorted, root, "MbakAyu", "npc_ayu_name", "res://assets/art/npc/npc_sheet_in1.png", "res://data/dialogues/ayu_greet.tres", Vector2(470, 404), "right")
-	MapBuilderHelper.add_npc(ysorted, root, "BuSari", "npc_merchant_name", "res://assets/art/npc/npc_mc_merchant.png", "res://data/dialogues/merchant_greet.tres", Vector2(730, 245), "down", 0.0, &"village_market", "ui_shop_village", market_items)
-	MapBuilderHelper.add_npc(ysorted, root, "PakBesi", "npc_smith_name", "res://assets/art/npc/npc_sheet_smith.png", "res://data/dialogues/smith_greet.tres", Vector2(876, 558), "left", 0.0, &"village_smith", "ui_shop_smith", smith_items)
-	MapBuilderHelper.add_npc(ysorted, root, "Penjaga", "npc_guard_name", "res://assets/art/npc/npc_sheet_guard.png", "res://data/dialogues/guard_greet.tres", Vector2(468, 650), "right")
-	MapBuilderHelper.add_npc(ysorted, root, "BuLastri", "npc_lastri_name", "res://assets/art/npc/npc_sheet_ps1.png", "res://data/dialogues/lastri_greet.tres", Vector2(828, 302), "right")
-	MapBuilderHelper.add_npc(ysorted, root, "PakTarma", "npc_lumberjack_name", "res://assets/art/npc/npc_sheet_ps2.png", "res://data/dialogues/lumberjack_greet.tres", Vector2(114, 214), "right")
+	MapBuilderHelper.add_npc(ysorted, root, "PakDarto", "npc_farmer_name", "res://assets/art/npc/npc_sheet_farmer.png", "res://data/dialogues/farmer_greet.tres", Vector2(936, 312), "right", 16.0)
+	MapBuilderHelper.add_npc(ysorted, root, "Lina", "npc_lina_name", "res://assets/art/npc/npc_mc_girl.png", "res://data/dialogues/villager_greet.tres", Vector2(232, 274), "down", 16.0)
+	MapBuilderHelper.add_npc(ysorted, root, "PakKarta", "npc_karta_name", "res://assets/art/npc/npc_sheet_ps2.png", "res://data/dialogues/karta_greet.tres", Vector2(524, 526), "left")
+	MapBuilderHelper.add_npc(ysorted, root, "KakekWiryo", "npc_wiryo_name", "res://assets/art/npc/npc_sheet_pm2.png", "res://data/dialogues/wiryo_greet.tres", Vector2(528, 718), "down")
+	MapBuilderHelper.add_npc(ysorted, root, "Sekar", "npc_sekar_name", "res://assets/art/npc/npc_sheet_ps1.png", "res://data/dialogues/sekar_greet.tres", Vector2(204, 616), "down")
+	MapBuilderHelper.add_npc(ysorted, root, "MbakAyu", "npc_ayu_name", "res://assets/art/npc/npc_sheet_in1.png", "res://data/dialogues/ayu_greet.tres", Vector2(492, 688), "right")
+	MapBuilderHelper.add_npc(ysorted, root, "BuSari", "npc_merchant_name", "res://assets/art/npc/npc_mc_merchant.png", "res://data/dialogues/merchant_greet.tres", Vector2(636, 492), "down", 0.0, &"village_market", "ui_shop_village", market_items)
+	MapBuilderHelper.add_npc(ysorted, root, "PakBesi", "npc_smith_name", "res://assets/art/npc/npc_sheet_smith.png", "res://data/dialogues/smith_greet.tres", Vector2(876, 846), "left", 0.0, &"village_smith", "ui_shop_smith", smith_items)
+	MapBuilderHelper.add_npc(ysorted, root, "Penjaga", "npc_guard_name", "res://assets/art/npc/npc_sheet_guard.png", "res://data/dialogues/guard_greet.tres", Vector2(468, 938), "right")
+	MapBuilderHelper.add_npc(ysorted, root, "BuLastri", "npc_lastri_name", "res://assets/art/npc/npc_sheet_ps1.png", "res://data/dialogues/lastri_greet.tres", Vector2(828, 624), "right")
+	MapBuilderHelper.add_npc(ysorted, root, "PakTarma", "npc_lumberjack_name", "res://assets/art/npc/npc_sheet_ps2.png", "res://data/dialogues/lumberjack_greet.tres", Vector2(934, 434), "right")
 
-	MapBuilderHelper.add_chest(ysorted, root, "VillageChest", &"village_c1", &"potion", 2, 25, Vector2(144, 512))
-	MapBuilderHelper.add_animal(ysorted, root, "RabbitV", "rabbit", Vector2(240, 290))
-	MapBuilderHelper.add_animal(ysorted, root, "SquirrelV", "squirrel", Vector2(695, 445))
-	MapBuilderHelper.add_animal(ysorted, root, "DuckV", "duck", Vector2(830, 315))
+	MapBuilderHelper.add_chest(ysorted, root, "VillageChest", &"village_c1", &"potion", 2, 25, Vector2(88, 792))
+	MapBuilderHelper.add_animal(ysorted, root, "RabbitV", "rabbit", Vector2(216, 626))
+	MapBuilderHelper.add_animal(ysorted, root, "SquirrelV", "squirrel", Vector2(736, 514))
+	MapBuilderHelper.add_animal(ysorted, root, "DuckV", "duck", Vector2(830, 620))
+	MapBuilderHelper.add_animal(ysorted, root, "RanchDuck1", "duck", Vector2(318, 254))
+	MapBuilderHelper.add_animal(ysorted, root, "RanchRabbit1", "rabbit", Vector2(375, 257))
 
-	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(512, 428))
-	MapBuilderHelper.add_spawn(spawns, root, "FromGlade", &"from_glade", Vector2(215, 470))
-	MapBuilderHelper.add_spawn(spawns, root, "FromForest", &"from_forest", Vector2(512, 666))
-	MapBuilderHelper.add_spawn(spawns, root, "FromMeadow", &"from_meadow", Vector2(972, 266))
-	MapBuilderHelper.add_spawn(spawns, root, "FromLake", &"from_lake", Vector2(48, 556))
-	MapBuilderHelper.add_spawn(spawns, root, "FromHome", &"from_home", Vector2(414, 478))
-	MapBuilderHelper.add_spawn(spawns, root, "FromInn", &"from_inn", Vector2(573, 196))
+	MapBuilderHelper.add_spawn(spawns, root, "Default", &"default", Vector2(512, 716))
+	MapBuilderHelper.add_spawn(spawns, root, "FromGlade", &"from_glade", Vector2(156, 768))
+	MapBuilderHelper.add_spawn(spawns, root, "FromForest", &"from_forest", Vector2(512, 954))
+	MapBuilderHelper.add_spawn(spawns, root, "FromMeadow", &"from_meadow", Vector2(972, 554))
+	MapBuilderHelper.add_spawn(spawns, root, "FromLake", &"from_lake", Vector2(48, 844))
+	MapBuilderHelper.add_spawn(spawns, root, "FromHome", &"from_home", Vector2(323, 892))
+	MapBuilderHelper.add_spawn(spawns, root, "FromInn", &"from_inn", Vector2(701, 444))
 	MapBuilderHelper.add_spawn(spawns, root, "FromElderHome", &"from_elderhome", Vector2(512, 104))
-	MapBuilderHelper.add_spawn(spawns, root, "FromLinaHome", &"from_linahome", Vector2(449, 200))
+	MapBuilderHelper.add_spawn(spawns, root, "FromLinaHome", &"from_linahome", Vector2(200, 259))
 
-	MapBuilderHelper.add_portal(root, "ToForest", Vector2(504, 710), "res://maps/forest.tscn", &"from_village")
-	MapBuilderHelper.add_portal(root, "ToMeadow", Vector2(1012, 266), "res://maps/meadow.tscn", &"from_village", Vector2(22, 60))
-	MapBuilderHelper.add_portal(root, "ToLake", Vector2(12, 556), "res://maps/lake.tscn", &"from_village", Vector2(22, 60))
-	MapBuilderHelper.add_portal(root, "ToTrainingGlade", Vector2(112, 372), "res://maps/training_glade.tscn", &"from_village", Vector2(24, 24))
-	MapBuilderHelper.add_portal(root, "DoorHome", Vector2(414, 457), "res://maps/interiors/home.tscn", &"default", Vector2(22, 12))
-	MapBuilderHelper.add_portal(root, "DoorInn", Vector2(573, 175), "res://maps/interiors/inn.tscn", &"default", Vector2(22, 12))
+	MapBuilderHelper.add_portal(root, "ToForest", Vector2(504, 998), "res://maps/forest.tscn", &"from_village")
+	MapBuilderHelper.add_portal(root, "ToMeadow", Vector2(1012, 554), "res://maps/meadow.tscn", &"from_village", Vector2(22, 60))
+	MapBuilderHelper.add_portal(root, "ToLake", Vector2(12, 844), "res://maps/lake.tscn", &"from_village", Vector2(22, 60))
+	MapBuilderHelper.add_portal(root, "ToTrainingGlade", Vector2(112, 760), "res://maps/training_glade.tscn", &"from_village", Vector2(24, 24))
+	MapBuilderHelper.add_portal(root, "DoorHome", Vector2(323, 865), "res://maps/interiors/home.tscn", &"default", Vector2(22, 12))
+	MapBuilderHelper.add_portal(root, "DoorInn", Vector2(701, 417), "res://maps/interiors/inn.tscn", &"default", Vector2(22, 12))
 	MapBuilderHelper.add_portal(root, "DoorElderHome", Vector2(512, 74), "res://maps/interiors/elderhome.tscn", &"default", Vector2(28, 14))
-	MapBuilderHelper.add_portal(root, "DoorLinaHome", Vector2(449, 179), "res://maps/interiors/linahome.tscn", &"default", Vector2(22, 12))
+	MapBuilderHelper.add_portal(root, "DoorLinaHome", Vector2(200, 237), "res://maps/interiors/linahome.tscn", &"default", Vector2(22, 12))
 
-	MapBuilderHelper.populate_nature_and_deco(m, &"village", &"village", [Vector2(146, 420), Vector2(506, 375)], [Rect2(96, 350, 108, 140), Rect2(320, 190, 380, 420)])
+	MapBuilderHelper.populate_nature_and_deco(
+		m,
+		&"village",
+		&"village",
+		[Vector2(104, 710), Vector2(512, 656)],
+		[
+			Rect2(40, 632, 128, 114),
+			Rect2(44, 74, 434, 512),
+			Rect2(550, 188, 300, 286),
+			Rect2(174, 636, 582, 284),
+			Rect2(450, 520, 320, 190),
+		]
+	)
 	MapBuilderHelper.add_open_borders(root, &"village")
 	MapBuilderHelper.save_scene(root, "res://maps/village.tscn")

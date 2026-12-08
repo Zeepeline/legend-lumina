@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/layered_building.gd" id="1_yl72x"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/market_pavilion_floor.png" id="2_17whs"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/market_pavilion_back_body.png" id="3_hhh0t"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/market_pavilion_front_counter.png" id="4_cbt04"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/market_pavilion_roof.png" id="5_rr2hd"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_4i6ph"]
+size = Vector2(10, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sqyr2"]
+size = Vector2(10, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_0xg2m"]
+size = Vector2(80, 15)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_0exk1"]
+size = Vector2(100, 76)
+
+[node name="LayeredMarketPavilion" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_yl72x")
+polish_bounds = Rect2(16, 67, 96, 37)
+porch_light_pos = Vector2(0, -45)
+porch_light_scale = Vector2(0.85, 0.5)
+chimney_positions = PackedVector2Array()
+has_dirt_apron = false
+enable_window_glow = false
+
+[node name="PorchFloor" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+texture = ExtResource("2_17whs")
+centered = false
+offset = Vector2(-64, -104)
+
+[node name="Body" type="StaticBody2D" parent="."]
+position = Vector2(0, -30)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="Body"]
+texture_filter = 1
+texture = ExtResource("3_hhh0t")
+centered = false
+offset = Vector2(-64, -74)
+
+[node name="RearPillarLCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(-31, -6)
+shape = SubResource("RectangleShape2D_4i6ph")
+
+[node name="RearPillarRCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(31, -6)
+shape = SubResource("RectangleShape2D_sqyr2")
+
+[node name="FrontRailing" type="StaticBody2D" parent="."]
+position = Vector2(0, -6)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="FrontRailing"]
+texture_filter = 1
+texture = ExtResource("4_cbt04")
+centered = false
+offset = Vector2(-64, -98)
+
+[node name="FrontTableCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(0, -7.5)
+shape = SubResource("RectangleShape2D_0xg2m")
+
+[node name="Roof" type="Sprite2D" parent="."]
+z_index = 5
+texture_filter = 1
+texture = ExtResource("5_rr2hd")
+centered = false
+offset = Vector2(-64, -104)
+
+[node name="RoofFadeArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoofFadeArea"]
+position = Vector2(0, -60)
+shape = SubResource("RectangleShape2D_0exk1")

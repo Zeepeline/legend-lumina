@@ -3,8 +3,6 @@ extends SceneTree
 ## lalu konversi peta percontohan meadow.tscn dari GroundSprite PNG menjadi 100% TileMapLayer murni.
 
 const TILESET_PNG: String = "res://assets/art/ground/lumina_tileset.png"
-const TILESET_ALT_PNG: String = "res://assets/art/ground/lumina_tileset_alt.png"
-const TILESET_V2_PNG: String = "res://assets/art/ground/lumina_tileset_v2.png"
 const TILESET_OUT: String = "res://maps/tilesets/lumina_overworld.tres"
 const MEADOW_SCENE: String = "res://maps/meadow.tscn"
 const MEADOW_PNG: String = "res://assets/art/ground/gnd_meadow_custom.png"
@@ -18,8 +16,9 @@ func _init() -> void:
 		quit(1)
 		return
 	print_rich("[color=green]TileSet tersimpan: %s[/color]" % TILESET_OUT)
-	var saved_ts: TileSet = ResourceLoader.load(TILESET_OUT) as TileSet
-	_convert_meadow(saved_ts if saved_ts != null else ts)
+	if OS.get_environment("TILESET_ONLY") != "1":
+		var saved_ts: TileSet = ResourceLoader.load(TILESET_OUT) as TileSet
+		_convert_meadow(saved_ts if saved_ts != null else ts)
 	quit(0)
 
 
@@ -29,6 +28,9 @@ func _build_tileset() -> TileSet:
 	ts.add_physics_layer(0)
 	ts.set_physics_layer_collision_layer(0, 1)
 	ts.set_physics_layer_collision_mask(0, 0)
+	ts.add_physics_layer(1)
+	ts.set_physics_layer_collision_layer(1, 128)
+	ts.set_physics_layer_collision_mask(1, 0)
 
 	ts.add_terrain_set(0)
 	ts.set_terrain_set_mode(0, TileSet.TERRAIN_MODE_MATCH_CORNERS_AND_SIDES)
@@ -62,10 +64,22 @@ func _build_tileset() -> TileSet:
 		Vector2(-8, -8), Vector2(8, -8), Vector2(8, 8), Vector2(-8, 8),
 	])
 
-	# Baris 10 kol 1..15 = tepi tanggul ladang (mask 4-bit atas=1, kanan=2, bawah=4, kiri=8; kol 0 kosong).
-	for y: int in 11:
+	# Baris 10 kol 1..15 = tepi tanggul ladang (mask 4-bit).
+	# Baris 11..13 = tepi rumput 8-arah v4.
+	# Baris 14..17 = bantaran sungai curam 3/4 Opsi B (autotile 8-arah penuh + varian-1 32-px).
+	# Baris 18 kol 1..15 = transisi dither lembut air dangkal -> air dalam (mask 4-bit).
+	for y: int in 19:
 		for x: int in 16:
-			if (y == 9 and x >= 8) or (y == 10 and x == 0):
+			if (
+				(y == 9 and x >= 8)
+				or (y == 10 and x == 0)
+				or (y == 11 and x == 0)
+				or (y == 13 and x >= 4)
+				or (y == 14 and x == 0)
+				or (y == 15 and x == 0)
+				or (y == 17 and x >= 4)
+				or (y == 18 and x == 0)
+			):
 				continue
 			var coords: Vector2i = Vector2i(x, y)
 			atlas.create_tile(coords)
@@ -86,8 +100,10 @@ func _build_tileset() -> TileSet:
 				]:
 					td.set_terrain_peering_bit(peer as TileSet.CellNeighbor, tid)
 				if y < 2 and x >= 12:
-					td.add_collision_polygon(0)
-					td.set_collision_polygon_points(0, 0, full_poly)
+					# Air memakai physics_layer 1 (Layer 8 "water", bit 128):
+					# menahan karakter darat, tetapi serangan jarak jauh/proyektil meluncur bebas di atas sungai!
+					td.add_collision_polygon(1)
+					td.set_collision_polygon_points(1, 0, full_poly)
 			elif (y == 2 and x < 8) or (y == 3 and x >= 4 and x < 8):
 				# Tebing (baris 2 kol 0..7) & Pagar Kayu (baris 3 kol 4..7) punya tabrakan otomatis
 				td.add_collision_polygon(0)

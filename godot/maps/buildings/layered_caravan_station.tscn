@@ -1,0 +1,201 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/layered_building.gd" id="1_lb_scr"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/caravan_station_porch_floor.png" id="2_porch"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/caravan_station_body.png" id="3_body"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/caravan_station_bay_posts.png" id="4_posts"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/caravan_station_front_railing.png" id="5_rail"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/caravan_station_roof.png" id="6_roof"]
+[ext_resource type="Script" path="res://systems/world/caravan_station_counter.gd" id="7_counter"]
+[ext_resource type="Texture2D" path="res://assets/art/props/bench.png" id="8_bench_tex"]
+[ext_resource type="Script" path="res://systems/world/seat_interactable.gd" id="9_seat"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_depot_main"]
+size = Vector2(228, 84)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bay_rear"]
+size = Vector2(140, 56)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_counter"]
+radius = 30.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_post_l"]
+size = Vector2(12, 9)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_post_c"]
+size = Vector2(13, 9)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_post_r"]
+size = Vector2(11, 53)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rail_l"]
+size = Vector2(147, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rail_r"]
+size = Vector2(147, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_side_l"]
+size = Vector2(8, 117)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_side_r"]
+size = Vector2(8, 117)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bench"]
+size = Vector2(42, 10)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_seat_l"]
+radius = 16.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_seat_r"]
+radius = 16.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_roof_fade"]
+size = Vector2(384, 162)
+
+[node name="LayeredCaravanStation" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_lb_scr")
+polish_bounds = Rect2(14, 214, 436, 134)
+stairs_gap_x = Vector2(162, 301)
+porch_light_pos = Vector2(-73, -118)
+porch_light_scale = Vector2(1.05, 0.65)
+chimney_positions = PackedVector2Array(-165, -350)
+lantern_pos = Vector2(115, -162)
+has_dirt_apron = false
+enable_window_glow = true
+
+[node name="PorchFloor" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+texture = ExtResource("2_porch")
+centered = false
+offset = Vector2(-232, -352)
+
+[node name="Body" type="StaticBody2D" parent="."]
+position = Vector2(0, -122)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="Body"]
+texture_filter = 1
+texture = ExtResource("3_body")
+centered = false
+offset = Vector2(-232, -230)
+
+[node name="DepotMainCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(-72, -42)
+shape = SubResource("RectangleShape2D_depot_main")
+
+[node name="HorseBayRearWallCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(114, -34)
+shape = SubResource("RectangleShape2D_bay_rear")
+
+[node name="CaravanCounterInteractable" type="Area2D" parent="Body"]
+position = Vector2(-73, 4)
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("7_counter")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Body/CaravanCounterInteractable"]
+shape = SubResource("CircleShape2D_counter")
+
+[node name="BayPosts" type="StaticBody2D" parent="."]
+position = Vector2(0, -119)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="BayPosts"]
+texture_filter = 1
+texture = ExtResource("4_posts")
+centered = false
+offset = Vector2(-232, -233)
+
+[node name="BayPostLeftCol" type="CollisionShape2D" parent="BayPosts"]
+position = Vector2(49, -4.5)
+shape = SubResource("RectangleShape2D_post_l")
+
+[node name="BayPostCenterCol" type="CollisionShape2D" parent="BayPosts"]
+position = Vector2(114.5, -4.5)
+shape = SubResource("RectangleShape2D_post_c")
+
+[node name="BayPostRightCol" type="CollisionShape2D" parent="BayPosts"]
+position = Vector2(180.5, -26.5)
+shape = SubResource("RectangleShape2D_post_r")
+
+[node name="FrontRailing" type="StaticBody2D" parent="."]
+position = Vector2(0, -16)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="FrontRailing"]
+texture_filter = 1
+texture = ExtResource("5_rail")
+centered = false
+offset = Vector2(-232, -336)
+
+[node name="FrontRailLeftCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(-144.5, -4)
+shape = SubResource("RectangleShape2D_rail_l")
+
+[node name="FrontRailRightCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(143.5, -4)
+shape = SubResource("RectangleShape2D_rail_r")
+
+[node name="SideRailLeftCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(-214, -59.5)
+shape = SubResource("RectangleShape2D_side_l")
+
+[node name="SideRailRightCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(213, -59.5)
+shape = SubResource("RectangleShape2D_side_r")
+
+[node name="CaravanWaitBench" type="StaticBody2D" parent="."]
+position = Vector2(156, -58)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="CaravanWaitBench"]
+texture_filter = 1
+texture = ExtResource("8_bench_tex")
+offset = Vector2(0, -17)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CaravanWaitBench"]
+position = Vector2(0, -5)
+shape = SubResource("RectangleShape2D_bench")
+
+[node name="SeatLeft" type="Area2D" parent="CaravanWaitBench"]
+position = Vector2(-10, 0)
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("9_seat")
+seat_offset = Vector2(0, 1)
+exit_offset = Vector2(0, 14)
+seat_facing = Vector2(0, 1)
+seat_cushion_y = -13.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CaravanWaitBench/SeatLeft"]
+shape = SubResource("CircleShape2D_seat_l")
+
+[node name="SeatRight" type="Area2D" parent="CaravanWaitBench"]
+position = Vector2(10, 0)
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("9_seat")
+seat_offset = Vector2(0, 1)
+exit_offset = Vector2(0, 14)
+seat_facing = Vector2(0, 1)
+seat_cushion_y = -13.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CaravanWaitBench/SeatRight"]
+shape = SubResource("CircleShape2D_seat_r")
+
+[node name="Roof" type="Sprite2D" parent="."]
+z_index = 5
+texture_filter = 1
+texture = ExtResource("6_roof")
+centered = false
+offset = Vector2(-232, -352)
+
+[node name="RoofFadeArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoofFadeArea"]
+position = Vector2(0, -259)
+shape = SubResource("RectangleShape2D_roof_fade")

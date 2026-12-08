@@ -11,9 +11,19 @@ const DISTRICTS: Array[String] = ["kgate", "kpasar", "kpermukiman", "kbawah", "k
 
 
 func _init() -> void:
-	for rid: String in DISTRICTS:
+	var only_map: String = OS.get_environment("ONLY_MAP").strip_edges()
+	var targets: Array[String] = DISTRICTS
+	if not only_map.is_empty():
+		var filtered: Array[String] = []
+		for part: String in only_map.split(",", false):
+			var p: String = part.strip_edges()
+			if DISTRICTS.has(p):
+				filtered.append(p)
+		if not filtered.is_empty():
+			targets = filtered
+	for rid: String in targets:
 		_fix_district(rid)
-	print_rich("[color=green]fix_city_tiles: seluruh 5 distrik kota selesai diperbaiki.[/color]")
+	print_rich("[color=green]fix_city_tiles: %d distrik kota selesai diperbaiki.[/color]" % targets.size())
 	quit(0)
 
 
@@ -103,7 +113,7 @@ func _fix_district(rid: String) -> void:
 		if ge != null:
 			for cell: Vector2i in ge.get_used_cells():
 				var ac: Vector2i = ge.get_cell_atlas_coords(cell)
-				if ac.y == 4:
+				if ac.y == 4 or (ac.y >= 11 and ac.y <= 13):
 					ge.erase_cell(cell)
 
 		print_rich("[b]%s[/b]: %d sel GroundTerrain dirapikan" % [rid, changed])

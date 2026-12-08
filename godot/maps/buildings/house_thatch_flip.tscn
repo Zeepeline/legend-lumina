@@ -4,10 +4,10 @@
 [ext_resource type="Texture2D" path="res://assets/art/buildings/sp_house_thatch.png" id="2_uogw0"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_y11db"]
-size = Vector2(102, 44)
+size = Vector2(92, 42)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_17ef3"]
-size = Vector2(114, 104)
+size = Vector2(104, 70)
 
 [node name="House Thatch Flip" type="StaticBody2D"]
 collision_mask = 0
@@ -15,11 +15,11 @@ script = ExtResource("1_ydeyf")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource("2_uogw0")
-offset = Vector2(0, -78)
+offset = Vector2(0, -60)
 flip_h = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -24)
+position = Vector2(0, -23)
 shape = SubResource("RectangleShape2D_y11db")
 
 [node name="FadeArea" type="Area2D" parent="."]
@@ -27,5 +27,5 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea"]
-position = Vector2(0, -100)
+position = Vector2(0, -81)
 shape = SubResource("RectangleShape2D_17ef3")

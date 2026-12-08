@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/interior/int_room1.png" id="1_ehq6c"]
+[ext_resource type="Texture2D" path="res://assets/art/interior/layered/linahome_bg.png" id="1_ehq6c"]
 [ext_resource type="PackedScene" path="res://systems/npc/npc.tscn" id="2_0r6ct"]
 [ext_resource type="Script" path="res://systems/npc/npc.gd" id="3_nu0ea"]
 [ext_resource type="Texture2D" path="res://assets/art/npc/npc_mom.png" id="4_jvurt"]
@@ -10,60 +10,66 @@
 [ext_resource type="Script" path="res://systems/world/portal.gd" id="8_mc1ro"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_a28vd"]
-size = Vector2(127, 42)
+size = Vector2(320, 62)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_k4nvs"]
-size = Vector2(10, 111)
+size = Vector2(16, 224)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_0bmip"]
-size = Vector2(10, 111)
+size = Vector2(16, 224)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1mcb1"]
-size = Vector2(55, 19)
+size = Vector2(143, 18)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_40awt"]
-size = Vector2(44, 19)
+size = Vector2(143, 18)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_qw3gc"]
-size = Vector2(24, 14)
+size = Vector2(72, 30)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wn4gj"]
-size = Vector2(22, 11)
+size = Vector2(34, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i35ja"]
-size = Vector2(42, 22)
+size = Vector2(32, 44)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_7vrme"]
-size = Vector2(14, 28)
+size = Vector2(92, 44)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_4t2pi"]
-size = Vector2(14, 20)
+size = Vector2(16, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_qvajh"]
+size = Vector2(36, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_v7y4u"]
+size = Vector2(16, 22)
 
 [node name="LinaHome" type="Node2D"]
 metadata/is_indoor = true
-metadata/camera_zoom = 2.0
-metadata/map_bounds = Rect2i(0, 0, 127, 111)
+metadata/camera_zoom = 1.45
+metadata/map_bounds = Rect2i(0, 0, 320, 224)
 
 [node name="Backdrop" type="ColorRect" parent="."]
 z_index = -5
 offset_left = -240.0
 offset_top = -160.0
-offset_right = 367.0
-offset_bottom = 271.0
+offset_right = 560.0
+offset_bottom = 384.0
 color = Color(0.05, 0.03, 0.03, 1)
 
 [node name="RoomBg" type="Sprite2D" parent="."]
 z_index = -2
 texture = ExtResource("1_ehq6c")
 centered = false
-flip_h = true
 
 [node name="YSorted" type="Node2D" parent="."]
 y_sort_enabled = true
 
 [node name="BuWulan" type="CharacterBody2D" parent="YSorted" instance=ExtResource("2_0r6ct")]
-position = Vector2(88, 54)
+position = Vector2(160, 96)
 collision_layer = 8
+collision_mask = 129
 script = ExtResource("3_nu0ea")
 npc_name_key = "npc_mom_name"
 sprite_sheet = ExtResource("4_jvurt")
@@ -73,58 +79,61 @@ dialogue = ExtResource("5_qchue")
 collision_mask = 0
 
 [node name="Wall_0" type="CollisionShape2D" parent="Borders"]
-position = Vector2(63.5, 21)
+position = Vector2(160, 31)
 shape = SubResource("RectangleShape2D_a28vd")
 
 [node name="Wall_1" type="CollisionShape2D" parent="Borders"]
-position = Vector2(5, 55.5)
+position = Vector2(8, 112)
 shape = SubResource("RectangleShape2D_k4nvs")
 
 [node name="Wall_2" type="CollisionShape2D" parent="Borders"]
-position = Vector2(122, 55.5)
+position = Vector2(312, 112)
 shape = SubResource("RectangleShape2D_0bmip")
 
 [node name="Wall_3" type="CollisionShape2D" parent="Borders"]
-position = Vector2(27.5, 101.5)
+position = Vector2(71.5, 215)
 shape = SubResource("RectangleShape2D_1mcb1")
 
 [node name="Wall_4" type="CollisionShape2D" parent="Borders"]
-position = Vector2(105, 101.5)
+position = Vector2(248.5, 215)
 shape = SubResource("RectangleShape2D_40awt")
 
 [node name="Wall_5" type="CollisionShape2D" parent="Borders"]
-position = Vector2(22, 49)
+position = Vector2(60, 71)
 shape = SubResource("RectangleShape2D_qw3gc")
 
 [node name="Wall_6" type="CollisionShape2D" parent="Borders"]
-position = Vector2(21, 61.5)
+position = Vector2(241, 64)
 shape = SubResource("RectangleShape2D_wn4gj")
 
 [node name="Wall_7" type="CollisionShape2D" parent="Borders"]
-position = Vector2(73, 67)
+position = Vector2(284, 92)
 shape = SubResource("RectangleShape2D_i35ja")
 
 [node name="Wall_8" type="CollisionShape2D" parent="Borders"]
-position = Vector2(110, 78)
+position = Vector2(160, 138)
 shape = SubResource("RectangleShape2D_7vrme")
 
 [node name="Wall_9" type="CollisionShape2D" parent="Borders"]
-position = Vector2(17, 82)
+position = Vector2(32, 155)
 shape = SubResource("RectangleShape2D_4t2pi")
+
+[node name="Wall_10" type="CollisionShape2D" parent="Borders"]
+position = Vector2(42, 190)
+shape = SubResource("RectangleShape2D_qvajh")
+
+[node name="Wall_11" type="CollisionShape2D" parent="Borders"]
+position = Vector2(286, 191)
+shape = SubResource("RectangleShape2D_v7y4u")
 
 [node name="SpawnPoints" type="Node2D" parent="."]
 
 [node name="Default" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(69, 86)
+position = Vector2(160, 188)
 script = ExtResource("6_1mnw0")
-
-[node name="FromGallery" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(82, 56)
-script = ExtResource("6_1mnw0")
-spawn_id = &"from_gallery"
 
 [node name="ToVillage" type="Area2D" parent="." instance=ExtResource("7_dy0ye")]
-position = Vector2(69, 102)
+position = Vector2(160, 214)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("8_mc1ro")

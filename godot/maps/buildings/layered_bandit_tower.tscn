@@ -1,0 +1,98 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/layered_building.gd" id="1_lb_scr"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/wild_bandit_tower_porch_floor.png" id="2_porch"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/wild_bandit_tower_body.png" id="3_body"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/wild_bandit_tower_front_railing.png" id="4_rail"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/wild_bandit_tower_roof.png" id="5_roof"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_main"]
+size = Vector2(42, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rail_l"]
+size = Vector2(18, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rail_r"]
+size = Vector2(18, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_side_l"]
+size = Vector2(6, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_side_r"]
+size = Vector2(6, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_roof_fade"]
+size = Vector2(72, 60)
+
+[node name="LayeredBanditTower" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_lb_scr")
+polish_bounds = Rect2(8, 108, 64, 30)
+stairs_gap_x = Vector2(25, 55)
+porch_light_pos = Vector2(0, -76)
+porch_light_scale = Vector2(0.85, 0.55)
+lantern_pos = Vector2(-29, -86)
+has_dirt_apron = true
+enable_window_glow = true
+
+[node name="PorchFloor" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+texture = ExtResource("2_porch")
+centered = false
+offset = Vector2(-40, -140)
+
+[node name="Body" type="StaticBody2D" parent="."]
+position = Vector2(0, -16)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="Body"]
+texture_filter = 1
+texture = ExtResource("3_body")
+centered = false
+offset = Vector2(-40, -124)
+
+[node name="WallMainCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(2, -14)
+shape = SubResource("RectangleShape2D_wall_main")
+
+[node name="FrontRailing" type="StaticBody2D" parent="."]
+position = Vector2(0, -6)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="FrontRailing"]
+texture_filter = 1
+texture = ExtResource("4_rail")
+centered = false
+offset = Vector2(-40, -134)
+
+[node name="FrontRailLeftCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(-24, -4)
+shape = SubResource("RectangleShape2D_rail_l")
+
+[node name="FrontRailRightCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(24, -4)
+shape = SubResource("RectangleShape2D_rail_r")
+
+[node name="SideRailLeftCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(-31, -11)
+shape = SubResource("RectangleShape2D_side_l")
+
+[node name="SideRailRightCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(31, -11)
+shape = SubResource("RectangleShape2D_side_r")
+
+[node name="Roof" type="Sprite2D" parent="."]
+z_index = 5
+texture_filter = 1
+texture = ExtResource("5_roof")
+centered = false
+offset = Vector2(-40, -140)
+
+[node name="RoofFadeArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoofFadeArea"]
+position = Vector2(0, -108)
+shape = SubResource("RectangleShape2D_roof_fade")

@@ -1,0 +1,59 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://systems/world/founder_statue_rig.gd" id="1_rig"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_city_founder_statue_base.png" id="2_base"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_city_founder_statue_body.png" id="3_body"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_city_founder_statue_top.png" id="4_top"]
+[ext_resource type="Script" path="res://systems/world/founder_statue_plaque.gd" id="5_plaque"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_statue_solid"]
+size = Vector2(148, 86)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_plaque"]
+radius = 36.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_top_fade"]
+size = Vector2(116, 104)
+
+[node name="FounderStatue" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_rig")
+
+[node name="BaseSprite" type="Sprite2D" parent="."]
+z_index = -1
+texture = ExtResource("2_base")
+offset = Vector2(0, -104)
+
+[node name="Body" type="StaticBody2D" parent="."]
+position = Vector2(0, -62)
+collision_mask = 0
+
+[node name="BodySprite" type="Sprite2D" parent="Body"]
+texture = ExtResource("3_body")
+offset = Vector2(0, -42)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Body"]
+position = Vector2(0, 2)
+shape = SubResource("RectangleShape2D_statue_solid")
+
+[node name="PlaqueInteractable" type="Area2D" parent="Body"]
+position = Vector2(0, 62)
+script = ExtResource("5_plaque")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Body/PlaqueInteractable"]
+shape = SubResource("CircleShape2D_plaque")
+
+[node name="TopFade" type="Sprite2D" parent="."]
+z_index = 2
+texture = ExtResource("4_top")
+offset = Vector2(0, -104)
+
+[node name="TopFadeArea" type="Area2D" parent="."]
+position = Vector2(0, -148)
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TopFadeArea"]
+shape = SubResource("RectangleShape2D_top_fade")
+
+[node name="VisibleOnScreenNotifier2D" type="VisibleOnScreenNotifier2D" parent="."]
+rect = Rect2(-120, -236, 240, 256)

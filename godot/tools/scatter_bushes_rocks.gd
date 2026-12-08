@@ -102,7 +102,7 @@ func _scatter_region(rid: String) -> Vector2i:
 
 	if rid == "village":
 		# Alun-alun Sumur Desa tetap lapang sesuai village-organic-layout
-		forbidden_rects.append(Rect2(512.0 - 92.0, 345.0 - 74.0, 184.0, 148.0))
+		forbidden_rects.append(Rect2(512.0 - 92.0, 656.0 - 74.0, 184.0, 148.0))
 
 	for ch: Node in ysorted.get_children():
 		if not (ch is Node2D):
@@ -110,7 +110,7 @@ func _scatter_region(rid: String) -> Vector2i:
 		var n2: Node2D = ch as Node2D
 		if ch is SproutTree:
 			trees.append(n2.position)
-		elif ch is BuildingProp or ch is ModularHouse or _looks_like_structure(ch.name):
+		elif ch is BuildingProp or ch is LayeredBuilding or ch is ModularHouse or _looks_like_structure(ch.name):
 			forbidden_rects.append(_estimate_structure_rect(n2).grow(12.0))
 		elif ch.name.begins_with("NatDeco_"):
 			deco_pts.append(n2.position)
@@ -449,6 +449,12 @@ func _looks_like_structure(node_name: String) -> bool:
 
 
 func _estimate_structure_rect(n2: Node2D) -> Rect2:
+	if n2 is LayeredBuilding:
+		var psp: Sprite2D = n2.get_node_or_null(^"PorchFloor") as Sprite2D
+		if psp != null and psp.texture != null:
+			var psz: Vector2 = psp.texture.get_size() * psp.scale.abs()
+			var ptl: Vector2 = n2.position + psp.position + psp.offset - (psz * 0.5 if psp.centered else Vector2.ZERO)
+			return Rect2(ptl, Vector2(psz.x, psz.y + 34.0))
 	for ch: Node in n2.get_children():
 		if ch is Sprite2D:
 			var spr: Sprite2D = ch as Sprite2D

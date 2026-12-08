@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_gatehouse.png" id="2_dv2hw"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_3kemv"]
-size = Vector2(158.4, 140)
+size = Vector2(211.2, 220)
 
 [node name="Gatehouse" type="StaticBody2D"]
 collision_mask = 0
@@ -12,12 +12,12 @@ script = ExtResource("1_ojr6y")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource("2_dv2hw")
-offset = Vector2(0, -74)
+offset = Vector2(0, -114)
 
 [node name="FadeArea" type="Area2D" parent="."]
 collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea"]
-position = Vector2(0, -74)
+position = Vector2(0, -114)
 shape = SubResource("RectangleShape2D_3kemv")

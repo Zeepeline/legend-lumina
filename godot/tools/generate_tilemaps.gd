@@ -216,108 +216,64 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 					bnode.scale = Vector2(br_rect.size) / btex.get_size()
 					bnode.z_index = -5
 
-	# 3c) Pastikan aliran sungai menyambung mulus di bawah setiap jembatan kayu (Bridge_*)
+	# 3c) Pastikan aliran sungai menyambung mulus di bawah setiap jembatan kayu horizontal (Bridge_*)
 	for ch: Node in root.get_children():
 		if ch is Sprite2D and ch.name.begins_with("Bridge"):
 			var bspr: Sprite2D = ch as Sprite2D
 			if bspr.texture != null:
 				var bsz: Vector2 = bspr.texture.get_size() * bspr.scale
+				if bsz.y >= bsz.x:
+					continue
 				var bx0: int = int(bspr.position.x / 16.0)
 				var by0: int = int(bspr.position.y / 16.0)
 				var bx1: int = int((bspr.position.x + bsz.x) / 16.0)
 				var by1: int = int((bspr.position.y + bsz.y) / 16.0)
-				# Isi bagian tengah jembatan (sisakan 1 ubin ujung pangkal jembatan untuk daratan)
+				# Isi bagian tengah jembatan horizontal (sisakan 1 ubin ujung pangkal jembatan untuk daratan)
 				# dan sambungkan otomatis celah pasir/rumput hingga 8 ubin (dengan toleransi belokan +-2 ubin)
-				# ke aliran sungai utama di kiri/kanan (atau atas/bawah) jembatan.
-				if bsz.y > bsz.x:
-					var mid_r: int = int((by0 + by1) * 0.5)
-					for r: int in range(maxi(0, by0 + 1), mini(rows, by1 - 1)):
-						for c: int in range(maxi(0, bx0), mini(cols, bx1 + 1)):
-							kind[r * cols + c] = 2
-					# Cari air terdekat di kiri (hingga 8 ubin, toleransi +-2 baris) lalu sambungkan selebar 3 ubin
-					var found_l: Vector2i = Vector2i(-1, -1)
-					for step: int in range(1, 9):
-						var cc: int = bx0 - step
-						if cc < 0:
-							break
-						for dr: int in [0, -1, 1, -2, 2]:
-							var rr: int = mid_r + dr
-							if rr >= 0 and rr < rows and kind[rr * cols + cc] == 2:
-								found_l = Vector2i(cc, rr)
-								break
-						if found_l.x >= 0:
-							break
-					if found_l.x >= 0:
-						for cc: int in range(found_l.x, bx0 + 1):
-							var t_lerp: float = float(cc - found_l.x) / maxf(1.0, float(bx0 - found_l.x))
-							var cr: int = int(round(lerpf(float(found_l.y), float(mid_r), t_lerp)))
-							for dr: int in [-1, 0, 1]:
-								var rr: int = clampi(cr + dr, 0, rows - 1)
-								kind[rr * cols + cc] = 2
-					# Cari air terdekat di kanan (hingga 8 ubin, toleransi +-2 baris)
-					var found_r: Vector2i = Vector2i(-1, -1)
-					for step: int in range(1, 9):
-						var cc: int = bx1 + step
-						if cc >= cols:
-							break
-						for dr: int in [0, -1, 1, -2, 2]:
-							var rr: int = mid_r + dr
-							if rr >= 0 and rr < rows and kind[rr * cols + cc] == 2:
-								found_r = Vector2i(cc, rr)
-								break
-						if found_r.x >= 0:
-							break
-					if found_r.x >= 0:
-						for cc: int in range(bx1, found_r.x + 1):
-							var t_lerp: float = float(cc - bx1) / maxf(1.0, float(found_r.x - bx1))
-							var cr: int = int(round(lerpf(float(mid_r), float(found_r.y), t_lerp)))
-							for dr: int in [-1, 0, 1]:
-								var rr: int = clampi(cr + dr, 0, rows - 1)
-								kind[rr * cols + cc] = 2
-				else:
-					var mid_c: int = int((bx0 + bx1) * 0.5)
-					for r: int in range(maxi(0, by0), mini(rows, by1 + 1)):
-						for c: int in range(maxi(0, bx0 + 1), mini(cols, bx1 - 1)):
-							kind[r * cols + c] = 2
-					# Cari air terdekat di atas & bawah (hingga 8 ubin, toleransi +-2 kolom)
-					var found_t: Vector2i = Vector2i(-1, -1)
-					for step: int in range(1, 9):
-						var rr: int = by0 - step
-						if rr < 0:
-							break
-						for dc: int in [0, -1, 1, -2, 2]:
-							var cc: int = mid_c + dc
-							if cc >= 0 and cc < cols and kind[rr * cols + cc] == 2:
-								found_t = Vector2i(cc, rr)
-								break
-						if found_t.y >= 0:
+				# ke aliran sungai utama di atas/bawah jembatan.
+				var mid_c: int = int((bx0 + bx1) * 0.5)
+				for r: int in range(maxi(0, by0), mini(rows, by1 + 1)):
+					for c: int in range(maxi(0, bx0 + 1), mini(cols, bx1 - 1)):
+						kind[r * cols + c] = 2
+				# Cari air terdekat di atas & bawah (hingga 8 ubin, toleransi +-2 kolom)
+				var found_t: Vector2i = Vector2i(-1, -1)
+				for step: int in range(1, 9):
+					var rr: int = by0 - step
+					if rr < 0:
+						break
+					for dc: int in [0, -1, 1, -2, 2]:
+						var cc: int = mid_c + dc
+						if cc >= 0 and cc < cols and kind[rr * cols + cc] == 2:
+							found_t = Vector2i(cc, rr)
 							break
 					if found_t.y >= 0:
-						for rr: int in range(found_t.y, by0 + 1):
-							var t_lerp: float = float(rr - found_t.y) / maxf(1.0, float(by0 - found_t.y))
-							var cc_mid: int = int(round(lerpf(float(found_t.x), float(mid_c), t_lerp)))
-							for dc: int in [-1, 0, 1]:
-								var cc: int = clampi(cc_mid + dc, 0, cols - 1)
-								kind[rr * cols + cc] = 2
-					var found_b: Vector2i = Vector2i(-1, -1)
-					for step: int in range(1, 9):
-						var rr: int = by1 + step
-						if rr >= rows:
-							break
-						for dc: int in [0, -1, 1, -2, 2]:
-							var cc: int = mid_c + dc
-							if cc >= 0 and cc < cols and kind[rr * cols + cc] == 2:
-								found_b = Vector2i(cc, rr)
-								break
-						if found_b.y >= 0:
+						break
+				if found_t.y >= 0:
+					for rr: int in range(found_t.y, by0 + 1):
+						var t_lerp: float = float(rr - found_t.y) / maxf(1.0, float(by0 - found_t.y))
+						var cc_mid: int = int(round(lerpf(float(found_t.x), float(mid_c), t_lerp)))
+						for dc: int in [-1, 0, 1]:
+							var cc: int = clampi(cc_mid + dc, 0, cols - 1)
+							kind[rr * cols + cc] = 2
+				var found_b: Vector2i = Vector2i(-1, -1)
+				for step: int in range(1, 9):
+					var rr: int = by1 + step
+					if rr >= rows:
+						break
+					for dc: int in [0, -1, 1, -2, 2]:
+						var cc: int = mid_c + dc
+						if cc >= 0 and cc < cols and kind[rr * cols + cc] == 2:
+							found_b = Vector2i(cc, rr)
 							break
 					if found_b.y >= 0:
-						for rr: int in range(by1, found_b.y + 1):
-							var t_lerp: float = float(rr - by1) / maxf(1.0, float(found_b.y - by1))
-							var cc_mid: int = int(round(lerpf(float(mid_c), float(found_b.x), t_lerp)))
-							for dc: int in [-1, 0, 1]:
-								var cc: int = clampi(cc_mid + dc, 0, cols - 1)
-								kind[rr * cols + cc] = 2
+						break
+				if found_b.y >= 0:
+					for rr: int in range(by1, found_b.y + 1):
+						var t_lerp: float = float(rr - by1) / maxf(1.0, float(found_b.y - by1))
+						var cc_mid: int = int(round(lerpf(float(mid_c), float(found_b.x), t_lerp)))
+						for dc: int in [-1, 0, 1]:
+							var cc: int = clampi(cc_mid + dc, 0, cols - 1)
+							kind[rr * cols + cc] = 2
 
 	# 3d) Tanah terbuka kontekstual: aktivitas desa dan kondisi lingkungan alam liar.
 	# Hanya mengganti rumput, sehingga jalan dan air selalu memiliki prioritas lebih tinggi.
@@ -417,20 +373,7 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 				else:
 					terrain.set_cell(Vector2i(c, r), 0, Vector2i(4 + v, 0))
 			else:
-				var near_water: bool = false
-				if rid != "snow" and rid != "swamp" and not is_city:
-					for oy: int in [-1, 0, 1]:
-						for ox: int in [-1, 0, 1]:
-							var rr: int = r + oy
-							var cc: int = c + ox
-							if rr >= 0 and rr < rows and cc >= 0 and cc < cols and kind[rr * cols + cc] == 2:
-								near_water = true
-								break
-						if near_water:
-							break
-				if near_water:
-					terrain.set_cell(Vector2i(c, r), 0, Vector2i(8 + v, 0))
-				elif rid == "snow":
+				if rid == "snow":
 					terrain.set_cell(Vector2i(c, r), 0, Vector2i(4 + v, 1))
 				elif rid == "swamp":
 					terrain.set_cell(Vector2i(c, r), 0, Vector2i(8 + v, 1))
@@ -447,48 +390,69 @@ func _convert_region(rid: String, ts: TileSet) -> void:
 			for fc: Vector2i in farm_tml.get_used_cells():
 				is_farm_cell[fc] = true
 
-	# Lukis pinggiran rumput bergerigi (Baris 4) & tepian pantai pasir-sungai (Baris 5) dengan variasi flip acak
+	# Lukis tepian rumput 8-arah (Baris 4 & 11..13), bantaran sungai curam 3/4 Opsi B (Baris 14..17), & dither air dalam (Baris 18)
+	var use_steep_bank: bool = rid != "snow" and rid != "swamp" and not is_city
 	for r: int in rows:
 		for c: int in cols:
 			if is_farm_cell.has(Vector2i(c, r)):
 				continue
 			var h: int = abs((c * 37 + r * 73 + c * r * 11))
 			if kind[r * cols + c] == 2:
-				# Tepian pantai (Baris 5) pada ubin air yang menyentuh daratan/pasir
-				var smask: int = 0
-				if r > 0 and kind[(r - 1) * cols + c] != 2:
-					smask |= 1
-				if c < cols - 1 and kind[r * cols + (c + 1)] != 2:
-					smask |= 2
-				if r < rows - 1 and kind[(r + 1) * cols + c] != 2:
-					smask |= 4
-				if c > 0 and kind[r * cols + (c - 1)] != 2:
-					smask |= 8
-				if smask > 0:
-					var alt_s: int = 0
-					if (smask == 1 or smask == 4) and (h % 2 == 1):
-						alt_s = TileSetAtlasSource.TRANSFORM_FLIP_H
-					elif (smask == 2 or smask == 8) and (h % 2 == 1):
-						alt_s = TileSetAtlasSource.TRANSFORM_FLIP_V
-					edge_layer.set_cell(Vector2i(c, r), 0, Vector2i(smask, 5), alt_s)
-			elif rid != "snow" and rid != "swamp" and not is_grass_cell[r * cols + c]:
-				# Pinggiran rumput bergerigi (Baris 4) pada ubin jalan/pasir yang menyentuh rumput
-				var gmask: int = 0
-				if r > 0 and is_grass_cell[(r - 1) * cols + c]:
-					gmask |= 1
-				if c < cols - 1 and is_grass_cell[r * cols + (c + 1)]:
-					gmask |= 2
-				if r < rows - 1 and is_grass_cell[(r + 1) * cols + c]:
-					gmask |= 4
-				if c > 0 and is_grass_cell[r * cols + (c - 1)]:
-					gmask |= 8
-				if gmask > 0:
-					var alt_g: int = 0
-					if (gmask == 1 or gmask == 4) and (h % 2 == 1):
-						alt_g = TileSetAtlasSource.TRANSFORM_FLIP_H
-					elif (gmask == 2 or gmask == 8) and (h % 2 == 1):
-						alt_g = TileSetAtlasSource.TRANSFORM_FLIP_V
-					edge_layer.set_cell(Vector2i(c, r), 0, Vector2i(gmask, 4), alt_g)
+				if use_steep_bank:
+					var bn: bool = r > 0 and kind[(r - 1) * cols + c] != 2
+					var be: bool = c < cols - 1 and kind[r * cols + (c + 1)] != 2
+					var bs: bool = r < rows - 1 and kind[(r + 1) * cols + c] != 2
+					var bw: bool = c > 0 and kind[r * cols + (c - 1)] != 2
+					var bnw: bool = r > 0 and c > 0 and kind[(r - 1) * cols + (c - 1)] != 2
+					var bne: bool = r > 0 and c < cols - 1 and kind[(r - 1) * cols + (c + 1)] != 2
+					var bse: bool = r < rows - 1 and c < cols - 1 and kind[(r + 1) * cols + (c + 1)] != 2
+					var bsw: bool = r < rows - 1 and c > 0 and kind[(r + 1) * cols + (c - 1)] != 2
+					var b_atlas: Vector2i = MapBuilderHelper.bank_edge_8dir(bn, be, bs, bw, bnw, bne, bse, bsw, ((c + r) & 1) == 1)
+					if b_atlas.x >= 0:
+						edge_layer.set_cell(Vector2i(c, r), 0, b_atlas, 0)
+					elif terrain.get_cell_atlas_coords(Vector2i(c, r)).y == 1:
+						var wd: int = 0
+						if r > 0 and kind[(r - 1) * cols + c] == 2 and terrain.get_cell_atlas_coords(Vector2i(c, r - 1)).y == 0:
+							wd |= 1
+						if c < cols - 1 and kind[r * cols + (c + 1)] == 2 and terrain.get_cell_atlas_coords(Vector2i(c + 1, r)).y == 0:
+							wd |= 2
+						if r < rows - 1 and kind[(r + 1) * cols + c] == 2 and terrain.get_cell_atlas_coords(Vector2i(c, r + 1)).y == 0:
+							wd |= 4
+						if c > 0 and kind[r * cols + (c - 1)] == 2 and terrain.get_cell_atlas_coords(Vector2i(c - 1, r)).y == 0:
+							wd |= 8
+						if wd > 0:
+							edge_layer.set_cell(Vector2i(c, r), 0, Vector2i(wd, 18), 0)
+				else:
+					# Tepian pantai datar (Baris 5) untuk bioma salju/rawa/kota
+					var smask: int = 0
+					if r > 0 and kind[(r - 1) * cols + c] != 2:
+						smask |= 1
+					if c < cols - 1 and kind[r * cols + (c + 1)] != 2:
+						smask |= 2
+					if r < rows - 1 and kind[(r + 1) * cols + c] != 2:
+						smask |= 4
+					if c > 0 and kind[r * cols + (c - 1)] != 2:
+						smask |= 8
+					if smask > 0:
+						var alt_s: int = 0
+						if (smask == 1 or smask == 4) and (h % 2 == 1):
+							alt_s = TileSetAtlasSource.TRANSFORM_FLIP_H
+						elif (smask == 2 or smask == 8) and (h % 2 == 1):
+							alt_s = TileSetAtlasSource.TRANSFORM_FLIP_V
+						edge_layer.set_cell(Vector2i(c, r), 0, Vector2i(smask, 5), alt_s)
+			elif rid != "snow" and rid != "swamp" and not is_city and not is_grass_cell[r * cols + c]:
+				# Tepian rumput organik 8-arah penuh (Baris 4 & 11..13) pada ubin jalan/pasir yang menyentuh rumput
+				var gn: bool = r > 0 and is_grass_cell[(r - 1) * cols + c]
+				var ge_b: bool = c < cols - 1 and is_grass_cell[r * cols + (c + 1)]
+				var gs_b: bool = r < rows - 1 and is_grass_cell[(r + 1) * cols + c]
+				var gw_b: bool = c > 0 and is_grass_cell[r * cols + (c - 1)]
+				var gnw: bool = r > 0 and c > 0 and is_grass_cell[(r - 1) * cols + (c - 1)]
+				var gne: bool = r > 0 and c < cols - 1 and is_grass_cell[(r - 1) * cols + (c + 1)]
+				var gse: bool = r < rows - 1 and c < cols - 1 and is_grass_cell[(r + 1) * cols + (c + 1)]
+				var gsw: bool = r < rows - 1 and c > 0 and is_grass_cell[(r + 1) * cols + (c - 1)]
+				var g_atlas: Vector2i = MapBuilderHelper.grass_edge_8dir(gn, ge_b, gs_b, gw_b, gnw, gne, gse, gsw, ((c + r) & 1) == 1)
+				if g_atlas.x >= 0:
+					edge_layer.set_cell(Vector2i(c, r), 0, g_atlas, 0)
 				elif kind[r * cols + c] == 0:
 					# Ubin pasir yang menyentuh jalan tanah -> transisi lembut tanah-pasir (Baris 6)
 					var dmask: int = 0

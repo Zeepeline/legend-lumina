@@ -4,10 +4,10 @@
 [ext_resource type="Texture2D" path="res://assets/art/buildings/sp_blacksmith_forge.png" id="2_le6st"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_q8w3i"]
-size = Vector2(104, 46)
+size = Vector2(138, 46)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ssetn"]
-size = Vector2(116, 106)
+size = Vector2(150, 106)
 
 [node name="Blacksmith" type="StaticBody2D"]
 collision_mask = 0

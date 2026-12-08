@@ -1,139 +1,384 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/interior/int_room2.png" id="1_wn3d6"]
-[ext_resource type="PackedScene" path="res://systems/npc/npc.tscn" id="2_ht6b0"]
-[ext_resource type="Script" path="res://systems/npc/npc.gd" id="3_eoror"]
-[ext_resource type="Texture2D" path="res://assets/art/npc/npc_inn.png" id="4_mffqs"]
-[ext_resource type="Resource" path="res://data/dialogues/inn_greet.tres" id="5_tv522"]
-[ext_resource type="Script" path="res://systems/world/bed_interactable.gd" id="6_2crwv"]
-[ext_resource type="Script" path="res://systems/world/spawn_point.gd" id="7_ollyx"]
-[ext_resource type="PackedScene" path="res://systems/world/portal.tscn" id="8_x1a64"]
-[ext_resource type="Script" path="res://systems/world/portal.gd" id="9_anpia"]
+[ext_resource type="Texture2D" path="res://assets/art/interior/tavern/tavern_imagen_bg.png" id="1_ht6b0"]
+[ext_resource type="PackedScene" path="res://systems/npc/npc.tscn" id="2_eoror"]
+[ext_resource type="Script" path="res://systems/npc/npc.gd" id="3_mffqs"]
+[ext_resource type="Texture2D" path="res://assets/art/npc/npc_inn.png" id="4_tv522"]
+[ext_resource type="Resource" path="res://data/dialogues/inn_greet.tres" id="5_2crwv"]
+[ext_resource type="Texture2D" path="res://assets/art/interior/tavern/tavern_imagen_counter_overlay.png" id="6_ollyx"]
+[ext_resource type="Script" path="res://systems/world/seat_interactable.gd" id="7_x1a64"]
+[ext_resource type="Script" path="res://systems/world/spawn_point.gd" id="8_anpia"]
+[ext_resource type="PackedScene" path="res://systems/world/portal.tscn" id="9_atvb0"]
+[ext_resource type="Script" path="res://systems/world/portal.gd" id="10_4i7bg"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_atvb0"]
-radius = 20.0
+[sub_resource type="CircleShape2D" id="CircleShape2D_in246"]
+radius = 14.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_4i7bg"]
-size = Vector2(136, 42)
+[sub_resource type="CircleShape2D" id="CircleShape2D_eixfd"]
+radius = 14.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_in246"]
-size = Vector2(10, 112)
+[sub_resource type="CircleShape2D" id="CircleShape2D_eo6lh"]
+radius = 14.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_eixfd"]
-size = Vector2(10, 112)
+[sub_resource type="CircleShape2D" id="CircleShape2D_d0b0d"]
+radius = 14.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_eo6lh"]
-size = Vector2(54, 20)
+[sub_resource type="CircleShape2D" id="CircleShape2D_ib5ca"]
+radius = 14.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_d0b0d"]
-size = Vector2(53, 20)
+[sub_resource type="CircleShape2D" id="CircleShape2D_yh66a"]
+radius = 14.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ib5ca"]
-size = Vector2(34, 6)
+[sub_resource type="CircleShape2D" id="CircleShape2D_y1h30"]
+radius = 14.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_yh66a"]
-size = Vector2(13, 9)
+[sub_resource type="CircleShape2D" id="CircleShape2D_txoag"]
+radius = 14.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_y1h30"]
-size = Vector2(15, 16)
+[sub_resource type="CircleShape2D" id="CircleShape2D_3y1qt"]
+radius = 14.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_txoag"]
-size = Vector2(26, 32)
+[sub_resource type="CircleShape2D" id="CircleShape2D_qvw3p"]
+radius = 14.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_3y1qt"]
-size = Vector2(26, 27)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_tbpch"]
+size = Vector2(480, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ucn85"]
+size = Vector2(18, 304)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_0pgj6"]
+size = Vector2(18, 304)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bwb4d"]
+size = Vector2(223, 26)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_2c16b"]
+size = Vector2(223, 26)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_4tyx5"]
+size = Vector2(134, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vqd0i"]
+size = Vector2(52, 22)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_87ngs"]
+size = Vector2(52, 22)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_s45ao"]
+size = Vector2(44, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_o0bmi"]
+size = Vector2(34, 26)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1v6a3"]
+size = Vector2(162, 58)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gfnec"]
+size = Vector2(144, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hydli"]
+size = Vector2(18, 30)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_svo8p"]
+size = Vector2(142, 134)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ywma4"]
+size = Vector2(57, 36)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gcdos"]
+size = Vector2(34, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_6yrmc"]
+size = Vector2(34, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_kta7f"]
+size = Vector2(34, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_lgpwx"]
+size = Vector2(34, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fun47"]
+size = Vector2(34, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_s5jps"]
+size = Vector2(34, 30)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7u7v3"]
+size = Vector2(34, 30)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_e5od8"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_8yjkb"]
+size = Vector2(18, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_uud6v"]
+size = Vector2(22, 26)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_f2rco"]
+size = Vector2(22, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_me5mg"]
+size = Vector2(22, 22)
 
 [node name="Inn" type="Node2D"]
 metadata/is_indoor = true
-metadata/camera_zoom = 2.0
-metadata/map_bounds = Rect2i(0, 0, 136, 112)
+metadata/camera_zoom = 1.25
+metadata/map_bounds = Rect2i(0, 0, 480, 320)
 
 [node name="Backdrop" type="ColorRect" parent="."]
 z_index = -5
 offset_left = -240.0
 offset_top = -160.0
-offset_right = 376.0
-offset_bottom = 272.0
-color = Color(0.05, 0.03, 0.03, 1)
+offset_right = 720.0
+offset_bottom = 480.0
+color = Color(0.094, 0.059, 0.055, 1)
 
-[node name="RoomBg" type="Sprite2D" parent="."]
+[node name="RoomShell" type="Sprite2D" parent="."]
 z_index = -2
-texture = ExtResource("1_wn3d6")
+texture_filter = 1
+texture = ExtResource("1_ht6b0")
 centered = false
 
 [node name="YSorted" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="BuRina" type="CharacterBody2D" parent="YSorted" instance=ExtResource("2_ht6b0")]
-position = Vector2(66, 54)
+[node name="BuRina" type="CharacterBody2D" parent="YSorted" instance=ExtResource("2_eoror")]
+position = Vector2(232, 86)
 collision_layer = 8
-script = ExtResource("3_eoror")
+collision_mask = 129
+script = ExtResource("3_mffqs")
 npc_name_key = "npc_inn_name"
-sprite_sheet = ExtResource("4_mffqs")
-dialogue = ExtResource("5_tv522")
+sprite_sheet = ExtResource("4_tv522")
+dialogue = ExtResource("5_2crwv")
 
-[node name="BedInteract" type="Area2D" parent="."]
-position = Vector2(22, 68)
+[node name="BarFrontOverlay" type="Sprite2D" parent="YSorted"]
+texture_filter = 1
+position = Vector2(231, 118)
+texture = ExtResource("6_ollyx")
+offset = Vector2(0, -19)
+
+[node name="CounterStool_1" type="Area2D" parent="YSorted"]
+position = Vector2(211, 124)
 collision_layer = 64
 collision_mask = 0
-script = ExtResource("6_2crwv")
+script = ExtResource("7_x1a64")
+seat_facing = Vector2(0, -1)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="BedInteract"]
-shape = SubResource("CircleShape2D_atvb0")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/CounterStool_1"]
+shape = SubResource("CircleShape2D_in246")
+
+[node name="CounterStool_2" type="Area2D" parent="YSorted"]
+position = Vector2(279, 124)
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("7_x1a64")
+seat_facing = Vector2(0, -1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/CounterStool_2"]
+shape = SubResource("CircleShape2D_eixfd")
+
+[node name="SeatLeftBenchS" type="Area2D" parent="YSorted"]
+position = Vector2(50, 222)
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("7_x1a64")
+seat_facing = Vector2(0, -1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/SeatLeftBenchS"]
+shape = SubResource("CircleShape2D_eo6lh")
+
+[node name="SeatCenterLW" type="Area2D" parent="YSorted"]
+position = Vector2(133, 198)
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("7_x1a64")
+seat_facing = Vector2(1, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/SeatCenterLW"]
+shape = SubResource("CircleShape2D_d0b0d")
+
+[node name="SeatCenterLE" type="Area2D" parent="YSorted"]
+position = Vector2(184, 198)
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("7_x1a64")
+seat_facing = Vector2(-1, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/SeatCenterLE"]
+shape = SubResource("CircleShape2D_ib5ca")
+
+[node name="SeatCenterLE2" type="Area2D" parent="YSorted"]
+position = Vector2(184, 270)
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("7_x1a64")
+seat_facing = Vector2(-1, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/SeatCenterLE2"]
+shape = SubResource("CircleShape2D_yh66a")
+
+[node name="SeatCenterRW" type="Area2D" parent="YSorted"]
+position = Vector2(313, 198)
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("7_x1a64")
+seat_facing = Vector2(1, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/SeatCenterRW"]
+shape = SubResource("CircleShape2D_y1h30")
+
+[node name="SeatCenterRE" type="Area2D" parent="YSorted"]
+position = Vector2(364, 198)
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("7_x1a64")
+seat_facing = Vector2(-1, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/SeatCenterRE"]
+shape = SubResource("CircleShape2D_txoag")
+
+[node name="SeatCenterRW2" type="Area2D" parent="YSorted"]
+position = Vector2(313, 270)
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("7_x1a64")
+seat_facing = Vector2(1, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/SeatCenterRW2"]
+shape = SubResource("CircleShape2D_3y1qt")
+
+[node name="SeatRoundNE" type="Area2D" parent="YSorted"]
+position = Vector2(402, 200)
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("7_x1a64")
+seat_facing = Vector2(1, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/SeatRoundNE"]
+shape = SubResource("CircleShape2D_qvw3p")
 
 [node name="Borders" type="StaticBody2D" parent="."]
 collision_mask = 0
 
 [node name="Wall_0" type="CollisionShape2D" parent="Borders"]
-position = Vector2(68, 21)
-shape = SubResource("RectangleShape2D_4i7bg")
+position = Vector2(240, 9)
+shape = SubResource("RectangleShape2D_tbpch")
 
 [node name="Wall_1" type="CollisionShape2D" parent="Borders"]
-position = Vector2(5, 56)
-shape = SubResource("RectangleShape2D_in246")
+position = Vector2(9, 152)
+shape = SubResource("RectangleShape2D_ucn85")
 
 [node name="Wall_2" type="CollisionShape2D" parent="Borders"]
-position = Vector2(131, 56)
-shape = SubResource("RectangleShape2D_eixfd")
+position = Vector2(471, 152)
+shape = SubResource("RectangleShape2D_0pgj6")
 
 [node name="Wall_3" type="CollisionShape2D" parent="Borders"]
-position = Vector2(27, 102)
-shape = SubResource("RectangleShape2D_eo6lh")
+position = Vector2(111.5, 307)
+shape = SubResource("RectangleShape2D_bwb4d")
 
 [node name="Wall_4" type="CollisionShape2D" parent="Borders"]
-position = Vector2(109.5, 102)
-shape = SubResource("RectangleShape2D_d0b0d")
+position = Vector2(368.5, 307)
+shape = SubResource("RectangleShape2D_2c16b")
 
 [node name="Wall_5" type="CollisionShape2D" parent="Borders"]
-position = Vector2(109, 45)
-shape = SubResource("RectangleShape2D_ib5ca")
+position = Vector2(83, 48)
+shape = SubResource("RectangleShape2D_4tyx5")
 
 [node name="Wall_6" type="CollisionShape2D" parent="Borders"]
-position = Vector2(17.5, 46.5)
-shape = SubResource("RectangleShape2D_yh66a")
+position = Vector2(42, 109)
+shape = SubResource("RectangleShape2D_vqd0i")
 
 [node name="Wall_7" type="CollisionShape2D" parent="Borders"]
-position = Vector2(118.5, 56)
-shape = SubResource("RectangleShape2D_y1h30")
+position = Vector2(134, 109)
+shape = SubResource("RectangleShape2D_87ngs")
 
 [node name="Wall_8" type="CollisionShape2D" parent="Borders"]
-position = Vector2(23, 76)
-shape = SubResource("RectangleShape2D_txoag")
+position = Vector2(40, 148)
+shape = SubResource("RectangleShape2D_s45ao")
 
 [node name="Wall_9" type="CollisionShape2D" parent="Borders"]
-position = Vector2(113, 78.5)
-shape = SubResource("RectangleShape2D_3y1qt")
+position = Vector2(131, 147)
+shape = SubResource("RectangleShape2D_o0bmi")
+
+[node name="Wall_10" type="CollisionShape2D" parent="Borders"]
+position = Vector2(239, 45)
+shape = SubResource("RectangleShape2D_1v6a3")
+
+[node name="Wall_11" type="CollisionShape2D" parent="Borders"]
+position = Vector2(231, 104)
+shape = SubResource("RectangleShape2D_gfnec")
+
+[node name="Wall_12" type="CollisionShape2D" parent="Borders"]
+position = Vector2(169, 131)
+shape = SubResource("RectangleShape2D_hydli")
+
+[node name="Wall_13" type="CollisionShape2D" parent="Borders"]
+position = Vector2(393, 83)
+shape = SubResource("RectangleShape2D_svo8p")
+
+[node name="Wall_14" type="CollisionShape2D" parent="Borders"]
+position = Vector2(50.5, 198)
+shape = SubResource("RectangleShape2D_ywma4")
+
+[node name="Wall_15" type="CollisionShape2D" parent="Borders"]
+position = Vector2(59, 262)
+shape = SubResource("RectangleShape2D_gcdos")
+
+[node name="Wall_16" type="CollisionShape2D" parent="Borders"]
+position = Vector2(159, 198)
+shape = SubResource("RectangleShape2D_6yrmc")
+
+[node name="Wall_17" type="CollisionShape2D" parent="Borders"]
+position = Vector2(159, 270)
+shape = SubResource("RectangleShape2D_kta7f")
+
+[node name="Wall_18" type="CollisionShape2D" parent="Borders"]
+position = Vector2(339, 198)
+shape = SubResource("RectangleShape2D_lgpwx")
+
+[node name="Wall_19" type="CollisionShape2D" parent="Borders"]
+position = Vector2(339, 270)
+shape = SubResource("RectangleShape2D_fun47")
+
+[node name="Wall_20" type="CollisionShape2D" parent="Borders"]
+position = Vector2(427, 199)
+shape = SubResource("RectangleShape2D_s5jps")
+
+[node name="Wall_21" type="CollisionShape2D" parent="Borders"]
+position = Vector2(423, 261)
+shape = SubResource("RectangleShape2D_7u7v3")
+
+[node name="Wall_22" type="CollisionShape2D" parent="Borders"]
+position = Vector2(30, 284)
+shape = SubResource("RectangleShape2D_e5od8")
+
+[node name="Wall_23" type="CollisionShape2D" parent="Borders"]
+position = Vector2(197, 284)
+shape = SubResource("RectangleShape2D_8yjkb")
+
+[node name="Wall_24" type="CollisionShape2D" parent="Borders"]
+position = Vector2(289, 281)
+shape = SubResource("RectangleShape2D_uud6v")
+
+[node name="Wall_25" type="CollisionShape2D" parent="Borders"]
+position = Vector2(449, 224)
+shape = SubResource("RectangleShape2D_f2rco")
+
+[node name="Wall_26" type="CollisionShape2D" parent="Borders"]
+position = Vector2(449, 283)
+shape = SubResource("RectangleShape2D_me5mg")
 
 [node name="SpawnPoints" type="Node2D" parent="."]
 
 [node name="Default" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(68, 86)
-script = ExtResource("7_ollyx")
+position = Vector2(240, 274)
+script = ExtResource("8_anpia")
 
-[node name="ToVillage" type="Area2D" parent="." instance=ExtResource("8_x1a64")]
-position = Vector2(68, 102)
+[node name="ToVillage" type="Area2D" parent="." instance=ExtResource("9_atvb0")]
+position = Vector2(240, 304)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("9_anpia")
+script = ExtResource("10_4i7bg")
 target_map = "res://maps/village.tscn"
 target_spawn_id = &"from_inn"
