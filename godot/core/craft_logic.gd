@@ -45,6 +45,13 @@ const RECIPES: Array[Dictionary] = [
 		"ingredients": {"ember_gel": 2, "jelly": 1},
 	},
 	{
+		"id": &"wood_axe",
+		"name_key": "recipe_wood_axe",
+		"result_id": &"wood_axe",
+		"result_qty": 1,
+		"ingredients": {"ore": 2},
+	},
+	{
 		"id": &"iron_sword",
 		"name_key": "recipe_iron_sword",
 		"result_id": &"iron_sword",

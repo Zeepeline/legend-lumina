@@ -3,6 +3,7 @@ extends RefCounted
 
 const WEAPONS: Array[WeaponData] = [
 	preload("res://data/weapons/starter_sword.tres"),
+	preload("res://data/weapons/wood_axe.tres"),
 	preload("res://data/weapons/iron_sword.tres"),
 	preload("res://data/weapons/steel_sword.tres"),
 	preload("res://data/weapons/crystal_sword.tres"),
@@ -27,6 +28,7 @@ const ITEMS: Array[ItemData] = [
 	preload("res://data/items/pelt.tres"),
 	preload("res://data/items/tusk.tres"),
 	preload("res://data/items/ore.tres"),
+	preload("res://data/items/wood.tres"),
 	preload("res://data/items/shard.tres"),
 	preload("res://data/items/fish.tres"),
 	preload("res://data/items/grilled_fish.tres"),

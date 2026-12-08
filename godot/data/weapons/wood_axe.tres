@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/weapon_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"wood_axe"
+name_key = "wpn_wood_axe_name"
+description_key = "wpn_wood_axe_desc"
+weapon_type = "axe"
+damage_bonus = 5
+magic_bonus = 0
+damage_mult = 1.05
+crit_chance = 0.08
+stamina_cost = 8.0
+knockback = 135.0
+cooldown = 0.36
+hitbox_radius = 18.0
+hitbox_reach = 17.0
+price = 35
+sell_price = 15

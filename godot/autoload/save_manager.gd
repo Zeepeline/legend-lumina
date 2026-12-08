@@ -10,6 +10,9 @@ const DEFAULT_SAVE_DIR: String = "user://saves"
 var active_slot: int = 1
 var auto_save_suppressed: bool = false
 var last_load_recovered_from_backup: bool = false
+## True for headless test/probe runs (`--script`): auto-save would otherwise overwrite the
+## player's real user://saves slots whenever a test changes map.
+var _script_run: bool = false
 
 
 func _enter_tree() -> void:
@@ -17,12 +20,15 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	for arg: String in OS.get_cmdline_args():
+		if arg == "--script" or arg == "-s":
+			_script_run = true
 	if EventsBus.ref != null and not EventsBus.ref.map_changed.is_connected(_on_auto_save):
 		EventsBus.ref.map_changed.connect(_on_auto_save)
 
 
 func _on_auto_save(_map_path: String, _spawn: StringName) -> void:
-	if auto_save_suppressed:
+	if auto_save_suppressed or _script_run:
 		return
 	if GameStateStore.ref != null and not GameStateStore.ref.current_map.is_empty():
 		save_slot(active_slot)
@@ -80,6 +86,7 @@ func save_slot(slot: int, save_dir: String = DEFAULT_SAVE_DIR) -> bool:
 			"world_hour": gs.world_hour,
 			"world_day": gs.world_day,
 			"player_name": gs.player_name,
+			"hero_preset_id": String(gs.hero_preset_id),
 			"play_time_sec": gs.play_time_sec,
 			"story_stage": gs.story_stage,
 		},
@@ -160,6 +167,7 @@ func get_slot_summary(slot: int, save_dir: String = DEFAULT_SAVE_DIR) -> Diction
 		"from_backup": from_backup,
 		"timestamp": int(data.get("timestamp", 0)),
 		"player_name": str(st.get("player_name", meta.get("player_name", "Arka"))),
+		"hero_preset_id": str(st.get("hero_preset_id", meta.get("hero_preset_id", String(GameStateStore.DEFAULT_HERO_PRESET)))),
 		"level": maxi(1, int(st.get("level", meta.get("level", 1)))),
 		"gold": maxi(0, int(st.get("gold", meta.get("gold", 0)))),
 		"story_stage": maxi(0, int(st.get("story_stage", meta.get("story_stage", 0)))),

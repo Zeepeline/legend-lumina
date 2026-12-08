@@ -23,10 +23,10 @@ const STAGES: Array[Dictionary] = [
 		"stage": 1,
 		"chapter_id": &"prolog",
 		"chapter_title": "Prolog — Terdampar di Tepi Sungai",
-		"stage_title": "Mata Air Refleksi",
-		"immediate": "Dekati Mata Air Refleksi di tepi Sungai Senja untuk membasuh luka dan mengingat namamu.",
-		"midterm": "Kau terbangun sendirian dengan bekas belenggu di tangan tanpa ingatan masa lalu.",
-		"longterm": "Mengapa kau bisa hanyut sejauh ini, dan siapa dirimu sebelum dirantai?",
+		"stage_title": "Cuci Muka di Tepi Sungai",
+		"immediate": "Dekati tepi Sungai Senja di mana saja buat cuci muka dan nenangin kepala.",
+		"midterm": "Kamu bangun sendirian di tepi Sungai Senja dengan luka samar di tangan dan ingatan yang masih kosong.",
+		"longterm": "Dari mana kamu hanyut sejauh ini, dan siapa dirimu sebelum terbawa arus?",
 		"target_region": &"river",
 		"target_npc_key": "",
 		"pacing_kind": &"survival",
@@ -37,9 +37,9 @@ const STAGES: Array[Dictionary] = [
 		"chapter_id": &"prolog",
 		"chapter_title": "Prolog — Terdampar di Tepi Sungai",
 		"stage_title": "Bertahan Hidup & Menuju Desa",
-		"immediate": "Cari bekal bertahan hidup di tepi sungai, atasi bahaya rimba, lalu ikuti jalur ke barat lewat Hutan Lumina menuju Desa Lumina.",
-		"midterm": "Keluar dari rimba liar dalam kondisi lemah dan cari tempat berlindung yang aman.",
-		"longterm": "Ingatan akan namamu ({player}) mulai kembali, namun asal-usulmu masih diselimuti kabut.",
+		"immediate": "Cari bekal di tepi sungai, hadapi bahaya rimba, lalu ikut jalur ke barat lewat Hutan Lumina menuju Desa Lumina.",
+		"midterm": "Keluar dari tepi sungai dalam kondisi lemah dan cari tempat berteduh yang aman.",
+		"longterm": "Namamu ({player}) mulai kebayang lagi, tapi apa yang terjadi sebelum hanyut masih gelap.",
 		"target_region": &"river",
 		"target_npc_key": "",
 		"pacing_kind": &"survival",
@@ -48,11 +48,11 @@ const STAGES: Array[Dictionary] = [
 	{
 		"stage": 3,
 		"chapter_id": &"ch1a",
-		"chapter_title": "Bab 1A — Kehidupan Baru di Desa",
-		"stage_title": "Meminta Izin Berteduh",
-		"immediate": "Temui Tetua Bram di sekitar alun-alun utara Desa Lumina untuk meminta izin berteduh.",
-		"midterm": "Warga desa masih waspada melihat sosok asing dengan bekas luka belenggu.",
-		"longterm": "Membangun hidup tenang yang baru sembari mencari jawaban atas masa lalumu.",
+		"chapter_title": "Bab 1A — Tiga Hari di Desa Lumina",
+		"stage_title": "Hari 1: Minta Izin Berteduh",
+		"immediate": "Temui Tetua Bram di alun-alun utara Desa Lumina buat minta izin berteduh.",
+		"midterm": "Warga desa masih agak waspada melihat pengelana asing berbaju sobek muncul dari arah hutan.",
+		"longterm": "Bertahan hidup dengan tenang sambil pelan-pelan nyari jawaban soal masa lalumu.",
 		"target_region": &"village",
 		"target_npc_key": "npc_elder_name",
 		"pacing_kind": &"slice_of_life",
@@ -61,24 +61,24 @@ const STAGES: Array[Dictionary] = [
 	{
 		"stage": 4,
 		"chapter_id": &"ch1a",
-		"chapter_title": "Bab 1A — Kehidupan Baru di Desa",
-		"stage_title": "Membuktikan Diri Lewat Kerja Kasar",
-		"immediate": "Kumpulkan 3 ikat kayu bakar di pinggiran Desa Lumina, lalu serahkan kepada Tetua Bram.",
-		"midterm": "Buktikan bahwa kau layak dipercaya dan diterima oleh warga Desa Lumina.",
-		"longterm": "Membangun hidup tenang yang baru sembari mencari jawaban atas masa lalumu.",
-		"target_region": &"village",
-		"target_npc_key": "npc_elder_name",
+		"chapter_title": "Bab 1A — Tiga Hari di Desa Lumina",
+		"stage_title": "Hari 1: Bantu Tebang Pohon",
+		"immediate": "Turun lewat gerbang selatan ke tepi utara Hutan Lumina dan bantu Penduduk Desa menebang 3 kayu untuk gerobak.",
+		"midterm": "Kayu hasil tebangan dipakai untuk stok tungku Kedai Daun Emas serta menambal atap gubuk kosongmu.",
+		"longterm": "Bertahan hidup dengan tenang sambil pelan-pelan mencari jawaban soal masa lalumu.",
+		"target_region": &"forest",
+		"target_npc_key": "npc_lumberjack_name",
 		"pacing_kind": &"slice_of_life",
 		"has_boss": false,
 	},
 	{
 		"stage": 5,
 		"chapter_id": &"ch1a",
-		"chapter_title": "Bab 1A — Kehidupan Baru di Desa",
-		"stage_title": "Kehangatan Warga Desa",
-		"immediate": "Temui Mila di dekat sumur Desa Lumina setelah berganti pakaian desa yang bersih.",
-		"midterm": "Perlahan kau diterima sebagai bagian dari keseharian Desa Lumina.",
-		"longterm": "Kedamaian sederhana di desa membuat bekas luka masa lalu mulai terasa menjauh.",
+		"chapter_title": "Bab 1A — Tiga Hari di Desa Lumina",
+		"stage_title": "Hari 1–2: Adaptasi & Ronda Desa",
+		"immediate": "Temui Mila di alun-alun desa, lalu istirahat tenang untuk malam pertamamu.",
+		"midterm": "Warga desa masih menjaga jarak, tapi anak kecil di alun-alun tampak penasaran.",
+		"longterm": "Pelan-pelan menata hidup baru di Desa Lumina sambil memulihkan ingatan.",
 		"target_region": &"village",
 		"target_npc_key": "",
 		"pacing_kind": &"slice_of_life",
@@ -87,13 +87,13 @@ const STAGES: Array[Dictionary] = [
 	{
 		"stage": 6,
 		"chapter_id": &"ch1a",
-		"chapter_title": "Bab 1A — Kehidupan Baru di Desa",
-		"stage_title": "Beristirahat di Gubuk Desa",
-		"immediate": "Hampiri titik istirahat di dekat rumahmu di Desa Lumina untuk bermalam.",
-		"midterm": "Hari-hari damai di desa telah memulihkan tenagamu.",
-		"longterm": "Namun ketenangan di pinggiran rimba selatan belum tentu bertahan selamanya.",
+		"chapter_title": "Bab 1A — Tiga Hari di Desa Lumina",
+		"stage_title": "Hari 3: Mulai Diterima Warga",
+		"immediate": "Temui Tetua Bram di alun-alun desa pada pagi hari ketiga, lalu temui Mila sebelum istirahat malam.",
+		"midterm": "Setelah tiga hari bekerja dan ikut ronda, warga desa mulai luluh dan menerima kehadiranmu.",
+		"longterm": "Tapi jejak asing di pinggir selatan rimba mengisyaratkan ketenangan ini tak akan bertahan lama.",
 		"target_region": &"village",
-		"target_npc_key": "",
+		"target_npc_key": "npc_elder_name",
 		"pacing_kind": &"slice_of_life",
 		"has_boss": false,
 	},
@@ -101,10 +101,10 @@ const STAGES: Array[Dictionary] = [
 		"stage": 7,
 		"chapter_id": &"ch1b",
 		"chapter_title": "Bab 1B — Serbuan Malam Badai",
-		"stage_title": "Pertarungan Hidup-Mati Pertama",
-		"immediate": "Kalahkan 2 Pemburu Budak yang menyerbu Desa Lumina di tengah hujan badai!",
-		"midterm": "Lindungi warga desa yang masih bertahan dari serbuan kejam para pemburu budak.",
-		"longterm": "Masa lalu perbudakan kembali mengejarmu — kali ini kau tidak akan lari.",
+		"stage_title": "Lawan Serbuan Bandit Penjarah",
+		"immediate": "Kalahkan 2 Bandit Penjarah yang nyerbu Desa Lumina di tengah hujan badai!",
+		"midterm": "Lindungi warga desa yang masih bertahan dari serbuan para bandit penjarah.",
+		"longterm": "Ancaman yang mengintai dari balik hutan akhirnya tiba — kali ini kamu nggak bakal mundur.",
 		"target_region": &"village",
 		"target_npc_key": "",
 		"pacing_kind": &"combat",
@@ -115,9 +115,9 @@ const STAGES: Array[Dictionary] = [
 		"chapter_id": &"ch1c",
 		"chapter_title": "Bab 1C — Sumpah di Bawah Pohon",
 		"stage_title": "Pemakaman Mila",
-		"immediate": "Datangi pohon rindang di tepi timur laut Desa Lumina untuk memakamkan Mila dengan layak.",
-		"midterm": "Beberapa warga desa diseret para pemburu budak menuju Hutan Lumina.",
-		"longterm": "Berbekal pedang rampasan dan tekad baru, kau bersiap melacak para pelaku.",
+		"immediate": "Datangi pohon rindang di timur laut Desa Lumina buat makamin Mila dengan layak.",
+		"midterm": "Beberapa warga desa disandera para bandit penjarah dan dibawa masuk ke Hutan Lumina.",
+		"longterm": "Berbekal pedang rampasan dan pita merah Mila, kamu siap ngejar para pelakunya.",
 		"target_region": &"village",
 		"target_npc_key": "",
 		"pacing_kind": &"emotional",
@@ -127,10 +127,10 @@ const STAGES: Array[Dictionary] = [
 		"stage": 9,
 		"chapter_id": &"ch1d",
 		"chapter_title": "Bab 1D — Jejak ke Hutan Dalam",
-		"stage_title": "Melacak Jejak di Hutan Lumina",
-		"immediate": "Masuk ke Hutan Lumina di selatan desa, periksa 2 jejak pelarian pemburu budak dan temui Pemburu Raka.",
-		"midterm": "Lacak arah pelarian gerobak tawanan warga sebelum mereka dipindahkan lebih jauh.",
-		"longterm": "Siapa yang menggerakkan komplotan pemburu budak di perbatasan hutan selatan?",
+		"stage_title": "Lacak Jejak di Hutan Lumina",
+		"immediate": "Meski Tetua Bram sempat ragu melepasmu sendirian, masuk ke Hutan Lumina di selatan, periksa 2 jejak gerobak bandit, dan temui Pemburu Raka.",
+		"midterm": "Lacak arah gerobak sandera warga sebelum mereka dibawa makin jauh.",
+		"longterm": "Siapa sebenarnya yang nyuruh komplotan bandit penjarah di hutan selatan?",
 		"target_region": &"forest",
 		"target_npc_key": "npc_hunter_name",
 		"pacing_kind": &"tracking",
@@ -140,10 +140,10 @@ const STAGES: Array[Dictionary] = [
 		"stage": 10,
 		"chapter_id": &"ch1d",
 		"chapter_title": "Bab 1D — Jejak ke Hutan Dalam",
-		"stage_title": "Penyerbuan Sarang Pemburu Budak",
-		"immediate": "Masuk ke Hutan Dalam di barat Hutan Lumina, kalahkan Kapten Pemburu Budak di markasnya, lalu periksa surat kontrak di dekat tenda utama.",
-		"midterm": "Bebaskan warga desa yang ditawan dan cari tahu siapa dalang di balik serbuan.",
-		"longterm": "Rimba kuno di utara Hutan Dalam menyimpan sisa Kerajaan Aurel dan rahasia kristal.",
+		"stage_title": "Serbu Markas Kapten Bandit",
+		"immediate": "Masuk ke Hutan Dalam di barat Hutan Lumina, kalahkan Kapten Bandit, lalu cek surat kontrak di dekat tenda utama.",
+		"midterm": "Bebasin warga desa yang ditawan dan cari tahu siapa dalang di balik serbuan.",
+		"longterm": "Rimba kuno di utara Hutan Dalam nyimpan sisa Kerajaan Aurel dan rahasia kristal.",
 		"target_region": &"deepwood",
 		"target_npc_key": "npc_sambo_name",
 		"pacing_kind": &"boss",
@@ -153,10 +153,10 @@ const STAGES: Array[Dictionary] = [
 		"stage": 11,
 		"chapter_id": &"ch1d",
 		"chapter_title": "Bab 1D — Jejak ke Hutan Dalam",
-		"stage_title": "Kembali Membawa Kontrak Upeti",
-		"immediate": "Kembali ke Desa Lumina dan tunjukkan Surat Kontrak Upeti kepada Tetua Bram.",
-		"midterm": "Kontrak itu menyebut pesanan serpihan kristal — dan tanda di tanganmu sempat berkedip saat menyentuhnya.",
-		"longterm": "Mengapa serpihan kristal begitu diburu, dan apa arti kilatan cahaya di tanganmu?",
+		"stage_title": "Bawa Kontrak ke Tetua Bram",
+		"immediate": "Balik ke Desa Lumina dan tunjukin Surat Kontrak Upeti ke Tetua Bram.",
+		"midterm": "Kontrak itu nyebut pesanan serpihan kristal — dan tanda di tanganmu sempat berkedip pas nyentuhnya.",
+		"longterm": "Kenapa serpihan kristal sampai dijarah begitu, dan apa arti cahaya di tanganmu?",
 		"target_region": &"village",
 		"target_npc_key": "npc_elder_name",
 		"pacing_kind": &"investigation",
@@ -261,21 +261,21 @@ const LORE_ENTRIES: Array[Dictionary] = [
 		"title": "I. Hanyut di Sungai Senja",
 		"min_stage": 2,
 		"req_flag": "",
-		"body": "{player} terbangun sendirian di bebatuan tepi Sungai Senja dengan bekas belenggu di pergelangan tangan. Di Mata Air Refleksi, ingatan akan namanya kembali, menandai tekad untuk tidak lagi hidup sebagai budak.",
+		"body": "{player} terbangun sendirian di bebatuan tepi Sungai Senja dengan luka bakar samar di pergelangan tangan dan ingatan yang kosong. Di Mata Air Refleksi, ingatan akan namanya kembali, menandai awal perjalanan barunya.",
 	},
 	{
 		"id": &"lore_sumpah_mila",
 		"title": "II. Sumpah Pita Merah",
 		"min_stage": 9,
 		"req_flag": "mila_buried",
-		"body": "Setelah serbuan malam badai Pemburu Budak merenggut nyawa Mila, {player} memakamkannya di bawah pohon rindang Desa Lumina dan mengikat pita merah Mila di pergelangan tangan—menutupi bekas luka rantai masa lalu dengan janji pelindung.",
+		"body": "Setelah serbuan malam badai Bandit Penjarah merenggut nyawa Mila, {player} memakamkannya di bawah pohon rindang Desa Lumina dan mengikat pita merah Mila di pergelangan tangan—menutupi bekas luka lama dengan janji pelindung.",
 	},
 	{
 		"id": &"lore_kontrak_upeti",
 		"title": "III. Surat Kontrak Upeti",
 		"min_stage": 11,
 		"req_flag": "ch1d_contract_found",
-		"body": "Di tenda Kapten Pemburu Budak di Hutan Dalam ditemukan kontrak bersegel: komplotan itu bukan sekadar bandit jalanan, melainkan dibayar jaringan luar untuk memasok pekerja paksa dan menjarah serpihan kristal. Saat menyentuh serpihan rampasan itu, tanda samar di tangan {player} sempat berkedip.",
+		"body": "Di tenda Kapten Bandit di Hutan Dalam ditemukan kontrak bersegel: komplotan itu bukan sekadar perampok jalanan, melainkan dibayar jaringan luar untuk menjarah serpihan kristal dari tambang-tambang tua. Saat menyentuh serpihan rampasan itu, tanda samar di tangan {player} sempat berkedip.",
 	},
 	{
 		"id": &"lore_paku_segel",
@@ -317,8 +317,8 @@ const LORE_ENTRIES: Array[Dictionary] = [
 		"title": "IX. Pengakuan Tetua Bram",
 		"min_stage": 17,
 		"req_flag": "ch4_bram_confessed",
-		"body": "Tetua Bram akhirnya membuka rahasia: 16 tahun silam, Selene menyegel ulang 'Yang Tertidur di Bawah Akar' lalu menghilang. Anak bertanda cahaya sempat hilang dari jalur selatan dalam kekacauan—sehingga Bram tak mengenali {player} sampai tanda itu terlihat di balik bekas belenggu dan pita merah.",
-		"body_confront": "Setelah didesak langsung oleh {player}, Tetua Bram menunduk penuh sesal lalu mengakui: 16 tahun silam, Selene menyegel ulang 'Yang Tertidur di Bawah Akar' lalu menghilang. Anak bertanda cahaya itu terpisah di jalur selatan, sehingga Bram tak langsung mengenalinya di balik luka rantai dan pita merah. Ia mengarahkan {player} ke Arsip Akademi Cahaya di Kota Lumina.",
+		"body": "Tetua Bram akhirnya membuka rahasia: 16 tahun silam, Selene menyegel ulang 'Yang Tertidur di Bawah Akar' lalu menghilang. Anak bertanda cahaya sempat hilang dari jalur selatan dalam kekacauan—sehingga Bram tak mengenali {player} sampai tanda itu terlihat di balik luka bakar dan pita merah.",
+		"body_confront": "Setelah didesak langsung oleh {player}, Tetua Bram menunduk penuh sesal lalu mengakui: 16 tahun silam, Selene menyegel ulang 'Yang Tertidur di Bawah Akar' lalu menghilang. Anak bertanda cahaya itu terpisah di jalur selatan, sehingga Bram tak langsung mengenalinya di balik luka lama dan pita merah. Ia mengarahkan {player} ke Arsip Akademi Cahaya di Kota Lumina.",
 		"body_gentle": "Mendengar pertanyaan tenang {player}, Tetua Bram menghela napas lega dan berterus terang: 16 tahun silam, Selene menyegel ulang 'Yang Tertidur di Bawah Akar' demi menyelamatkan benua. Anak bertanda cahaya itu hilang di jalur selatan, dan Bram baru menyadarinya setelah pita merah Mila menyingkap tanda di tangan {player}. Ia menitipkan petunjuk menuju Arsip Akademi Cahaya di Kota Lumina.",
 	},
 	{
@@ -344,6 +344,115 @@ static func get_stage(stage: int) -> Dictionary:
 		if int(entry.get("stage", -1)) == clamped:
 			return entry
 	return STAGES[0]
+
+
+## Versi kontekstual get_stage() yang membaca flags sub-hari Bab 1A (Hari 1 / 2 / 3)
+## agar HUD, Jurnal 3 Lapis, dan Peta Benua selalu menampilkan langkah aktual pemain.
+static func get_stage_for(stage: int, flags: Dictionary) -> Dictionary:
+	var base: Dictionary = get_stage(stage)
+	if stage == 3:
+		var out3: Dictionary = base.duplicate()
+		if not bool(flags.get("ch1a_ate_food", false)):
+			out3["stage_title"] = "Cari Rumah Makan di Desa Lumina"
+			out3["immediate"] = "Perut keroncongan! Masuk ke Kedai & Penginapan Daun Emas di timur alun-alun dan pesan makan ke Bu Rina."
+			out3["midterm"] = "Setelah selamat dari arus sungai, isi tenaga dulu di kedai desa sebelum bicara dengan warga."
+			out3["target_npc_key"] = "npc_inn_name"
+		return out3
+	if stage == 4:
+		var out4: Dictionary = base.duplicate()
+		var cart_done: bool = bool(flags.get("ch1a_wood_cart_done", false))
+		var delivered: int = int(flags.get("ch1a_wood_delivered", 0))
+		var total_w: int = int(flags.get("ch1a_wood_count", 0))
+		if cart_done or total_w >= 3:
+			out4["stage_title"] = "Hari 1: Gerobak Kayu Penuh!"
+			out4["immediate"] = "Kayu lengkap (3/3)! Kembali ke Desa Lumina dan temui Tetua Bram di alun-alun utara."
+			out4["target_region"] = &"village"
+			out4["target_npc_key"] = "npc_elder_name"
+		elif bool(flags.get("ch1a_logger_met", false)):
+			out4["stage_title"] = "Hari 1: Tebang & Setor Kayu (%d/3)" % delivered
+			out4["immediate"] = "Tebang pohon di tepi utara Hutan Lumina pakai Kapak Tebang, lalu susun kayu ke gerobak (%d/3) [E]." % delivered
+			out4["target_region"] = &"forest"
+			out4["target_npc_key"] = "npc_lumberjack_name"
+		return out4
+	if stage != 5 and stage != 6:
+		return base
+	var out: Dictionary = base.duplicate()
+	var day: int = int(flags.get("ch1a_day", 0))
+	var mila_n: int = int(flags.get("ch1a_mila_meetings", 0))
+	if stage == 5:
+		if day <= 1:
+			if mila_n < 1:
+				out["stage_title"] = "Hari 1: Sapaan di Alun-Alun"
+				out["immediate"] = "Temui Mila yang kelihatan ngintip malu-malu di alun-alun desa."
+				out["midterm"] = "Tetua Bram baru mengizinkanmu tidur semalam — warga desa masih jaga jarak."
+			else:
+				out["stage_title"] = "Hari 1: Istirahat Malam Pertama"
+				out["immediate"] = "Hampiri lentera di depan gubukmu [E] buat tidur malam pertama di Desa Lumina."
+				out["midterm"] = "Sapaan singkat Mila bikin dingin di hati sedikit berkurang; malam ini kamu akhirnya bisa tidur nyenyak."
+		else:
+			var fstate: int = int(flags.get("ch1a_farm_state", 0))
+			if fstate == 0:
+				out["stage_title"] = "Hari 2: Bantu Pak Darto Bertani"
+				out["immediate"] = "Pagi hari kedua! Temui Pak Darto di ladang desa buat bantu menggarap kebun."
+				out["midterm"] = "Sayur dari ladang Pak Darto bakal dipakai untuk jamuan makan malam warga desa."
+				out["target_npc_key"] = "npc_farmer_name"
+			elif fstate == 1:
+				var farm_done: Array = flags.get("ch1a_farm_done", []) as Array
+				out["stage_title"] = "Hari 2: Garap Ladang (%d/3)" % farm_done.size()
+				out["immediate"] = "Garap & siram 3 petak ladang Pak Darto (%d/3) di sisi barat ladang [E]." % farm_done.size()
+				out["midterm"] = "Pak Darto yang kemarin ketus pelan-pelan mulai luluh melihat kerjamu."
+				out["longterm"] = "Kenapa ternak Pak Darto gelisah tiap malam?"
+			else:
+				if mila_n < 2:
+					out["stage_title"] = "Hari 2: Sore Bersama Mila"
+					out["immediate"] = "Bertani selesai! Temui Mila di alun-alun desa — kayaknya dia lagi nungguin kamu."
+					out["midterm"] = "Pagar ladang yang patah bersih terasa janggal, bukan bekas babi hutan."
+					out["longterm"] = "Ada sesuatu yang diam-diam mengintai dari balik pepohonan selatan."
+				else:
+					out["stage_title"] = "Hari 2: Istirahat Malam Kedua"
+					out["immediate"] = "Kamu bebas keliling desa dulu, lalu hampiri lentera depan gubukmu [E] buat tidur malam kedua."
+					out["midterm"] = "Mila cerita soal pita merah peninggalan ibunya — pelan-pelan desa ini mulai terasa hangat."
+					out["longterm"] = "Besok pagi Penjaga Desa & Raka mengajakmu berburu di pinggir selatan."
+	elif stage == 6:
+		if day >= 3:
+			var hstate: int = int(flags.get("ch1a_hunt_state", 0))
+			var bram_done: bool = bool(flags.get("ch1a_day3_bram_done", false))
+			if hstate == 0:
+				out["stage_title"] = "Hari 3: Berburu di Pinggir Hutan"
+				out["immediate"] = "Pagi hari ketiga! Temui Penjaga Desa & Pemburu Raka di gerbang selatan buat berburu lauk."
+				out["midterm"] = "Sayur dari ladang Pak Darto sudah siap — tinggal lengkapi bahan lauk dari pinggir selatan."
+				out["target_npc_key"] = "npc_guard_name"
+			elif hstate == 1:
+				var h_left: int = int(flags.get("ch1a_hunt_left", 0))
+				if h_left > 0:
+					out["stage_title"] = "Hari 3: Buru Jamur Air (%d tersisa)" % h_left
+					out["immediate"] = "Kalahkan gerombolan Jamur Air di pinggir selatan gerbang desa (%d tersisa)." % h_left
+					out["midterm"] = "Gerombolan Jamur Air menyerang bergantian — guling menghindar saat mereka merunduk!"
+				else:
+					out["stage_title"] = "Hari 3: Periksa Jejak Asing"
+					out["immediate"] = "Periksa jejak sepatu bot berat & obor hitam di pinggir selatan gerbang [E]."
+					out["midterm"] = "Tebasan pohon Hari 1 dan pagar patah Hari 2 ternyata saling berhubungan."
+					out["longterm"] = "Komplotan luar sudah berada di pinggir Desa Lumina!"
+			elif not bram_done:
+				out["stage_title"] = "Hari 3: Temui Tetua Bram"
+				out["immediate"] = "Berburu selesai! Temui Tetua Bram di alun-alun utara Desa Lumina."
+				out["midterm"] = "Warga yang kemarin curiga sekarang mulai nyapa duluan pas kamu lewat."
+				out["target_npc_key"] = "npc_elder_name"
+			elif mila_n < 3:
+				out["stage_title"] = "Hari 3: Sore Hangat Bersama Mila"
+				out["immediate"] = "Tetua Bram akhirnya menerimamu tinggal di desa! Temui Mila di alun-alun buat berbagi kabar baik."
+				out["midterm"] = "Pelan-pelan kamu mulai diterima sebagai bagian keseharian tetangga Desa Lumina."
+				out["target_npc_key"] = ""
+			else:
+				out["stage_title"] = "Hari 3: Istirahat Malam Ketiga"
+				out["immediate"] = "Langit sore mulai mendung berat. Hampiri lentera di depan gubukmu [E] saat siap beristirahat malam."
+				out["midterm"] = "Mila berjanji bakal ikut ke tepi sungai besok pagi — tapi angin malam ini terasa dingin tak biasa."
+				out["target_npc_key"] = ""
+		else:
+			out["stage_title"] = "Istirahat di Gubuk Desa"
+			out["immediate"] = "Hampiri lentera di depan gubukmu di Desa Lumina buat istirahat malam."
+			out["target_npc_key"] = ""
+	return out
 
 
 static func format_text(raw: String, player_name: String) -> String:
@@ -375,8 +484,18 @@ static func is_stage_npc_objective(npc_name_key: String, stage: int, flags: Dict
 	if stage == 0:
 		return npc_name_key == "npc_teguh_name"
 	match stage:
-		3, 4, 11, 16:
+		3:
+			if not bool(flags.get("ch1a_ate_food", false)):
+				return npc_name_key == "npc_inn_name"
 			return npc_name_key == "npc_elder_name"
+		4, 11, 16:
+			return npc_name_key == "npc_elder_name"
+		5:
+			return npc_name_key == "npc_farmer_name" and int(flags.get("ch1a_day", 0)) == 2 and int(flags.get("ch1a_farm_state", 0)) == 0
+		6:
+			if int(flags.get("ch1a_day", 0)) >= 3 and int(flags.get("ch1a_hunt_state", 0)) == 0:
+				return npc_name_key == "npc_guard_name"
+			return npc_name_key == "npc_elder_name" and int(flags.get("ch1a_day", 0)) >= 3 and int(flags.get("ch1a_hunt_state", 0)) >= 2 and not bool(flags.get("ch1a_day3_bram_done", false))
 		9:
 			return npc_name_key == "npc_hunter_name" and not bool(flags.get("ch1d_raka_met", false))
 		10:
@@ -558,111 +677,189 @@ static func get_npc_story_override(npc_name_key: String, stage: int, flags: Dict
 	if stage <= 0:
 		return {}
 	var lines: Array[String] = []
+	var ch1a_day: int = int(flags.get("ch1a_day", 1))
+	var ch1a_patrol: int = int(flags.get("ch1a_patrol_state", 0))
+	var ch1a_bram3: bool = bool(flags.get("ch1a_day3_bram_done", false))
 	match npc_name_key:
-		"npc_lina_name":
-			if stage in [3, 4]:
+		"npc_guard_name":
+			if stage in [3, 4] or (stage == 5 and ch1a_day <= 1):
 				lines = [
-					"Kau pendatang yang baru tiba dari arah selatan itu, ya? Tetua Bram tampak ketat, tapi sebenarnya beliau peduli pada siapa saja yang mau berusaha.",
+					"Jangan bikin ulah, pendatang. Belakangan banyak bandit di hutan—selama kamu di desa, mataku tetap ngawasin kamu.",
 				]
-			elif stage in [5, 6]:
+			elif stage == 5 and ch1a_day == 2 and ch1a_patrol == 1:
 				lines = [
-					"Senang melihatmu sudah memakai baju desa, {player}! Mila sejak pagi bercerita tentang kakak barunya di dekat sumur.",
+					"Boneka latihan di timur gerbang, jejak asing di batas selatan. Tunjukin dulu kamu bisa diandalkan!",
+				]
+			elif stage == 5 and ch1a_day == 2 and ch1a_patrol >= 2:
+				lines = [
+					"Hmph... ayunanmu tadi lumayan juga, {player}. Soal jejak bot itu biar kujaga ketat malam ini. Makasih.",
+				]
+			elif stage == 6:
+				lines = [
+					"Pagi, {player}. Maaf kemarin sempat terlalu curiga. Kapan-kapan mau jaga gerbang bareng? Bilang aja.",
 				]
 			elif stage in [8, 9, 10]:
 				lines = [
-					"Mila... anak sebaik itu tidak seharusnya mengalami nasib seperti semalam.",
-					"Berhati-hatilah di Hutan Lumina, {player}. Warga yang diculik pasti menunggumu.",
+					"Sial...! Mereka nyerang pas badai sampai aku gagal nahan gerbang. Kurir ke Kota Lumina pasti telat...",
 				]
 			elif stage >= 11:
 				lines = [
-					"Syukurlah warga desa sudah kembali dengan selamat, {player}. Kami semua masih menaruh bunga di bawah pohon Mila setiap pagi.",
+					"Anak yang dulu kucurigai di gerbang malah balikin warga hidup-hidup... Hormatku buat kamu, {player}.",
+				]
+		"npc_farmer_name":
+			if stage in [3, 4] or (stage == 5 and ch1a_day <= 1):
+				lines = [
+					"Jangan deket-deket lumbung dulu ya, Nak. Kami belum kenal kamu.",
+				]
+			elif stage == 5 and ch1a_day == 2:
+				lines = [
+					"Katanya kamu bantu cek batas selatan? Syukurlah... semalam kambingku gelisah terus dengar suara semak.",
+				]
+			elif stage == 6:
+				lines = [
+					"Eh, {player}! Muka kamu jauh lebih segar sekarang. Butuh sayur? Mampir aja!",
+				]
+			elif stage >= 11:
+				lines = [
+					"Makasih banyak, {player}! Kalau nggak ada kamu yang nekat ke hutan... entah gimana nasib anak-anak kami.",
+				]
+		"npc_smith_name":
+			if stage in [3, 4] or (stage == 5 and ch1a_day <= 1):
+				lines = [
+					"Orang asing? Kalau cuma mau numpang makan, cari tempat lain. Kerja dulu baru bicara.",
+				]
+			elif stage == 5 and ch1a_day == 2:
+				lines = [
+					"Tanganmu nggak takut kapalan. Lumayan. Butuh senjata beneran tajam? Bawa bijih besi ke sini.",
+				]
+			elif stage == 6:
+				lines = [
+					"Pagi, {player}. Kata Penjaga ayunanmu mantap kemarin. Bengkelku terbuka buat kamu.",
+				]
+			elif stage >= 11:
+				lines = [
+					"Ngalahin Kapten Bandit cuma modal nekat sama pedang rampasan?! Ha! Mulai hari ini kamu orang desa kami, {player}!",
+				]
+		"npc_lina_name":
+			if stage in [3, 4]:
+				lines = [
+					"Pendatang dari arah sungai, ya? Warga sini emang kaku sama orang baru—tapi asal rajin bantu, mereka gampang luluh kok.",
+				]
+			elif stage == 5 and ch1a_day <= 1:
+				lines = [
+					"Syukurlah bajumu udah bersih, {player}. Tadi Mila ngintip terus dari alun-alun—anak itu nggak tega lihat orang sendirian.",
+				]
+			elif stage == 5 and ch1a_day == 2:
+				lines = [
+					"Warga udah mulai ngomongin kamu yang bantu ronda, {player}. Oh iya—Mila dari tadi nungguin kamu sambil bawa roti!",
+				]
+			elif stage == 6:
+				lines = [
+					"Lihat deh, warga mulai nyapa duluan, {player}! Mila sampai nggak berhenti senyum dengar kamu boleh tinggal di sini.",
+				]
+			elif stage in [8, 9, 10]:
+				lines = [
+					"Mila... anak sebaik itu nggak pantas dapat nasib kayak semalam.",
+					"Tetua Bram cemas banget melepasmu sendirian ke Hutan Lumina, {player}... tolong hati-hati.",
+				]
+			elif stage >= 11:
+				lines = [
+					"Semua warga udah pulang dengan selamat, {player}! Desa ini percaya penuh sama kamu—dan tiap pagi kami taruh bunga di pohon Mila.",
 				]
 		"npc_elder_name":
-			if stage in [5, 6]:
+			if stage == 5 and ch1a_day <= 1:
 				lines = [
-					"Kau cepat beradaptasi, {player}. Bercengkramalah dengan warga dan beristirahatlah di gubukmu bila lelah.",
+					"Istirahat dulu di gubuk pinggir desa, {player}. Jangan keluyuran jauh—warga masih butuh waktu.",
+				]
+			elif stage == 5 and ch1a_day == 2:
+				lines = [
+					"Penjaga Desa butuh tenaga buat cek batas selatan, {player}. Bantu dia—biar warga lihat sendiri.",
+				]
+			elif stage == 6 and ch1a_bram3:
+				lines = [
+					"Pelan-pelan aja, {player}. Gubuk itu rumahmu sekarang. Langit mendung berat—jangan kemalaman di luar.",
 				]
 			elif stage == 8:
 				lines = [
-					"Malam yang kelam bagi Desa Lumina... Pergilah ke pohon rindang di tepi timur laut desa, {player}. Mila berhak dilepas dengan layak.",
+					"Malam yang berat... Pergilah ke pohon timur laut desa, {player}. Mila pantas dilepas dengan layak.",
 				]
 			elif stage in [9, 10]:
 				lines = [
-					"Jejak gerobak pemburu budak mengarah ke selatan masuk Hutan Lumina. Temui Pemburu Raka di perbatasan hutan—dan pulanglah hidup-hidup, {player}.",
+					"Tunggu, {player}! Luka semalam aja belum kering—biar kurir panggil Garnisun Kota dulu. Jangan nekat masuk hutan sendirian!",
 				]
 			elif stage in [12, 13, 14]:
 				lines = [
-					"Kontrak serpihan kristal itu membuatku tak tenang, {player}. Periksalah Gua Batu di timur, Rawa Senja di tenggara, dan kabar dari Puncak Beku.",
+					"Kontrak serpihan kristal itu bikin perasaanku nggak enak, {player}. Hati-hati di Gua Batu, Rawa Senja, dan Puncak Beku—desa ini di belakangmu.",
 				]
 			elif stage == 15:
 				lines = [
-					"Danau Cermin dan Kuil Penjaga Cahaya berada di barat desa. Bila kau memang mencari jawaban atas tanda itu... biarlah kuil sendiri yang bicara lebih dulu.",
+					"Danau Cermin dan Kuil Penjaga Cahaya ada di barat. Kalau kau cari jawaban atas tanda itu... biar kuil sendiri yang bicara dulu.",
 				]
 			elif stage == 17:
 				if str(flags.get("ch4_bram_choice", "")) == "confront":
 					lines = [
-						"Kau berhak marah padaku, {player}. Aku menyimpan rahasia ini terlalu lama. Pergilah ke utara lewat Jalan Raya Lama—Arsip Akademi di Kota Lumina tidak akan menyembunyikan apa pun darimu.",
+						"Kau berhak marah, {player}. Aku terlalu lama diam. Ke utara lewat Jalan Raya Lama—Arsip Akademi tak akan menyembunyikan apa pun lagi.",
 					]
 				else:
 					lines = [
-						"Terima kasih karena mau mendengarkanku dengan kepala dingin, {player}. Susuri Jalan Raya Lama ke utara menuju Arsip Akademi Cahaya di Kota Lumina.",
+						"Terima kasih mau mendengarkanku dengan tenang, {player}. Susuri Jalan Raya Lama ke utara menuju Arsip Akademi Cahaya.",
 					]
 			elif stage >= 18:
 				lines = [
-					"Jadi catatan Arsip Akademi memang membenarkan semuanya... Perang Akar, Morgath, hingga perdagangan serpihan kristal. Desa Lumina akan selalu menjadi rumahmu, {player}.",
+					"Jadi catatan Arsip membenarkan semuanya... Perang Akar, Morgath, hingga penyelundupan kristal. Desa Lumina selalu jadi rumahmu, {player}.",
 				]
 		"npc_hunter_name":
 			if stage == 10:
 				lines = [
-					"Jejak roda gerobak mereka masuk ke Hutan Dalam di sisi barat. Hati-hati, {player}—di dalam sana ada perkemahan Sambo yang hafal jalur markas mereka.",
+					"Alur gerobak masuk ke Hutan Dalam di barat. Cari perkemahan Sambo di dalam sana, {player}—dia hafal jalur markas mereka.",
 				]
 			elif stage >= 11:
 				lines = [
-					"Kabar soal tumbangnya Kapten Pemburu Budak sudah menyebar cepat! Jalur Hutan Lumina akhirnya kembali bisa bernapas lega berkatmu, {player}.",
+					"Kapten Bandit tumbang! Jalur Hutan Lumina akhirnya bisa napas lega gara-gara kamu, {player}.",
 				]
 		"npc_sambo_name":
 			if stage >= 11:
 				lines = [
-					"Markas pemburu budak di barat daya akhirnya lengang setelah kau kalahkan kaptennya. Di sisi utara Hutan Dalam masih tersisa batu-batu tua Reruntuhan Aurel—hawa di sana tak pernah biasa.",
+					"Markas barat daya akhirnya sunyi. Di utara masih ada Reruntuhan Aurel—hawanya aneh, hati-hati kalau lewat sana.",
 				]
 		"npc_hermit_name":
 			if stage == 12:
 				lines = [
-					"Batu-batu dari arah timur bergetar pelan hari ini. Jika kau belum memeriksa tambang tua Gua Batu, berhati-hatilah menghadapi golem penjaga di dalamnya.",
+					"Batu dari arah timur bergetar hari ini... Kalau kau menuju Gua Batu, waspadai golem penjaga di dalamnya.",
 				]
 			elif stage >= 14:
 				lines = [
-					"Sejak Morgath tumbang, racun di kabut Rawa Senja perlahan menipis. Ingat nama yang kusebut tadi, {player}—Selene. Carilah jejaknya di utara dan di Kuil Danau.",
+					"Racun Rawa Senja mulai menipis sejak Morgath tumbang. Ingat nama itu, {player}—Selene. Cari jejaknya di utara dan di Kuil Danau.",
 				]
 		"npc_nila_name":
 			if stage >= 15:
 				lines = [
-					"Angin Puncak Beku tak lagi mengamuk seperti kemarin. Kryos kembali tenang... dan relief di puncak itu jelas bukan kebetulan, {player}.",
+					"Angin Puncak Beku mereda. Kryos tenang lagi... dan relief di puncak itu jelas bukan kebetulan, {player}.",
 				]
 		"npc_priest_name":
 			if stage >= 16:
 				lines = [
-					"Kristal Kuil Penjaga Cahaya tidak pernah berdusta. Tanda di tanganmu adalah warisan Ordo—berbicaralah dengan Tetua Bram, lalu telusuri catatan lama di Kota Lumina.",
+					"Kristal Kuil tak pernah berdusta. Tanda di tanganmu adalah warisan Ordo—temui Tetua Bram, lalu telusuri catatan Kota Lumina.",
 				]
 		"npc_ratih_name":
 			if stage >= 16:
 				lines = [
-					"Air Danau Cermin tampak lebih jernih hari ini. Semoga jawaban dari Tetua Bram menenangkan hatimu, {player}.",
+					"Air Danau Cermin jernih lagi hari ini. Semoga jawaban Tetua Bram menenangkan hatimu, {player}.",
 				]
 		"npc_bratasena":
 			if stage >= 18:
 				lines = [
-					"Jika catatan Arsip Akademi memang mengarah pada penyelundupan serpihan kristal dari timur, Garnisun Kota Lumina akan memperketat pemeriksaan karavan.",
+					"Kalau Arsip membuktikan penyelundupan kristal dari timur, Garnisun akan perketat semua karavan!",
 				]
 		"npc_acad_guru":
 			if stage >= 17:
 				lines = [
-					"Tetua Bram dulu salah satu pengajar paling disegani di Akademi Cahaya sebelum mengasingkan diri ke Desa Lumina. Masuklah ke Ruang Arsip di utara kampus, {player}.",
+					"Bram dulu pengajar paling disegani di Akademi sebelum mengasingkan diri. Masuklah ke Ruang Arsip di utara kampus, {player}.",
 				]
 		"npc_archivist":
 			if stage >= 18:
 				lines = [
-					"Gulungan Perang Akar dan laporan perdagangan serpihan kristal telah kusalin ke jurnalmu, {player}. Bila kelak jalur timur terbuka, itulah jejak terakhir Selene.",
+					"Gulungan Perang Akar dan laporan kristal sudah kusalin ke jurnalmu, {player}. Saat jalur timur terbuka... itulah jejak terakhir Selene.",
 				]
 	if lines.is_empty():
 		return {}

@@ -42,7 +42,7 @@ const CITY_ROAD_NODES: Dictionary = {
 	&"acad_medallion": Vector2(2412.0, -1272.0),
 	&"acad_main_plaza": Vector2(2412.0, -1492.0),
 	&"acad_east_walk": Vector2(2576.0, -1492.0),
-	&"acad_cafe": Vector2(2672.0, -1398.0),
+	&"acad_cafe": Vector2(2804.0, -1100.0),
 	# Permukiman Kota (origin 3212, -920)
 	&"perm_gate_w": Vector2(3274.0, -420.0),
 	&"perm_west": Vector2(3562.0, -400.0),

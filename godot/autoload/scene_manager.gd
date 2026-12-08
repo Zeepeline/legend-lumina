@@ -26,12 +26,18 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if ref == self:
 		ref = null
+	if EventsBus.ref != null:
+		if EventsBus.ref.player_died.is_connected(_on_player_died):
+			EventsBus.ref.player_died.disconnect(_on_player_died)
+		if EventsBus.ref.camera_zoom_changed.is_connected(_on_camera_zoom_changed):
+			EventsBus.ref.camera_zoom_changed.disconnect(_on_camera_zoom_changed)
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if EventsBus.ref != null:
 		EventsBus.ref.player_died.connect(_on_player_died)
+		EventsBus.ref.camera_zoom_changed.connect(_on_camera_zoom_changed)
 
 
 func setup(world_root: Node, fade_rect: ColorRect) -> void:
@@ -196,7 +202,7 @@ func _spawn_player(map_node: Node, spawn_id: StringName) -> void:
 	target_parent.add_child(player_inst)
 	_current_player = player_inst
 
-	var zoom_val: float = float(map_node.get_meta("camera_zoom", 1.0))
+	var zoom_val: float = _resolve_map_camera_zoom(map_node)
 	if player_inst.has_method("set_camera_zoom"):
 		player_inst.call("set_camera_zoom", Vector2(zoom_val, zoom_val))
 
@@ -207,6 +213,29 @@ func _spawn_player(map_node: Node, spawn_id: StringName) -> void:
 		player_inst.call("reset_physics_interpolation")
 	if player_inst.has_method("snap_camera"):
 		player_inst.call("snap_camera")
+
+
+func _resolve_map_camera_zoom(map_node: Node) -> float:
+	if map_node == null:
+		return 1.0
+	if bool(map_node.get_meta("is_indoor", false)) or bool(map_node.get_meta("is_dark_cave", false)):
+		return float(map_node.get_meta("camera_zoom", 1.5))
+	if GameStateStore.ref != null:
+		return GameStateStore.ref.get_outdoor_camera_zoom()
+	return float(map_node.get_meta("camera_zoom", 1.0))
+
+
+func _on_camera_zoom_changed(_zoom_val: float) -> void:
+	if _current_map == null or not is_instance_valid(_current_map) or _current_map is BenuaWorld:
+		return
+	if _current_player == null or not is_instance_valid(_current_player):
+		return
+	var z: float = _resolve_map_camera_zoom(_current_map)
+	if _current_player.has_method("set_camera_zoom"):
+		_current_player.call("set_camera_zoom", Vector2(z, z))
+	var bounds: Rect2i = _compute_map_bounds(_current_map)
+	if bounds.size != Vector2i.ZERO and _current_player.has_method("set_camera_limits"):
+		_current_player.call("set_camera_limits", bounds, z)
 
 
 func _find_spawn_position(map_node: Node, spawn_id: StringName) -> Vector2:
@@ -312,4 +341,9 @@ func _on_player_died() -> void:
 			EventsBus.ref.notification_requested.emit(tr("msg_defeated_trace") % dropped)
 		else:
 			EventsBus.ref.notification_requested.emit(tr("msg_defeated"))
-	await change_map(GameStateStore.DEFAULT_MAP, GameStateStore.DEFAULT_SPAWN, DisplayServer.get_name() != "headless")
+	var respawn_map: String = gs.current_map if gs != null else GameStateStore.DEFAULT_MAP
+	var respawn_spawn: StringName = gs.spawn_id if gs != null else GameStateStore.DEFAULT_SPAWN
+	await change_map(respawn_map, respawn_spawn, DisplayServer.get_name() != "headless")
+	# Benua respawn teleports the same player instance, which is still in Dead.
+	if _current_player != null and is_instance_valid(_current_player) and _current_player.has_method(&"revive_after_respawn"):
+		_current_player.call(&"revive_after_respawn")

@@ -11,10 +11,10 @@ const REGIONS: Dictionary = {
 		"name": "Desa Lumina",
 		"subtitle": "Pemukiman Damai",
 		"path": "res://maps/village.tscn",
-		"rect": Rect2i(3000, 3000, 1024, 720),
+		"rect": Rect2i(3000, 2712, 1024, 1008),
 		"biome": &"village",
 		"color": Color("#558b3e"),
-		"spawn_default": Vector2(512, 428),
+		"spawn_default": Vector2(512, 716),
 	},
 	&"lake": {
 		"id": &"lake",

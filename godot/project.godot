@@ -45,7 +45,7 @@ window/stretch/aspect="expand"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/AsepriteWizard/plugin.cfg", "res://addons/beehave/plugin.cfg", "res://addons/better-terrain/plugin.cfg", "res://addons/dialogue_manager/plugin.cfg", "res://addons/gdUnit4/plugin.cfg", "res://addons/phantom_camera/plugin.cfg")
+enabled=PackedStringArray("res://addons/AsepriteWizard/plugin.cfg", "res://addons/beehave/plugin.cfg", "res://addons/better-terrain/plugin.cfg", "res://addons/dialogue_manager/plugin.cfg", "res://addons/lumina_ground_edge/plugin.cfg", "res://addons/lumina_map_audit/plugin.cfg", "res://addons/lumina_pixel_cleaner/plugin.cfg", "res://addons/lumina_prefab_stamp/plugin.cfg", "res://addons/lumina_scatter_brush/plugin.cfg", "res://addons/phantom_camera/plugin.cfg")
 
 [gui]
 
@@ -181,6 +181,7 @@ locale/fallback="id"
 2d_physics/layer_5="player_hitbox"
 2d_physics/layer_6="enemy_hitbox"
 2d_physics/layer_7="interactable"
+2d_physics/layer_8="water"
 
 [rendering]
 

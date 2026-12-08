@@ -10,5 +10,5 @@ description_key = "item_ore_desc"
 category = "material"
 heal_amount = 0
 mp_amount = 0
-price = 0
+price = 22
 sell_price = 9

@@ -61,6 +61,8 @@ signal arena_board_requested
 signal status_effects_changed
 @warning_ignore("unused_signal")
 signal day_changed(world_day: int, day_of_week: int)
+@warning_ignore("unused_signal")
+signal camera_zoom_changed(zoom_val: float)
 
 
 func _enter_tree() -> void:

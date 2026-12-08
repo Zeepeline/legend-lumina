@@ -359,6 +359,8 @@ func _build_synth_bank() -> void:
 	_sfx_bank[&"step_wood"] = _make_randomizer_multi([_synth_footstep(&"wood", 0), _synth_footstep(&"wood", 1), _synth_footstep(&"wood", 2)], 1.06)
 	_sfx_bank[&"step_swamp"] = _make_randomizer_multi([_synth_footstep(&"swamp", 0), _synth_footstep(&"swamp", 1), _synth_footstep(&"swamp", 2)], 1.08)
 	_sfx_bank[&"academy_bell"] = _synth_academy_bell()
+	_sfx_bank[&"tree_chop"] = _make_randomizer_multi([_synth_tree_chop(0), _synth_tree_chop(1), _synth_tree_chop(2)], 1.08)
+	_sfx_bank[&"tree_fall"] = _make_randomizer(_synth_tree_fall(), 1.04)
 
 
 func _make_randomizer(stream: AudioStream, pitch_spread: float) -> AudioStreamRandomizer:
@@ -654,12 +656,16 @@ func _synth_footstep(surface: StringName, variant: int = 0) -> AudioStreamWAV:
 			duration_sec = 0.165
 		&"swamp":
 			duration_sec = 0.15
+		&"sand":
+			duration_sec = 0.135
+		&"grass":
+			duration_sec = 0.12
 		&"snow":
 			duration_sec = 0.115
 		&"wood":
-			duration_sec = 0.095
+			duration_sec = 0.098
 		&"stone":
-			duration_sec = 0.085
+			duration_sec = 0.078
 	var count: int = maxi(1, int(SAMPLE_RATE * duration_sec))
 	var bytes: PackedByteArray = PackedByteArray()
 	bytes.resize(count * 2)
@@ -679,23 +685,23 @@ func _synth_footstep(surface: StringName, variant: int = 0) -> AudioStreamWAV:
 		var sample_val: float = 0.0
 		match surface:
 			&"grass":
-				# Gesekan helai rumput pita menengah + sentuhan lembut tanah
-				var rustle: float = (lp1 - lp2 * 0.65)
-				var blade_env: float = pow(1.0 - t, 1.8) * minf(1.0, t * 18.0)
-				phase += TAU * (105.0 * pitch_k) / float(SAMPLE_RATE)
-				sample_val = (rustle * 0.82 + sin(phase) * 0.18 * (1.0 - t)) * blade_env / maxf(0.001, env)
+				# Gesekan helai rumput pita menengah-tinggi yang ringan & lembut
+				var rustle: float = (lp1 - lp2 * 0.72)
+				var blade_env: float = pow(1.0 - t, 1.6) * minf(1.0, t * 14.0)
+				phase += TAU * (96.0 * pitch_k) / float(SAMPLE_RATE)
+				sample_val = (rustle * 0.92 + sin(phase) * 0.12 * (1.0 - t)) * blade_env / maxf(0.001, env)
 			&"stone":
-				# Ketukan sepatu tegas di batu/paving (transient klik tajam + resonansi batu singkat)
-				phase += TAU * lerpf(320.0, 145.0, t) * pitch_k / float(SAMPLE_RATE)
-				phase2 += TAU * lerpf(780.0, 360.0, t) * pitch_k / float(SAMPLE_RATE)
-				var click: float = (white - lp1) * pow(1.0 - t, 5.5) * 0.65
-				sample_val = sin(phase) * 0.52 + sin(phase2) * 0.24 * (1.0 - t) + click
+				# Ketukan sepatu tegas di batu/paving (klik mineral tajam + resonansi singkat)
+				phase += TAU * lerpf(460.0, 195.0, t) * pitch_k / float(SAMPLE_RATE)
+				phase2 += TAU * lerpf(1150.0, 520.0, t) * pitch_k / float(SAMPLE_RATE)
+				var click: float = (white - lp1) * pow(1.0 - t, 6.2) * 0.85
+				sample_val = sin(phase) * 0.42 + sin(phase2) * 0.30 * (1.0 - t) + click
 			&"wood":
-				# Resonansi papan kayu berongga (jembatan / lantai rumah)
-				phase += TAU * lerpf(168.0, 88.0, t) * pitch_k / float(SAMPLE_RATE)
-				phase2 += TAU * lerpf(336.0, 182.0, t) * pitch_k / float(SAMPLE_RATE)
-				var knock: float = (lp1 - lp2) * pow(1.0 - t, 3.8) * 0.42
-				sample_val = sin(phase) * 0.66 + sin(phase2) * 0.28 * (1.0 - t) + knock
+				# Resonansi papan kayu berongga hangat (jembatan / lantai tavern & rumah)
+				phase += TAU * lerpf(185.0, 92.0, t) * pitch_k / float(SAMPLE_RATE)
+				phase2 += TAU * lerpf(370.0, 190.0, t) * pitch_k / float(SAMPLE_RATE)
+				var knock: float = (lp1 - lp2) * pow(1.0 - t, 4.2) * 0.38
+				sample_val = sin(phase) * 0.74 + sin(phase2) * 0.32 * (1.0 - t) + knock
 			&"snow":
 				# Remasan salju renyah dua lapis (kompresi kristal es)
 				var crunch_gate: float = 0.55 + 0.45 * sin(t * PI * 3.0)
@@ -711,14 +717,97 @@ func _synth_footstep(surface: StringName, variant: int = 0) -> AudioStreamWAV:
 				phase += TAU * lerpf(115.0, 240.0, t) * pitch_k / float(SAMPLE_RATE)
 				sample_val = sin(phase) * 0.36 + lp1 * 0.56
 			&"sand":
-				# Geseran butiran pasir halus
-				sample_val = (lp1 - lp2 * 0.5) * 0.78 + lp2 * 0.24
+				# Geseran butiran pasir kering renyah (pita frekuensi tinggi + ayunan tumit-ujung)
+				var grit: float = (white - lp1 * 0.82) * (0.60 + 0.40 * sin(t * PI * 2.0))
+				sample_val = grit * 0.86 + (lp1 - lp2) * 0.34
 			_:
-				# Tanah padat / jalan desa
-				phase += TAU * lerpf(112.0, 62.0, t) * pitch_k / float(SAMPLE_RATE)
-				sample_val = sin(phase) * 0.42 + lp1 * 0.62
+				# Tanah padat / jalan desa (dentuman lembut + taburan tanah)
+				phase += TAU * lerpf(118.0, 56.0, t) * pitch_k / float(SAMPLE_RATE)
+				sample_val = sin(phase) * 0.48 + lp1 * 0.58
 		var amp: float = 0.20 if surface in [&"water", &"swamp"] else 0.24
 		var pcm: int = clampi(int(sample_val * env * amp * 32767.0), -32767, 32767)
+		bytes[i * 2] = pcm & 0xFF
+		bytes[i * 2 + 1] = (pcm >> 8) & 0xFF
+	var wav: AudioStreamWAV = AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+	wav.data = bytes
+	return wav
+
+
+## Sintesis bunyi hantaman kapak ke batang kayu (resonansi kayu + retakan serat tajam 0,14 dtk).
+func _synth_tree_chop(variant: int = 0) -> AudioStreamWAV:
+	var duration_sec: float = 0.14
+	var count: int = maxi(1, int(SAMPLE_RATE * duration_sec))
+	var bytes: PackedByteArray = PackedByteArray()
+	bytes.resize(count * 2)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 4401 + variant * 613
+	var pitch_k: float = 0.94 if variant == 2 else (1.0 if variant == 0 else 1.08)
+	var phase: float = 0.0
+	var phase2: float = 0.0
+	var lp1: float = 0.0
+	var lp2: float = 0.0
+	for i: int in count:
+		var u: float = float(i) / float(count)
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var white: float = rng.randf_range(-1.0, 1.0)
+		lp1 += (white - lp1) * 0.34
+		lp2 += (lp1 - lp2) * 0.14
+		var bend: float = minf(1.0, u * 1.45)
+		phase += TAU * lerpf(190.0, 92.0, bend) * pitch_k / float(SAMPLE_RATE)
+		phase2 += TAU * lerpf(380.0, 178.0, bend) * pitch_k / float(SAMPLE_RATE)
+		var thump_env: float = pow(1.0 - u, 2.3) * minf(1.0, u * 42.0)
+		var thump: float = (sin(phase) * 0.68 + sin(phase2) * 0.26) * thump_env
+		var crack_env: float = exp(-sec * 185.0) if sec < 0.035 else 0.0
+		var crack: float = (lp1 - lp2) * 0.95 * crack_env
+		var sample_val: float = (thump + crack) * 0.42
+		var pcm: int = clampi(int(sample_val * 32767.0), -32767, 32767)
+		bytes[i * 2] = pcm & 0xFF
+		bytes[i * 2 + 1] = (pcm >> 8) & 0xFF
+	var wav: AudioStreamWAV = AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+	wav.data = bytes
+	return wav
+
+
+## Sintesis bunyi pohon tumbang (derit kayu pecah -> dentuman berat -> gemerisik daun).
+func _synth_tree_fall() -> AudioStreamWAV:
+	var duration_sec: float = 0.55
+	var count: int = maxi(1, int(SAMPLE_RATE * duration_sec))
+	var bytes: PackedByteArray = PackedByteArray()
+	bytes.resize(count * 2)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 8191
+	var phase_creak: float = 0.0
+	var phase_thud: float = 0.0
+	var lp1: float = 0.0
+	var lp2: float = 0.0
+	for i: int in count:
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var white: float = rng.randf_range(-1.0, 1.0)
+		lp1 += (white - lp1) * 0.28
+		lp2 += (lp1 - lp2) * 0.12
+		var sample_val: float = 0.0
+		if sec <= 0.18:
+			var cu: float = sec / 0.18
+			var pulse: float = 0.5 + 0.5 * sin(cu * PI * 5.0)
+			phase_creak += TAU * lerpf(155.0, 96.0, cu) / float(SAMPLE_RATE)
+			var creak_env: float = sin(cu * PI) * 0.45
+			sample_val += (sin(phase_creak) * 0.55 + (lp1 - lp2) * 0.55 * pulse) * creak_env
+		if sec >= 0.17 and sec <= 0.42:
+			var tu: float = (sec - 0.17) / 0.25
+			phase_thud += TAU * lerpf(115.0, 44.0, minf(1.0, tu * 1.5)) / float(SAMPLE_RATE)
+			var thud_env: float = pow(1.0 - tu, 2.0) * minf(1.0, tu * 32.0)
+			sample_val += (sin(phase_thud) * 0.85 + lp2 * 0.35) * thud_env * 0.72
+		if sec >= 0.21 and sec <= 0.54:
+			var lu: float = (sec - 0.21) / 0.33
+			var leaf_env: float = sin(lu * PI) * pow(1.0 - lu, 0.75) * 0.38
+			sample_val += (lp1 - lp2 * 0.55) * leaf_env
+		var pcm: int = clampi(int(sample_val * 0.44 * 32767.0), -32767, 32767)
 		bytes[i * 2] = pcm & 0xFF
 		bytes[i * 2 + 1] = (pcm >> 8) & 0xFF
 	var wav: AudioStreamWAV = AudioStreamWAV.new()

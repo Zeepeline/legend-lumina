@@ -5,8 +5,58 @@ static var ref: GameStateStore = null
 
 const DEFAULT_MAP: String = "res://maps/village.tscn"
 const DEFAULT_SPAWN: StringName = &"default"
+## Prologue (story stage 1-2) respawn point: back at the riverbank, not the village,
+## otherwise dying skips the tutorial and triggers the village-arrival cutscene.
+const PROLOG_RESPAWN_MAP: String = "res://maps/river.tscn"
 const AVAILABLE_SKINS: Array[StringName] = [&"mc2_slave", &"mc2"]
+const DEFAULT_HERO_PRESET: StringName = &"arka_asli"
+const HERO_PRESETS: Array[Dictionary] = [
+	{
+		"id": &"arka_asli",
+		"name": "Arka Asli",
+		"short_name": "Arka",
+		"subtitle": "Tunik Merah · Pengelana",
+		"skin": "hero_arka_v7",
+	},
+	{
+		"id": &"ksatria_perak",
+		"name": "Ksatria Perak",
+		"short_name": "Ksatria",
+		"subtitle": "Zirah Rantai · Spike Perak",
+		"skin": "hero_knight_v7",
+	},
+	{
+		"id": &"akademi_pangeran",
+		"name": "Akademi Pangeran",
+		"short_name": "Akademi",
+		"subtitle": "Jubah Cahaya · Pangeran",
+		"skin": "hero_academy_v7",
+	},
+	{
+		"id": &"penjelajah_wolf",
+		"name": "Penjelajah Wolf",
+		"short_name": "Penjelajah",
+		"subtitle": "Rompi Kulit · Wolf-Cut",
+		"skin": "hero_ranger_v7",
+	},
+	{
+		"id": &"beku_ronin",
+		"name": "Beku Ronin",
+		"short_name": "Beku Ronin",
+		"subtitle": "Mantel Beku · Kuncir Ronin",
+		"skin": "hero_frost_v7",
+	},
+	{
+		"id": &"ksatria_helm",
+		"name": "Ksatria Helm",
+		"short_name": "Helm Baja",
+		"subtitle": "Zirah Baja · Jubah Biru",
+		"skin": "hero_knight_helm_v7",
+	},
+]
 const MAX_FLASK_CAPACITY: int = 6
+
+static var _hero_sheet_cache: Dictionary = {}
 
 var hp: int = 100
 var max_hp: int = 100
@@ -36,6 +86,7 @@ var armor_upgrades: Dictionary = {}
 var active_statuses: Dictionary = {}
 var _status_tick_accum: Dictionary = {}
 var skin_id: StringName = &"mc2_slave"
+var hero_preset_id: StringName = DEFAULT_HERO_PRESET
 var player_name: String = "Arka"
 var story_stage: int = 0
 var relaxed_mode: bool = false
@@ -415,6 +466,7 @@ func reset() -> void:
 	active_statuses = {}
 	_status_tick_accum = {}
 	skin_id = &"mc2_slave"
+	hero_preset_id = DEFAULT_HERO_PRESET
 	player_name = "Arka"
 	story_stage = 0
 	relaxed_mode = false
@@ -668,9 +720,14 @@ func respawn_after_defeat() -> void:
 		record_defeat_at(current_map, Vector2(256.0, 200.0))
 	_defeat_recorded = false
 	refill_flask()
-	current_map = DEFAULT_MAP
+	current_map = PROLOG_RESPAWN_MAP if is_prolog_in_progress() else DEFAULT_MAP
 	spawn_id = DEFAULT_SPAWN
 	_emit_stats()
+
+
+## True while the prologue (wash -> tutorial -> travel to the village) is still running.
+func is_prolog_in_progress() -> bool:
+	return story_stage == 1 or story_stage == 2
 
 
 func set_active_archetype(arch_id: StringName) -> bool:
@@ -1043,6 +1100,9 @@ func buy_entry(id: StringName) -> bool:
 
 
 func buy_entry_discounted(id: StringName, custom_price: int, qty: int = 1) -> bool:
+	var base_price: int = ItemDatabase.buy_price(id)
+	if base_price <= 0:
+		return false
 	var count: int = maxi(1, qty)
 	var price: int = maxi(1, custom_price)
 	if gold < price:
@@ -1465,6 +1525,54 @@ func toggle_skin() -> StringName:
 	return skin_id
 
 
+static func is_valid_hero_preset(id: StringName) -> bool:
+	for p: Dictionary in HERO_PRESETS:
+		if (p["id"] as StringName) == id:
+			return true
+	return false
+
+
+static func get_hero_preset(id: StringName) -> Dictionary:
+	for p: Dictionary in HERO_PRESETS:
+		if (p["id"] as StringName) == id:
+			return p
+	return HERO_PRESETS[0]
+
+
+static func get_hero_skin_for_preset(id: StringName) -> String:
+	return str(get_hero_preset(id).get("skin", "hero_arka_v7"))
+
+
+static func get_hero_default_name(id: StringName) -> String:
+	return str(get_hero_preset(id).get("short_name", "Arka"))
+
+
+static func get_hero_sheet_for_skin(skin_name: String) -> Texture2D:
+	if _hero_sheet_cache.has(skin_name):
+		return _hero_sheet_cache[skin_name] as Texture2D
+	var sheet_path: String = "res://assets/rig/%s/sheet.png" % skin_name
+	var tex: Texture2D = null
+	if ResourceLoader.exists(sheet_path):
+		tex = ResourceLoader.load(sheet_path) as Texture2D
+	if tex == null and skin_name != "hero_arka_v7":
+		var fb_path: String = "res://assets/rig/hero_arka_v7/sheet.png"
+		if ResourceLoader.exists(fb_path):
+			tex = ResourceLoader.load(fb_path) as Texture2D
+	if tex != null:
+		_hero_sheet_cache[skin_name] = tex
+	return tex
+
+
+func get_player_rig_skin() -> String:
+	return get_hero_skin_for_preset(hero_preset_id)
+
+
+func set_hero_preset(id: StringName) -> void:
+	hero_preset_id = id if is_valid_hero_preset(id) else DEFAULT_HERO_PRESET
+	if EventsBus.ref != null:
+		EventsBus.ref.skin_changed.emit(skin_id)
+
+
 func toggle_relaxed_mode() -> bool:
 	relaxed_mode = not relaxed_mode
 	_emit_stats()
@@ -1541,11 +1649,13 @@ func spend_stat_point(stat_id: StringName) -> bool:
 			hp = mini(hp + 15, total_max_hp())
 		&"mp":
 			max_mp += 8
-			mp = mini(mp + 8, max_mp)
+			mp = mini(mp + 8, total_max_mp())
 		&"atk":
 			attack += 3
 		&"def":
 			defense += 2
+		&"mag":
+			magic += 3
 		_:
 			return false
 	stat_points -= 1
@@ -1602,6 +1712,7 @@ func to_dict() -> Dictionary:
 		"weapon_upgrades": weapon_upgrades.duplicate(true),
 		"armor_upgrades": armor_upgrades.duplicate(true),
 		"skin_id": String(skin_id),
+		"hero_preset_id": String(hero_preset_id),
 		"player_name": player_name,
 		"story_stage": story_stage,
 		"relaxed_mode": relaxed_mode,
@@ -1725,6 +1836,8 @@ func from_dict(d: Dictionary) -> void:
 
 	var loaded_skin: StringName = StringName(str(d.get("skin_id", "mc2_slave")))
 	skin_id = loaded_skin if AVAILABLE_SKINS.has(loaded_skin) else &"mc2_slave"
+	var loaded_preset: StringName = StringName(str(d.get("hero_preset_id", String(DEFAULT_HERO_PRESET))))
+	hero_preset_id = loaded_preset if is_valid_hero_preset(loaded_preset) else DEFAULT_HERO_PRESET
 	var loaded_name: String = str(d.get("player_name", "Arka")).strip_edges()
 	player_name = loaded_name if not loaded_name.is_empty() else "Arka"
 	story_stage = maxi(0, int(d.get("story_stage", 0)))
@@ -1840,6 +1953,8 @@ func from_dict(d: Dictionary) -> void:
 	mp = clampi(int(d.get("mp", max_mp)), 0, total_max_mp())
 	_emit_stats()
 	_emit_inventory()
+	if EventsBus.ref != null:
+		EventsBus.ref.skin_changed.emit(skin_id)
 	if EventsBus.ref != null:
 		EventsBus.ref.skin_changed.emit(skin_id)
 		EventsBus.ref.touch_controls_toggled.emit(is_touch_enabled())

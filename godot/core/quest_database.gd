@@ -186,7 +186,7 @@ const QUESTS: Array[Dictionary] = [
 		"board_ids": [&"board_village"],
 		"offer_lines": [
 			"Kebun sedang lebat-lebatnya, tapi punggungku mulai pegal! Bisa bantu petik 2 hasil kebun atau kotak herbal, lalu periksa kesegaran air di sumur?",
-			"Cukup dekati petak kebun dan sumur desa atau kota lalu tekan [E].",
+			"Cukup dekati petak kebun dan sumur kota lalu tekan [E].",
 		],
 		"progress_lines": [
 			"Jangan lupa petik 2 tanaman/herbal dan coba timba air segar di sumur dengan [E] ya!",
@@ -538,6 +538,27 @@ const LEGACY_BOSS_FLAGS: Dictionary = {
 	"boss_slaver_captain": ["boss_gchief", "boss_gking", "mb_goblin", "boss_goblin_king"],
 }
 
+## Misi buruan Kapten Bandit yang baru masuk akal setelah Malam Badai Bab 1B (story_stage >= 9),
+## namun tetap terbuka di mode sandbox (story_stage == 0).
+const BANDIT_CAPTAIN_QUEST_IDS: Array[StringName] = [
+	&"q_forest_bandits",
+	&"sq_bandit_hutan",
+]
+
+
+static func _effective_story_stage(explicit_stage: int = -1) -> int:
+	if explicit_stage >= 0:
+		return explicit_stage
+	if GameStateStore.ref != null:
+		return GameStateStore.ref.story_stage
+	return 0
+
+
+static func is_quest_unlocked_for_story(quest_id: StringName, story_stage: int) -> bool:
+	if story_stage > 0 and story_stage < 9 and BANDIT_CAPTAIN_QUEST_IDS.has(quest_id):
+		return false
+	return true
+
 
 static func _has_flag(flags: Dictionary, key: String) -> bool:
 	if bool(flags.get(key, false)):
@@ -695,18 +716,20 @@ static func quests_for_giver(
 	npc_key: String,
 	snapshot: Dictionary,
 	accepted: Array[StringName],
-	claimed: Array[StringName]
+	claimed: Array[StringName],
+	story_stage: int = -1
 ) -> Dictionary:
 	var ready_list: Array[Dictionary] = []
 	var available_list: Array[Dictionary] = []
 	var active_list: Array[Dictionary] = []
 	if npc_key.is_empty():
 		return {"ready": ready_list, "available": available_list, "active": active_list}
+	var eff_stage: int = _effective_story_stage(story_stage)
 	for q: Dictionary in QUESTS:
 		if String(q.get("giver_npc", "")) != npc_key:
 			continue
 		var qid: StringName = q["id"] as StringName
-		if claimed.has(qid):
+		if claimed.has(qid) or not is_quest_unlocked_for_story(qid, eff_stage):
 			continue
 		var is_acc: bool = accepted.has(qid)
 		var is_done: bool = is_completed(q, snapshot)
@@ -734,14 +757,18 @@ static func quests_for_board(
 	board_id: StringName,
 	snapshot: Dictionary,
 	accepted: Array[StringName],
-	claimed: Array[StringName]
+	claimed: Array[StringName],
+	story_stage: int = -1
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var eff_stage: int = _effective_story_stage(story_stage)
 	for q: Dictionary in QUESTS:
 		var boards: Array = q.get("board_ids", []) as Array
 		if not boards.has(board_id):
 			continue
 		var qid: StringName = q["id"] as StringName
+		if not is_quest_unlocked_for_story(qid, eff_stage):
+			continue
 		var status: String = "available"
 		if claimed.has(qid):
 			status = "claimed"
@@ -771,7 +798,7 @@ static func active_quest_for(
 		var acc_active: Dictionary = {}
 		for q: Dictionary in QUESTS:
 			var qid: StringName = q["id"] as StringName
-			if claimed.has(qid) or not accepted.has(qid):
+			if claimed.has(qid) or not accepted.has(qid) or not is_quest_unlocked_for_story(qid, story_stage):
 				continue
 			if is_completed(q, snapshot):
 				if acc_claimable.is_empty():
@@ -786,16 +813,25 @@ static func active_quest_for(
 	# 2) Fallback kompatibel: misi yang selesai atau misi terbuka pertama
 	var claimable_entry: Dictionary = {}
 	var active_entry: Dictionary = {}
+	var early_errand_entry: Dictionary = {}
 	for q: Dictionary in QUESTS:
 		var qid: StringName = q["id"] as StringName
-		if claimed.has(qid):
+		if claimed.has(qid) or not is_quest_unlocked_for_story(qid, story_stage):
 			continue
 		if is_completed(q, snapshot):
 			if claimable_entry.is_empty():
 				claimable_entry = q
-		elif active_entry.is_empty():
-			active_entry = q
-	return claimable_entry if not claimable_entry.is_empty() else active_entry
+		else:
+			if active_entry.is_empty():
+				active_entry = q
+			if story_stage > 0 and story_stage < 9 and early_errand_entry.is_empty():
+				if (q.get("category", &"") as StringName) == &"errand":
+					early_errand_entry = q
+	if not claimable_entry.is_empty():
+		return claimable_entry
+	if not early_errand_entry.is_empty():
+		return early_errand_entry
+	return active_entry
 
 
 static func target_regions_for_quest(quest_id: StringName, snapshot: Dictionary = {}) -> Array[StringName]:
@@ -882,9 +918,13 @@ static func target_regions_for_quest(quest_id: StringName, snapshot: Dictionary 
 
 
 ## Mengelompokkan misi berdasarkan lapisan Jurnal 3 Lapis (R-06b): "non_boss" vs "bounty" vs "all".
-static func quests_for_layer(layer: StringName) -> Array[Dictionary]:
+static func quests_for_layer(layer: StringName, story_stage: int = -1) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var eff_stage: int = _effective_story_stage(story_stage)
 	for q: Dictionary in QUESTS:
+		var qid: StringName = q["id"] as StringName
+		if not is_quest_unlocked_for_story(qid, eff_stage):
+			continue
 		var cat: StringName = q.get("category", &"explore") as StringName
 		if layer == &"non_boss":
 			if cat != &"bounty":

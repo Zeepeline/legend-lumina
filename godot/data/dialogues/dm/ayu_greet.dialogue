@@ -1,23 +1,23 @@
 ~ start
-Mbak Ayu: Pagi! Eh, sudah siang, ya? Aku keasyikan menimba.
-- Airnya segar?
-	Mbak Ayu: Air sumur desa paling segar kalau ditimba pagi-pagi. Dinginnya sampai ke gigi!
+Mbak Ayu: Pagi! Eh, sudah siang, ya? Aku keasyikan menikmati angin pagi.
+- Udaranya segar?
+	Mbak Ayu: Udara pagi di alun-alun Desa Lumina paling sejuk — bikin badan langsung segar!
 	=> more
 - Ada kabar di desa?
 	Mbak Ayu: Tanaman di dekat rumah Lastri tumbuh subur tahun ini. Dia pasti diam-diam pakai resep rahasia.
 	=> more
 - Sampai nanti, Mbak.
-	Mbak Ayu: Mampir lagi, ya! Nanti kutimbakan seember.
+	Mbak Ayu: Mampir lagi, ya! Semoga harimu menyenangkan.
 	=> END
 
 ~ more
 Mbak Ayu: Mau ngobrol apa lagi?
-- Airnya segar?
-	Mbak Ayu: Air sumur desa paling segar kalau ditimba pagi-pagi. Dinginnya sampai ke gigi!
+- Udaranya segar?
+	Mbak Ayu: Udara pagi di alun-alun Desa Lumina paling sejuk — bikin badan langsung segar!
 	=> more
 - Ada kabar di desa?
 	Mbak Ayu: Tanaman di dekat rumah Lastri tumbuh subur tahun ini. Dia pasti diam-diam pakai resep rahasia.
 	=> more
 - Sampai nanti, Mbak.
-	Mbak Ayu: Mampir lagi, ya! Nanti kutimbakan seember.
+	Mbak Ayu: Mampir lagi, ya! Semoga harimu menyenangkan.
 	=> END

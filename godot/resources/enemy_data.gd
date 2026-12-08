@@ -6,6 +6,8 @@ extends Resource
 @export var sprite_sheet: Texture2D
 @export var frame_size: Vector2i = Vector2i(42, 35)
 @export var ai_type: String = "melee"
+@export_enum("auto", "frontline", "flanker", "ranged", "stationary") var ai_role: String = "auto"
+@export var alert_radius: float = 95.0
 @export var is_boss: bool = false
 @export var boss_flag: StringName = &""
 @export var sprite_tint: Color = Color.WHITE
