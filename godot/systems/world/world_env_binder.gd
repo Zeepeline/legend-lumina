@@ -12,7 +12,7 @@ const SHIMMER_SHADER: Shader = preload("res://systems/world/shimmer_glow.gdshade
 
 ## Pos Persinggahan Jasa Kereta Kafilah (Fast Travel in-world) di 4 pemukiman utama (di road ada NPC KusirKafilah).
 const CARAVAN_POSTS: Dictionary = {
-	&"village": {"pos": Vector2(460.0, 586.0), "title": "Pos Kafilah Desa Lumina"},
+	&"village": {"pos": Vector2(552.0, 892.0), "title": "Pos Kafilah Desa Lumina"},
 	&"meadow": {"pos": Vector2(366.0, 392.0), "title": "Pos Kafilah Desa Kincir"},
 	&"kgate": {"pos": Vector2(1420.0, 588.0), "title": "Pos Kafilah Gerbang Kota"},
 	&"kpasar": {"pos": Vector2(748.0, 916.0), "title": "Pos Kafilah Pasar Lumina"},
@@ -123,10 +123,13 @@ static func attach_to_region(chunk: Node2D, rid: StringName) -> int:
 
 		# Lapak pasar sadar-jam (terpal tutup malam & panji meriah di Hari Pasar)
 		if (lower_name.begins_with("stall") or lower_name.contains("marketstall") or lower_name.contains("nightstall") or tex_path.contains("stall")) and child.get_node_or_null("MarketStallRig") == null:
-			var stall_spr: Sprite2D = _find_first_sprite(child)
 			var stall_rig: MarketStallRig = MarketStallRig.new()
 			stall_rig.name = "MarketStallRig"
-			stall_rig.configure(stall_spr, lower_name.contains("night"))
+			if child is LayeredBuilding and lower_name.begins_with("stall"):
+				stall_rig.configure_layered(child as LayeredBuilding, lower_name.contains("night"))
+			else:
+				var stall_spr: Sprite2D = _find_first_sprite(child)
+				stall_rig.configure(stall_spr, lower_name.contains("night"))
 			child.add_child(stall_rig)
 			bound += 1
 
@@ -236,6 +239,18 @@ static func attach_to_region(chunk: Node2D, rid: StringName) -> int:
 		dist_rig.configure(rid)
 		chunk.add_child(dist_rig)
 		bound += 1
+
+	# 10) Pasang Contact Shadow, Ground Blending, Panji/Obor, & Lampu Menara Tembok Kota
+	if rid in [&"kgate", &"kpasar", &"kpermukiman", &"kakademi", &"kbawah"]:
+		bound += BuildingGroundPolish.attach_to_city_walls(chunk)
+
+	# 11) Pasang NPC Penjaga Patroli di Atas Tembok Kota & Benteng Gerbang Utama
+	if rid in [&"kgate", &"kpasar", &"kpermukiman", &"kakademi", &"kbawah"] and chunk.get_node_or_null("CityWallPatrolRig") == null:
+		var wall_patrol: CityWallPatrolRig = CityWallPatrolRig.new()
+		wall_patrol.name = "CityWallPatrolRig"
+		wall_patrol.configure(rid, ysorted as Node2D)
+		chunk.add_child(wall_patrol)
+		bound += wall_patrol.get_guard_count()
 
 	return bound
 

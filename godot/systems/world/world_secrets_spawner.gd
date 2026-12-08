@@ -69,13 +69,13 @@ const RUNESTONES: Dictionary = {
 
 const DESTRUCTIBLE_CLUSTERS: Dictionary = {
 	&"village": [
-		{"pos": Vector2(616.0, 502.0), "kind": "pot"},
-		{"pos": Vector2(632.0, 508.0), "kind": "pot"},
-		{"pos": Vector2(620.0, 520.0), "kind": "crate"},
-		{"pos": Vector2(656.0, 488.0), "kind": "bush"},
-		{"pos": Vector2(672.0, 494.0), "kind": "bush"},
-		{"pos": Vector2(442.0, 212.0), "kind": "crate"},
-		{"pos": Vector2(458.0, 216.0), "kind": "pot"},
+		{"pos": Vector2(604.0, 926.0), "kind": "pot"},
+		{"pos": Vector2(620.0, 932.0), "kind": "pot"},
+		{"pos": Vector2(610.0, 944.0), "kind": "crate"},
+		{"pos": Vector2(648.0, 924.0), "kind": "bush"},
+		{"pos": Vector2(664.0, 930.0), "kind": "bush"},
+		{"pos": Vector2(544.0, 174.0), "kind": "crate"},
+		{"pos": Vector2(560.0, 178.0), "kind": "pot"},
 	],
 	&"forest": [
 		{"pos": Vector2(468.0, 152.0), "kind": "bush"},

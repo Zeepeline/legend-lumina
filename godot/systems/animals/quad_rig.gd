@@ -216,8 +216,8 @@ func _leg(path_leg: String) -> String:
 
 func _build_anims() -> void:
 	var lib: AnimationLibrary = AnimationLibrary.new()
-	var T: Array = [0.0, 0.2, 0.4, 0.6, 0.8]
-	var TI: Array = [0.0, 0.6, 1.2, 1.8, 2.4]
+	var t_walk: Array = [0.0, 0.2, 0.4, 0.6, 0.8]
+	var t_idle: Array = [0.0, 0.6, 1.2, 1.8, 2.4]
 	var defs: Dictionary = {}
 	# jalan samping/serong: pasangan diagonal (depan-dekat + belakang-jauh) bergantian dengan pasangan lain;
 	# kaki yang sedang diayun ke depan menekuk di bawah (kuku terangkat ke belakang). Badan naik-turun 1 px.
@@ -226,13 +226,13 @@ func _build_anims() -> void:
 	var a_low: Array = [0.0, 0.0, 0.0, -0.8, 0.0]
 	var b_low: Array = [0.0, -0.8, 0.0, 0.0, 0.0]
 	defs["walk_side"] = [0.8, true, [
-		[_leg("LegFN") + ":pose_angle", T, a_up], [_leg("LegHF") + ":pose_angle", T, a_up],
-		[_leg("LegFF") + ":pose_angle", T, b_up], [_leg("LegHN") + ":pose_angle", T, b_up],
-		[_leg("LegFN") + "/Forearm:pose_angle", T, a_low], [_leg("LegHF") + "/Shin:pose_angle", T, a_low],
-		[_leg("LegFF") + "/Forearm:pose_angle", T, b_low], [_leg("LegHN") + "/Shin:pose_angle", T, b_low],
-		["PixelViewport/Rig:position:y", T, [GROUND_Y, GROUND_Y - 1.0, GROUND_Y, GROUND_Y - 1.0, GROUND_Y]],
-		[B + "MountHead/Head:pose_angle", T, [0.0, 0.1, 0.0, 0.1, 0.0]],
-		[B + "MountTail/Tail:pose_angle", T, [0.1, -0.1, 0.1, -0.1, 0.1]],
+		[_leg("LegFN") + ":pose_angle", t_walk, a_up], [_leg("LegHF") + ":pose_angle", t_walk, a_up],
+		[_leg("LegFF") + ":pose_angle", t_walk, b_up], [_leg("LegHN") + ":pose_angle", t_walk, b_up],
+		[_leg("LegFN") + "/Forearm:pose_angle", t_walk, a_low], [_leg("LegHF") + "/Shin:pose_angle", t_walk, a_low],
+		[_leg("LegFF") + "/Forearm:pose_angle", t_walk, b_low], [_leg("LegHN") + "/Shin:pose_angle", t_walk, b_low],
+		["PixelViewport/Rig:position:y", t_walk, [GROUND_Y, GROUND_Y - 1.0, GROUND_Y, GROUND_Y - 1.0, GROUND_Y]],
+		[B + "MountHead/Head:pose_angle", t_walk, [0.0, 0.1, 0.0, 0.1, 0.0]],
+		[B + "MountTail/Tail:pose_angle", t_walk, [0.1, -0.1, 0.1, -0.1, 0.1]],
 	]]
 	# jalan serong: kaki kurus kuda pecah bila diputar di sudut serong → digeser maju/mundur + diangkat saja
 	var a_x: Array = [1.0, 0.0, -1.0, 0.0, 1.0]
@@ -240,41 +240,41 @@ func _build_anims() -> void:
 	var a_y: Array = [0.0, 0.0, 0.0, -2.0, 0.0]
 	var b_y: Array = [0.0, -2.0, 0.0, 0.0, 0.0]
 	defs["walk_diag"] = [0.8, true, [
-		[_leg("LegFN") + ":position:x", T, a_x], [_leg("LegHF") + ":position:x", T, a_x],
-		[_leg("LegFF") + ":position:x", T, b_x], [_leg("LegHN") + ":position:x", T, b_x],
-		[_leg("LegFN") + ":position:y", T, a_y], [_leg("LegHF") + ":position:y", T, a_y],
-		[_leg("LegFF") + ":position:y", T, b_y], [_leg("LegHN") + ":position:y", T, b_y],
-		["PixelViewport/Rig:position:y", T, [GROUND_Y, GROUND_Y - 1.0, GROUND_Y, GROUND_Y - 1.0, GROUND_Y]],
-		[B + "MountHead/Head:pose_angle", T, [0.0, 0.1, 0.0, 0.1, 0.0]],
-		[B + "MountTail/Tail:pose_angle", T, [0.1, -0.1, 0.1, -0.1, 0.1]],
+		[_leg("LegFN") + ":position:x", t_walk, a_x], [_leg("LegHF") + ":position:x", t_walk, a_x],
+		[_leg("LegFF") + ":position:x", t_walk, b_x], [_leg("LegHN") + ":position:x", t_walk, b_x],
+		[_leg("LegFN") + ":position:y", t_walk, a_y], [_leg("LegHF") + ":position:y", t_walk, a_y],
+		[_leg("LegFF") + ":position:y", t_walk, b_y], [_leg("LegHN") + ":position:y", t_walk, b_y],
+		["PixelViewport/Rig:position:y", t_walk, [GROUND_Y, GROUND_Y - 1.0, GROUND_Y, GROUND_Y - 1.0, GROUND_Y]],
+		[B + "MountHead/Head:pose_angle", t_walk, [0.0, 0.1, 0.0, 0.1, 0.0]],
+		[B + "MountTail/Tail:pose_angle", t_walk, [0.1, -0.1, 0.1, -0.1, 0.1]],
 	]]
 	# jalan depan/belakang: kaki terangkat bergantian (kuku naik 2 px), badan naik-turun
 	defs["walk_front"] = [0.8, true, [
-		[_leg("LegFN") + ":position:y", T, [0.0, -2.0, 0.0, 0.0, 0.0]],
-		[_leg("LegFF") + ":position:y", T, [0.0, 0.0, 0.0, -2.0, 0.0]],
-		[_leg("LegHN") + ":position:y", T, [0.0, 0.0, 0.0, -2.0, 0.0]],
-		[_leg("LegHF") + ":position:y", T, [0.0, -2.0, 0.0, 0.0, 0.0]],
-		["PixelViewport/Rig:position:y", T, [GROUND_Y, GROUND_Y - 1.0, GROUND_Y, GROUND_Y - 1.0, GROUND_Y]],
-		[B + "MountHead/Head:position:y", T, [0.0, 1.0, 0.0, 1.0, 0.0]],
-		[B + "MountTail/Tail:pose_angle", T, [0.1, -0.1, 0.1, -0.1, 0.1]],
+		[_leg("LegFN") + ":position:y", t_walk, [0.0, -2.0, 0.0, 0.0, 0.0]],
+		[_leg("LegFF") + ":position:y", t_walk, [0.0, 0.0, 0.0, -2.0, 0.0]],
+		[_leg("LegHN") + ":position:y", t_walk, [0.0, 0.0, 0.0, -2.0, 0.0]],
+		[_leg("LegHF") + ":position:y", t_walk, [0.0, -2.0, 0.0, 0.0, 0.0]],
+		["PixelViewport/Rig:position:y", t_walk, [GROUND_Y, GROUND_Y - 1.0, GROUND_Y, GROUND_Y - 1.0, GROUND_Y]],
+		[B + "MountHead/Head:position:y", t_walk, [0.0, 1.0, 0.0, 1.0, 0.0]],
+		[B + "MountTail/Tail:pose_angle", t_walk, [0.1, -0.1, 0.1, -0.1, 0.1]],
 	]]
 	# diam: ekor mengibas pelan, kepala sesekali mengangguk
 	defs["idle_side"] = [2.4, true, [
-		[B + "MountTail/Tail:pose_angle", TI, [0.0, 0.2, 0.0, -0.15, 0.0]],
-		[B + "MountHead/Head:pose_angle", TI, [0.0, 0.0, 0.1, 0.0, 0.0]],
+		[B + "MountTail/Tail:pose_angle", t_idle, [0.0, 0.2, 0.0, -0.15, 0.0]],
+		[B + "MountHead/Head:pose_angle", t_idle, [0.0, 0.0, 0.1, 0.0, 0.0]],
 	]]
 	defs["idle_front"] = [2.4, true, [
-		[B + "MountTail/Tail:pose_angle", TI, [0.0, 0.2, 0.0, -0.15, 0.0]],
-		[B + "MountHead/Head:position:y", TI, [0.0, 0.0, 1.0, 0.0, 0.0]],
+		[B + "MountTail/Tail:pose_angle", t_idle, [0.0, 0.2, 0.0, -0.15, 0.0]],
+		[B + "MountHead/Head:position:y", t_idle, [0.0, 0.0, 1.0, 0.0, 0.0]],
 	]]
 	# makan rumput: kepala turun ke tanah lalu mengunyah (naik-turun kecil)
 	defs["eat_side"] = [1.6, true, [
 		[B + "MountHead/Head:pose_angle", [0.0, 0.3, 0.8, 1.2, 1.6], [-0.8, -0.9, -0.8, -0.9, -0.8]],
-		[B + "MountTail/Tail:pose_angle", TI, [0.0, 0.2, 0.0, -0.15, 0.0]],
+		[B + "MountTail/Tail:pose_angle", t_idle, [0.0, 0.2, 0.0, -0.15, 0.0]],
 	]]
 	defs["eat_front"] = [1.6, true, [
 		[B + "MountHead/Head:position:y", [0.0, 0.4, 0.8, 1.2, 1.6], [3.0, 4.0, 3.0, 4.0, 3.0]],
-		[B + "MountTail/Tail:pose_angle", TI, [0.0, 0.2, 0.0, -0.15, 0.0]],
+		[B + "MountTail/Tail:pose_angle", t_idle, [0.0, 0.2, 0.0, -0.15, 0.0]],
 	]]
 	for nm: String in defs:
 		var d: Array = defs[nm] as Array

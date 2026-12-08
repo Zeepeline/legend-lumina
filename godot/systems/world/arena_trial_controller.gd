@@ -11,6 +11,8 @@ const ENEMY_WISP: EnemyData = preload("res://data/enemies/wisp.tres")
 const ENEMY_SLAVER_CAPT: EnemyData = preload("res://data/enemies/slaver_captain.tres")
 const ENEMY_SAMURAI: EnemyData = preload("res://data/enemies/samurai.tres")
 
+static var ref: ArenaTrialController = null
+
 var _trial_active: bool = false
 var _trial_tier: int = 0
 var _spawned_enemies: Array[EnemyBase] = []
@@ -56,6 +58,10 @@ func get_trial_tier() -> int:
 	return _trial_tier
 
 
+func _enter_tree() -> void:
+	ref = self
+
+
 func _ready() -> void:
 	if EventsBus.ref != null and not EventsBus.ref.player_died.is_connected(_on_player_died):
 		EventsBus.ref.player_died.connect(_on_player_died)
@@ -63,6 +69,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if ref == self:
+		ref = null
 	if EventsBus.ref != null and EventsBus.ref.player_died.is_connected(_on_player_died):
 		EventsBus.ref.player_died.disconnect(_on_player_died)
 
@@ -71,16 +79,32 @@ func _on_player_died() -> void:
 	_trial_active = false
 
 
+func _clear_static_enemies() -> void:
+	var map_root: Node = get_parent()
+	if map_root == null:
+		return
+	var ysorted: Node2D = map_root.get_node_or_null(^"YSorted") as Node2D
+	if ysorted == null:
+		ysorted = map_root as Node2D
+	if ysorted == null:
+		return
+	for child: Node in ysorted.get_children():
+		if child is EnemyBase and not _spawned_enemies.has(child):
+			child.queue_free()
+
+
 func _init_trial_if_needed() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
 		return
 	var requested_tier: int = int(gs.get_flag(&"arena_trial_pending", 0))
-	var boss_cleared: bool = bool(gs.get_flag(&"boss_slaver_captain", false))
-	if requested_tier <= 0 and not boss_cleared:
+	if requested_tier <= 0:
+		_clear_static_enemies()
+		if EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit("Pilih tantangan di Papan Gelanggang atau Pengawas di luar untuk memulai ronde.")
 		return
 	gs.set_flag(&"arena_trial_pending", 0)
-	var tier: int = clampi(requested_tier if requested_tier > 0 else 1, 1, 4)
+	var tier: int = clampi(requested_tier, 1, 4)
 	start_trial(tier)
 
 

@@ -25,10 +25,10 @@ const GREENHOUSE_POTS: Array[Vector2] = [
 const INTERACT_SPECS: Array[Dictionary] = [
 	{"name": "InteractObservatory", "kind": &"observatory", "id": &"obs_main", "pos": Vector2(138.0, 604.0), "radius": 34.0},
 	{"name": "InteractGreenhouse", "kind": &"greenhouse", "id": &"gh_beds", "pos": Vector2(476.0, 404.0), "radius": 36.0},
-	{"name": "InteractCafeE1", "kind": &"cafe", "id": &"cafe_e1", "pos": Vector2(928.0, 610.0), "radius": 30.0},
-	{"name": "InteractCafeE2", "kind": &"cafe", "id": &"cafe_e2", "pos": Vector2(998.0, 610.0), "radius": 30.0},
+	{"name": "InteractCafeE1", "kind": &"cafe", "id": &"cafe_e1", "pos": Vector2(1038.0, 728.0), "radius": 28.0},
+	{"name": "InteractCafeE2", "kind": &"cafe", "id": &"cafe_e2", "pos": Vector2(1152.0, 728.0), "radius": 28.0},
 	{"name": "InteractRunePlaza", "kind": &"rune", "id": &"rune_plaza", "pos": Vector2(704.0, 548.0), "radius": 28.0},
-	{"name": "InteractRunePond", "kind": &"rune", "id": &"rune_pond", "pos": Vector2(1094.0, 766.0), "radius": 26.0},
+	{"name": "InteractRunePond", "kind": &"rune", "id": &"rune_pond", "pos": Vector2(1096.0, 806.0), "radius": 28.0},
 ]
 
 var _t: float = 0.0

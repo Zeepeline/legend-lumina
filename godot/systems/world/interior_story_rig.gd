@@ -152,8 +152,8 @@ func _interact_specs_for_room() -> Array[Dictionary]:
 	match _room_id:
 		&"inn":
 			return [
-				{"name": "InnGuestbook", "kind": &"guestbook", "pos": Vector2(106.0, 48.0), "radius": 18.0},
-				{"name": "InnDailySoup", "kind": &"soup", "pos": Vector2(84.0, 48.0), "radius": 16.0},
+				{"name": "InnDailySoup", "kind": &"soup", "pos": Vector2(196.0, 120.0), "radius": 24.0},
+				{"name": "InnGuestbook", "kind": &"guestbook", "pos": Vector2(288.0, 120.0), "radius": 24.0},
 			]
 		&"kinn":
 			return [
@@ -228,8 +228,8 @@ func _draw_wall_decor(canvas: CanvasItem) -> void:
 			_draw_chalkboard_menu(canvas, 134.0, 24.0, false)
 			_draw_key_rack(canvas, 182.0, 24.0, false)
 		&"inn":
-			_draw_chalkboard_menu(canvas, 49.0, 18.0, true)
-			_draw_key_rack(canvas, 108.0, 18.0, true)
+			# int_tavern_lumina.png sudah memuat papan pengumuman, banner tavern, rak botol, & buku tamu secara presisi
+			pass
 		&"temple":
 			_draw_order_banner(canvas, 73.0, 20.0)
 			_draw_order_banner(canvas, 247.0, 20.0)
@@ -273,6 +273,27 @@ func _draw_key_rack(canvas: CanvasItem, x: float, y: float, compact: bool) -> vo
 			canvas.draw_rect(Rect2(kx, y - hy + 5.0, 1.0, 2.0), key_col)
 
 
+func _draw_notice_board_map(canvas: CanvasItem, x: float, y: float) -> void:
+	# Papan tempelan kayu + peta kecil desa & kertas pengumuman berpin di dinding utara samping konter
+	var w: float = 20.0
+	var h: float = 13.0
+	var hx: float = floorf(w * 0.5)
+	var hy: float = floorf(h * 0.5)
+	canvas.draw_rect(Rect2(x - hx + 1.0, y - hy + 1.0, w, h), Color(0.08, 0.05, 0.04, 0.28))
+	canvas.draw_rect(Rect2(x - hx, y - hy, w, h), Color(0.36, 0.22, 0.12, 1.0))
+	canvas.draw_rect(Rect2(x - hx + 1.0, y - hy + 1.0, w - 2.0, h - 2.0), Color(0.56, 0.39, 0.22, 1.0))
+	# Peta kecil perkamen di sisi kiri papan
+	canvas.draw_rect(Rect2(x - hx + 2.0, y - hy + 2.0, 9.0, 8.0), Color(0.92, 0.85, 0.68, 1.0))
+	canvas.draw_rect(Rect2(x - hx + 4.0, y - hy + 4.0, 5.0, 1.0), Color(0.38, 0.58, 0.32, 1.0))
+	canvas.draw_rect(Rect2(x - hx + 3.0, y - hy + 6.0, 6.0, 1.0), Color(0.32, 0.54, 0.78, 1.0))
+	canvas.draw_rect(Rect2(x - hx + 6.0, y - hy + 2.0, 1.0, 1.0), Color(0.84, 0.24, 0.20, 1.0))
+	# 2 lembar kertas pengumuman / lowongan kerja serabutan di sisi kanan papan
+	canvas.draw_rect(Rect2(x - hx + 12.0, y - hy + 2.0, 5.0, 4.0), Color(0.96, 0.92, 0.82, 1.0))
+	canvas.draw_rect(Rect2(x - hx + 14.0, y - hy + 2.0, 1.0, 1.0), Color(0.94, 0.76, 0.26, 1.0))
+	canvas.draw_rect(Rect2(x - hx + 13.0, y - hy + 7.0, 5.0, 4.0), Color(0.94, 0.88, 0.74, 1.0))
+	canvas.draw_rect(Rect2(x - hx + 15.0, y - hy + 7.0, 1.0, 1.0), Color(0.84, 0.24, 0.20, 1.0))
+
+
 func _draw_order_banner(canvas: CanvasItem, x: float, y: float) -> void:
 	var cloth: Color = Color(0.20, 0.38, 0.70, 1.0)
 	var cream: Color = Color(0.95, 0.92, 0.84, 1.0)
@@ -300,9 +321,17 @@ func _draw_prop_decor(canvas: CanvasItem) -> void:
 			# Meja kecil konter sup hangat mengepul di (190, 124)
 			_draw_soup_side_table(canvas, 190.0, 124.0)
 		&"inn":
-			# Pena bulu di meja resepsionis kanan & mangkuk sup hangat ber-uap dekat teko
-			_draw_open_guestbook(canvas, 105.0, 33.0)
-			_draw_soup_bowl_steam(canvas, 84.0, 32.0)
+			# Hanya uap halus di atas panci sup dapur (68, 74) & mug hangat di konter bar (212, 94)
+			var ph1: float = fposmod(_t * 0.7, 1.0)
+			canvas.draw_rect(
+				Rect2(roundf(68.0 + sin(_t * 2.4) * 1.0), roundf(72.0 - ph1 * 6.0), 1.0, 1.0),
+				Color(0.98, 0.96, 0.90, (1.0 - ph1) * 0.60)
+			)
+			var ph2: float = fposmod(_t * 0.7 + 0.45, 1.0)
+			canvas.draw_rect(
+				Rect2(roundf(212.0 + cos(_t * 2.2) * 0.8), roundf(92.0 - ph2 * 5.0), 1.0, 1.0),
+				Color(0.98, 0.96, 0.90, (1.0 - ph2) * 0.55)
+			)
 		&"temple":
 			_draw_candle_rack(canvas, 116.0, 174.0)
 			_draw_candle_rack(canvas, 204.0, 174.0)

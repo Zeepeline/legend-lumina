@@ -16,6 +16,10 @@ const PENNANT_CREAM: Color = Color(0.96, 0.91, 0.78, 0.98)
 const REDRAW_STEP: float = 0.066
 
 var _is_night_stall: bool = false
+var _is_layered: bool = false
+var _layered_root: LayeredBuilding = null
+var _layered_sprites: Array[Sprite2D] = []
+var _tarp_overlay: _LayeredTarpOverlay = null
 var _stall_sprite: Sprite2D = null
 var _stall_size: Vector2 = Vector2(36.0, 32.0)
 var _is_open: bool = true
@@ -29,11 +33,38 @@ var _lantern_glow: Sprite2D = null
 var _vis_notifier: VisibleOnScreenNotifier2D = null
 
 
+class _LayeredTarpOverlay extends Node2D:
+	var owner_rig: MarketStallRig = null
+
+	func _draw() -> void:
+		if owner_rig == null or owner_rig._is_open:
+			return
+		MarketStallRig._draw_tarp_rect(self, -36.0, -31.0, 72.0, 14.0)
+		draw_rect(Rect2(-36.0, -16.0, 72.0, 2.0), Color(0.16, 0.12, 0.10, 0.55))
+
+
 func configure(target_sprite: Sprite2D, is_night_stall: bool = false) -> void:
+	_is_layered = false
+	_layered_root = null
+	_layered_sprites.clear()
 	_stall_sprite = target_sprite
 	_is_night_stall = is_night_stall
 	if target_sprite != null and target_sprite.texture != null:
 		_stall_size = target_sprite.texture.get_size() * target_sprite.scale.abs()
+
+
+func configure_layered(layered_root: LayeredBuilding, is_night_stall: bool = false) -> void:
+	_is_layered = true
+	_layered_root = layered_root
+	_layered_sprites.clear()
+	_stall_sprite = null
+	_is_night_stall = is_night_stall
+	_stall_size = Vector2(102.0, 108.0)
+	if layered_root != null:
+		for sp_path: NodePath in [^"Body/Sprite2D", ^"FrontRailing/Sprite2D", ^"Roof"]:
+			var sp: Sprite2D = layered_root.get_node_or_null(sp_path) as Sprite2D
+			if sp != null:
+				_layered_sprites.append(sp)
 
 
 func is_stall_open() -> bool:
@@ -53,9 +84,22 @@ static func is_open_at(hour: float, is_night_stall: bool) -> bool:
 
 func _ready() -> void:
 	name = "MarketStallRig"
-	z_index = 4
+	z_index = 6 if _is_layered else 4
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_phase = fmod(absf(global_position.x * 0.09 + global_position.y * 0.13), TAU)
+	if _is_layered and _layered_root != null:
+		var front_railing: Node = _layered_root.get_node_or_null(^"FrontRailing")
+		if front_railing != null:
+			var existing_tarp: _LayeredTarpOverlay = front_railing.get_node_or_null(^"LayeredTarpOverlay") as _LayeredTarpOverlay
+			if existing_tarp != null:
+				existing_tarp.queue_free()
+			_tarp_overlay = _LayeredTarpOverlay.new()
+			_tarp_overlay.name = "LayeredTarpOverlay"
+			_tarp_overlay.z_index = 0
+			_tarp_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			_tarp_overlay.position = Vector2(0.0, 4.0)
+			_tarp_overlay.owner_rig = self
+			front_railing.add_child(_tarp_overlay)
 	if _is_night_stall:
 		_lantern_glow = Sprite2D.new()
 		_lantern_glow.name = "NightStallGlow"
@@ -95,6 +139,11 @@ func _exit_tree() -> void:
 			EventsBus.ref.day_changed.disconnect(_on_day_changed)
 		if EventsBus.ref.has_signal(&"visual_quality_changed") and EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
 			EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
+	if _tarp_overlay != null and is_instance_valid(_tarp_overlay):
+		_tarp_overlay.owner_rig = null
+	_tarp_overlay = null
+	_layered_root = null
+	_layered_sprites.clear()
 
 
 func _on_screen_entered() -> void:
@@ -125,7 +174,19 @@ func _refresh_state() -> void:
 	var hour: float = gs.world_hour if gs != null else 9.0
 	_is_open = is_open_at(hour, _is_night_stall)
 	_is_market_day = gs != null and gs.is_market_day()
-	if _stall_sprite != null and is_instance_valid(_stall_sprite):
+	if _is_layered:
+		var layer_mod: Color = Color.WHITE if _is_open else Color(0.78, 0.80, 0.88, 1.0)
+		for sp: Sprite2D in _layered_sprites:
+			if sp != null and is_instance_valid(sp):
+				if sp.name == &"Roof":
+					sp.modulate.r = layer_mod.r
+					sp.modulate.g = layer_mod.g
+					sp.modulate.b = layer_mod.b
+				else:
+					sp.modulate = layer_mod
+		if _tarp_overlay != null and is_instance_valid(_tarp_overlay):
+			_tarp_overlay.queue_redraw()
+	elif _stall_sprite != null and is_instance_valid(_stall_sprite):
 		_stall_sprite.modulate = Color.WHITE if _is_open else Color(0.76, 0.78, 0.86, 1.0)
 	if _lantern_glow != null and is_instance_valid(_lantern_glow):
 		_lantern_glow.visible = _is_night_stall and _is_open and _on_screen
@@ -145,39 +206,41 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+static func _draw_tarp_rect(canvas: CanvasItem, tx: float, ty: float, tw: float, th: float) -> void:
+	canvas.draw_rect(Rect2(tx - 1.0, ty - 1.0, tw + 2.0, th + 2.0), OUTLINE)
+	canvas.draw_rect(Rect2(tx, ty, tw, th), TARP_MAIN)
+	canvas.draw_rect(Rect2(tx, ty, tw, 2.0), TARP_HI)
+	canvas.draw_rect(Rect2(tx, ty + th - 3.0, tw, 3.0), TARP_SHADE)
+	var folds: int = maxi(2, int(tw / 16.0))
+	for fi: int in range(1, folds):
+		var fx: float = roundf(tx + tw * (float(fi) / float(folds)))
+		canvas.draw_rect(Rect2(fx, ty + 2.0, 1.0, th - 4.0), TARP_SHADE)
+		canvas.draw_rect(Rect2(fx + 1.0, ty + 2.0, 1.0, th - 5.0), TARP_HI)
+	canvas.draw_rect(Rect2(tx, ty + roundf(th * 0.55), tw, 1.0), ROPE_COL)
+	canvas.draw_rect(Rect2(tx - 1.0, ty + roundf(th * 0.55) - 1.0, 2.0, 3.0), ROPE_COL)
+	canvas.draw_rect(Rect2(tx + tw - 1.0, ty + roundf(th * 0.55) - 1.0, 2.0, 3.0), ROPE_COL)
+
+
 func _draw() -> void:
 	var w: float = clampf(_stall_size.x, 28.0, 96.0)
 	var h: float = clampf(_stall_size.y, 26.0, 84.0)
 	if not _is_open:
+		if _is_layered:
+			return
 		# Kain terpal penutup membentang menutupi rak & meja dagangan di tengah lapak (pixel-art 1px outline)
 		var tw: float = roundf(w * 0.78)
 		var th: float = roundf(clampf(h * 0.34, 10.0, 24.0))
-		var tx: float = roundf(-tw * 0.5)
-		var ty: float = roundf(-h * 0.54)
-		draw_rect(Rect2(tx - 1.0, ty - 1.0, tw + 2.0, th + 2.0), OUTLINE)
-		draw_rect(Rect2(tx, ty, tw, th), TARP_MAIN)
-		draw_rect(Rect2(tx, ty, tw, 2.0), TARP_HI)
-		draw_rect(Rect2(tx, ty + th - 3.0, tw, 3.0), TARP_SHADE)
-		# Lipatan kain terpal & tali pengikat horizontal
-		var folds: int = maxi(2, int(tw / 16.0))
-		for fi: int in range(1, folds):
-			var fx: float = roundf(tx + tw * (float(fi) / float(folds)))
-			draw_rect(Rect2(fx, ty + 2.0, 1.0, th - 4.0), TARP_SHADE)
-			draw_rect(Rect2(fx + 1.0, ty + 2.0, 1.0, th - 5.0), TARP_HI)
-		draw_rect(Rect2(tx, ty + roundf(th * 0.55), tw, 1.0), ROPE_COL)
-		# Simpul tali di kedua sisi
-		draw_rect(Rect2(tx - 1.0, ty + roundf(th * 0.55) - 1.0, 2.0, 3.0), ROPE_COL)
-		draw_rect(Rect2(tx + tw - 1.0, ty + roundf(th * 0.55) - 1.0, 2.0, 3.0), ROPE_COL)
+		_draw_tarp_rect(self, roundf(-tw * 0.5), roundf(-h * 0.54), tw, th)
 		return
 
 	if is_market_banner_active():
 		# Rangkaian panji segitiga meriah Hari Pasar di bibir atap lapak
-		var span: float = roundf(w * 0.78)
-		var sx0: float = roundf(-span * 0.5)
-		var sy: float = roundf(-h * 0.62)
+		var span: float = 80.0 if _is_layered else roundf(w * 0.78)
+		var sx0: float = -40.0 if _is_layered else roundf(-span * 0.5)
+		var sy: float = -63.0 if _is_layered else roundf(-h * 0.62)
 		var sway: float = roundf(sin(_time * 3.1 + _phase) * 1.0)
 		draw_rect(Rect2(sx0, sy, span, 1.0), ROPE_COL)
-		var flags: int = clampi(int(span / 8.0), 3, 8)
+		var flags: int = clampi(int(span / 8.0), 3, 10)
 		var step: float = span / float(flags)
 		for i: int in flags:
 			var fx: float = roundf(sx0 + float(i) * step + 1.0)

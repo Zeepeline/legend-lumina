@@ -2,9 +2,19 @@ class_name PlayerMoveState
 extends State
 
 var _sprint_exhausted: bool = false
+var _water_push_t: float = 0.0
+var _was_sprinting: bool = false
+var _prev_dir: Vector2 = Vector2.ZERO
+var _wisp_cd: float = 0.0
+var _skid_cd: float = 0.0
 
 
 func enter(_msg: Dictionary) -> void:
+	_water_push_t = 0.0
+	_was_sprinting = false
+	_prev_dir = Vector2.ZERO
+	_wisp_cd = 0.0
+	_skid_cd = 0.0
 	var p: Player = actor as Player
 	var gs: GameStateStore = GameStateStore.ref
 	if gs != null and gs.stamina >= 14.0:
@@ -20,20 +30,26 @@ func enter(_msg: Dictionary) -> void:
 func physics_update(delta: float) -> void:
 	var p: Player = actor as Player
 	var gs: GameStateStore = GameStateStore.ref
-	if Input.is_action_just_pressed(&"interact") and p.try_interact():
-		return
+	if Input.is_action_just_pressed(&"interact"):
+		if p.try_interact() or p.try_enter_water(p.facing):
+			return
 	if Input.is_action_just_pressed(&"heal") and p.try_heal():
 		return
 	if Input.is_action_just_pressed(&"cycle_skill"):
 		p.try_cycle_skill()
 	if Input.is_action_just_pressed(&"skill") and p.try_cast_skill():
 		return
-	if (Input.is_action_just_pressed(&"roll") or (Input.is_action_just_pressed(&"sprint") and p.is_in_combat())) and p.try_start_roll():
+	if (Input.is_action_just_pressed(&"roll") or (Input.is_action_just_pressed(&"sprint") and p.can_sprint_tap_roll())) and p.try_start_roll():
 		return
 	if Input.is_action_just_pressed(&"attack") and p.try_start_attack():
 		return
 	var dir: Vector2 = p.get_move_input()
+	_wisp_cd = maxf(0.0, _wisp_cd - delta)
+	_skid_cd = maxf(0.0, _skid_cd - delta)
 	if dir.length_squared() <= 0.01:
+		if _was_sprinting and _skid_cd <= 0.0 and p.get_parent() != null and _prev_dir.length_squared() > 0.01:
+			PlayerFeedbackFx.spawn_skid_dust(p.get_parent(), p.global_position, _prev_dir)
+		_was_sprinting = false
 		if gs != null and p.stamina_delay <= 0.0:
 			gs.regen_stamina(delta, 0.85)
 		finished.emit(&"Idle", {})
@@ -45,6 +61,18 @@ func physics_update(delta: float) -> void:
 		elif gs.stamina >= 14.0:
 			_sprint_exhausted = false
 	var sprinting: bool = wants_sprint and gs != null and not _sprint_exhausted
+	var dir_unit: Vector2 = dir.normalized()
+	if sprinting and not _was_sprinting and p.get_parent() != null:
+		PlayerFeedbackFx.spawn_sprint_burst(p.get_parent(), p.global_position, dir_unit)
+		_wisp_cd = 0.12
+	elif sprinting and _was_sprinting and _prev_dir.length_squared() > 0.01 and _prev_dir.dot(dir_unit) < -0.35 and _skid_cd <= 0.0 and p.get_parent() != null:
+		PlayerFeedbackFx.spawn_skid_dust(p.get_parent(), p.global_position, _prev_dir)
+		_skid_cd = 0.24
+	if sprinting and _wisp_cd <= 0.0 and p.get_parent() != null:
+		PlayerFeedbackFx.spawn_sprint_wisp(p.get_parent(), p.global_position, dir_unit)
+		_wisp_cd = 0.14
+	_was_sprinting = sprinting
+	_prev_dir = dir_unit
 	if sprinting:
 		gs.drain_stamina(delta * 7.5)
 		p.stamina_delay = 0.30
@@ -57,6 +85,20 @@ func physics_update(delta: float) -> void:
 	var move_factor: float = 0.58 if is_charging else (1.5 if sprinting else 1.0)
 	p.velocity = dir * (p.move_speed * spd_mult * stair_mult * move_factor)
 	p.move_and_slide()
+	var dir_n: Vector2 = dir.normalized()
+	var water_ahead: bool = (
+		not is_charging
+		and PlayerWaterNav.can_player_start_swim(p)
+		and PlayerWaterNav.is_point_in_water(p, p.global_position + PlayerWaterNav.FOOT_OFFSET + dir_n * 9.0)
+	)
+	var blocked_fwd: bool = p.get_real_velocity().dot(dir_n) < p.move_speed * 0.42
+	if water_ahead and blocked_fwd:
+		_water_push_t += delta
+		if _water_push_t >= 0.22 and p.try_enter_water(dir_n):
+			_water_push_t = 0.0
+			return
+	else:
+		_water_push_t = 0.0
 	if is_charging:
 		p._pixel_rig.face_vec(p.facing)
 		p._pixel_rig.playback_speed = 1.0

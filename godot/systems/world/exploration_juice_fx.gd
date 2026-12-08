@@ -14,6 +14,7 @@ enum FxMode {
 	FISHING_CATCH,
 	WATER_SPLASH,
 	SHRINE_BLESSING,
+	TREE_CHOP,
 }
 
 const OUTLINE: Color = Color(0.10, 0.07, 0.08, 0.96)
@@ -56,6 +57,16 @@ const SHRINE_COLORS: Array[Color] = [
 	Color(0.74, 0.98, 1.0, 1.0),
 	Color(1.0, 0.84, 0.38, 1.0),
 ]
+const WOOD_CHIP_COLORS: Array[Color] = [
+	Color(0.92, 0.80, 0.56, 1.0),
+	Color(0.80, 0.60, 0.34, 1.0),
+	Color(0.54, 0.36, 0.22, 1.0),
+	Color(0.98, 0.90, 0.68, 1.0),
+]
+const TREE_DUST_COLORS: Array[Color] = [
+	Color(0.84, 0.78, 0.64, 0.92),
+	Color(0.68, 0.62, 0.48, 0.85),
+]
 
 static var _icon_cache: Dictionary = {}
 
@@ -72,6 +83,8 @@ var _is_legendary: bool = false
 var _fish_tint: Color = Color(0.58, 0.88, 1.0, 1.0)
 var _curio_kind: StringName = &""
 var _target_local: Vector2 = Vector2.ZERO
+var _tree_variant: String = "big"
+var _hit_dir_x: float = 1.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 # Pool partikel piksel ringan (nol alokasi node per frame)
@@ -93,6 +106,7 @@ static func resolve_item_icon(item_id: StringName) -> Texture2D:
 		candidates.append("res://assets/art/ui/ic_item_%s.png" % key)
 		candidates.append("res://assets/art/ui/ic_wpn_%s.png" % key)
 		candidates.append("res://assets/art/ui/ic_arm_%s.png" % key)
+		candidates.append("res://assets/art/ui/ic_charm_%s.png" % key)
 		candidates.append("res://assets/art/ui/ic_%s.png" % key)
 	candidates.append("res://assets/art/ui/ic_coin.png")
 	var found: Texture2D = null
@@ -327,6 +341,50 @@ static func spawn_shrine_blessing(parent: Node, world_pos: Vector2) -> Explorati
 	return fx
 
 
+static func spawn_tree_chop(
+	parent: Node,
+	world_pos: Vector2,
+	variant_name: String,
+	is_final: bool,
+	hit_dir_x: float = 1.0,
+	target_pos: Vector2 = Vector2.ZERO
+) -> ExplorationJuiceFx:
+	if parent == null:
+		return null
+	var fx: ExplorationJuiceFx = ExplorationJuiceFx.new()
+	fx.mode = FxMode.TREE_CHOP
+	fx._tree_variant = variant_name
+	fx._is_final = is_final
+	fx._hit_dir_x = 1.0 if hit_dir_x >= 0.0 else -1.0
+	fx.duration = 0.86 if is_final else 0.52
+	fx.global_position = world_pos
+	if is_final:
+		fx._icon_tex = resolve_item_icon(&"wood")
+		if target_pos != Vector2.ZERO:
+			fx._target_local = target_pos - world_pos
+		else:
+			fx._target_local = Vector2(18.0, 6.0)
+	parent.add_child(fx)
+	fx._init_particles()
+	return fx
+
+
+static func _leaf_palette_for_variant(v: String) -> Array[Color]:
+	if v == "snow" or v == "snow_tall":
+		return [Color(0.92, 0.96, 1.0, 1.0), Color(0.75, 0.85, 0.94, 1.0), Color(0.28, 0.42, 0.52, 1.0)]
+	if v == "sakura_tall":
+		return [Color(0.98, 0.72, 0.82, 1.0), Color(0.92, 0.56, 0.70, 1.0), Color(1.0, 0.88, 0.92, 1.0)]
+	if v == "dry_big" or v == "dry_tall":
+		return [Color(0.90, 0.64, 0.28, 1.0), Color(0.76, 0.46, 0.22, 1.0), Color(0.64, 0.52, 0.26, 1.0)]
+	if v == "swamp" or v == "swamp_tall":
+		return [Color(0.42, 0.56, 0.28, 1.0), Color(0.30, 0.44, 0.22, 1.0), Color(0.58, 0.68, 0.36, 1.0)]
+	if v == "big_dark" or v == "tall_dark":
+		return [Color(0.24, 0.52, 0.34, 1.0), Color(0.16, 0.40, 0.26, 1.0), Color(0.38, 0.64, 0.38, 1.0)]
+	if v == "river_big" or v == "river_tall":
+		return [Color(0.26, 0.62, 0.48, 1.0), Color(0.42, 0.76, 0.56, 1.0), Color(0.18, 0.46, 0.38, 1.0)]
+	return [Color(0.42, 0.74, 0.28, 1.0), Color(0.60, 0.84, 0.36, 1.0), Color(0.28, 0.58, 0.22, 1.0)]
+
+
 func _ready() -> void:
 	name = "ExplorationJuiceFx"
 	z_index = 20
@@ -372,6 +430,25 @@ func _init_particles() -> void:
 				_p_max.append(life_p)
 				_p_size.append(2.0 if (i % 3 == 0) else 1.5)
 				_p_col.append(SHRINE_COLORS[i % SHRINE_COLORS.size()])
+		FxMode.TREE_CHOP:
+			var chip_cnt: int = 12 if _is_final else 7
+			var ang_mid: float = -PI * 0.32 if _hit_dir_x >= 0.0 else -PI * 0.68
+			_seed_burst(Vector2(_hit_dir_x * 3.0, -10.0), WOOD_CHIP_COLORS, chip_cnt, 36.0, 76.0 if _is_final else 58.0, 0.28, 0.52, 150.0, ang_mid - 0.65, ang_mid + 0.65)
+			var leaf_pal: Array[Color] = _leaf_palette_for_variant(_tree_variant)
+			var leaf_cnt: int = 12 if _is_final else 5
+			for _li: int in leaf_cnt:
+				var lpos: Vector2 = Vector2(_rng.randf_range(-14.0, 14.0), _rng.randf_range(-48.0, -26.0))
+				var lvel: Vector2 = Vector2(_hit_dir_x * _rng.randf_range(6.0, 26.0) + _rng.randf_range(-10.0, 10.0), _rng.randf_range(-6.0, 18.0))
+				var llife: float = _rng.randf_range(0.45, 0.80 if _is_final else 0.52)
+				_p_pos.append(lpos)
+				_p_vel.append(lvel)
+				_p_grav.append(34.0)
+				_p_life.append(llife)
+				_p_max.append(llife)
+				_p_size.append(2.0 if _rng.randf() < 0.5 else 1.5)
+				_p_col.append(leaf_pal[_rng.randi_range(0, leaf_pal.size() - 1)])
+			if _is_final:
+				_seed_burst(Vector2(0.0, -2.0), TREE_DUST_COLORS, 6, 16.0, 38.0, 0.25, 0.45, 45.0, -PI * 0.90, -PI * 0.10)
 
 
 func _seed_burst(
@@ -449,6 +526,8 @@ func _draw() -> void:
 			_draw_water_splash()
 		FxMode.SHRINE_BLESSING:
 			_draw_shrine_blessing()
+		FxMode.TREE_CHOP:
+			_draw_tree_chop()
 	_draw_particles()
 
 
@@ -652,3 +731,29 @@ func _draw_shrine_blessing() -> void:
 	draw_pixel_star(self, Vector2(0.0, star_y), 4 if p < 0.5 else 3, Color(GOLD_HI.r, GOLD_HI.g, GOLD_HI.b, a_beam))
 	draw_pixel_star(self, Vector2(-10.0, star_y + 10.0), 2, Color(CYAN_HI.r, CYAN_HI.g, CYAN_HI.b, a_beam))
 	draw_pixel_star(self, Vector2(10.0, star_y + 8.0), 2, Color(CYAN_HI.r, CYAN_HI.g, CYAN_HI.b, a_beam))
+
+
+func _draw_tree_chop() -> void:
+	var p: float = clampf(elapsed / maxf(duration, 0.01), 0.0, 1.0)
+	if elapsed < 0.16:
+		var fp: float = 1.0 - elapsed / 0.16
+		var flash_pos: Vector2 = Vector2(_hit_dir_x * 2.0, -9.0)
+		draw_pixel_star(self, flash_pos, 3 if fp > 0.5 else 2, Color(GOLD_HI.r, GOLD_HI.g, GOLD_HI.b, fp))
+		var d: float = roundf(3.0 * fp)
+		draw_pixel_line(self, flash_pos + Vector2(-d, -d), flash_pos + Vector2(d, d), Color(Color.WHITE.r, Color.WHITE.g, Color.WHITE.b, fp * 0.9))
+	if _is_final and elapsed < 0.38:
+		var rp: float = elapsed / 0.38
+		var rx: float = lerpf(5.0, 20.0, rp)
+		var ry: float = rx * 0.42
+		draw_pixel_ellipse(self, Vector2(0.0, -1.0), rx, ry, Color(0.88, 0.80, 0.62, (1.0 - rp) * 0.82), 24)
+	if _is_final and _icon_tex != null:
+		var ap: float = clampf(elapsed / 0.72, 0.0, 1.0)
+		var ease_t: float = 1.0 - pow(1.0 - ap, 2.0)
+		var base_p: Vector2 = Vector2(0.0, -10.0).lerp(_target_local + Vector2(0.0, -10.0), ease_t)
+		var arc_y: float = -sin(ap * PI) * 26.0
+		var pos: Vector2 = Vector2(roundf(base_p.x), roundf(base_p.y + arc_y))
+		var alpha: float = 1.0 if p < 0.78 else clampf(1.0 - (p - 0.78) / 0.22, 0.0, 1.0)
+		draw_pixel_filled_ellipse(self, pos, 7.5, 7.5, Color(GOLD_MID.r, GOLD_MID.g, GOLD_MID.b, alpha * 0.34))
+		draw_texture_rect(_icon_tex, Rect2(pos.x - 6.0, pos.y - 6.0, 12.0, 12.0), false, Color(1.0, 1.0, 1.0, alpha))
+		if ap > 0.22 and ap < 0.90:
+			draw_pixel_star(self, pos + Vector2(-5.0, -5.0), 2, Color(GOLD_HI.r, GOLD_HI.g, GOLD_HI.b, alpha))

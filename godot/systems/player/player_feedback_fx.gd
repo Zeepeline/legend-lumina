@@ -17,6 +17,10 @@ enum FxMode {
 	FLASK_HEAL,
 	LEVEL_UP,
 	DEFEAT_SOUL,
+	SPRINT_BURST,
+	SKID_DUST,
+	SPRINT_WISP,
+	DASH_SHOCKWAVE,
 }
 
 const OUTLINE: Color = Color(0.10, 0.07, 0.08, 0.92)
@@ -112,6 +116,71 @@ static func spawn_roll_land_dust(parent: Node, world_pos: Vector2, dir: Vector2)
 	fx.z_index = 2
 	fx.global_position = world_pos
 	fx._dir = dir.normalized() if dir.length_squared() > 0.01 else Vector2.RIGHT
+	parent.add_child(fx)
+	fx._init_particles()
+	return fx
+
+
+## Ledakan angin & debu kaki saat mulai melesat lari (ala Hades / Celeste).
+static func spawn_sprint_burst(parent: Node, world_pos: Vector2, dir: Vector2) -> PlayerFeedbackFx:
+	if parent == null or DisplayServer.get_name() == "headless":
+		return null
+	var fx: PlayerFeedbackFx = PlayerFeedbackFx.new()
+	fx.mode = FxMode.SPRINT_BURST
+	fx.duration = 0.22
+	fx.z_index = 2
+	fx.global_position = world_pos
+	fx._dir = dir.normalized() if dir.length_squared() > 0.01 else Vector2.RIGHT
+	parent.add_child(fx)
+	fx._init_particles()
+	return fx
+
+
+## Kepulan debu selip saat berbalik arah tajam atau berhenti mendadak dari sprint.
+static func spawn_skid_dust(parent: Node, world_pos: Vector2, old_dir: Vector2) -> PlayerFeedbackFx:
+	if parent == null or DisplayServer.get_name() == "headless":
+		return null
+	var fx: PlayerFeedbackFx = PlayerFeedbackFx.new()
+	fx.mode = FxMode.SKID_DUST
+	fx.duration = 0.26
+	fx.z_index = 3
+	fx.global_position = world_pos
+	fx._dir = old_dir.normalized() if old_dir.length_squared() > 0.01 else Vector2.RIGHT
+	parent.add_child(fx)
+	fx._init_particles()
+	return fx
+
+
+## Pita angin tipis 1-px yang melintas di bahu saat berlari kencang.
+static func spawn_sprint_wisp(parent: Node, world_pos: Vector2, dir: Vector2) -> PlayerFeedbackFx:
+	if parent == null or DisplayServer.get_name() == "headless":
+		return null
+	var fx: PlayerFeedbackFx = PlayerFeedbackFx.new()
+	fx.mode = FxMode.SPRINT_WISP
+	fx.duration = 0.16
+	fx.z_index = 4
+	fx.global_position = world_pos
+	fx._dir = dir.normalized() if dir.length_squared() > 0.01 else Vector2.RIGHT
+	parent.add_child(fx)
+	return fx
+
+
+## Cincin kejut sonik tegak lurus saat meluncur dash/guling (ala Hyper Light Drifter / Dimraeth).
+static func spawn_dash_shockwave(
+	parent: Node,
+	world_pos: Vector2,
+	dir: Vector2,
+	is_mist_stalker: bool = false
+) -> PlayerFeedbackFx:
+	if parent == null or DisplayServer.get_name() == "headless":
+		return null
+	var fx: PlayerFeedbackFx = PlayerFeedbackFx.new()
+	fx.mode = FxMode.DASH_SHOCKWAVE
+	fx.duration = 0.20
+	fx.z_index = 5
+	fx.global_position = world_pos
+	fx._dir = dir.normalized() if dir.length_squared() > 0.01 else Vector2.RIGHT
+	fx._is_mist_stalker = is_mist_stalker
 	parent.add_child(fx)
 	fx._init_particles()
 	return fx
@@ -227,6 +296,46 @@ func _init_particles() -> void:
 				_p_max.append(lf)
 				_p_size.append(2.0 if i < 3 else 1.5)
 				_p_col.append(DUST_COLORS[i % DUST_COLORS.size()])
+		FxMode.SPRINT_BURST:
+			var perp_sb: Vector2 = Vector2(-_dir.y, _dir.x)
+			for i: int in 6:
+				var side_sb: float = -1.0 if (i % 2 == 0) else 1.0
+				var v_sb: Vector2 = -_dir * _rng.randf_range(26.0, 52.0) + perp_sb * (side_sb * _rng.randf_range(8.0, 18.0))
+				var lf_sb: float = _rng.randf_range(0.14, 0.22)
+				_p_pos.append(Vector2(0.0, -2.0) - _dir * 3.0 + perp_sb * (side_sb * 3.0))
+				_p_vel.append(Vector2(v_sb.x, v_sb.y - 6.0))
+				_p_grav.append(20.0)
+				_p_life.append(lf_sb)
+				_p_max.append(lf_sb)
+				_p_size.append(2.0 if i < 2 else 1.0)
+				_p_col.append(ROLL_BLUE_HI if i >= 4 else DUST_COLORS[i % DUST_COLORS.size()])
+		FxMode.SKID_DUST:
+			var perp_sk: Vector2 = Vector2(-_dir.y, _dir.x)
+			for i: int in 7:
+				var side_sk: float = -1.0 if (i % 2 == 0) else 1.0
+				var v_sk: Vector2 = _dir * _rng.randf_range(22.0, 46.0) + perp_sk * (side_sk * _rng.randf_range(6.0, 16.0))
+				var lf_sk: float = _rng.randf_range(0.16, 0.26)
+				_p_pos.append(Vector2(0.0, -1.0) + _dir * 3.0 + perp_sk * (side_sk * 2.5))
+				_p_vel.append(Vector2(v_sk.x, v_sk.y - 10.0))
+				_p_grav.append(28.0)
+				_p_life.append(lf_sk)
+				_p_max.append(lf_sk)
+				_p_size.append(2.0 if i < 4 else 1.0)
+				_p_col.append(DUST_COLORS[i % DUST_COLORS.size()])
+		FxMode.DASH_SHOCKWAVE:
+			var perp_ds: Vector2 = Vector2(-_dir.y, _dir.x)
+			var c_ds: Color = MIST_HI if _is_mist_stalker else ROLL_BLUE_HI
+			for i: int in 6:
+				var side_ds: float = -1.0 if (i % 2 == 0) else 1.0
+				var v_ds: Vector2 = -_dir * _rng.randf_range(38.0, 72.0) + perp_ds * (side_ds * _rng.randf_range(12.0, 26.0))
+				var lf_ds: float = _rng.randf_range(0.12, 0.19)
+				_p_pos.append(Vector2(0.0, -10.0) + perp_ds * (side_ds * 4.0))
+				_p_vel.append(v_ds)
+				_p_grav.append(0.0)
+				_p_life.append(lf_ds)
+				_p_max.append(lf_ds)
+				_p_size.append(1.0)
+				_p_col.append(Color.WHITE if i < 2 else c_ds)
 		FxMode.HURT_BURST:
 			for i: int in 8:
 				var base_a: float = atan2(_dir.y, _dir.x)
@@ -338,6 +447,16 @@ func _draw() -> void:
 		FxMode.DEFEAT_SOUL:
 			_draw_defeat_soul()
 			_draw_particles()
+		FxMode.SPRINT_BURST:
+			_draw_sprint_burst()
+			_draw_particles()
+		FxMode.SKID_DUST:
+			_draw_particles()
+		FxMode.SPRINT_WISP:
+			_draw_sprint_wisp()
+		FxMode.DASH_SHOCKWAVE:
+			_draw_dash_shockwave()
+			_draw_particles()
 
 
 func _draw_particles() -> void:
@@ -428,8 +547,63 @@ func _draw_roll_afterimage() -> void:
 	var lens: Array[float] = [11.0, 15.0, 9.0]
 	for k: int in 3:
 		var start_p: Vector2 = Vector2(0.0, ys[k]) + back * 4.0 + perp * (float(k - 1) * 1.5)
-		var end_p: Vector2 = start_p + back * (lens[k] * (1.0 - p * 0.35))
-		ExplorationJuiceFx.draw_pixel_line(self, start_p, end_p, Color(hi.r, hi.g, hi.b, alpha * 0.92))
+		var seg_len: float = lens[k] * (1.0 - p * 0.55)
+		var steps_l: int = maxi(2, int(seg_len))
+		for s_i: int in steps_l:
+			var pt: Vector2 = start_p + back * float(s_i)
+			var col_l: Color = Color(1.0, 1.0, 1.0, alpha * 0.92) if s_i < 3 else c_hi
+			draw_rect(Rect2(roundf(pt.x), roundf(pt.y), 1.0, 1.0), col_l)
+
+
+func _draw_sprint_burst() -> void:
+	var p: float = clampf(elapsed / maxf(duration, 0.01), 0.0, 1.0)
+	var alpha: float = (1.0 - p) * 0.85
+	var back: Vector2 = -_dir
+	var perp: Vector2 = Vector2(-_dir.y, _dir.x)
+	var r: float = lerpf(4.0, 12.0, p)
+	# Busur angin melengkung di belakang tumit saat melesat
+	for i: int in 14:
+		var u: float = float(i) / 13.0
+		var ang: float = lerpf(-1.15, 1.15, u)
+		var pt: Vector2 = Vector2(0.0, -3.0) + back * (3.0 + p * 6.0) + (back * cos(ang) + perp * sin(ang)) * r
+		var c: Color = Color(1.0, 1.0, 1.0, alpha) if absf(u - 0.5) < 0.2 else Color(ROLL_BLUE_HI.r, ROLL_BLUE_HI.g, ROLL_BLUE_HI.b, alpha * 0.8)
+		draw_rect(Rect2(roundf(pt.x), roundf(pt.y), 1.0, 1.0), c)
+
+
+func _draw_sprint_wisp() -> void:
+	var p: float = clampf(elapsed / maxf(duration, 0.01), 0.0, 1.0)
+	var alpha: float = sin(p * PI) * 0.72
+	var back: Vector2 = -_dir
+	var perp: Vector2 = Vector2(-_dir.y, _dir.x)
+	var wlen: int = maxi(3, int(lerpf(11.0, 5.0, p)))
+	var side_off: float = 6.0 if (int(global_position.x + global_position.y) % 2 == 0) else -6.0
+	var origin: Vector2 = Vector2(0.0, -11.0) + perp * side_off + back * (2.0 + p * 9.0)
+	for i: int in wlen:
+		var pt: Vector2 = origin + back * float(i)
+		var col: Color = Color(1.0, 1.0, 1.0, alpha) if i < 2 else Color(ROLL_BLUE_HI.r, ROLL_BLUE_HI.g, ROLL_BLUE_HI.b, alpha * 0.75)
+		draw_rect(Rect2(roundf(pt.x), roundf(pt.y), 1.0, 1.0), col)
+
+
+func _draw_dash_shockwave() -> void:
+	var p: float = clampf(elapsed / maxf(duration, 0.01), 0.0, 1.0)
+	var alpha: float = (1.0 - p) * 0.94
+	var perp: Vector2 = Vector2(-_dir.y, _dir.x)
+	var rx: float = lerpf(4.0, 14.0, 1.0 - pow(1.0 - p, 2.0))
+	var ry: float = rx * 0.48
+	var c_hi: Color = Color.WHITE if p < 0.25 else (MIST_HI if _is_mist_stalker else ROLL_BLUE_HI)
+	var c_mid: Color = MIST_MID if _is_mist_stalker else ROLL_BLUE_MID
+	c_hi.a = alpha
+	c_mid.a = alpha * 0.80
+	# Cincin sonik tegak lurus arah luncur yang retak terbuka (BROKEN RING)
+	var steps: int = 24
+	for i: int in steps:
+		var frac: float = float(i) / float(steps)
+		var seg: float = fposmod(frac * 4.0 + 0.1, 1.0)
+		if p > 0.35 and seg > (1.0 - p * 0.72):
+			continue
+		var ang: float = frac * TAU
+		var pt: Vector2 = Vector2(0.0, -10.0) + perp * (cos(ang) * rx) + _dir * (sin(ang) * ry)
+		draw_rect(Rect2(roundf(pt.x), roundf(pt.y), 1.0, 1.0), c_hi if (i % 2 == 0) else c_mid)
 
 
 func _draw_hurt_burst() -> void:

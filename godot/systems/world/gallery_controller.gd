@@ -213,6 +213,10 @@ func _build_armory_racks(gs: GameStateStore) -> void:
 		wsp.position = slot_pos
 		wsp.z_index = 2
 		wsp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var max_dim: int = maxi(icon_tex.get_width(), icon_tex.get_height())
+		if max_dim > 16:
+			var sc: float = 12.0 / float(max_dim)
+			wsp.scale = Vector2(sc, sc)
 		if owned:
 			wsp.modulate = Color.WHITE
 			if equipped or forge_lv > 0:

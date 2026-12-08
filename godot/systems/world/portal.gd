@@ -21,8 +21,18 @@ func _ready() -> void:
 			add_child(fx)
 
 
-func _is_body_blocked(body: Node) -> bool:
+func _is_ui_blocking() -> bool:
+	if get_tree() != null and get_tree().paused:
+		return true
 	if DialogueBox.ref != null and DialogueBox.ref.is_open():
+		return true
+	if StoryManager.ref != null and (StoryManager.ref.is_modal_open() or StoryManager.ref.is_in_cutscene()):
+		return true
+	return false
+
+
+func _is_body_blocked(body: Node) -> bool:
+	if _is_ui_blocking():
 		return true
 	var sm_var: Variant = body.get("state_machine")
 	if sm_var is StateMachine:
@@ -77,14 +87,14 @@ func _open_door() -> void:
 	if AudioService.ref != null:
 		AudioService.ref.play_sfx_id(&"door_open", &"SFX", -10.0)
 	var tw: Tween = create_tween()
-	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_STOP)
 	tw.tween_property(_door_leaf, "scale:x", 1.0, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.12)
 	tw.tween_callback(_trigger_transition)
 
 
 func _trigger_transition() -> void:
-	if SceneService.ref == null or SceneService.ref.is_busy() or (DialogueBox.ref != null and DialogueBox.ref.is_open()):
+	if SceneService.ref == null or SceneService.ref.is_busy() or _is_ui_blocking():
 		_triggered = false
 		if _door_visual != null:
 			_door_visual.visible = false

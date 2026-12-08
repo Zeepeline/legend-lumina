@@ -191,6 +191,12 @@ const PIXEL_KIT_SKIN_OVERRIDES: Dictionary = {
 @export var teach_cost: int = 0
 @export var is_tavern_guest: bool = false
 @export var tavern_pose: String = "idle"
+var tavern_director_managed: bool = false
+var _tavern_walk_active: bool = false
+var _tavern_walk_target: Vector2 = Vector2.ZERO
+var _tavern_walk_arrive_facing: String = "down"
+var _tavern_pose_override: String = ""
+var _tavern_pose_timer: float = 0.0
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var interactable: Interactable = $Interactable
@@ -543,6 +549,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _is_dialogue_or_cutscene_active():
+		if _chat_bubble != null and is_instance_valid(_chat_bubble):
+			_chat_bubble.hide_bubble()
+		if _emote != null and is_instance_valid(_emote):
+			_emote.visible = false
 	_rig_cull_timer -= delta
 	if _rig_cull_timer <= 0.0:
 		_rig_cull_timer = RIG_CULL_INTERVAL
@@ -659,6 +670,29 @@ func _physics_process(delta: float) -> void:
 			_life_stop()
 		_react_to_danger(delta)
 		return
+	if _tavern_walk_active:
+		var tw_diff: Vector2 = _tavern_walk_target - position
+		if tw_diff.length() > 2.5:
+			var tw_dir: Vector2 = tw_diff.normalized()
+			position += tw_dir * minf(28.0 * delta, tw_diff.length())
+			velocity = tw_dir * 28.0
+			_face_vector(tw_dir, true)
+			return
+		position = _tavern_walk_target
+		velocity = Vector2.ZERO
+		_tavern_walk_active = false
+		facing_dir = _tavern_walk_arrive_facing
+		_play_idle(facing_dir)
+		return
+	if _tavern_pose_timer > 0.0:
+		_tavern_pose_timer -= delta
+		velocity = Vector2.ZERO
+		_play_pose_or_idle(_tavern_pose_override if not _tavern_pose_override.is_empty() else tavern_pose, facing_dir)
+		if _tavern_pose_timer <= 0.0:
+			_tavern_pose_override = ""
+			if not is_tavern_guest:
+				_play_idle(facing_dir)
+		return
 	if _social_pause > 0.0:
 		_social_pause -= delta
 		velocity = Vector2.ZERO
@@ -667,8 +701,9 @@ func _physics_process(delta: float) -> void:
 	if is_tavern_guest:
 		velocity = Vector2.ZERO
 		_play_pose_or_idle(tavern_pose, facing_dir)
-		_try_social_chatter(delta)
-		_try_ambient_murmur(delta)
+		if not tavern_director_managed:
+			_try_social_chatter(delta)
+			_try_ambient_murmur(delta)
 		return
 	if _commuter_active:
 		_process_commuter(delta)
@@ -1466,7 +1501,7 @@ func _recompute_astar(target: Vector2) -> void:
 		var probe_v: RectangleShape2D = RectangleShape2D.new()
 		probe_v.size = ASTAR_PROBE_V
 		var q: PhysicsShapeQueryParameters2D = PhysicsShapeQueryParameters2D.new()
-		q.collision_mask = 1
+		q.collision_mask = 129
 		for y: int in range(rows):
 			for x: int in range(cols):
 				var world_cell: Vector2i = base_cell + Vector2i(x, y)
@@ -1586,8 +1621,23 @@ func _compute_ambient_label_y() -> float:
 	return head_top_y
 
 
+func _is_dialogue_or_cutscene_active() -> bool:
+	var dlg_open: bool = DialogueBox.ref != null and DialogueBox.ref.is_open()
+	var cs_open: bool = StoryManager.ref != null and StoryManager.ref.is_in_cutscene()
+	return dlg_open or cs_open
+
+
+func _should_block_sleep_or_energy() -> bool:
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return false
+	if gs.story_stage == 7:
+		return true
+	return not is_tavern_guest and not gs.is_indoor and gs.world_hour >= 6.0 and gs.world_hour < 21.0
+
+
 func _show_ambient_text(txt: String, emote: StringName = &"", shift_x: float = 0.0, shift_y: float = 0.0) -> void:
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or _is_dialogue_or_cutscene_active():
 		return
 	if _chat_bubble == null:
 		_chat_bubble = NpcChatBubble.new()
@@ -1604,7 +1654,7 @@ func _show_ambient_text(txt: String, emote: StringName = &"", shift_x: float = 0
 
 
 func show_compact_emote(emote: StringName, duration: float = 2.1, shift_x: float = 0.0, shift_y: float = 0.0) -> void:
-	if emote == &"":
+	if emote == &"" or _is_dialogue_or_cutscene_active():
 		return
 	if _chat_bubble == null:
 		_chat_bubble = NpcChatBubble.new()
@@ -1612,6 +1662,45 @@ func show_compact_emote(emote: StringName, duration: float = 2.1, shift_x: float
 	_chat_bubble.position = Vector2(0.0, _compute_ambient_label_y() + 14.0)
 	_chat_bubble.show_emote_only(emote, duration, shift_x, shift_y)
 	_ambient_timer = duration
+
+
+func say_tavern_line(
+	txt: String,
+	emote: StringName = &"",
+	duration: float = 3.2,
+	pose: String = "",
+	face_target: Vector2 = Vector2(INF, INF),
+	shift_x: float = 0.0,
+	shift_y: float = -6.0,
+) -> void:
+	## Memicu baris percakapan ambient/skenario tavern (pesanan, layanan kasir, atau rumor)
+	## lengkap dengan arah hadap dan gestur sementara tanpa mengganggu dialog pemain.
+	if not visible or _is_talking or _is_dialogue_or_cutscene_active():
+		return
+	if face_target.x < INF * 0.5:
+		_face_vector(face_target - global_position, false)
+	if not pose.is_empty():
+		_tavern_pose_override = pose
+		_tavern_pose_timer = maxf(1.4, duration)
+		set_physics_process(true)
+	if DisplayServer.get_name() == "headless":
+		return
+	if _chat_bubble == null:
+		_chat_bubble = NpcChatBubble.new()
+		add_child(_chat_bubble)
+	_chat_bubble.position = Vector2(0.0, _compute_ambient_label_y() + 14.0)
+	_chat_bubble.show_message(txt, emote, duration, shift_x, shift_y)
+	_ambient_timer = duration
+
+
+func walk_tavern_to(target_local_pos: Vector2, arrive_facing: String = "down") -> void:
+	## Menggerakkan kasir/pemilik tavern secara halus di jalur bebas belakang konter.
+	if not visible or _is_talking or _is_dialogue_or_cutscene_active():
+		return
+	_tavern_walk_target = target_local_pos
+	_tavern_walk_arrive_facing = arrive_facing
+	_tavern_walk_active = true
+	set_physics_process(true)
 
 
 static func pick_academy_study_cue(spot_id: String, pose: String, seed_val: int) -> Dictionary:
@@ -1757,11 +1846,15 @@ func _rain_behavior(hour: float) -> StringName:
 
 func _sync_umbrella(force_init: bool) -> void:
 	var gs: GameStateStore = GameStateStore.ref
-	var rain_ready: bool = WeatherOverlay.ref != null and WeatherOverlay.ref.get_rain_intensity() >= _umbrella_open_threshold()
+	var rain_ready: bool = (
+		WeatherOverlay.ref != null
+		and WeatherOverlay.ref.weather_mode == &"rain"
+		and WeatherOverlay.ref.get_rain_intensity() >= _umbrella_open_threshold()
+	)
 	var outdoor_rain: bool = (
 		visible
 		and not is_tavern_guest
-		and (gs == null or (not gs.is_indoor and not gs.is_dark_cave))
+		and (gs == null or (not gs.is_indoor and not gs.is_dark_cave and gs.story_stage != 7))
 		and rain_ready
 		and not _is_guard()
 		and not _has_danger
@@ -1813,7 +1906,7 @@ func _get_role_badge_text() -> String:
 	if not visible:
 		return ""
 	if _has_active_story_mission():
-		return "[Misi]"
+		return "!" # Cerita Utama (Emas)
 	var gs: GameStateStore = GameStateStore.ref
 	if gs != null and not npc_name_key.is_empty():
 		var q_info: Dictionary = QuestDatabase.quests_for_giver(npc_name_key, gs.quest_snapshot(), gs.accepted_quests, gs.claimed_quests)
@@ -1821,32 +1914,32 @@ func _get_role_badge_text() -> String:
 		for rq: Variant in ready_q:
 			var rqid: StringName = (rq as Dictionary)["id"] as StringName
 			if gs.accepted_quests.has(rqid):
-				return "[? Selesai]"
+				return "?" # Siap Serahkan Misi (Hijau)
 		if shop_id == &"" and teach_skill_id == &"" and npc_name_key != "npc_hunter_name" and npc_name_key != "npc_elder_name":
 			var avail_q: Array = q_info.get("available", []) as Array
 			if not avail_q.is_empty():
-				return "[! Misi]"
+				return "i" # Misi Sampingan (Biru langit, tampil sebagai "!" biru)
 	if shop_id != &"":
-		return "[Toko]"
+		return "$" # Toko (Amber)
 	if teach_skill_id != &"":
 		var learned: bool = GameStateStore.ref != null and GameStateStore.ref.learned_skills.has(teach_skill_id)
 		if not learned:
-			return "[Jurus]"
+			return "*" # Guru Jurus (Sian)
 	return ""
 
 
 func _get_role_badge_color(badge_text: String) -> Color:
 	match badge_text:
-		"[Misi]":
-			return Color(1.0, 0.92, 0.35, 0.98)
-		"[? Selesai]":
-			return Color(0.45, 0.98, 0.62, 0.98)
-		"[! Misi]":
-			return Color(1.0, 0.84, 0.28, 0.98)
-		"[Jurus]":
-			return Color(0.55, 0.88, 1.0, 0.98)
-		"[Toko]":
-			return Color(1.0, 0.78, 0.38, 0.98)
+		"!":
+			return Color(1.0, 0.90, 0.28, 1.0) # Cerita Utama (Emas terang)
+		"?":
+			return Color(0.42, 0.98, 0.60, 1.0) # Siap Klaim (Hijau)
+		"i":
+			return Color(0.45, 0.82, 1.0, 1.0) # Misi Sampingan (Biru langit)
+		"*":
+			return Color(0.62, 0.94, 1.0, 1.0) # Guru Jurus (Sian)
+		"$":
+			return Color(1.0, 0.78, 0.36, 1.0) # Toko (Amber)
 		_:
 			return Color(0.95, 0.95, 0.90, 0.95)
 
@@ -1860,9 +1953,9 @@ func _refresh_npc_prompt() -> void:
 		who = tr(npc_name_key) if is_met else "Warga"
 	var badge_txt: String = _get_role_badge_text()
 	var prefix: String = "[E] Bicara"
-	if badge_txt == "[? Selesai]":
+	if badge_txt == "?":
 		prefix = "[E] Serahkan Misi"
-	elif badge_txt == "[! Misi]" or badge_txt == "[Misi]":
+	elif badge_txt == "!" or badge_txt == "i":
 		prefix = "[E] Misi"
 	elif shop_id != &"":
 		prefix = "[E] Toko"
@@ -1882,17 +1975,25 @@ func _update_role_badge() -> void:
 		return
 	if _role_badge == null:
 		_role_badge = Label.new()
-		var badge_y: float = -(_pixel_rig.get_visual_height() + 18.0) if _pixel_rig != null else -66.0
-		_role_badge.position = Vector2(-36.0, minf(-64.0, badge_y))
-		_role_badge.custom_minimum_size = Vector2(72.0, 12.0)
+		var badge_y: float = -(_pixel_rig.get_visual_height() + 18.0) if _pixel_rig != null else -64.0
+		_role_badge.position = Vector2(-8.0, minf(-62.0, badge_y))
+		_role_badge.custom_minimum_size = Vector2(16.0, 13.0)
 		_role_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_role_badge.add_theme_font_size_override(&"font_size", 9)
-		_role_badge.add_theme_color_override(&"font_shadow_color", Color(0.06, 0.04, 0.02, 0.95))
+		_role_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_role_badge.z_index = 40 # selalu di atas gerobak dagang & pagar kayu!
+		_role_badge.add_theme_font_size_override(&"font_size", 10)
+		_role_badge.add_theme_color_override(&"font_shadow_color", Color(0.05, 0.03, 0.02, 0.98))
 		_role_badge.add_theme_constant_override(&"shadow_offset_x", 1)
 		_role_badge.add_theme_constant_override(&"shadow_offset_y", 1)
+		var pill_sb: StyleBoxFlat = StyleBoxFlat.new()
+		pill_sb.bg_color = Color(0.11, 0.08, 0.09, 0.88)
+		pill_sb.border_color = Color(0.84, 0.68, 0.36, 0.85)
+		pill_sb.set_border_width_all(1)
+		pill_sb.set_corner_radius_all(3)
+		_role_badge.add_theme_stylebox_override(&"normal", pill_sb)
 		add_child(_role_badge)
 	_role_badge.add_theme_color_override(&"font_color", _get_role_badge_color(badge_txt))
-	_role_badge.text = badge_txt
+	_role_badge.text = "!" if badge_txt == "i" else badge_txt
 	_role_badge.visible = true
 	if _chat_bubble != null and _chat_bubble.visible:
 		_chat_bubble.position = Vector2(0.0, _compute_ambient_label_y() + 14.0)
@@ -2077,7 +2178,7 @@ func _point_free(p: Vector2) -> bool:
 	var q: PhysicsShapeQueryParameters2D = PhysicsShapeQueryParameters2D.new()
 	q.shape = shape
 	q.transform = Transform2D(0.0, p + ASTAR_BODY_OFFSET)
-	q.collision_mask = 1
+	q.collision_mask = 129
 	return space.intersect_shape(q, 1).is_empty()
 
 
@@ -2309,11 +2410,17 @@ func _pixel_rig_apply_pose(pose_name: String) -> void:
 	if _pixel_rig == null:
 		return
 	var seated: bool = pose_name == "sit" or _is_sitting_now()
-	_pixel_rig.position.y = PIXEL_KIT_SIT_Y if seated else PIXEL_KIT_FEET_Y
 	if seated:
+		var rig_y: float = PIXEL_KIT_SIT_Y
+		if _life_seated and _pixel_rig.has_action("sit"):
+			var seat: SeatInteractable = _life_seat_node(_life_spot)
+			if seat != null and not is_zero_approx(seat.seat_cushion_y):
+				rig_y = seat.seat_cushion_y - (_pixel_rig.get_sit_seat_y() - float(_pixel_rig.get_cell_size()) * 0.5)
+		_pixel_rig.position.y = rig_y
 		_pixel_rig.playback_speed = 1.0
-		_pixel_rig.play("idle")
+		_pixel_rig.play("sit" if _pixel_rig.has_action("sit") else "idle")
 		return
+	_pixel_rig.position.y = PIXEL_KIT_FEET_Y
 	match pose_name:
 		"walk":
 			_pixel_rig.playback_speed = walk_anim_scale(maxf(velocity.length(), _walk_speed))
@@ -2484,6 +2591,9 @@ func _on_interacted(by: Node) -> void:
 		EventsBus.ref.caravan_requested.emit(origin_rid, tr(npc_name_key))
 		return
 	if _try_handle_quest_giver_interaction():
+		return
+	if shop_id == &"arena_master" and QuestOfferModal.ref != null and EventsBus.ref != null:
+		EventsBus.ref.arena_board_requested.emit()
 		return
 	if shop_id != &"":
 		var title: String = shop_title_key if not shop_title_key.is_empty() else npc_name_key
@@ -3161,7 +3271,11 @@ func _life_process_doing(delta: float) -> void:
 				_life_pose = chat_poses[_rng.randi_range(0, chat_poses.size() - 1)]
 			else:
 				_life_pose = str(poses[_rng.randi_range(0, poses.size() - 1)])
+			if _life_pose == "sleep" and _should_block_sleep_or_energy():
+				_life_pose = "idle"
 			_life_pose_timer = _rng.randf_range(4.0, 8.0)
+		if _life_pose == "sleep" and _should_block_sleep_or_energy():
+			_life_pose = "idle"
 		if _life_pose == "idle":
 			var facings: Array = _life_spot.get("facing", []) as Array
 			var base_dir: String = facing_dir if companion != null else (str(facings[clampi(_life_slot, 0, facings.size() - 1)]) if not facings.is_empty() else facing_dir)
@@ -3287,6 +3401,10 @@ func _life_set_seat_flag(on: bool) -> void:
 
 
 func _show_emote(kind: String) -> void:
+	if _is_dialogue_or_cutscene_active():
+		return
+	if kind == "energy" and _should_block_sleep_or_energy():
+		return
 	if kind == "rain" and _umbrella != null and _umbrella.visible:
 		return
 	var idx: int = EMOTE_ORDER.find(kind)

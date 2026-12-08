@@ -12,7 +12,7 @@ static var pending_portrait_rect: Rect2 = Rect2()
 ## Aktivitas jadwal NPC saat ini; diisi npc.gd sebelum memancarkan dialogue_requested.
 static var pending_activity: String = ""
 
-const HERO_SHEET: Texture2D = preload("res://assets/rig/outlander_m_v7/sheet.png")
+const HERO_SHEET: Texture2D = preload("res://assets/rig/hero_arka_v7/sheet.png")
 const TYPE_CPS: float = 44.0
 const BLIP_INTERVAL: float = 0.09
 const ENTER_DUR: float = 0.13
@@ -34,6 +34,7 @@ const PLATE_GAP: float = 6.0
 @onready var arrow: Control = %Arrow
 
 var _current_data: DialogueData = null
+var _pages: PackedStringArray = PackedStringArray()
 var _line_index: int = 0
 var _line_text: String = ""
 var _char_accum: float = 0.0
@@ -51,12 +52,15 @@ var _voice_profile: StringName = &"talk_adult"
 ## and a token that invalidates stale async fetches when a new dialogue starts or closes.
 var _dm_resource: Resource = null
 var _dm_line: Object = null
+var _dm_subpages: PackedStringArray = PackedStringArray()
+var _dm_sub_idx: int = 0
 var _dm_token: int = 0
 var _finished_id: StringName = &""
 var _tail_keys: PackedStringArray = PackedStringArray()
 var _awaiting_choice: bool = false
 var _choice_panel: PanelContainer = null
 var _choice_box: VBoxContainer = null
+var _last_act_w: float = 0.0
 
 
 ## Memetakan pembicara (kunci/nama/id dialog) ke 6 arketipe suara JRPG secara deterministik.
@@ -133,6 +137,93 @@ static func char_pause_for(ch: String) -> float:
 	if ch == "," or ch == ";" or ch == ":" or ch == "—":
 		return 0.08
 	return 0.0
+
+
+## Memecah teks dialog panjang menjadi beberapa halaman agar tidak terpotong vertikal di BodyLabel.
+static func paginate_text(text: String, font: Font, font_size: int, max_width: float, max_lines: int = 3) -> PackedStringArray:
+	var trimmed: String = text.strip_edges()
+	var out: PackedStringArray = PackedStringArray()
+	if trimmed.is_empty():
+		out.append("")
+		return out
+	if font == null or max_width <= 32.0 or max_lines <= 0:
+		out.append(trimmed)
+		return out
+	var para: TextParagraph = TextParagraph.new()
+	para.width = max_width
+	para.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND
+	para.add_string(trimmed, font, font_size)
+	var line_count: int = para.get_line_count()
+	if line_count <= max_lines:
+		out.append(trimmed)
+		return out
+	var start_line: int = 0
+	while start_line < line_count:
+		var end_line: int = mini(start_line + max_lines, line_count)
+		var r_start: Vector2i = para.get_line_range(start_line)
+		var r_end: Vector2i = para.get_line_range(end_line - 1)
+		var chunk: String = trimmed.substr(r_start.x, maxi(0, r_end.y - r_start.x)).strip_edges()
+		if not chunk.is_empty():
+			out.append(chunk)
+		start_line = end_line
+	if out.is_empty():
+		out.append(trimmed)
+	return out
+
+
+func _body_wrap_width(has_portrait: bool) -> float:
+	var panel_w: float = BASE_VIEWPORT_W - 52.0
+	var sb: StyleBox = panel.get_theme_stylebox("panel") if panel != null else null
+	var panel_pad_x: float = (sb.get_margin(SIDE_LEFT) + sb.get_margin(SIDE_RIGHT)) if sb != null else 16.0
+	var tm: Control = body_label.get_parent().get_parent() as Control if (body_label != null and body_label.get_parent() != null) else null
+	var tm_pad_x: float = float(tm.get_theme_constant("margin_left") + tm.get_theme_constant("margin_right")) if tm != null else 10.0
+	var hbox: Control = tm.get_parent() as Control if tm != null else null
+	var portrait_occ: float = 0.0
+	if has_portrait and portrait_frame != null:
+		var sep: float = float(hbox.get_theme_constant("separation")) if hbox != null else 8.0
+		portrait_occ = maxf(portrait_frame.custom_minimum_size.x, portrait_frame.size.x) + sep
+	return maxf(120.0, panel_w - panel_pad_x - tm_pad_x - portrait_occ - 4.0)
+
+
+func _body_max_lines() -> int:
+	if body_label == null:
+		return 3
+	var font: Font = body_label.get_theme_font("font")
+	if font == null:
+		return 3
+	var fsz: int = body_label.get_theme_font_size("font_size")
+	if fsz <= 0:
+		fsz = 9
+	var line_h: float = maxf(8.0, font.get_height(fsz))
+	var line_sep: float = float(body_label.get_theme_constant("line_spacing"))
+	var sb: StyleBox = panel.get_theme_stylebox("panel") if panel != null else null
+	var panel_pad_y: float = (sb.get_margin(SIDE_TOP) + sb.get_margin(SIDE_BOTTOM)) if sb != null else 14.0
+	var tm: Control = body_label.get_parent().get_parent() as Control if body_label.get_parent() != null else null
+	var tm_pad_y: float = float(tm.get_theme_constant("margin_top") + tm.get_theme_constant("margin_bottom")) if tm != null else 5.0
+	var vbox: Control = body_label.get_parent() as Control
+	var v_sep: float = float(vbox.get_theme_constant("separation")) if vbox != null else 2.0
+	var avail_h: float = absf(PANEL_TOP_OFFSET + 6.0) - panel_pad_y - tm_pad_y - v_sep - 11.0
+	var fit: int = int(floorf((avail_h + line_sep) / (line_h + line_sep)))
+	return clampi(fit, 2, 3)
+
+
+func _paginate_line(raw_text: String) -> PackedStringArray:
+	var has_p: bool = portrait_frame != null and portrait_frame.visible
+	var font: Font = body_label.get_theme_font("font") if body_label != null else null
+	var fsz: int = body_label.get_theme_font_size("font_size") if body_label != null else 9
+	if fsz <= 0:
+		fsz = 9
+	return paginate_text(raw_text, font, fsz, _body_wrap_width(has_p), _body_max_lines())
+
+
+func _build_pages_from_keys(keys: PackedStringArray) -> PackedStringArray:
+	var pages: PackedStringArray = PackedStringArray()
+	for k: String in keys:
+		var chunk_list: PackedStringArray = _paginate_line(tr(k))
+		pages.append_array(chunk_list)
+	if pages.is_empty():
+		pages.append("")
+	return pages
 
 
 ## Memformat penanda halaman dialog ("1/3"), kosong bila hanya 1 halaman.
@@ -269,7 +360,8 @@ func _finish_typing_now() -> void:
 	body_label.visible_characters = -1
 	_char_shown = body_label.get_total_character_count()
 	portrait.position.y = 0.0
-	if _dm_line != null and not _dm_responses().is_empty():
+	var on_last_dm_sub: bool = _dm_resource != null and (_dm_sub_idx + 1 >= _dm_subpages.size())
+	if _dm_line != null and on_last_dm_sub and not _dm_responses().is_empty():
 		_show_choices(_dm_responses())
 	_refresh_footer()
 	arrow.visible = true
@@ -290,23 +382,45 @@ func _draw_arrow() -> void:
 			arrow.draw_rect(Rect2(bx, by, 1.0, h_px), bar_col)
 			arrow.draw_rect(Rect2(bx, by, 1.0, 1.0), hi_c)
 		return
-	var dy: float = floorf(absf(sin(_t * 5.0)) * 2.0)
-	var border_col: Color = Color(0.137, 0.110, 0.102, 1.0)
-	var fill_col: Color = Color(0.788, 0.341, 0.282, 1.0)
-	var hi_col: Color = Color(0.95, 0.58, 0.50, 1.0)
-	arrow.draw_rect(Rect2(0, dy, 7, 1), border_col)
-	arrow.draw_rect(Rect2(0, dy + 1, 7, 1), border_col)
-	arrow.draw_rect(Rect2(1, dy + 2, 5, 1), border_col)
-	arrow.draw_rect(Rect2(2, dy + 3, 3, 1), border_col)
-	arrow.draw_rect(Rect2(3, dy + 4, 1, 1), border_col)
-	arrow.draw_rect(Rect2(1, dy + 1, 5, 1), hi_col)
-	arrow.draw_rect(Rect2(2, dy + 2, 3, 1), fill_col)
-	arrow.draw_rect(Rect2(3, dy + 3, 1, 1), fill_col)
+	var dy: float = floorf(absf(sin(_t * 5.2)) * 2.0)
+	var border_col: Color = Color(0.18, 0.08, 0.06, 1.0)
+	var fill_col: Color = Color(0.86, 0.24, 0.18, 1.0)
+	var hi_col: Color = Color(1.0, 0.76, 0.34, 1.0)
+	arrow.draw_rect(Rect2(0, dy, 9, 1), border_col)
+	arrow.draw_rect(Rect2(0, dy + 1, 9, 1), border_col)
+	arrow.draw_rect(Rect2(1, dy + 2, 7, 1), border_col)
+	arrow.draw_rect(Rect2(2, dy + 3, 5, 1), border_col)
+	arrow.draw_rect(Rect2(3, dy + 4, 3, 1), border_col)
+	arrow.draw_rect(Rect2(4, dy + 5, 1, 1), border_col)
+	arrow.draw_rect(Rect2(1, dy + 1, 7, 1), hi_col)
+	arrow.draw_rect(Rect2(2, dy + 2, 5, 1), fill_col)
+	arrow.draw_rect(Rect2(3, dy + 3, 3, 1), fill_col)
+	arrow.draw_rect(Rect2(4, dy + 4, 1, 1), fill_col)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if _awaiting_choice:
+		var kev: InputEventKey = event as InputEventKey
+		var up_pressed: bool = (
+			event.is_action_pressed(&"ui_up")
+			or event.is_action_pressed(&"move_up")
+			or (kev != null and kev.pressed and not kev.echo and kev.keycode == KEY_W)
+		)
+		var down_pressed: bool = not up_pressed and (
+			event.is_action_pressed(&"ui_down")
+			or event.is_action_pressed(&"move_down")
+			or (kev != null and kev.pressed and not kev.echo and kev.keycode == KEY_S)
+		)
+		if up_pressed:
+			get_viewport().set_input_as_handled()
+			_move_choice_focus(-1)
+			return
+		if down_pressed:
+			get_viewport().set_input_as_handled()
+			_move_choice_focus(1)
+			return
 	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"attack") or event.is_action_pressed(&"ui_accept"):
 		get_viewport().set_input_as_handled()
 		if _awaiting_choice:
@@ -350,7 +464,7 @@ static func portrait_from_sheet(sheet: Texture2D, custom_rect: Rect2 = Rect2()) 
 		var skin_dir_name: String = sheet.resource_path.get_base_dir().get_file()
 		at.region = PixelKitRig.get_skin_portrait_rect(skin_dir_name)
 	elif sheet == HERO_SHEET:
-		at.region = PixelKitRig.get_skin_portrait_rect("outlander_m_v7")
+		at.region = PixelKitRig.get_skin_portrait_rect("hero_arka_v7")
 	else:
 		return null
 	return at
@@ -365,10 +479,13 @@ func _on_dialogue_requested(data: DialogueData) -> void:
 	_dm_token += 1
 	_hide_choices()
 	_dm_line = null
+	_dm_subpages = PackedStringArray()
+	_dm_sub_idx = 0
 	_dm_resource = data.dm_resource if dm_ok else null
 	_tail_keys = data.tail_keys.duplicate() if dm_ok else PackedStringArray()
 	_finished_id = data.id
 	_current_data = data
+	_pages = PackedStringArray()
 	_line_index = 0
 	var tex: Texture2D = portrait_from_sheet(pending_sheet, pending_portrait_rect)
 	pending_sheet = null
@@ -400,21 +517,9 @@ func _on_dialogue_requested(data: DialogueData) -> void:
 		activity_plate.offset_bottom = -71.0
 		activity_plate.size = Vector2(act_w, 18.0)
 
+	_last_act_w = act_w
 	var who: String = tr(data.speaker_key).strip_edges() if not data.speaker_key.is_empty() else ""
-	_voice_profile = voice_profile_for_speaker(data.speaker_key, who, data.id)
-	speaker_label.text = who
-	name_plate.visible = not who.is_empty()
-	if name_plate.visible:
-		var left_x: float = 86.0 if has_portrait else 34.0
-		var right_limit: float = (BASE_VIEWPORT_W - 34.0 - act_w - PLATE_GAP) if has_act else (BASE_VIEWPORT_W - 34.0)
-		var max_name_w: float = clampf(right_limit - left_x, 44.0, 210.0)
-		var fit_w: float = clampf(ceilf(_measure_label_width(speaker_label, who)) + 20.0, 44.0, max_name_w)
-		name_plate.custom_minimum_size = Vector2(fit_w, 18.0)
-		name_plate.offset_left = left_x
-		name_plate.offset_right = left_x + fit_w
-		name_plate.offset_top = -89.0
-		name_plate.offset_bottom = -71.0
-		name_plate.size = Vector2(fit_w, 18.0)
+	_apply_speaker_plate(who, data.speaker_key, data.id)
 
 	visible = true
 	set_process(true)
@@ -427,6 +532,7 @@ func _on_dialogue_requested(data: DialogueData) -> void:
 			start_key = str(_dm_resource.get("first_cue"))
 		_dm_fetch(start_key)
 	else:
+		_pages = _build_pages_from_keys(data.line_keys)
 		_show_line(_line_index)
 	_play_enter_tween()
 
@@ -464,7 +570,10 @@ func _play_enter_tween() -> void:
 
 
 func _show_line(idx: int) -> void:
-	_set_body_text(tr(_current_data.line_keys[idx]))
+	if idx >= 0 and idx < _pages.size():
+		_set_body_text(_pages[idx])
+	else:
+		_set_body_text("")
 
 
 func _set_body_text(text: String, typed: bool = true) -> void:
@@ -485,20 +594,32 @@ func _set_body_text(text: String, typed: bool = true) -> void:
 
 
 func _refresh_footer() -> void:
-	var total_lines: int = _current_data.line_keys.size() if (_current_data != null and _dm_resource == null) else 0
-	var badge: String = format_page_badge(_line_index, total_lines)
+	var total_lines: int = 0
+	var active_idx: int = _line_index
+	if _dm_resource != null:
+		total_lines = _dm_subpages.size()
+		active_idx = _dm_sub_idx
+	elif _current_data != null:
+		total_lines = _pages.size()
+	var badge: String = format_page_badge(active_idx, total_lines)
 	page_label.text = badge
 	page_label.visible = not badge.is_empty()
 	var is_last: bool
 	if _dm_resource != null:
-		is_last = _dm_line == null or (_dm_is_end_id(String(_dm_line.get("next_id"))) and _tail_keys.is_empty())
+		var dm_last_sub: bool = _dm_sub_idx + 1 >= _dm_subpages.size()
+		is_last = _dm_line == null or (dm_last_sub and _dm_is_end_id(String(_dm_line.get("next_id"))) and _tail_keys.is_empty())
 	else:
-		is_last = _current_data == null or (_line_index + 1 >= total_lines)
-	if _is_typing or _awaiting_choice:
+		is_last = _current_data == null or (_line_index + 1 >= _pages.size())
+	if _awaiting_choice:
 		advance_hint_label.text = ""
 		advance_hint_label.visible = false
+	elif _is_typing:
+		advance_hint_label.text = "Ketuk" if _device == "touch" else ("[A] Cepat" if _device == "pad" else "[E] Cepat")
+		advance_hint_label.modulate = Color(0.55, 0.42, 0.36, 0.78)
+		advance_hint_label.visible = true
 	else:
 		advance_hint_label.text = device_advance_hint(_device, is_last)
+		advance_hint_label.modulate = Color(0.45, 0.14, 0.14, 1.0)
 		advance_hint_label.visible = true
 
 
@@ -511,10 +632,14 @@ func _advance() -> void:
 	if _dm_resource != null:
 		if _dm_line == null:
 			return # still fetching the first line
+		if _dm_sub_idx + 1 < _dm_subpages.size():
+			_dm_sub_idx += 1
+			_set_body_text(_dm_subpages[_dm_sub_idx])
+			return
 		_dm_fetch(String(_dm_line.get("next_id")))
 		return
 	_line_index += 1
-	if _current_data != null and _line_index < _current_data.line_keys.size():
+	if _current_data != null and _line_index < _pages.size():
 		_show_line(_line_index)
 		return
 	_close()
@@ -541,6 +666,27 @@ func _dm_responses() -> Array:
 
 
 ## Fetches the next Dialogue Manager line for `key` and shows it, or ends the DM part.
+func _apply_speaker_plate(who: String, speaker_key: String = "", dlg_id: StringName = &"") -> void:
+	var clean_who: String = who.strip_edges()
+	_voice_profile = voice_profile_for_speaker(speaker_key, clean_who, dlg_id)
+	speaker_label.text = clean_who
+	name_plate.visible = not clean_who.is_empty()
+	if not name_plate.visible:
+		return
+	var has_portrait: bool = portrait_frame != null and portrait_frame.visible
+	var has_act: bool = activity_plate != null and activity_plate.visible and _last_act_w > 0.0
+	var left_x: float = 86.0 if has_portrait else 34.0
+	var right_limit: float = (BASE_VIEWPORT_W - 34.0 - _last_act_w - PLATE_GAP) if has_act else (BASE_VIEWPORT_W - 34.0)
+	var max_name_w: float = clampf(right_limit - left_x, 44.0, 210.0)
+	var fit_w: float = clampf(ceilf(_measure_label_width(speaker_label, clean_who)) + 20.0, 44.0, max_name_w)
+	name_plate.custom_minimum_size = Vector2(fit_w, 18.0)
+	name_plate.offset_left = left_x
+	name_plate.offset_right = left_x + fit_w
+	name_plate.offset_top = -89.0
+	name_plate.offset_bottom = -71.0
+	name_plate.size = Vector2(fit_w, 18.0)
+
+
 func _dm_fetch(key: String) -> void:
 	var dm: Node = _dialogue_manager()
 	if dm == null or _dm_resource == null:
@@ -560,14 +706,18 @@ func _dm_fetch(key: String) -> void:
 	_dm_line = line
 	var who: String = str(line.get("character")).strip_edges()
 	if not who.is_empty() and who != speaker_label.text:
-		speaker_label.text = who
-	_set_body_text(str(line.get("text")))
+		_apply_speaker_plate(who, "", _finished_id)
+	_dm_subpages = _paginate_line(str(line.get("text")))
+	_dm_sub_idx = 0
+	_set_body_text(_dm_subpages[0])
 
 
 ## DM conversation ended: show appended tail lines (quest/weather) or close.
 func _dm_finished() -> void:
 	_dm_resource = null
 	_dm_line = null
+	_dm_subpages = PackedStringArray()
+	_dm_sub_idx = 0
 	if not _tail_keys.is_empty() and _current_data != null:
 		var tail: DialogueData = DialogueData.new()
 		tail.id = _current_data.id
@@ -575,6 +725,7 @@ func _dm_finished() -> void:
 		tail.line_keys = _tail_keys
 		_tail_keys = PackedStringArray()
 		_current_data = tail
+		_pages = _build_pages_from_keys(tail.line_keys)
 		_line_index = 0
 		_show_line(0)
 		return
@@ -640,6 +791,27 @@ func _hide_choices() -> void:
 		c.queue_free()
 
 
+func _move_choice_focus(delta: int) -> void:
+	if _choice_box == null or _choice_box.get_child_count() <= 0:
+		return
+	var btns: Array[Button] = []
+	for c: Node in _choice_box.get_children():
+		if c is Button:
+			btns.append(c as Button)
+	if btns.is_empty():
+		return
+	var cur_idx: int = -1
+	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	for i: int in btns.size():
+		if btns[i] == focused:
+			cur_idx = i
+			break
+	var next_idx: int = 0 if cur_idx < 0 else posmod(cur_idx + delta, btns.size())
+	btns[next_idx].grab_focus()
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_ui_id(&"ui_click")
+
+
 func _press_focused_choice() -> void:
 	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	if focused is Button and _choice_box.is_ancestor_of(focused):
@@ -674,11 +846,14 @@ func _close() -> void:
 	_hide_choices()
 	_dm_resource = null
 	_dm_line = null
+	_dm_subpages = PackedStringArray()
+	_dm_sub_idx = 0
 	_tail_keys = PackedStringArray()
 	if _enter_tween != null and _enter_tween.is_valid():
 		_enter_tween.kill()
 	var finished_id: StringName = _current_data.id if _current_data != null else _finished_id
 	_current_data = null
+	_pages = PackedStringArray()
 	_line_text = ""
 	hint_label.text = ""
 	hint_label.visible = false

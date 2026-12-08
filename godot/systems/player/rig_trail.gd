@@ -48,6 +48,10 @@ func configure_weapon(weapon_name: String) -> void:
 			weapon_style = &"axe"
 			tail_color = Color(0.95, 0.93, 1.0, 1.0)
 			outer_boost = 3.5
+		"wood_axe":
+			weapon_style = &"axe"
+			tail_color = Color(0.95, 0.93, 1.0, 1.0)
+			outer_boost = 2.8
 		_:
 			weapon_style = &"sword"
 			tail_color = TAIL_COLOR

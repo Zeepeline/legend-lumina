@@ -19,6 +19,7 @@ const TIP_LENGTHS: Dictionary = {
 	"crystal_sword": 15.0,
 	"iron_spear": 15.5,
 	"battle_axe": 13.5,
+	"wood_axe": 12.0,
 }
 
 ## Sudut senjata relatif terhadap lengan bawah (radian, searah jarum jam). Dianimasikan.

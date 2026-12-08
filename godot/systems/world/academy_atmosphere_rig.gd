@@ -21,24 +21,24 @@ const BIRD_PERCHES: Array[Dictionary] = [
 const FAIRY_STRANDS: Array[Dictionary] = [
 	{"a": Vector2(536.0, 594.0), "b": Vector2(646.0, 594.0), "sag": 6.0, "bulbs": 7},
 	{"a": Vector2(762.0, 594.0), "b": Vector2(872.0, 594.0), "sag": 6.0, "bulbs": 7},
-	{"a": Vector2(905.0, 550.0), "b": Vector2(951.0, 550.0), "sag": 3.0, "bulbs": 4},
-	{"a": Vector2(951.0, 550.0), "b": Vector2(975.0, 550.0), "sag": 4.0, "bulbs": 2},
-	{"a": Vector2(975.0, 550.0), "b": Vector2(1021.0, 550.0), "sag": 3.0, "bulbs": 4},
-	{"a": Vector2(1256.0, 544.0), "b": Vector2(1314.0, 544.0), "sag": 5.0, "bulbs": 5},
+	{"a": Vector2(866.0, 688.0), "b": Vector2(944.0, 688.0), "sag": 5.0, "bulbs": 5},
+	{"a": Vector2(1248.0, 688.0), "b": Vector2(1326.0, 688.0), "sag": 5.0, "bulbs": 5},
+	{"a": Vector2(1048.0, 888.0), "b": Vector2(1144.0, 888.0), "sag": 5.0, "bulbs": 6},
+	{"a": Vector2(956.0, 700.0), "b": Vector2(1038.0, 700.0), "sag": 4.0, "bulbs": 5},
 ]
 
-## Dua lingkaran rune praktikum di halaman utama & halaman Kolam Bintang.
+## Dua lingkaran rune praktikum di halaman utama & mozaik kompas Student Center.
 const RUNE_CIRCLES: Array[Dictionary] = [
 	{"pos": Vector2(704.0, 548.0), "radius": 22.0, "color": Color(0.95, 0.84, 0.44, 1.0), "accent": Color(0.46, 0.84, 1.0, 1.0)},
-	{"pos": Vector2(1094.0, 766.0), "radius": 18.0, "color": Color(0.56, 0.88, 1.0, 1.0), "accent": Color(0.84, 0.66, 1.0, 1.0)},
+	{"pos": Vector2(1096.0, 806.0), "radius": 20.0, "color": Color(0.56, 0.88, 1.0, 1.0), "accent": Color(0.84, 0.66, 1.0, 1.0)},
 ]
 
 ## Zona kelopak bunga siang & kunang-kunang senja-malam.
 const FIREFLY_ANCHORS: Array[Vector2] = [
 	Vector2(410.0, 430.0),  # Greenhouse
 	Vector2(314.0, 796.0),  # Herb garden
-	Vector2(1094.0, 812.0), # Star pond
-	Vector2(1285.0, 578.0), # Gazebo
+	Vector2(886.0, 652.0),  # Student Center West Alcove
+	Vector2(1308.0, 652.0), # Student Center East Alcove
 ]
 
 const ANIMATION_FPS: float = 18.0

@@ -142,12 +142,23 @@ func _on_toggle_outfit(_by: Node) -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
 		return
-	var next_skin: StringName = gs.toggle_skin()
-	if AudioService.ref != null:
+	var presets: Array[Dictionary] = GameStateStore.HERO_PRESETS
+	var cur_idx: int = 0
+	for i: int in presets.size():
+		if (presets[i]["id"] as StringName) == gs.hero_preset_id:
+			cur_idx = i
+			break
+	var next_idx: int = (cur_idx + 1) % maxi(1, presets.size())
+	var next_preset: Dictionary = presets[next_idx]
+	var next_id: StringName = next_preset["id"] as StringName
+	if next_id == GameStateStore.DEFAULT_HERO_PRESET:
+		gs.skin_id = &"mc2"
+	gs.set_hero_preset(next_id)
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"heal")
-	var outfit_name: String = tr("skin_tunic_red") if next_skin == &"mc2" else tr("skin_tunic_village")
+	var hero_name: String = str(next_preset.get("name", "Arka Asli"))
 	if EventsBus.ref != null:
-		EventsBus.ref.notification_requested.emit(tr("msg_outfit_changed") % outfit_name)
+		EventsBus.ref.notification_requested.emit(tr("msg_outfit_changed") % hero_name)
 
 
 func _spawn_ember_lamp_spot() -> void:

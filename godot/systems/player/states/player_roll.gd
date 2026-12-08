@@ -20,6 +20,17 @@ func enter(_msg: Dictionary) -> void:
 	p.velocity = p.facing * p.roll_speed
 	p.play_directional_anim("roll", false)
 	p.spawn_roll_dust()
+	if p.get_parent() != null:
+		var is_mist_start: bool = GameStateStore.ref != null and GameStateStore.ref.active_archetype_id == &"mist_stalker"
+		PlayerFeedbackFx.spawn_dash_shockwave(p.get_parent(), p.global_position, p.facing, is_mist_start)
+		SlashVfx._spawn_combat_light_flash(
+			p.get_parent(),
+			p.global_position,
+			Color(0.75, 0.90, 1.0, 1.0) if is_mist_start else Color(0.45, 0.84, 1.0, 1.0),
+			0.52,
+			0.82,
+			0.10
+		)
 	if AudioService.ref != null:
 		AudioService.ref.play_sfx_id(&"roll")
 		AudioService.ref.play_footstep(p._surface_underfoot(), true)

@@ -3,51 +3,95 @@ class_name SproutTree
 extends BuildingProp
 ## Pohon pixel-art seragam 10 varian dengan sprite sheet animasi 8 frame (daun bergoyang, akar diam) & auto-fade kanopi raksasa.
 
+const TEX_TALL_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_sheet.png")
+const TEX_TALL_DARK_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_dark_sheet.png")
+const TEX_TALL_RIVER_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_river_sheet.png")
+const TEX_TALL_DRY_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_dry_sheet.png")
+const TEX_TALL_SNOW_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_snow_sheet.png")
+const TEX_TALL_YOUNG_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_young_sheet.png")
+const TEX_TALL_DARK_YOUNG_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_dark_young_sheet.png")
+const TEX_TALL_RIVER_YOUNG_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_river_young_sheet.png")
+const TEX_TALL_DRY_YOUNG_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_dry_young_sheet.png")
+const TEX_TALL_SNOW_YOUNG_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_snow_young_sheet.png")
+const TEX_TALL_SAKURA_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_sakura_sheet.png")
+const TEX_TALL_SAKURA_YOUNG_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_sakura_young_sheet.png")
+const TEX_TALL_SWAMP_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_swamp_sheet.png")
+const TEX_TALL_SWAMP_YOUNG_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_swamp_young_sheet.png")
+const STUMP_SHEET: Texture2D = preload("res://assets/art/nature/tree_stump_sheet.png")
+const STUMP_COLS: int = 6
+const STUMP_ROWS: int = 2
+const DEFAULT_REGROW_SECONDS: float = 180.0
+const PROTECTED_NAME_PREFIXES: PackedStringArray = [
+	"BorderTree",
+	"VoidBorderTree",
+	"RingTree",
+	"DwChokeTree",
+	"AcadTree",
+	"GateDecoTree",
+	"PasarDecoTree",
+	"PermDecoTree",
+	"BawahMedTree",
+]
+
 const SHEET_MAP: Dictionary = {
-	"big": preload("res://assets/art/nature/tree_tall_sheet.png"),
-	"big_dark": preload("res://assets/art/nature/tree_tall_dark_sheet.png"),
-	"snow": preload("res://assets/art/nature/tree_tall_snow_sheet.png"),
-	"swamp": preload("res://assets/art/nature/tree_big_swamp_sheet.png"),
-	"apple": preload("res://assets/art/nature/tree_tall_sheet.png"),
-	"orange": preload("res://assets/art/nature/tree_tall_sheet.png"),
-	"tall": preload("res://assets/art/nature/tree_tall_sheet.png"),
-	"tall_dark": preload("res://assets/art/nature/tree_tall_dark_sheet.png"),
-	"river_big": preload("res://assets/art/nature/tree_tall_river_sheet.png"),
-	"river_tall": preload("res://assets/art/nature/tree_tall_river_sheet.png"),
-	"dry_big": preload("res://assets/art/nature/tree_tall_dry_sheet.png"),
-	"dry_tall": preload("res://assets/art/nature/tree_tall_dry_sheet.png"),
-	"snow_tall": preload("res://assets/art/nature/tree_tall_snow_sheet.png"),
+	"big": TEX_TALL_SHEET,
+	"big_dark": TEX_TALL_DARK_SHEET,
+	"snow": TEX_TALL_SNOW_SHEET,
+	"swamp": TEX_TALL_SWAMP_SHEET,
+	"swamp_tall": TEX_TALL_SWAMP_SHEET,
+	"apple": TEX_TALL_SHEET,
+	"orange": TEX_TALL_SHEET,
+	"tall": TEX_TALL_SHEET,
+	"tall_dark": TEX_TALL_DARK_SHEET,
+	"river_big": TEX_TALL_RIVER_SHEET,
+	"river_tall": TEX_TALL_RIVER_SHEET,
+	"dry_big": TEX_TALL_DRY_SHEET,
+	"dry_tall": TEX_TALL_DRY_SHEET,
+	"snow_tall": TEX_TALL_SNOW_SHEET,
+	"sakura_tall": TEX_TALL_SAKURA_SHEET,
 	"giant": preload("res://assets/art/nature/tree_giant_sheet.png"),
 }
 const TALL_VARIANTS: Array[Texture2D] = [
-	preload("res://assets/art/nature/tree_tall_sheet.png"),
+	TEX_TALL_SHEET,
 	preload("res://assets/art/nature/tree_tall_v2_sheet.png"),
 	preload("res://assets/art/nature/tree_tall_v3_sheet.png"),
 	preload("res://assets/art/nature/tree_tall_v4_sheet.png"),
 ]
 const TALL_DARK_VARIANTS: Array[Texture2D] = [
-	preload("res://assets/art/nature/tree_tall_dark_sheet.png"),
+	TEX_TALL_DARK_SHEET,
 	preload("res://assets/art/nature/tree_tall_dark_v2_sheet.png"),
 	preload("res://assets/art/nature/tree_tall_dark_v3_sheet.png"),
 	preload("res://assets/art/nature/tree_tall_dark_v4_sheet.png"),
 ]
 const TALL_RIVER_VARIANTS: Array[Texture2D] = [
-	preload("res://assets/art/nature/tree_tall_river_sheet.png"),
+	TEX_TALL_RIVER_SHEET,
 	preload("res://assets/art/nature/tree_tall_river_v2_sheet.png"),
 	preload("res://assets/art/nature/tree_tall_river_v3_sheet.png"),
 	preload("res://assets/art/nature/tree_tall_river_v4_sheet.png"),
 ]
 const TALL_DRY_VARIANTS: Array[Texture2D] = [
-	preload("res://assets/art/nature/tree_tall_dry_sheet.png"),
+	TEX_TALL_DRY_SHEET,
 	preload("res://assets/art/nature/tree_tall_dry_v2_sheet.png"),
 	preload("res://assets/art/nature/tree_tall_dry_v3_sheet.png"),
 	preload("res://assets/art/nature/tree_tall_dry_v4_sheet.png"),
 ]
 const TALL_SNOW_VARIANTS: Array[Texture2D] = [
-	preload("res://assets/art/nature/tree_tall_snow_sheet.png"),
+	TEX_TALL_SNOW_SHEET,
 	preload("res://assets/art/nature/tree_tall_snow_v2_sheet.png"),
 	preload("res://assets/art/nature/tree_tall_snow_v3_sheet.png"),
 	preload("res://assets/art/nature/tree_tall_snow_v4_sheet.png"),
+]
+const TALL_SAKURA_VARIANTS: Array[Texture2D] = [
+	TEX_TALL_SAKURA_SHEET,
+	preload("res://assets/art/nature/tree_tall_sakura_v2_sheet.png"),
+	preload("res://assets/art/nature/tree_tall_sakura_v3_sheet.png"),
+	preload("res://assets/art/nature/tree_tall_sakura_v4_sheet.png"),
+]
+const TALL_SWAMP_VARIANTS: Array[Texture2D] = [
+	TEX_TALL_SWAMP_SHEET,
+	preload("res://assets/art/nature/tree_tall_swamp_v2_sheet.png"),
+	preload("res://assets/art/nature/tree_tall_swamp_v3_sheet.png"),
+	preload("res://assets/art/nature/tree_tall_swamp_v4_sheet.png"),
 ]
 const SHEET_VARIANTS: Dictionary = {
 	"tall": TALL_VARIANTS,
@@ -62,21 +106,26 @@ const SHEET_VARIANTS: Dictionary = {
 	"dry_big": TALL_DRY_VARIANTS,
 	"snow_tall": TALL_SNOW_VARIANTS,
 	"snow": TALL_SNOW_VARIANTS,
+	"sakura_tall": TALL_SAKURA_VARIANTS,
+	"swamp": TALL_SWAMP_VARIANTS,
+	"swamp_tall": TALL_SWAMP_VARIANTS,
 }
 const YOUNG_SHEET_MAP: Dictionary = {
-	"big": preload("res://assets/art/nature/tree_tall_young_sheet.png"),
-	"big_dark": preload("res://assets/art/nature/tree_tall_dark_young_sheet.png"),
-	"river_big": preload("res://assets/art/nature/tree_tall_river_young_sheet.png"),
-	"dry_big": preload("res://assets/art/nature/tree_tall_dry_young_sheet.png"),
-	"snow": preload("res://assets/art/nature/tree_tall_snow_young_sheet.png"),
-	"apple": preload("res://assets/art/nature/tree_tall_young_sheet.png"),
-	"orange": preload("res://assets/art/nature/tree_tall_young_sheet.png"),
-	"swamp": preload("res://assets/art/nature/tree_big_swamp_young_sheet.png"),
-	"tall": preload("res://assets/art/nature/tree_tall_young_sheet.png"),
-	"tall_dark": preload("res://assets/art/nature/tree_tall_dark_young_sheet.png"),
-	"river_tall": preload("res://assets/art/nature/tree_tall_river_young_sheet.png"),
-	"dry_tall": preload("res://assets/art/nature/tree_tall_dry_young_sheet.png"),
-	"snow_tall": preload("res://assets/art/nature/tree_tall_snow_young_sheet.png"),
+	"big": TEX_TALL_YOUNG_SHEET,
+	"big_dark": TEX_TALL_DARK_YOUNG_SHEET,
+	"river_big": TEX_TALL_RIVER_YOUNG_SHEET,
+	"dry_big": TEX_TALL_DRY_YOUNG_SHEET,
+	"snow": TEX_TALL_SNOW_YOUNG_SHEET,
+	"apple": TEX_TALL_YOUNG_SHEET,
+	"orange": TEX_TALL_YOUNG_SHEET,
+	"swamp": TEX_TALL_SWAMP_YOUNG_SHEET,
+	"swamp_tall": TEX_TALL_SWAMP_YOUNG_SHEET,
+	"tall": TEX_TALL_YOUNG_SHEET,
+	"tall_dark": TEX_TALL_DARK_YOUNG_SHEET,
+	"river_tall": TEX_TALL_RIVER_YOUNG_SHEET,
+	"dry_tall": TEX_TALL_DRY_YOUNG_SHEET,
+	"snow_tall": TEX_TALL_SNOW_YOUNG_SHEET,
+	"sakura_tall": TEX_TALL_SAKURA_YOUNG_SHEET,
 	"giant": preload("res://assets/art/nature/tree_giant_young_sheet.png"),
 }
 const SHEET_FRAMES: int = 8
@@ -157,9 +206,13 @@ class _SwayDriver extends Node:
 static var _sway_driver: _SwayDriver = null
 static var _shape_young: RectangleShape2D = null
 static var _shape_adult: RectangleShape2D = null
+static var _chop_shape_young: CircleShape2D = null
+static var _chop_shape_adult: CircleShape2D = null
 static var _sway_mat_pool: Array[ShaderMaterial] = []
+static var _last_need_axe_popup_msec: int = -10000
+static var _last_need_axe_toast_msec: int = -20000
 
-@export_enum("big", "tall", "big_dark", "tall_dark", "river_big", "river_tall", "dry_big", "dry_tall", "apple", "orange", "snow", "snow_tall", "swamp", "giant") var variant: String = "big":
+@export_enum("big", "tall", "big_dark", "tall_dark", "river_big", "river_tall", "dry_big", "dry_tall", "apple", "orange", "snow", "snow_tall", "sakura_tall", "swamp", "swamp_tall", "giant") var variant: String = "big":
 	set(v):
 		variant = v
 		if is_inside_tree():
@@ -167,6 +220,7 @@ static var _sway_mat_pool: Array[ShaderMaterial] = []
 @export var young: bool = false:
 	set(value):
 		young = value
+		_chop_hp = mini(_chop_hp, chop_max_hits())
 		if is_inside_tree():
 			_apply_variant()
 @export var show_understory: bool = true:
@@ -174,11 +228,28 @@ static var _sway_mat_pool: Array[ShaderMaterial] = []
 		show_understory = value
 		if is_inside_tree():
 			_apply_variant()
+@export var choppable: bool = true:
+	set(value):
+		choppable = value
+		if is_inside_tree() and not Engine.is_editor_hint():
+			_sync_chop_hurtbox_state()
+@export var chop_regrow_seconds: float = DEFAULT_REGROW_SECONDS
 
 var _canopy_fade_tween: Tween = null
 var _registered_sway: bool = false
 var _sil_shadow: Sprite2D = null
 var _understory: Sprite2D = null
+var _chop_hp: int = 4
+var _felled: bool = false
+var _is_falling: bool = false
+var _chop_side: float = 1.0
+var _chop_hurtbox: Hurtbox = null
+var _chop_notch: Node2D = null
+var _falling_sprite: Sprite2D = null
+var _chop_tween: Tween = null
+var _fall_tween: Tween = null
+var _regrow_poll_accum: float = 0.0
+var _saved_sway_mat: Material = null
 
 
 func _ready() -> void:
@@ -186,12 +257,17 @@ func _ready() -> void:
 		_apply_variant()
 		return
 	super._ready()
+	set_process(false)
+	_chop_hp = chop_max_hits()
 	_apply_variant()
 	if EventsBus.ref != null and EventsBus.ref.has_signal(&"visual_quality_changed"):
 		if not EventsBus.ref.visual_quality_changed.is_connected(_on_visual_quality_changed):
 			EventsBus.ref.visual_quality_changed.connect(_on_visual_quality_changed)
 	if variant == "giant":
 		_setup_canopy_fade()
+	if is_choppable():
+		_setup_chop_hurtbox()
+		_restore_chop_state()
 
 
 func _exit_tree() -> void:
@@ -207,7 +283,88 @@ func _exit_tree() -> void:
 	if _canopy_fade_tween != null and _canopy_fade_tween.is_valid():
 		_canopy_fade_tween.kill()
 	_canopy_fade_tween = null
+	if _chop_tween != null and _chop_tween.is_valid():
+		_chop_tween.kill()
+	_chop_tween = null
+	if _fall_tween != null and _fall_tween.is_valid():
+		_fall_tween.kill()
+	_fall_tween = null
+	if _falling_sprite != null and is_instance_valid(_falling_sprite):
+		_falling_sprite.queue_free()
+	_falling_sprite = null
 	super._exit_tree()
+
+
+func _process(delta: float) -> void:
+	if not _felled:
+		set_process(false)
+		return
+	_regrow_poll_accum += delta
+	if _regrow_poll_accum < 1.0:
+		return
+	_regrow_poll_accum = 0.0
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return
+	if gs.get_world_cooldown_remaining(get_chop_cooldown_id()) > 0.0:
+		return
+	if _is_player_overlapping_trunk(24.0):
+		return
+	regrow_tree(true)
+
+
+func is_choppable() -> bool:
+	if not choppable or variant == "giant":
+		return false
+	var sname: String = String(name)
+	for prefix: String in PROTECTED_NAME_PREFIXES:
+		if sname.begins_with(prefix):
+			return false
+	return true
+
+
+func is_felled() -> bool:
+	return _felled
+
+
+func chop_hits_remaining() -> int:
+	return _chop_hp
+
+
+func chop_max_hits() -> int:
+	return 2 if young else 4
+
+
+func get_chop_cooldown_id() -> String:
+	var reg_id: String = ""
+	var cur: Node = get_parent()
+	var hops: int = 0
+	while cur != null and hops < 8:
+		if cur.has_meta("region_id"):
+			reg_id = str(cur.get_meta("region_id", ""))
+			if not reg_id.is_empty():
+				break
+		cur = cur.get_parent()
+		hops += 1
+	if reg_id.is_empty() and owner != null:
+		reg_id = String(owner.name)
+	if reg_id.is_empty() and get_parent() != null:
+		reg_id = String(get_parent().name)
+	return "tree_%s_%s_%d_%d" % [reg_id, String(name), roundi(position.x), roundi(position.y)]
+
+
+func _stump_biome_col() -> int:
+	if variant in ["big_dark", "tall_dark"]:
+		return 1
+	if variant in ["river_big", "river_tall"]:
+		return 2
+	if variant in ["dry_big", "dry_tall"]:
+		return 3
+	if variant in ["snow", "snow_tall"]:
+		return 4
+	if variant in ["swamp", "swamp_tall"]:
+		return 5
+	return 0
 
 
 func _on_visual_quality_changed(high: bool) -> void:
@@ -228,6 +385,9 @@ func _update_understory_visibility() -> void:
 func _apply_variant() -> void:
 	var spr: Sprite2D = sprite if sprite != null else get_node_or_null("Sprite2D") as Sprite2D
 	if spr == null:
+		return
+	if _felled:
+		_refresh_stump_frame(spr)
 		return
 	var is_giant: bool = variant == "giant"
 	var tex: Texture2D = SHEET_MAP.get(variant, SHEET_MAP["big"]) as Texture2D
@@ -304,8 +464,13 @@ func _apply_variant() -> void:
 				var unique_mat: ShaderMaterial = mat.duplicate() as ShaderMaterial
 				unique_mat.set_shader_parameter("phase_offset", ph)
 				spr.material = unique_mat
+				_saved_sway_mat = unique_mat
 			else:
-				spr.material = _get_pooled_sway_mat(mat, ph)
+				var pooled_mat: ShaderMaterial = _get_pooled_sway_mat(mat, ph)
+				spr.material = pooled_mat
+				_saved_sway_mat = pooled_mat
+	if not Engine.is_editor_hint() and _chop_hurtbox != null:
+		_sync_chop_hurtbox_shape()
 
 
 static func _get_pooled_sway_mat(template: ShaderMaterial, phase: float) -> ShaderMaterial:
@@ -413,6 +578,18 @@ func _apply_canopy_peek(v: float) -> void:
 		(sprite.material as ShaderMaterial).set_shader_parameter(&"cutout_amount", v)
 
 
+func _on_fade_entered(body: Node) -> void:
+	if _felled:
+		return
+	super._on_fade_entered(body)
+
+
+func _on_fade_exited(body: Node) -> void:
+	if _felled:
+		return
+	super._on_fade_exited(body)
+
+
 func _tween_canopy_alpha(target_a: float) -> void:
 	if sprite == null or not is_inside_tree():
 		return
@@ -420,3 +597,419 @@ func _tween_canopy_alpha(target_a: float) -> void:
 		_canopy_fade_tween.kill()
 	_canopy_fade_tween = create_tween()
 	_canopy_fade_tween.tween_property(sprite, "modulate:a", target_a, 0.18)
+
+
+func _setup_chop_hurtbox() -> void:
+	if _chop_hurtbox != null and is_instance_valid(_chop_hurtbox):
+		_sync_chop_hurtbox_shape()
+		_chop_hurtbox.set_invulnerable(_felled)
+		return
+	_chop_hurtbox = Hurtbox.new()
+	_chop_hurtbox.name = "ChopHurtbox"
+	_chop_hurtbox.collision_layer = 4
+	_chop_hurtbox.collision_mask = 16
+	var hcs: CollisionShape2D = CollisionShape2D.new()
+	hcs.name = "Shape"
+	hcs.position = Vector2(0.0, -6.0)
+	_chop_hurtbox.add_child(hcs)
+	_chop_hurtbox.hurt.connect(_on_chop_hurt)
+	add_child(_chop_hurtbox)
+	_sync_chop_hurtbox_shape()
+
+
+func _sync_chop_hurtbox_shape() -> void:
+	if _chop_hurtbox == null or not is_instance_valid(_chop_hurtbox):
+		return
+	var hcs: CollisionShape2D = _chop_hurtbox.get_node_or_null("Shape") as CollisionShape2D
+	if hcs == null:
+		return
+	if young:
+		if _chop_shape_young == null:
+			_chop_shape_young = CircleShape2D.new()
+			_chop_shape_young.radius = 14.0
+		hcs.shape = _chop_shape_young
+	else:
+		if _chop_shape_adult == null:
+			_chop_shape_adult = CircleShape2D.new()
+			_chop_shape_adult.radius = 17.0
+		hcs.shape = _chop_shape_adult
+
+
+func _sync_chop_hurtbox_state() -> void:
+	if is_choppable():
+		_setup_chop_hurtbox()
+	elif _chop_hurtbox != null and is_instance_valid(_chop_hurtbox):
+		_chop_hurtbox.set_invulnerable(true)
+
+
+func _restore_chop_state() -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return
+	var cd_id: String = get_chop_cooldown_id()
+	var rem: float = gs.get_world_cooldown_remaining(cd_id)
+	if rem > 0.0:
+		_felled = true
+		_is_falling = false
+		_chop_hp = 0
+		_apply_stump_visual()
+		set_process(true)
+	elif gs.world_cooldowns.has(cd_id):
+		gs.clear_world_cooldown(cd_id)
+
+
+func _on_chop_hurt(hb: Hitbox) -> void:
+	if _felled or _is_falling or hb == null or not is_choppable():
+		return
+	if hb is Projectile:
+		return
+	if hb.weapon_type != "axe":
+		if hb.source != null and hb.source.is_in_group(&"player"):
+			_on_non_axe_hit(hb)
+		return
+	var power: int = 2 if hb.weapon_id == &"battle_axe" else 1
+	if hb.is_crit:
+		power += 1
+	var hitter_pos: Vector2 = hb.global_position
+	if hb.source is Node2D and is_instance_valid(hb.source):
+		hitter_pos = (hb.source as Node2D).global_position
+	chop_hit(power, hitter_pos, hb.weapon_id)
+
+
+func _on_non_axe_hit(_hb: Hitbox) -> void:
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_sfx_id(&"step_wood", &"SFX", -7.0, 0.88)
+	if sprite != null and DisplayServer.get_name() != "headless":
+		if _chop_tween != null and _chop_tween.is_valid():
+			_chop_tween.kill()
+		sprite.position = Vector2.ZERO
+		_chop_tween = create_tween()
+		_chop_tween.tween_property(sprite, "position:x", 1.0, 0.03)
+		_chop_tween.tween_property(sprite, "position:x", -1.0, 0.03)
+		_chop_tween.tween_property(sprite, "position:x", 0.0, 0.03)
+	var now_msec: int = Time.get_ticks_msec()
+	if DisplayServer.get_name() != "headless" and get_parent() != null and (now_msec - _last_need_axe_popup_msec) >= 3500:
+		_last_need_axe_popup_msec = now_msec
+		DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -24.0), "Butuh Kapak!", Color(0.96, 0.84, 0.56))
+	if EventsBus.ref != null and (now_msec - _last_need_axe_toast_msec) >= 8000 and not _has_nearby_enemy(96.0):
+		_last_need_axe_toast_msec = now_msec
+		EventsBus.ref.notification_requested.emit(tr("msg_tree_need_axe"))
+
+
+func _has_nearby_enemy(radius: float) -> bool:
+	if not is_inside_tree():
+		return false
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return false
+	var r2: float = radius * radius
+	for n: Node in tree.get_nodes_in_group(&"enemies"):
+		var e: Node2D = n as Node2D
+		if e == null or not is_instance_valid(e) or not e.is_visible_in_tree():
+			continue
+		var hp_val: Variant = e.get("hp")
+		if hp_val != null and int(hp_val) <= 0:
+			continue
+		if e.global_position.distance_squared_to(global_position) <= r2:
+			return true
+	return false
+
+
+func _is_player_overlapping_trunk(radius: float) -> bool:
+	if not is_inside_tree():
+		return false
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return false
+	var r2: float = radius * radius
+	for n: Node in tree.get_nodes_in_group(&"player"):
+		var p: Node2D = n as Node2D
+		if p != null and is_instance_valid(p) and p.global_position.distance_squared_to(global_position) < r2:
+			return true
+	return false
+
+
+func _find_active_player() -> Node2D:
+	if not is_inside_tree():
+		return null
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return null
+	for n: Node in tree.get_nodes_in_group(&"player"):
+		var p: Node2D = n as Node2D
+		if p != null and is_instance_valid(p):
+			return p
+	return null
+
+
+## Memukul/menebang pohon (`power` = 1..4). Mengembalikan kamus status tebang.
+func chop_hit(power: int = 1, hitter_pos: Vector2 = Vector2.ZERO, _weapon_id: StringName = &"wood_axe") -> Dictionary:
+	if not is_choppable() or _felled or _is_falling:
+		return {"ok": false, "felled": _felled, "hits_left": _chop_hp, "wood_qty": 0, "exp": 0}
+	var fall_dir_x: float = 1.0 if hitter_pos == Vector2.ZERO or hitter_pos.x <= global_position.x else -1.0
+	_chop_side = -fall_dir_x
+	_chop_hp = maxi(0, _chop_hp - maxi(1, power))
+	if _chop_hp > 0:
+		_ensure_chop_notch()
+		if _chop_notch != null:
+			_chop_notch.visible = true
+			_chop_notch.queue_redraw()
+		_play_chop_hit_fx(fall_dir_x)
+		return {"ok": true, "felled": false, "hits_left": _chop_hp, "wood_qty": 0, "exp": 0}
+	return _fell_tree(fall_dir_x, hitter_pos)
+
+
+func _ensure_chop_notch() -> void:
+	if _chop_notch != null and is_instance_valid(_chop_notch):
+		return
+	_chop_notch = Node2D.new()
+	_chop_notch.name = "ChopNotch"
+	_chop_notch.z_index = 2
+	_chop_notch.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_chop_notch.draw.connect(_draw_chop_notch)
+	add_child(_chop_notch)
+
+
+func _draw_chop_notch() -> void:
+	if _chop_notch == null or _felled or _chop_hp >= chop_max_hits():
+		return
+	var stage: int = maxi(1, chop_max_hits() - _chop_hp)
+	# Lebar batang di y=-11..-7 hanya ~7 px dewasa (-3..+3) / ~5 px muda (-2..+2),
+	# jadi takik dipahat ke DALAM batang agar tidak pernah mencuat keluar garis tepi.
+	var outer_x: float = _chop_side * (2.0 if young else 3.0)
+	var depth: float = (2.0 if young else 3.0) if stage == 1 else (3.0 if young else 4.0)
+	var x0: float = minf(outer_x, outer_x - _chop_side * depth)
+	var notch_h: float = 3.0 if stage == 1 else 4.0
+	var ink: Color = Color(0.19, 0.13, 0.09, 0.96)
+	var wood_hi: Color = Color(0.90, 0.78, 0.56, 1.0)
+	var wood_mid: Color = Color(0.76, 0.60, 0.36, 1.0)
+	_chop_notch.draw_rect(Rect2(roundf(x0), -11.0, roundf(depth), notch_h), ink)
+	var inner_w: float = maxf(1.0, roundf(depth - 1.0))
+	var inner_x: float = x0 if _chop_side > 0.0 else (x0 + 1.0)
+	_chop_notch.draw_rect(Rect2(roundf(inner_x), -10.0, inner_w, maxf(1.0, notch_h - 2.0)), wood_mid)
+	_chop_notch.draw_rect(Rect2(roundf(inner_x), -10.0, inner_w, 1.0), wood_hi)
+
+
+func _play_chop_hit_fx(fall_dir_x: float) -> void:
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_sfx_id(&"tree_chop", &"SFX", -4.0)
+	if get_parent() != null and DisplayServer.get_name() != "headless":
+		ExplorationJuiceFx.spawn_tree_chop(get_parent(), global_position, variant, false, fall_dir_x)
+	var active_player: Node2D = _find_active_player()
+	if active_player != null and active_player.has_method(&"shake_camera") and DisplayServer.get_name() != "headless":
+		active_player.call(&"shake_camera", 1.4, 0.06)
+	if sprite != null and DisplayServer.get_name() != "headless":
+		if _chop_tween != null and _chop_tween.is_valid():
+			_chop_tween.kill()
+		sprite.position = Vector2.ZERO
+		sprite.rotation = 0.0
+		sprite.modulate = Color(1.25, 1.18, 1.08, 1.0)
+		_chop_tween = create_tween()
+		_chop_tween.tween_property(sprite, "rotation", fall_dir_x * 0.055, 0.045)
+		_chop_tween.parallel().tween_property(sprite, "position:x", fall_dir_x * 1.5, 0.045)
+		_chop_tween.tween_property(sprite, "rotation", -fall_dir_x * 0.025, 0.06)
+		_chop_tween.parallel().tween_property(sprite, "position:x", 0.0, 0.06)
+		_chop_tween.parallel().tween_property(sprite, "modulate", Color.WHITE, 0.12)
+		_chop_tween.tween_property(sprite, "rotation", 0.0, 0.06)
+
+
+func _compute_wood_rewards() -> Dictionary:
+	if young:
+		return {"qty": 1, "exp": 3}
+	if variant in ["big_dark", "tall_dark"]:
+		return {"qty": 3, "exp": 6}
+	return {"qty": 2, "exp": 5}
+
+
+func _fell_tree(fall_dir_x: float, hitter_pos: Vector2) -> Dictionary:
+	_felled = true
+	var prev_spr: Sprite2D = sprite if sprite != null else get_node_or_null("Sprite2D") as Sprite2D
+	var prev_tex: Texture2D = prev_spr.texture if prev_spr != null else null
+	var prev_frame: int = prev_spr.frame if prev_spr != null else 0
+
+	var reward: Dictionary = _compute_wood_rewards()
+	var qty: int = int(reward["qty"])
+	var exp_gain: int = int(reward["exp"])
+
+	var gs: GameStateStore = GameStateStore.ref
+	if gs != null:
+		gs.add_item(&"wood", qty)
+		gs.grant_rewards(exp_gain, 0)
+		gs.record_env_action("env_wood_chopped", 1)
+		gs.set_world_cooldown(get_chop_cooldown_id(), maxf(1.0, chop_regrow_seconds))
+
+	_regrow_poll_accum = 0.0
+	set_process(true)
+	_apply_stump_visual()
+	_play_fall_animation(fall_dir_x, prev_tex, prev_frame)
+
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_sfx_id(&"tree_fall", &"SFX", -3.0)
+
+	var active_player: Node2D = _find_active_player()
+	var target_pos: Vector2 = hitter_pos
+	if target_pos == Vector2.ZERO and active_player != null:
+		target_pos = active_player.global_position
+	if target_pos == Vector2.ZERO:
+		target_pos = global_position + Vector2(-fall_dir_x * 20.0, 6.0)
+	if get_parent() != null and DisplayServer.get_name() != "headless":
+		ExplorationJuiceFx.spawn_tree_chop(get_parent(), global_position, variant, true, fall_dir_x, target_pos)
+		DamageNumber.spawn(
+			get_parent(),
+			global_position + Vector2(0.0, -18.0),
+			"+%d %s" % [qty, ItemDatabase.display_name(&"wood")],
+			Color(0.95, 0.84, 0.48)
+		)
+	if active_player != null and active_player.has_method(&"shake_camera") and DisplayServer.get_name() != "headless":
+		active_player.call(&"shake_camera", 3.0, 0.14)
+	if EventsBus.ref != null:
+		var msg_fmt: String = tr("msg_tree_felled")
+		if msg_fmt == "msg_tree_felled" or not msg_fmt.contains("%"):
+			msg_fmt = "Pohon tumbang! Mendapat +%d %s (+%d EXP)."
+		var w_name: String = ItemDatabase.display_name(&"wood")
+		if w_name == "item_wood_name":
+			w_name = "Kayu"
+		EventsBus.ref.notification_requested.emit(msg_fmt % [qty, w_name, exp_gain])
+
+	return {"ok": true, "felled": true, "hits_left": 0, "wood_qty": qty, "exp": exp_gain}
+
+
+func _refresh_stump_frame(spr: Sprite2D) -> void:
+	spr.texture = STUMP_SHEET
+	spr.hframes = STUMP_COLS
+	spr.vframes = STUMP_ROWS
+	var row_i: int = 1 if young else 0
+	spr.frame = row_i * STUMP_COLS + _stump_biome_col()
+	spr.offset = Vector2(0.0, -10.0)
+	spr.position = Vector2.ZERO
+	spr.rotation = 0.0
+	spr.scale = Vector2.ONE
+	spr.modulate = Color.WHITE
+
+
+func _apply_stump_visual() -> void:
+	if _registered_sway:
+		if _sway_driver != null and is_instance_valid(_sway_driver):
+			_sway_driver.unregister(self)
+		_registered_sway = false
+	if _chop_tween != null and _chop_tween.is_valid():
+		_chop_tween.kill()
+	_chop_tween = null
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	_fade_tween = null
+	if _canopy_fade_tween != null and _canopy_fade_tween.is_valid():
+		_canopy_fade_tween.kill()
+	_canopy_fade_tween = null
+
+	var spr: Sprite2D = sprite if sprite != null else get_node_or_null("Sprite2D") as Sprite2D
+	if spr != null:
+		if spr.material != null and _saved_sway_mat == null:
+			_saved_sway_mat = spr.material
+		spr.material = null
+		_refresh_stump_frame(spr)
+	if _sil_shadow != null and is_instance_valid(_sil_shadow):
+		_sil_shadow.visible = false
+	if _chop_notch != null and is_instance_valid(_chop_notch):
+		_chop_notch.visible = false
+	if _understory != null and is_instance_valid(_understory):
+		_understory.modulate.a = 0.45
+
+	collision_layer = 0
+	var trunk_collision: CollisionShape2D = get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if trunk_collision != null:
+		trunk_collision.set_deferred(&"disabled", true)
+	if fade_area != null and is_instance_valid(fade_area):
+		fade_area.set_deferred(&"monitoring", false)
+		fade_area.set_deferred(&"monitorable", false)
+	if _chop_hurtbox != null and is_instance_valid(_chop_hurtbox):
+		_chop_hurtbox.set_invulnerable(true)
+
+
+func _play_fall_animation(fall_dir_x: float, prev_tex: Texture2D, prev_frame: int) -> void:
+	if DisplayServer.get_name() == "headless" or prev_tex == null:
+		_is_falling = false
+		return
+	if _falling_sprite != null and is_instance_valid(_falling_sprite):
+		_falling_sprite.queue_free()
+		_falling_sprite = null
+	if _fall_tween != null and _fall_tween.is_valid():
+		_fall_tween.kill()
+	_is_falling = true
+	var fall_sp: Sprite2D = Sprite2D.new()
+	fall_sp.name = "FallingTreeSprite"
+	fall_sp.texture = prev_tex
+	var fw: int = maxi(1, prev_tex.get_width() / SHEET_FRAMES)
+	var fh: int = prev_tex.get_height()
+	var cut_crop_h: int = maxi(16, fh - 10)
+	var f_idx: int = clampi(prev_frame, 0, SHEET_FRAMES - 1)
+	fall_sp.region_enabled = true
+	fall_sp.region_rect = Rect2(float(f_idx * fw), 0.0, float(fw), float(cut_crop_h))
+	fall_sp.centered = true
+	fall_sp.position = Vector2(0.0, -10.0)
+	fall_sp.offset = Vector2(0.0, -float(cut_crop_h) * 0.5)
+	fall_sp.z_index = 2
+	fall_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(fall_sp)
+	_falling_sprite = fall_sp
+
+	_fall_tween = create_tween()
+	_fall_tween.tween_property(fall_sp, "rotation", fall_dir_x * 1.46, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_fall_tween.tween_callback(func() -> void:
+		if is_inside_tree() and get_parent() != null:
+			var crown_dist: float = 24.0 if young else 36.0
+			ExplorationJuiceFx.spawn_tree_chop(get_parent(), global_position + Vector2(fall_dir_x * crown_dist, -2.0), variant, false, fall_dir_x)
+	)
+	_fall_tween.tween_property(fall_sp, "rotation", fall_dir_x * 1.38, 0.06)
+	_fall_tween.tween_property(fall_sp, "rotation", fall_dir_x * 1.48, 0.06)
+	_fall_tween.tween_property(fall_sp, "modulate:a", 0.0, 0.22)
+	_fall_tween.tween_callback(func() -> void:
+		_is_falling = false
+		if is_instance_valid(fall_sp):
+			fall_sp.queue_free()
+		if _falling_sprite == fall_sp:
+			_falling_sprite = null
+	)
+
+
+## Menumbuhkan kembali pohon dari tunggul secara utuh.
+func regrow_tree(animated: bool = true) -> void:
+	_felled = false
+	_is_falling = false
+	_chop_hp = chop_max_hits()
+	_regrow_poll_accum = 0.0
+	set_process(false)
+	if _fall_tween != null and _fall_tween.is_valid():
+		_fall_tween.kill()
+	_fall_tween = null
+	if _falling_sprite != null and is_instance_valid(_falling_sprite):
+		_falling_sprite.queue_free()
+	_falling_sprite = null
+	if GameStateStore.ref != null:
+		GameStateStore.ref.clear_world_cooldown(get_chop_cooldown_id())
+
+	collision_layer = 1
+	var trunk_collision: CollisionShape2D = get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if trunk_collision != null:
+		trunk_collision.set_deferred(&"disabled", false)
+	if fade_area != null and is_instance_valid(fade_area):
+		fade_area.set_deferred(&"monitoring", true)
+	if _chop_hurtbox != null and is_instance_valid(_chop_hurtbox):
+		_chop_hurtbox.set_invulnerable(false)
+	if _understory != null and is_instance_valid(_understory):
+		_understory.modulate.a = 1.0
+	if _chop_notch != null and is_instance_valid(_chop_notch):
+		_chop_notch.visible = false
+	if sprite != null and _saved_sway_mat != null:
+		sprite.material = _saved_sway_mat
+
+	_apply_variant()
+	if _sil_shadow != null and is_instance_valid(_sil_shadow):
+		_sil_shadow.visible = true
+
+	if animated and sprite != null and DisplayServer.get_name() != "headless":
+		if _chop_tween != null and _chop_tween.is_valid():
+			_chop_tween.kill()
+		sprite.scale = Vector2(0.45, 0.25)
+		_chop_tween = create_tween()
+		_chop_tween.tween_property(sprite, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

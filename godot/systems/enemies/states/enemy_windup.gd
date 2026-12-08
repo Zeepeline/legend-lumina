@@ -6,6 +6,13 @@ var _timer: float = 0.45
 
 func enter(_msg: Dictionary) -> void:
 	var e: EnemyBase = actor as EnemyBase
+	if e.has_pack_coordination() and not e.claim_pack_turn():
+		finished.emit(&"Chase", {})
+		return
+	if not CombatDirector.request_token(e):
+		e.release_pack_turn()
+		finished.emit(&"Chase", {})
+		return
 	e.velocity = Vector2.ZERO
 	e.set_attack_hitbox(false)
 	e.prepare_attack_pattern()
@@ -15,6 +22,7 @@ func enter(_msg: Dictionary) -> void:
 		e.face_toward(player.global_position - e.global_position)
 	e.set_telegraph_glow(true)
 	e.spawn_attack_telegraph(_timer)
+	e.trigger_shroom_water_vfx(&"windup")
 	e.play_anim(&"wind")
 
 

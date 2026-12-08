@@ -9,6 +9,7 @@ func enter(_msg: Dictionary) -> void:
 		return
 	_done = true
 	var e: EnemyBase = actor as EnemyBase
+	CombatDirector.release_all(e)
 	e.velocity = Vector2.ZERO
 	e.set_attack_hitbox(false)
 	e.hurtbox.set_invulnerable(true)

@@ -220,20 +220,25 @@ func _add_bldg_sprite(tex: Texture2D, pos: Vector2, mirrored: bool, mat: ShaderM
 		spr.material = mat
 	_visuals.add_child(spr)
 	if not Engine.is_editor_hint():
-		var wtex: Texture2D = NightLightFx.window_glow_for(tex)
-		if wtex != null:
-			var glow: Sprite2D = Sprite2D.new()
-			glow.name = "WindowGlow"
-			glow.texture = wtex
-			glow.flip_h = mirrored
-			glow.offset = spr.offset
-			glow.material = NightLightFx.unshaded_material()
-			var k: float = _compute_light_factor(GameStateStore.ref.world_hour) if GameStateStore.ref != null else 0.0
-			var wg_tint: Color = Color.WHITE.lerp(_light_tint, 0.35)
-			glow.modulate = Color(wg_tint.r, wg_tint.g, wg_tint.b, k * 0.92)
-			glow.visible = glow.modulate.a > 0.01
-			spr.add_child(glow)
-			_glow_sprites.append(glow)
+		# Window glow scan runs off the main thread to avoid a hitch on chunk load.
+		NightLightFx.request_window_glow(tex, _on_window_glow_ready.bind(spr, mirrored))
+
+
+func _on_window_glow_ready(wtex: Texture2D, spr: Sprite2D, mirrored: bool) -> void:
+	if wtex == null or spr == null or not is_instance_valid(spr):
+		return
+	var glow: Sprite2D = Sprite2D.new()
+	glow.name = "WindowGlow"
+	glow.texture = wtex
+	glow.flip_h = mirrored
+	glow.offset = spr.offset
+	glow.material = NightLightFx.unshaded_material()
+	var k: float = _compute_light_factor(GameStateStore.ref.world_hour) if GameStateStore.ref != null else 0.0
+	var wg_tint: Color = Color.WHITE.lerp(_light_tint, 0.35)
+	glow.modulate = Color(wg_tint.r, wg_tint.g, wg_tint.b, k * 0.92)
+	glow.visible = glow.modulate.a > 0.01
+	spr.add_child(glow)
+	_glow_sprites.append(glow)
 
 
 func _compute_light_factor(hour: float) -> float:

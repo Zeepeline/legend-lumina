@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://systems/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://core/state_machine/state_machine.gd" id="2_fsm"]
@@ -12,6 +12,8 @@
 [ext_resource type="Script" path="res://systems/player/states/player_charge.gd" id="10_charge"]
 [ext_resource type="Script" path="res://systems/combat/hurtbox.gd" id="11_hurtbox"]
 [ext_resource type="Script" path="res://systems/combat/hitbox.gd" id="12_hitbox"]
+[ext_resource type="Script" path="res://systems/player/states/player_swim.gd" id="13_swim"]
+[ext_resource type="Script" path="res://systems/player/states/player_mantle.gd" id="14_mantle"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_foot"]
 size = Vector2(12, 6)
@@ -140,7 +142,7 @@ _data = {
 
 [node name="Player" type="CharacterBody2D" groups=["player"]]
 collision_layer = 2
-collision_mask = 9
+collision_mask = 137
 script = ExtResource("1_player")
 
 [node name="Shadow" type="Polygon2D" parent="."]
@@ -224,3 +226,9 @@ script = ExtResource("9_locked")
 
 [node name="Charge" type="Node" parent="StateMachine"]
 script = ExtResource("10_charge")
+
+[node name="Swim" type="Node" parent="StateMachine"]
+script = ExtResource("13_swim")
+
+[node name="Mantle" type="Node" parent="StateMachine"]
+script = ExtResource("14_mantle")

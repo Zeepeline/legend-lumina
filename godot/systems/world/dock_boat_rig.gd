@@ -134,7 +134,7 @@ func _draw() -> void:
 
 
 func _draw_wooden_pier(post_p: Vector2) -> void:
-	# Dermaga kayu pendek 28x24 px berpalet sama persis dengan jembatan Danau Cermin (lake_0.png)
+	# Dermaga kayu pendek 28x24 px berpalet sama persis dengan jembatan kayu horizontal (river_2.png)
 	var x0: float = post_p.x - 10.0
 	var y0: float = post_p.y - 12.0
 	var pw: float = 24.0

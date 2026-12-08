@@ -4,9 +4,20 @@ extends CharacterBody2D
 const PROJECTILE_SCENE: PackedScene = preload("res://systems/combat/projectile.tscn")
 const RIG_SCENE: PackedScene = preload("res://systems/player/player_rig.tscn")
 const PIXEL_KIT_RIG_SCENE: PackedScene = preload("res://systems/player/pixel_kit_rig.tscn")
-const MC_PIXEL_SKIN: String = "outlander_m_v7"
+const MC_PIXEL_SKIN: String = "hero_arka_v7"
 const PIXEL_KIT_FEET_Y: float = -28.0
 const PIXEL_KIT_SIT_Y: float = -24.0
+## Ground speed (px/s) of a planted foot at playback 1.0, measured from the shared rig gait
+## (tools/rig generate.py GAIT, world scale 0.80). Locomotion playback is scaled from the real
+## velocity so feet stay planted instead of skating (walk at 92 px/s used to slide 4.8x).
+const GAIT_FOOT_SPEED_WALK: float = 19.2
+const GAIT_FOOT_SPEED_RUN: float = 60.4
+## Below this speed the walk cycle is used; above it the jog/run cycle.
+const GAIT_WALK_MAX_SPEED: float = 30.0
+const GAIT_MIN_PLAYBACK: float = 0.6
+## Sprint (138 px/s) would need 2.3x = 7 steps/s to stay synced, which reads as frantic;
+## cap it and accept ~1.2x slide until a longer sprint stride exists.
+const GAIT_MAX_PLAYBACK: float = 1.9
 
 @export var move_speed: float = 92.0
 @export var roll_speed: float = 195.0
@@ -55,17 +66,25 @@ var _footstep_distance: float = 0.0
 var _last_footstep_position: Vector2 = Vector2.ZERO
 var _step_side_alt: bool = false
 var _is_sitting: bool = false
+var _seat_cushion_y: float = 0.0
 var _last_shader_pos: Vector2 = Vector2(-9999.0, -9999.0)
 var _interact_poll_t: float = 0.0
+var _interact_lock_t: float = 0.0
 var _last_prompt_text: String = ""
 var _last_prompt_visible: bool = false
 var _focused_interactable: Area2D = null
 var _focus_marker: Polygon2D = null
+var _water_fx: SwimWaterFx = null
+var _water_lift_y: float = 0.0
+var _water_visual_on: bool = false
+var _water_moving: bool = false
+var _safe_land_pos: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
 	_rng.randomize()
 	_last_footstep_position = global_position
+	_safe_land_pos = global_position
 	_sync_player_shader_pos(true)
 	_setup_rig()
 	_setup_focus_marker()
@@ -84,6 +103,8 @@ func _ready() -> void:
 	_last_seen_level = GameStateStore.ref.level if GameStateStore.ref != null else 1
 	EventsBus.ref.inventory_changed.connect(_sync_rig_weapon)
 	EventsBus.ref.player_stats_changed.connect(_on_player_stats_changed)
+	if state_machine != null and not state_machine.transitioned.is_connected(_on_state_transitioned):
+		state_machine.transitioned.connect(_on_state_transitioned)
 
 
 func _exit_tree() -> void:
@@ -142,6 +163,8 @@ func _sync_player_shader_pos(force: bool = false) -> void:
 func _physics_process(delta: float) -> void:
 	_sync_player_shader_pos()
 	_update_footsteps()
+	if _interact_lock_t > 0.0:
+		_interact_lock_t = maxf(0.0, _interact_lock_t - delta)
 	if _smoothing_restore_frames > 0:
 		_smoothing_restore_frames -= 1
 		if camera != null:
@@ -234,7 +257,7 @@ func _physics_process(delta: float) -> void:
 		if _buffer_timer <= 0.0:
 			_buffered_action = &""
 	if state_machine.is_in(&"Attack") or state_machine.is_in(&"Roll") or state_machine.is_in(&"Charge") or state_machine.is_in(&"Hurt"):
-		if Input.is_action_just_pressed(&"roll") or (Input.is_action_just_pressed(&"sprint") and is_in_combat()):
+		if Input.is_action_just_pressed(&"roll") or (Input.is_action_just_pressed(&"sprint") and can_sprint_tap_roll()):
 			buffer_action(&"roll")
 		elif Input.is_action_just_pressed(&"attack"):
 			buffer_action(&"attack")
@@ -272,7 +295,7 @@ func _update_footsteps() -> void:
 		return
 	_footstep_distance += traveled
 	var is_run: bool = velocity.length() > move_speed * 1.05
-	var stride: float = 21.0 if is_run else 25.0
+	var stride: float = locomotion_step_length(velocity.length())
 	if _footstep_distance < stride:
 		return
 	_footstep_distance = fmod(_footstep_distance, stride)
@@ -280,6 +303,31 @@ func _update_footsteps() -> void:
 	if AudioService.ref != null:
 		AudioService.ref.play_footstep(surf, is_run)
 	_spawn_surface_step_fx(surf)
+
+
+## Pick the locomotion cycle and playback so the planted foot moves at `speed` px/s.
+## A speed of ~0 (the first frame of Move) is treated as normal walking speed.
+func locomotion_gait(speed: float) -> Dictionary:
+	var spd: float = speed if speed > 1.0 else move_speed
+	if spd <= GAIT_WALK_MAX_SPEED:
+		return {"action": "walk", "playback": clampf(spd / GAIT_FOOT_SPEED_WALK, GAIT_MIN_PLAYBACK, GAIT_MAX_PLAYBACK)}
+	return {"action": "run", "playback": clampf(spd / GAIT_FOOT_SPEED_RUN, GAIT_MIN_PLAYBACK, GAIT_MAX_PLAYBACK)}
+
+
+## Distance travelled between two visible foot contacts at `speed` (2 contacts per cycle).
+func locomotion_step_length(speed: float) -> float:
+	var spd: float = speed if speed > 1.0 else move_speed
+	var gait: Dictionary = locomotion_gait(spd)
+	var is_walk: bool = str(gait["action"]) == "walk"
+	var frames: float = 16.0
+	var fps: float = 24.0 if is_walk else 25.0
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		var info: Dictionary = _pixel_rig.get_action_info(str(gait["action"]))
+		if not info.is_empty():
+			frames = float(info.get("frames", frames))
+			fps = float(info.get("fps", fps))
+	var steps_per_sec: float = 2.0 * fps * float(gait["playback"]) / maxf(frames, 1.0)
+	return spd / maxf(steps_per_sec, 0.1)
 
 
 static func classify_terrain_atlas(ac: Vector2i) -> StringName:
@@ -324,6 +372,14 @@ func detect_surface_at(world_pos: Vector2, map_context: Node = null) -> StringNa
 			var base_in: String = gs.current_map.get_file().get_basename().to_lower()
 			if base_in == "arena":
 				return &"sand" if Rect2(96.0, 86.0, 256.0, 178.0).has_point(world_pos) else &"stone"
+			if base_in == "inn":
+				if Rect2(18.0, 24.0, 134.0, 128.0).has_point(world_pos) or Rect2(218.0, 268.0, 44.0, 52.0).has_point(world_pos):
+					return &"stone"
+				return &"wood"
+			if base_in == "home":
+				if Rect2(24.0, 56.0, 44.0, 36.0).has_point(world_pos):
+					return &"stone"
+				return &"wood"
 			if base_in in ["temple", "arsip", "cathedral_hall", "balai_dewan", "garnisun_hall"]:
 				return &"stone"
 			return &"wood"
@@ -459,6 +515,46 @@ func is_in_combat() -> bool:
 	return false
 
 
+func can_sprint_tap_roll() -> bool:
+	if is_in_combat():
+		return true
+	var gs: GameStateStore = GameStateStore.ref
+	return gs != null and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) == 2
+
+
+func _is_desktop_attack_blocked() -> bool:
+	if get_tree() == null or get_tree().paused or _is_sitting:
+		return true
+	if state_machine == null or state_machine.is_in(&"Locked") or state_machine.is_in(&"Dead"):
+		return true
+	if DialogueBox.ref != null and DialogueBox.ref.is_open():
+		return true
+	if StoryManager.ref != null and (StoryManager.ref.is_modal_open() or StoryManager.ref.is_in_cutscene()):
+		return true
+	if GameStateStore.ref != null and GameStateStore.ref.is_touch_enabled():
+		return true
+	var ts: CanvasItem = get_tree().root.find_child("TitleScreen", true, false) as CanvasItem
+	if ts != null and ts.visible:
+		return true
+	if get_viewport().gui_get_hovered_control() != null:
+		return true
+	return false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if _is_desktop_attack_blocked():
+		return
+	if state_machine.is_in(&"Idle") or state_machine.is_in(&"Move"):
+		if try_start_attack():
+			get_viewport().set_input_as_handled()
+	elif state_machine.is_in(&"Attack") or state_machine.is_in(&"Roll") or state_machine.is_in(&"Charge") or state_machine.is_in(&"Hurt"):
+		buffer_action(&"attack")
+		get_viewport().set_input_as_handled()
+
+
 func get_move_input() -> Vector2:
 	return Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 
@@ -520,7 +616,7 @@ func play_directional_anim(prefix: String, use_8_dir: bool = false) -> void:
 		_pixel_rig.face_vec(facing)
 		_pixel_rig.rotation = 0.0
 		_pixel_rig.scale = Vector2.ONE
-		var seat_y: float = PIXEL_KIT_SIT_Y if _is_sitting else PIXEL_KIT_FEET_Y
+		var seat_y: float = _compute_pixel_rig_y()
 		_pixel_rig.position = Vector2(0.0, seat_y)
 		if prefix.begins_with("atk"):
 			var step_idx: int = clampi(combo_step - 1, 0, 2)
@@ -548,12 +644,10 @@ func play_directional_anim(prefix: String, use_8_dir: bool = false) -> void:
 					spd = 1.18 if step_idx >= 2 else 1.28
 			_pixel_rig.playback_speed = spd
 			_pixel_rig.restart(atk_act)
-		elif prefix == "walk":
-			_pixel_rig.playback_speed = 1.0
-			_pixel_rig.play("walk")
-		elif prefix == "run":
-			_pixel_rig.playback_speed = 1.15
-			_pixel_rig.play("run")
+		elif prefix == "walk" or prefix == "run":
+			var gait: Dictionary = locomotion_gait(velocity.length())
+			_pixel_rig.playback_speed = float(gait["playback"])
+			_pixel_rig.play(str(gait["action"]))
 		elif prefix == "roll":
 			_pixel_rig.playback_speed = 1.6
 			_pixel_rig.scale = Vector2(1.06, 0.90)
@@ -567,18 +661,42 @@ func play_directional_anim(prefix: String, use_8_dir: bool = false) -> void:
 			if is_inside_tree():
 				_hurt_recoil_tw = _pixel_rig.create_tween()
 				_hurt_recoil_tw.tween_property(_pixel_rig, "position", base_pos, 0.14)
-		elif prefix == "dead":
+		elif prefix == "dead" or prefix == "die":
 			_pixel_rig.playback_speed = 1.0
-			_pixel_rig.hold_frame("idle", 0)
-			_pixel_rig.position = Vector2(0.0, PIXEL_KIT_FEET_Y + 6.0)
-			_pixel_rig.scale = Vector2(1.05, 0.82)
+			if _pixel_rig.has_action("die"):
+				_pixel_rig.play("die")
+			else:
+				_pixel_rig.hold_frame("idle", 0)
+				_pixel_rig.position = Vector2(0.0, PIXEL_KIT_FEET_Y + 6.0)
+				_pixel_rig.scale = Vector2(1.05, 0.82)
+		elif prefix == "chop":
+			_pixel_rig.playback_speed = 1.25
+			if _pixel_rig.has_action("chop"):
+				_pixel_rig.restart("chop")
+			else:
+				_pixel_rig.restart("jab")
 		elif prefix.begins_with("cast"):
 			_pixel_rig.playback_speed = 1.25
 			_pixel_rig.restart("uppercut")
-		elif prefix == "sit":
+		elif prefix == "sit" or (_is_sitting and prefix == "idle"):
 			_pixel_rig.playback_speed = 1.0
-			_pixel_rig.position = Vector2(0.0, PIXEL_KIT_SIT_Y)
-			_pixel_rig.play("idle")
+			_pixel_rig.position = Vector2(0.0, _compute_pixel_rig_y())
+			if _pixel_rig.has_action("sit"):
+				_pixel_rig.play("sit")
+			else:
+				_pixel_rig.play("idle")
+		elif prefix == "swim_idle":
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig.play("swim_idle" if _pixel_rig.has_action("swim_idle") else "idle")
+		elif prefix == "swim_move":
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig.play("swim_move" if _pixel_rig.has_action("swim_move") else "walk")
+		elif prefix == "climb_bank":
+			_pixel_rig.playback_speed = 1.0
+			if _pixel_rig.has_action("climb_bank"):
+				_pixel_rig.restart("climb_bank")
+			else:
+				_pixel_rig.play("walk")
 		else:
 			_pixel_rig.playback_speed = 1.0
 			_pixel_rig.play("idle")
@@ -594,8 +712,10 @@ func play_directional_anim(prefix: String, use_8_dir: bool = false) -> void:
 			elif wpn_cur.weapon_type == "spear":
 				spd = 1.48 if step_idx >= 2 else 1.62
 			_rig.call("play_attack_step", step_idx, spd)
-		elif prefix == "dead":
+		elif prefix == "dead" or prefix == "die":
 			_rig.call("play_pose", "die")
+		elif prefix == "chop":
+			_rig.call("play_attack_step", 0, 1.25)
 		elif prefix.begins_with("cast"):
 			_rig.call("play_pose", "cast")
 		elif prefix in ["idle", "walk", "run", "roll", "hurt", "talk"]:
@@ -764,6 +884,8 @@ func try_heal() -> bool:
 
 
 func try_interact() -> bool:
+	if _interact_lock_t > 0.0 or (DialogueBox.ref != null and DialogueBox.ref.is_open()):
+		return false
 	var target: Area2D = _nearest_interactable()
 	if target == null:
 		return false
@@ -773,10 +895,88 @@ func try_interact() -> bool:
 	return false
 
 
-func begin_sitting(seat_position: Vector2, direction: Vector2 = Vector2.DOWN) -> void:
+func _compute_pixel_rig_y() -> float:
+	if not _is_sitting:
+		return PIXEL_KIT_FEET_Y + _water_lift_y
+	if not is_zero_approx(_seat_cushion_y) and _pixel_rig != null and _pixel_rig.has_action("sit"):
+		return _seat_cushion_y - (_pixel_rig.get_sit_seat_y() - float(_pixel_rig.get_cell_size()) * 0.5)
+	return PIXEL_KIT_SIT_Y
+
+
+func is_swimming() -> bool:
+	return state_machine != null and state_machine.is_in(&"Swim")
+
+
+func is_in_water_action() -> bool:
+	return state_machine != null and (state_machine.is_in(&"Swim") or state_machine.is_in(&"Mantle"))
+
+
+func mark_safe_land_pos() -> void:
+	if not PlayerWaterNav.is_point_in_water(self, global_position + PlayerWaterNav.FOOT_OFFSET):
+		_safe_land_pos = global_position
+
+
+func try_enter_water(dir: Vector2) -> bool:
+	if state_machine == null or is_in_water_action():
+		return false
+	var target_dir: Vector2 = dir if dir.length_squared() > 0.01 else facing
+	var entry: Dictionary = PlayerWaterNav.find_water_entry_target(self, target_dir)
+	if not bool(entry.get("ok", false)):
+		return false
+	state_machine.transition_to(&"Swim", entry)
+	return true
+
+
+func set_water_visuals(enabled: bool, clip_cell_y: float = 61.0, moving: bool = false) -> void:
+	_water_visual_on = enabled
+	_water_moving = moving
+	var sh_node: CanvasItem = get_node_or_null(^"Shadow") as CanvasItem
+	if sh_node != null:
+		sh_node.visible = not enabled
+	var cols: Dictionary = PlayerWaterNav.get_biome_water_colors(self, global_position)
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		_pixel_rig.set_water_clip(enabled, clip_cell_y, cols["foam"] as Color, cols["tint"] as Color)
+	if _water_fx != null and is_instance_valid(_water_fx):
+		_water_fx.set_water_state(enabled, moving, cols["ring"] as Color, cols["foam"] as Color)
+
+
+func set_water_moving(moving: bool) -> void:
+	if not _water_visual_on or _water_moving == moving:
+		return
+	_water_moving = moving
+	var cols: Dictionary = PlayerWaterNav.get_biome_water_colors(self, global_position)
+	if _water_fx != null and is_instance_valid(_water_fx):
+		_water_fx.set_water_state(true, moving, cols["ring"] as Color, cols["foam"] as Color)
+
+
+func set_water_rig_lift(lift_y: float) -> void:
+	_water_lift_y = lift_y
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		_pixel_rig.position = Vector2(0.0, _compute_pixel_rig_y())
+
+
+func exit_water_state_safely() -> void:
+	set_collision_mask_value(8, true)
+	_water_lift_y = 0.0
+	if _water_visual_on:
+		set_water_visuals(false)
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		_pixel_rig.position = Vector2(0.0, _compute_pixel_rig_y())
+
+
+func _on_state_transitioned(_from: StringName, to: StringName) -> void:
+	if to == &"Swim" or to == &"Mantle":
+		return
+	if to == &"Locked" and PlayerWaterNav.is_point_in_water(self, global_position + PlayerWaterNav.FOOT_OFFSET):
+		return
+	exit_water_state_safely()
+
+
+func begin_sitting(seat_position: Vector2, direction: Vector2 = Vector2.DOWN, seat_cushion_y: float = 0.0) -> void:
 	if _is_sitting:
 		return
 	_is_sitting = true
+	_seat_cushion_y = seat_cushion_y
 	velocity = Vector2.ZERO
 	global_position = seat_position
 	update_facing(direction)
@@ -795,6 +995,7 @@ func end_sitting(exit_position: Vector2) -> void:
 	if not _is_sitting:
 		return
 	_is_sitting = false
+	_seat_cushion_y = 0.0
 	global_position = exit_position
 	var body_shape: CollisionShape2D = get_node_or_null(^"CollisionShape2D") as CollisionShape2D
 	if body_shape != null:
@@ -804,6 +1005,9 @@ func end_sitting(exit_position: Vector2) -> void:
 
 func activate_melee_hitbox(step: int) -> void:
 	var wpn: WeaponData = current_weapon()
+	var equipped_empty: bool = GameStateStore.ref != null and GameStateStore.ref.equipped_weapon_id == &""
+	melee_hitbox.weapon_type = "unarmed" if equipped_empty else wpn.weapon_type
+	melee_hitbox.weapon_id = &"" if equipped_empty else wpn.id
 	var crit_total: float = clampf(wpn.crit_chance + (GameStateStore.ref.total_crit_bonus() if GameStateStore.ref != null else 0.0), 0.0, 0.85)
 	var dmg_res: Dictionary = CombatMath.compute_damage(
 		GameStateStore.ref.total_attack(),
@@ -839,6 +1043,9 @@ func activate_melee_hitbox(step: int) -> void:
 
 func activate_spin_hitbox() -> void:
 	var wpn: WeaponData = current_weapon()
+	var equipped_empty: bool = GameStateStore.ref != null and GameStateStore.ref.equipped_weapon_id == &""
+	melee_hitbox.weapon_type = "unarmed" if equipped_empty else wpn.weapon_type
+	melee_hitbox.weapon_id = &"" if equipped_empty else wpn.id
 	var dmg_res: Dictionary = CombatMath.compute_charge_damage(
 		GameStateStore.ref.total_attack(),
 		0,
@@ -1099,6 +1306,7 @@ func _sync_rig_weapon() -> void:
 	if _charge_aura != null:
 		_charge_aura.set_weapon_style(_rig_weapon_for_equipped())
 	if _pixel_rig != null:
+		_pixel_rig.set_weapon(_rig_weapon_for_equipped())
 		return
 	if _rig != null:
 		_rig.call("set_weapon", _rig_weapon_for_equipped())
@@ -1106,15 +1314,27 @@ func _sync_rig_weapon() -> void:
 			_rig.call("set_armor", _rig_armor_for_equipped())
 
 
+func _resolve_pixel_skin() -> String:
+	if GameStateStore.ref != null:
+		return GameStateStore.ref.get_player_rig_skin()
+	return MC_PIXEL_SKIN
+
+
 func _setup_rig() -> void:
+	if _water_fx == null:
+		_water_fx = SwimWaterFx.new()
+		_water_fx.name = "SwimWaterFx"
+		add_child(_water_fx)
+		move_child(_water_fx, 1)
 	var pkr: PixelKitRig = PIXEL_KIT_RIG_SCENE.instantiate() as PixelKitRig
 	if pkr == null:
 		return
-	pkr.skin = MC_PIXEL_SKIN
+	pkr.skin = _resolve_pixel_skin()
 	pkr.position = Vector2(0.0, PIXEL_KIT_FEET_Y)
 	add_child(pkr)
 	_pixel_rig = pkr
 	_rig = pkr
+	_sync_rig_weapon()
 	if _charge_aura == null:
 		_charge_aura = SlashVfx.create_charge_aura()
 		_charge_aura.set_weapon_style(_rig_weapon_for_equipped())
@@ -1125,6 +1345,10 @@ func _setup_rig() -> void:
 func _apply_skin(skin_id: StringName) -> void:
 	if sprite != null:
 		sprite.sprite_frames = HeroSprites.get_frames(skin_id)
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		var target_skin: String = _resolve_pixel_skin()
+		if _pixel_rig.skin != target_skin:
+			_pixel_rig.set_skin(target_skin)
 	_sync_rig_weapon()
 	play_directional_anim("idle", false)
 
@@ -1149,7 +1373,7 @@ func _setup_focus_marker() -> void:
 func _update_focus_marker() -> void:
 	if _focus_marker == null:
 		return
-	if _focused_interactable == null or not is_instance_valid(_focused_interactable) or not _focused_interactable.is_visible_in_tree():
+	if _is_sitting or _focused_interactable == null or not is_instance_valid(_focused_interactable) or not _focused_interactable.is_visible_in_tree():
 		_focus_marker.visible = false
 		return
 	var bob: float = sin(Time.get_ticks_msec() * 0.008) * 1.8
@@ -1165,6 +1389,65 @@ func get_focused_interactable() -> Area2D:
 	return _nearest_interactable()
 
 
+func _interactable_priority(area: Area2D) -> int:
+	if area == null:
+		return 3
+	var area_node: Node = area
+	var p: Node = area.get_parent()
+	for cand: Node in [area_node, p]:
+		if cand == null:
+			continue
+		if cand is NpcActor:
+			var npc: NpcActor = cand as NpcActor
+			var has_story: bool = npc.has_method(&"_has_active_story_mission") and bool(npc.call(&"_has_active_story_mission"))
+			var badge: String = str(npc.call(&"_get_role_badge_text")) if npc.has_method(&"_get_role_badge_text") else ""
+			if has_story or badge.begins_with("[?"):
+				return 0
+			return 1
+		if cand is LuminaCrystalRig:
+			return 0
+		var nm: String = String(cand.name)
+		for kw: String in [
+			"Story", "Prolog", "Ch1", "ReflectionSpring", "RiverbankWashSpot",
+			"FirewoodBundle", "MilaGrave", "Slaver", "CaveSealStele",
+			"SnowReliefStele", "Cathedral", "Archive",
+		]:
+			if nm.contains(kw):
+				return 0
+	for cand: Node in [area_node, p]:
+		if cand == null:
+			continue
+		if (
+			cand is ChestProp
+			or cand is FishingSpot
+			or cand is LightShrine
+			or cand is LightTrace
+			or cand is CampfireRig
+			or cand is CookingSpot
+			or cand is MiningNode
+			or cand is Portal
+			or cand is StudentCenterDoor
+			or cand is BedInteractable
+			or cand is CaravanStationCounter
+			or cand is InteriorStoryInteractable
+		):
+			return 2
+	for cand: Node in [area_node, p]:
+		if cand == null:
+			continue
+		if (
+			cand is WorldPropInteractable
+			or cand is SeatInteractable
+			or cand is ReadableProp
+			or cand is DistrictLifeInteractable
+			or cand is AcademyActivityInteractable
+			or cand is FestivalInteractable
+			or cand is CivicInteriorInteractable
+		):
+			return 3
+	return 3
+
+
 func _nearest_interactable() -> Area2D:
 	var best: Area2D = null
 	var best_score: float = INF
@@ -1173,14 +1456,18 @@ func _nearest_interactable() -> Area2D:
 		if not is_instance_valid(_interactables[clean_idx]):
 			_interactables.remove_at(clean_idx)
 		clean_idx -= 1
+	var in_combat: bool = is_in_combat()
 	var face_dir: Vector2 = facing.normalized() if facing.length_squared() > 0.001 else Vector2.DOWN
 	for area: Area2D in _interactables:
 		if not is_instance_valid(area) or not area.monitorable or not area.is_visible_in_tree():
 			continue
+		var prio: int = _interactable_priority(area)
+		if in_combat and prio >= 3:
+			continue
 		var diff: Vector2 = area.global_position - global_position
 		var dist: float = diff.length()
 		var align: float = face_dir.dot(diff / dist) if dist > 1.0 else 1.0
-		var score: float = dist - align * 10.0
+		var score: float = float(prio) * 24.0 + dist - align * 10.0
 		if score < best_score:
 			best_score = score
 			best = area
@@ -1220,6 +1507,19 @@ func _on_interact_area_exited(area: Area2D) -> void:
 	_refresh_interact_prompt()
 
 
+## Respawn in the open world reuses this instance: leave Dead, grant a short spawn grace.
+func revive_after_respawn(grace: float = 1.5) -> void:
+	if not state_machine.is_in(&"Dead"):
+		return
+	exit_water_state_safely()
+	velocity = Vector2.ZERO
+	pending_knockback = Vector2.ZERO
+	invuln_timer = grace
+	hurtbox.set_invulnerable(true)
+	sprite.modulate = Color.WHITE
+	state_machine.transition_to(&"Idle")
+
+
 func _on_hurtbox_hurt(hitbox: Hitbox) -> void:
 	if state_machine.is_in(&"Dead") or state_machine.is_in(&"Roll") or invuln_timer > 0.0:
 		return
@@ -1238,6 +1538,16 @@ func _on_hurtbox_hurt(hitbox: Hitbox) -> void:
 	if push_dir.length_squared() < 0.01:
 		push_dir = -facing
 	pending_knockback = push_dir * hitbox.knockback
+	if is_in_water_action():
+		if GameStateStore.ref.hp <= 0:
+			exit_water_state_safely()
+			state_machine.transition_to(&"Dead")
+		else:
+			invuln_timer = maxf(invuln_timer, 0.55)
+			hurtbox.set_invulnerable(true)
+			trigger_hurt_flash(0.13)
+			shake_camera(2.5, 0.10)
+		return
 	if GameStateStore.ref.hp <= 0:
 		state_machine.transition_to(&"Dead")
 	else:
@@ -1247,10 +1557,14 @@ func _on_hurtbox_hurt(hitbox: Hitbox) -> void:
 func _on_dialogue_requested(data: DialogueData) -> void:
 	state_machine.transition_to(&"Locked")
 	if data != null and GameStateStore.ref != null and data.speaker_key == GameStateStore.ref.player_name:
-		play_directional_anim("talk", false)
+		play_directional_anim("swim_idle" if PlayerWaterNav.is_point_in_water(self, global_position + PlayerWaterNav.FOOT_OFFSET) else "talk", false)
 
 
 func _on_dialogue_finished(_id: StringName) -> void:
+	_interact_lock_t = 0.18
 	if state_machine.is_in(&"Locked"):
-		state_machine.transition_to(&"Idle")
+		if PlayerWaterNav.is_point_in_water(self, global_position + PlayerWaterNav.FOOT_OFFSET):
+			state_machine.transition_to(&"Swim", {"silent": true})
+		else:
+			state_machine.transition_to(&"Idle")
 	_refresh_interact_prompt()

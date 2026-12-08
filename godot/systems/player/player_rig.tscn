@@ -27925,6 +27925,10 @@ offset = Vector2(0, -8)
 region_enabled = true
 region_rect = Rect2(0, 0, 32, 32)
 
+[node name="FistToward" type="Sprite2D" parent="PixelViewport/Rig/Torso" unique_id=1942851042]
+visible = false
+z_index = 1
+
 [node name="LimbBackBuffer" type="BackBufferCopy" parent="PixelViewport/Rig/Torso" unique_id=1022218390]
 copy_mode = 2
 

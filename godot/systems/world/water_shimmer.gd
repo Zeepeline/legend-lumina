@@ -46,12 +46,20 @@ func setup_from_terrain_layer(terrain: TileMapLayer) -> void:
 	_clear_all()
 	if terrain == null:
 		return
+	var edge_layer: TileMapLayer = null
+	if terrain.get_parent() != null:
+		edge_layer = terrain.get_parent().get_node_or_null("GroundEdge") as TileMapLayer
 	var water_cells: Array[Vector2i] = []
+	var steep_cells: Dictionary = {}
 	for cell: Vector2i in terrain.get_used_cells():
 		var ac: Vector2i = terrain.get_cell_atlas_coords(cell)
 		if ac.x >= 12 and (ac.y == 0 or ac.y == 1):
 			water_cells.append(cell)
-	_populate_from_cells(water_cells)
+			if edge_layer != null:
+				var eac: Vector2i = edge_layer.get_cell_atlas_coords(cell)
+				if eac.y >= 14 and eac.y <= 17:
+					steep_cells[cell] = true
+	_populate_from_cells(water_cells, steep_cells)
 
 
 func _clear_all() -> void:
@@ -74,7 +82,7 @@ func _clear_all() -> void:
 	set_process(false)
 
 
-func _populate_from_cells(cells: Array[Vector2i]) -> void:
+func _populate_from_cells(cells: Array[Vector2i], steep_cells: Dictionary = {}) -> void:
 	if cells.is_empty():
 		set_process(false)
 		return
@@ -103,28 +111,65 @@ func _populate_from_cells(cells: Array[Vector2i]) -> void:
 		var x0: float = float(cell.x) * 16.0
 		var y0: float = float(cell.y) * 16.0
 		var ph: float = float(h % 628) * 0.01
+		var is_steep: bool = steep_cells.has(cell)
+		var has_n: bool = cell.y > min_y and not wset.has(cell + Vector2i(0, -1))
+		var has_s: bool = cell.y < max_y and not wset.has(cell + Vector2i(0, 1))
+		var has_w: bool = cell.x > min_x and not wset.has(cell + Vector2i(-1, 0))
+		var has_e: bool = cell.x < max_x and not wset.has(cell + Vector2i(1, 0))
 
 		# Deteksi tepian pantai (jangan gambar buih di sisi yang menyentuh batas luar peta agar sungai antar-wilayah mulus)
-		if cell.y > min_y and not wset.has(cell + Vector2i(0, -1)):
-			_shore_p0.append(Vector2(x0 + 1.0, y0 + 2.5))
-			_shore_p1.append(Vector2(x0 + 15.0, y0 + 2.5))
-			_shore_n.append(Vector2(0.0, 1.0))
-			_shore_ph.append(ph)
-		if cell.y < max_y and not wset.has(cell + Vector2i(0, 1)):
-			_shore_p0.append(Vector2(x0 + 1.0, y0 + 13.5))
-			_shore_p1.append(Vector2(x0 + 15.0, y0 + 13.5))
-			_shore_n.append(Vector2(0.0, -1.0))
-			_shore_ph.append(ph)
-		if cell.x > min_x and not wset.has(cell + Vector2i(-1, 0)):
-			_shore_p0.append(Vector2(x0 + 2.5, y0 + 1.0))
-			_shore_p1.append(Vector2(x0 + 2.5, y0 + 15.0))
-			_shore_n.append(Vector2(1.0, 0.0))
-			_shore_ph.append(ph)
-		if cell.x < max_x and not wset.has(cell + Vector2i(1, 0)):
-			_shore_p0.append(Vector2(x0 + 13.5, y0 + 1.0))
-			_shore_p1.append(Vector2(x0 + 13.5, y0 + 15.0))
-			_shore_n.append(Vector2(-1.0, 0.0))
-			_shore_ph.append(ph)
+		if is_steep:
+			# Bantaran curam Opsi B: geser garis buih tepat ke kaki tebing 3/4 agar tidak menimpa rumput/dinding!
+			var hx0: float = x0 + (5.5 if has_w else 1.0)
+			var hx1: float = x0 + (10.5 if has_e else 15.0)
+			var wall_foot_y: float = 9.5 if (has_n and has_s) else 12.5
+			if has_n and hx1 - hx0 >= 3.0:
+				_shore_p0.append(Vector2(hx0, y0 + wall_foot_y))
+				_shore_p1.append(Vector2(hx1, y0 + wall_foot_y))
+				_shore_n.append(Vector2(0.0, 1.0))
+				_shore_ph.append(ph)
+			if has_s and hx1 - hx0 >= 3.0:
+				_shore_p0.append(Vector2(hx0, y0 + 11.5))
+				_shore_p1.append(Vector2(hx1, y0 + 11.5))
+				_shore_n.append(Vector2(0.0, -1.0))
+				_shore_ph.append(ph)
+			var vy0: float = y0 + (wall_foot_y if has_n else 1.0)
+			var vy1: float = y0 + (11.5 if has_s else 15.0)
+			if has_w and vy1 - vy0 >= 3.0:
+				_shore_p0.append(Vector2(x0 + 5.5, vy0))
+				_shore_p1.append(Vector2(x0 + 5.5, vy1))
+				_shore_n.append(Vector2(1.0, 0.0))
+				_shore_ph.append(ph)
+			if has_e and vy1 - vy0 >= 3.0:
+				_shore_p0.append(Vector2(x0 + 10.5, vy0))
+				_shore_p1.append(Vector2(x0 + 10.5, vy1))
+				_shore_n.append(Vector2(-1.0, 0.0))
+				_shore_ph.append(ph)
+		else:
+			if has_n:
+				_shore_p0.append(Vector2(x0 + 1.0, y0 + 2.5))
+				_shore_p1.append(Vector2(x0 + 15.0, y0 + 2.5))
+				_shore_n.append(Vector2(0.0, 1.0))
+				_shore_ph.append(ph)
+			if has_s:
+				_shore_p0.append(Vector2(x0 + 1.0, y0 + 13.5))
+				_shore_p1.append(Vector2(x0 + 15.0, y0 + 13.5))
+				_shore_n.append(Vector2(0.0, -1.0))
+				_shore_ph.append(ph)
+			if has_w:
+				_shore_p0.append(Vector2(x0 + 2.5, y0 + 1.0))
+				_shore_p1.append(Vector2(x0 + 2.5, y0 + 15.0))
+				_shore_n.append(Vector2(1.0, 0.0))
+				_shore_ph.append(ph)
+			if has_e:
+				_shore_p0.append(Vector2(x0 + 13.5, y0 + 1.0))
+				_shore_p1.append(Vector2(x0 + 13.5, y0 + 15.0))
+				_shore_n.append(Vector2(-1.0, 0.0))
+				_shore_ph.append(ph)
+
+		# Hindari menaruh kilau/bintang air di atas dinding/sudut tebing kering pada sel tepi curam!
+		if is_steep:
+			continue
 
 		if h % 5 == 0:
 			_glint_pos.append(Vector2(x0 + float(h % 10) + 3.0, y0 + float((h / 7) % 10) + 3.0))

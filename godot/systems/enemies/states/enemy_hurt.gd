@@ -7,6 +7,7 @@ var _timer: float = 0.22
 func enter(_msg: Dictionary) -> void:
 	var e: EnemyBase = actor as EnemyBase
 	_timer = 0.22
+	CombatDirector.release_token(e)
 	e.set_attack_hitbox(false)
 	e.velocity = e.pending_knockback
 	e.pending_knockback = Vector2.ZERO

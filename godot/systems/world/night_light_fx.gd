@@ -6,6 +6,7 @@ static var _grad_tex: Texture2D = null
 static var _unshaded_mat: CanvasItemMaterial = null
 static var _additive_mat: CanvasItemMaterial = null
 static var _window_cache: Dictionary = {}
+static var _window_pending: Dictionary = {}
 
 
 static func night_factor(hour: float) -> float:
@@ -27,12 +28,13 @@ static func classify_building_light_profile(path: String, node_name: String = ""
 	for kw: String in [
 		"inn", "tavern", "temple", "cathedral", "church", "barracks", "gar_hall",
 		"acad", "dorm", "guild", "archive", "library", "arena_hall", "bld_main", "bld_canteen",
+		"gatehouse", "citywall_tower", "pavilion",
 	]:
 		if lp.contains(kw):
 			return "all_night"
 	for kw: String in [
 		"shop", "bakery", "apothecary", "blacksmith", "smith", "bld_forge", "auction",
-		"clinic", "lab", "balai_dewan", "dewan", "council", "carpenter", "industrial",
+		"clinic", "lab", "balai_dewan", "dewan", "council", "carpenter", "industrial", "stall",
 	]:
 		if lp.contains(kw):
 			return "shop"
@@ -150,7 +152,8 @@ static func is_lit_building_path(path: String) -> bool:
 		"house", "inn", "blacksmith", "temple", "acad", "bld_", "dorm", "shop", "guild", "tavern",
 		"cathedral", "church", "balai_dewan", "dewan", "council", "manor", "bakery", "apothecary",
 		"carpenter", "barracks", "gar_hall", "library", "canteen", "clinic", "lab", "auction",
-		"archive", "smith", "city_", "industrial", "arena_hall", "garden_shed",
+		"archive", "smith", "city_", "industrial", "arena_hall", "garden_shed", "windmill",
+		"gatehouse", "citywall_tower",
 	]:
 		if lp.contains(kw):
 			return true
@@ -158,13 +161,70 @@ static func is_lit_building_path(path: String) -> bool:
 
 
 static func window_glow_for(tex: Texture2D) -> Texture2D:
+	var key: String = _window_key(tex)
 	if tex == null:
 		return null
-	var key: String = tex.resource_path
-	if tex is AtlasTexture and (tex as AtlasTexture).atlas != null:
-		key = "%s@%s" % [(tex as AtlasTexture).atlas.resource_path, str((tex as AtlasTexture).region)]
 	if not key.is_empty() and _window_cache.has(key):
 		return _window_cache[key] as Texture2D
+	var img: Image = _window_source_image(tex)
+	if img == null:
+		return null
+	var res: Texture2D = _window_texture_from_mask(img.get_width(), img.get_height(), _compute_window_mask(img.get_data(), img.get_width(), img.get_height()))
+	if not key.is_empty():
+		_window_cache[key] = res
+	return res
+
+
+## Non-blocking variant: the pixel scan runs on WorkerThreadPool, `on_ready` is called on the
+## main thread with the glow texture (or null). Called synchronously when already cached.
+static func request_window_glow(tex: Texture2D, on_ready: Callable) -> void:
+	if tex == null:
+		on_ready.call(null)
+		return
+	var key: String = _window_key(tex)
+	if key.is_empty() or DisplayServer.get_name() == "headless":
+		on_ready.call(window_glow_for(tex))
+		return
+	if _window_cache.has(key):
+		on_ready.call(_window_cache[key] as Texture2D)
+		return
+	if _window_pending.has(key):
+		(_window_pending[key] as Array).append(on_ready)
+		return
+	var img: Image = _window_source_image(tex)
+	if img == null:
+		_window_cache[key] = null
+		on_ready.call(null)
+		return
+	_window_pending[key] = [on_ready]
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	var src: PackedByteArray = img.get_data()
+	WorkerThreadPool.add_task(func() -> void:
+		var mask: PackedByteArray = _compute_window_mask(src, w, h)
+		_finish_window_glow.call_deferred(key, w, h, mask))
+
+
+static func _finish_window_glow(key: String, w: int, h: int, mask: PackedByteArray) -> void:
+	var res: Texture2D = _window_texture_from_mask(w, h, mask)
+	_window_cache[key] = res
+	var cbs: Array = _window_pending.get(key, []) as Array
+	_window_pending.erase(key)
+	for cb: Variant in cbs:
+		var c: Callable = cb as Callable
+		if c.is_valid():
+			c.call(res)
+
+
+static func _window_key(tex: Texture2D) -> String:
+	if tex == null:
+		return ""
+	if tex is AtlasTexture and (tex as AtlasTexture).atlas != null:
+		return "%s@%s" % [(tex as AtlasTexture).atlas.resource_path, str((tex as AtlasTexture).region)]
+	return tex.resource_path
+
+
+static func _window_source_image(tex: Texture2D) -> Image:
 	var img: Image = tex.get_image()
 	if img == null:
 		return null
@@ -172,10 +232,19 @@ static func window_glow_for(tex: Texture2D) -> Texture2D:
 		img.decompress()
 	if img.get_format() != Image.FORMAT_RGBA8:
 		img.convert(Image.FORMAT_RGBA8)
-	var w: int = img.get_width()
-	var h: int = img.get_height()
+	return img
+
+
+static func _window_texture_from_mask(w: int, h: int, out_bytes: PackedByteArray) -> Texture2D:
+	if out_bytes.is_empty():
+		return null
+	var out: Image = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, out_bytes)
+	return ImageTexture.create_from_image(out)
+
+
+## Pure pixel scan (thread-safe): returns RGBA8 glow bytes, or empty when no window pane is found.
+static func _compute_window_mask(src_bytes: PackedByteArray, w: int, h: int) -> PackedByteArray:
 	var total_px: int = w * h
-	var src_bytes: PackedByteArray = img.get_data()
 	var cand: PackedByteArray = PackedByteArray()
 	cand.resize(total_px)
 	var solid: PackedByteArray = PackedByteArray()
@@ -200,8 +269,22 @@ static func window_glow_for(tex: Texture2D) -> Texture2D:
 	vis.resize(total_px)
 	var out_bytes: PackedByteArray = PackedByteArray()
 	out_bytes.resize(total_px * 4)
+	var eff_top: int = h
+	var eff_bot: int = -1
+	for py_i: int in h:
+		var row_off: int = py_i * w
+		for px_i: int in w:
+			if solid[row_off + px_i] != 0:
+				if py_i < eff_top:
+					eff_top = py_i
+				eff_bot = py_i
+				break
 	var min_allowed_y: int = int(float(h) * 0.44)
 	var max_allowed_y: int = int(float(h) * 0.93)
+	if eff_bot >= eff_top and eff_bot < h - 16:
+		var eff_h: int = eff_bot - eff_top + 1
+		min_allowed_y = maxi(0, eff_top + int(float(eff_h) * 0.34))
+		max_allowed_y = mini(h, eff_bot - 4)
 	var min_allowed_x: int = int(float(w) * 0.14)
 	var max_allowed_x: int = int(float(w) * 0.86)
 	var found: bool = false
@@ -274,13 +357,9 @@ static func window_glow_for(tex: Texture2D) -> Texture2D:
 				out_bytes[obi + 3] = 235
 			found = true
 
-	var res: Texture2D = null
-	if found:
-		var out: Image = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, out_bytes)
-		res = ImageTexture.create_from_image(out)
-	if not key.is_empty():
-		_window_cache[key] = res
-	return res
+	if not found:
+		return PackedByteArray()
+	return out_bytes
 
 
 static func ensure_occluders_for_body(body: StaticBody2D) -> void:

@@ -5,6 +5,17 @@ const PROJECTILE_SCENE: PackedScene = preload("res://systems/combat/projectile.t
 const PLAYER_RIG_SCENE: PackedScene = preload("res://systems/player/player_rig.tscn")
 const PIXEL_KIT_RIG_SCENE: PackedScene = preload("res://systems/player/pixel_kit_rig.tscn")
 const COMBAT_SHADER: Shader = preload("res://systems/combat/combat_sprite.gdshader")
+const ENEMY_BASE_SCENE_PATH: String = "res://systems/enemies/enemy_base.tscn"
+const SHROOM_PACK_SIZE: int = 4
+const SHROOM_PACK_OFFSETS: Array[Vector2] = [
+	Vector2(-15.0, -9.0),
+	Vector2(15.0, -9.0),
+	Vector2(-14.0, 11.0),
+	Vector2(14.0, 11.0),
+]
+const SHROOM_PACK_TURN_GAP_MS: int = 260
+static var _pack_states: Dictionary = {}
+static var _next_pack_seq: int = 1
 const PIXEL_KIT_FEET_Y: float = -28.0
 const PIXEL_KIT_COMBO: Array[String] = ["jab", "cross", "uppercut", "chop"]
 const PIXEL_KIT_WEAPON_COMBO: Array[String] = ["chop", "cross", "jab"]
@@ -38,6 +49,7 @@ var _rig_windup_act: String = ""
 var _rig_windup_peak: int = -1
 var _combat_mat: ShaderMaterial = null
 var _flash_tween: Tween = null
+var _recoil_tween: Tween = null
 var _hp_trail_fill: ColorRect = null
 var _hp_trail_tween: Tween = null
 var _combat_fx: EnemyCombatFx = null
@@ -58,6 +70,12 @@ var _status_tick_accum: Dictionary = {}
 var _status_vfx: EnemyStatusVfx = null
 var _ai_culled: bool = false
 var _ai_cull_timer: float = 0.0
+var pack_id: StringName = &""
+var pack_slot: int = 0
+var is_pack_minion: bool = false
+var _pack_spawned: bool = false
+var _steer_dir: Vector2 = Vector2.ZERO
+var _orbit_sign: float = 1.0
 
 
 func _physics_process(delta: float) -> void:
@@ -106,6 +124,7 @@ func _set_ai_culled(culled: bool) -> void:
 
 func _ready() -> void:
 	rng.randomize()
+	_orbit_sign = 1.0 if rng.randf() < 0.5 else -1.0
 	add_to_group(&"enemies")
 	home_pos = global_position
 	hitbox.source = self
@@ -117,9 +136,13 @@ func _ready() -> void:
 	_setup_hp_trail()
 	_setup_from_data()
 	_update_hp_bar()
+	if data != null and data.id == &"shroom" and not data.is_boss and not is_pack_minion:
+		call_deferred(&"_spawn_shroom_pack_if_needed")
 
 
 func _exit_tree() -> void:
+	CombatDirector.release_all(self)
+	_unregister_from_pack()
 	clear_active_telegraph()
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
@@ -322,7 +345,20 @@ func return_golem_to_sleep() -> void:
 
 
 func tick_walk_step_fx() -> void:
-	if data == null or data.id != &"golem" or sprite == null or get_parent() == null:
+	if data == null or sprite == null or get_parent() == null:
+		return
+	if data.id == &"shroom":
+		if sprite.animation != &"move" or not sprite.is_playing():
+			_last_walk_dust_frame = -1
+			return
+		var cur_sf: int = sprite.frame
+		if cur_sf == _last_walk_dust_frame:
+			return
+		_last_walk_dust_frame = cur_sf
+		if cur_sf == 2:
+			SlashVfx.spawn_water_shroom_vfx(get_parent(), position, &"step", facing)
+		return
+	if data.id != &"golem":
 		return
 	if sprite.animation != &"move" or not sprite.is_playing():
 		_last_walk_dust_frame = -1
@@ -340,6 +376,10 @@ func tick_walk_step_fx() -> void:
 
 func trigger_melee_ground_impact() -> void:
 	if data == null or get_parent() == null:
+		return
+	if data.id == &"shroom":
+		var sh_dir: Vector2 = facing.normalized() if facing.length_squared() > 0.01 else Vector2.RIGHT
+		SlashVfx.spawn_water_shroom_vfx(get_parent(), position + sh_dir * 8.0, &"impact", sh_dir)
 		return
 	if data.id == &"golem" and _golem_pattern == &"punch":
 		var fist_dir: Vector2 = facing.normalized() if facing.length_squared() > 0.01 else Vector2.RIGHT
@@ -967,6 +1007,13 @@ func trigger_melee_boss_special(at_start: bool) -> void:
 		if not at_start:
 			_spawn_ember_effect(0, 3, 12.0)
 		return
+	if data.id == &"shroom":
+		var sh_d: Vector2 = facing.normalized() if facing.length_squared() > 0.01 else Vector2.RIGHT
+		if at_start:
+			SlashVfx.spawn_water_shroom_vfx(get_parent(), position, &"dash", sh_d)
+		else:
+			SlashVfx.spawn_water_shroom_vfx(get_parent(), position, &"impact", sh_d)
+		return
 	if data.id == &"golem" and _golem_pattern == &"punch":
 		return
 	if not data.is_boss:
@@ -1192,6 +1239,7 @@ func apply_direct_damage(
 	var imp_y: float = -32.0 if (data != null and data.id == &"golem") else -10.0
 	SlashVfx.spawn_impact(get_parent(), global_position + Vector2(0.0, imp_y), show_crit, hit_dir, weapon_type, element_id)
 	_flash_white()
+	_play_hit_recoil_post_motion(hit_dir, show_crit)
 	if was_punish:
 		var punish_y: float = (hp_bar_bg.offset_top + 10.0) if (hp_bar_bg != null and hp_bar_bg.visible) else -28.0
 		DamageNumber.spawn_styled(get_parent(), global_position + Vector2(0.0, punish_y), "BALAS! %d" % effective_dmg, &"crit")
@@ -1203,7 +1251,11 @@ func apply_direct_damage(
 		AudioService.ref.play_sfx_id(&"crit" if show_crit else &"hit")
 
 	pending_knockback = knockback_vec
+	CombatDirector.release_token(self)
+	release_pack_turn()
 	if hp <= 0:
+		CombatDirector.release_all(self)
+		_unregister_from_pack()
 		clear_active_telegraph()
 		set_punishable(false)
 		active_statuses.clear()
@@ -1212,6 +1264,7 @@ func apply_direct_damage(
 		_sync_combat_fx()
 		state_machine.transition_to(&"Dead")
 	else:
+		propagate_group_alert()
 		state_machine.transition_to(&"Hurt")
 
 
@@ -1230,7 +1283,8 @@ func set_telegraph_glow(active: bool) -> void:
 	var mat: ShaderMaterial = _ensure_combat_material()
 	mat.set_shader_parameter(&"rim_amount", 0.95 if active else 0.0)
 	if active:
-		mat.set_shader_parameter(&"rim_color", Color(1.0, 0.40, 0.18, 1.0))
+		var is_water_shroom: bool = data != null and data.id == &"shroom" and not data.is_boss
+		mat.set_shader_parameter(&"rim_color", Color(0.38, 0.90, 1.0, 1.0) if is_water_shroom else Color(1.0, 0.40, 0.18, 1.0))
 	if _rig != null and _pixel_rig == null and is_instance_valid(_rig):
 		_rig.modulate = Color(1.35, 0.72, 0.65, 1.0) if active else base_tint()
 
@@ -1286,6 +1340,211 @@ func _spawn_current_death_vfx() -> void:
 	SlashVfx.spawn_enemy_death_vfx(
 		get_parent(), position + Vector2(0.0, -10.0), death_vfx_archetype(enemy_id), is_boss_enemy
 	)
+	if enemy_id == &"shroom":
+		SlashVfx.spawn_water_shroom_vfx(get_parent(), position, &"impact", facing)
+
+
+## --- Gerombolan 4 Jamur Air & Koordinasi Serangan Bergantian ---
+
+func trigger_shroom_water_vfx(phase: StringName) -> void:
+	if data == null or data.id != &"shroom" or get_parent() == null:
+		return
+	var d: Vector2 = facing.normalized() if facing.length_squared() > 0.01 else Vector2.RIGHT
+	SlashVfx.spawn_water_shroom_vfx(get_parent(), position, phase, d)
+
+
+func _spawn_shroom_pack_if_needed() -> void:
+	if _pack_spawned or is_pack_minion or not is_inside_tree():
+		return
+	if data == null or data.id != &"shroom" or data.is_boss:
+		return
+	var parent: Node = get_parent()
+	if parent == null:
+		return
+	_pack_spawned = true
+
+	var pid: StringName = StringName("shroom_pack_%d" % _next_pack_seq)
+	_next_pack_seq += 1
+	pack_id = pid
+	pack_slot = 0
+
+	var base_pos: Vector2 = position
+	position = base_pos + SHROOM_PACK_OFFSETS[0]
+	home_pos = global_position
+
+	var members: Array[EnemyBase] = [self]
+	var scene_res: PackedScene = ResourceLoader.load(ENEMY_BASE_SCENE_PATH) as PackedScene
+	if scene_res != null:
+		for i: int in range(1, SHROOM_PACK_SIZE):
+			var sib: EnemyBase = scene_res.instantiate() as EnemyBase
+			if sib == null:
+				continue
+			sib.name = "%s_Pack%d" % [name, i]
+			sib.data = data
+			sib.is_pack_minion = true
+			sib.pack_id = pid
+			sib.pack_slot = i
+			sib.position = base_pos + SHROOM_PACK_OFFSETS[i]
+			parent.add_child(sib)
+			sib.home_pos = sib.global_position
+			members.append(sib)
+
+	_pack_states[pid] = {
+		"members": members,
+		"turn_idx": 0,
+		"active": null,
+		"next_ready_ms": 0,
+	}
+
+
+func _prune_pack_members(st: Dictionary) -> Array[EnemyBase]:
+	var raw_members: Array = st.get("members", [])
+	var alive: Array[EnemyBase] = []
+	for m: Variant in raw_members:
+		var eb: EnemyBase = m as EnemyBase
+		if eb == null or not is_instance_valid(eb) or not eb.is_inside_tree():
+			continue
+		if eb.hp <= 0 or (eb.state_machine != null and eb.state_machine.is_in(&"Dead")):
+			continue
+		alive.append(eb)
+	st["members"] = alive
+	var active_eb: EnemyBase = st.get("active", null) as EnemyBase
+	if active_eb != null and (not is_instance_valid(active_eb) or not alive.has(active_eb)):
+		st["active"] = null
+	if alive.is_empty():
+		_pack_states.erase(pack_id)
+	else:
+		st["turn_idx"] = int(st.get("turn_idx", 0)) % alive.size()
+	return alive
+
+
+func _unregister_from_pack() -> void:
+	if String(pack_id).is_empty() or not _pack_states.has(pack_id):
+		return
+	var st: Dictionary = _pack_states[pack_id]
+	var was_active: bool = (st.get("active", null) == self)
+	var raw_members: Array = st.get("members", [])
+	raw_members.erase(self)
+	st["members"] = raw_members
+	if was_active:
+		st["active"] = null
+		st["next_ready_ms"] = Time.get_ticks_msec() + SHROOM_PACK_TURN_GAP_MS
+	_prune_pack_members(st)
+
+
+func has_pack_coordination() -> bool:
+	return not String(pack_id).is_empty() and _pack_states.has(pack_id)
+
+
+func get_pack_members() -> Array[EnemyBase]:
+	if not has_pack_coordination():
+		return []
+	var st: Dictionary = _pack_states[pack_id]
+	return _prune_pack_members(st)
+
+
+func alert_pack_members() -> void:
+	if not has_pack_coordination():
+		return
+	var alive: Array[EnemyBase] = get_pack_members()
+	for eb: EnemyBase in alive:
+		if eb == self or eb.state_machine == null:
+			continue
+		if eb.state_machine.is_in(&"Idle") or eb.state_machine.is_in(&"Patrol"):
+			eb.state_machine.transition_to(&"Chase")
+
+
+func can_start_pack_attack() -> bool:
+	if not has_pack_coordination():
+		return true
+	var st: Dictionary = _pack_states[pack_id]
+	var alive: Array[EnemyBase] = _prune_pack_members(st)
+	if alive.is_empty():
+		return true
+	var active_eb: EnemyBase = st.get("active", null) as EnemyBase
+	if active_eb != null and active_eb != self:
+		return false
+	if Time.get_ticks_msec() < int(st.get("next_ready_ms", 0)):
+		return false
+	var idx: int = int(st.get("turn_idx", 0)) % alive.size()
+	if alive[idx] == self:
+		return true
+	# Jika pemegang giliran saat ini jauh dari pemain, geser giliran agar gerombolan tidak macet
+	var pl: Node2D = find_player()
+	if pl != null and is_instance_valid(pl) and data != null:
+		var holder: EnemyBase = alive[idx]
+		var max_wait_dist: float = data.attack_range * 1.75
+		if holder.global_position.distance_to(pl.global_position) > max_wait_dist:
+			var self_idx: int = alive.find(self)
+			if self_idx >= 0:
+				st["turn_idx"] = self_idx
+				return true
+	return false
+
+
+func claim_pack_turn() -> bool:
+	if not has_pack_coordination():
+		return true
+	var st: Dictionary = _pack_states[pack_id]
+	var alive: Array[EnemyBase] = _prune_pack_members(st)
+	if alive.is_empty():
+		return true
+	var active_eb: EnemyBase = st.get("active", null) as EnemyBase
+	if active_eb != null and active_eb != self:
+		return false
+	st["active"] = self
+	var self_idx: int = alive.find(self)
+	if self_idx >= 0:
+		st["turn_idx"] = self_idx
+	alert_pack_members()
+	return true
+
+
+func release_pack_turn() -> void:
+	if not has_pack_coordination():
+		return
+	var st: Dictionary = _pack_states[pack_id]
+	if st.get("active", null) != self:
+		return
+	st["active"] = null
+	var alive: Array[EnemyBase] = _prune_pack_members(st)
+	if not alive.is_empty():
+		var cur_idx: int = alive.find(self)
+		var next_idx: int = (cur_idx + 1) % alive.size() if cur_idx >= 0 else (int(st.get("turn_idx", 0)) + 1) % alive.size()
+		st["turn_idx"] = next_idx
+		st["next_ready_ms"] = Time.get_ticks_msec() + SHROOM_PACK_TURN_GAP_MS
+
+
+func get_pack_wait_velocity(player_pos: Vector2) -> Vector2:
+	var spd: float = effective_speed()
+	if spd <= 0.0:
+		return Vector2.ZERO
+	var from_player: Vector2 = global_position - player_pos
+	var dist: float = from_player.length()
+	var radial: Vector2 = from_player / maxf(dist, 0.01)
+	var ideal_dist: float = (data.attack_range * 1.15) if data != null else 54.0
+	var vel: Vector2 = Vector2.ZERO
+	if dist < ideal_dist - 8.0:
+		vel += radial * spd * 0.65
+	elif dist > ideal_dist + 10.0:
+		vel -= radial * spd * 0.75
+	# Mengitari perlahan sesuai slot gerombolan sambil menunggu giliran seruduk
+	var orbit_sign: float = 1.0 if (pack_slot % 2 == 0) else -1.0
+	var tangent: Vector2 = Vector2(-radial.y, radial.x) * orbit_sign
+	vel += tangent * spd * 0.42
+	# Pisahkan sedikit antar-jamur dalam gerombolan agar tidak menumpuk di 1 piksel
+	var sep: Vector2 = Vector2.ZERO
+	for eb: EnemyBase in get_pack_members():
+		if eb == self:
+			continue
+		var diff: Vector2 = global_position - eb.global_position
+		var d_sib: float = diff.length()
+		if d_sib > 0.01 and d_sib < 24.0:
+			sep += (diff / d_sib) * ((24.0 - d_sib) / 24.0) * spd * 1.15
+	vel += sep
+	if vel.length() > spd * 0.85:
+		vel = vel.normalized() * spd * 0.85
+	return vel
 
 
 func _set_shader_flash(v: float) -> void:
@@ -1307,6 +1566,65 @@ func _apply_visual_tint(col: Color) -> void:
 		_rig.modulate = col
 
 
+func get_ai_role() -> StringName:
+	if data == null:
+		return &"frontline"
+	if not data.ai_role.is_empty() and data.ai_role != "auto":
+		return StringName(data.ai_role)
+	if data.move_speed <= 0.0:
+		return &"stationary"
+	if data.ai_type == "ranged":
+		return &"ranged"
+	if data.ai_type == "fly":
+		return &"flanker"
+	return &"frontline"
+
+
+func get_alert_radius() -> float:
+	if data == null:
+		return 95.0
+	return maxf(0.0, data.alert_radius)
+
+
+func propagate_group_alert() -> void:
+	alert_pack_members()
+	CombatDirector.propagate_alert(self, get_alert_radius())
+
+
+func orbit_sign() -> float:
+	return _orbit_sign
+
+
+func flip_orbit_sign() -> void:
+	_orbit_sign = -_orbit_sign
+
+
+func steer_direction(
+	desired_dir: Vector2,
+	delta: float,
+	strafe_dir: Vector2 = Vector2.ZERO,
+	strafe_weight: float = 0.0,
+	sep_radius: float = 26.0
+) -> Vector2:
+	var target_dir: Vector2 = AIContextSteering.compute_direction(
+		self,
+		desired_dir,
+		strafe_dir,
+		strafe_weight,
+		sep_radius,
+		true
+	)
+	if target_dir.length_squared() < 0.001:
+		_steer_dir = Vector2.ZERO
+		return Vector2.ZERO
+	if _steer_dir.length_squared() < 0.001:
+		_steer_dir = target_dir
+	else:
+		var blend: float = clampf(delta * 11.0, 0.12, 1.0)
+		_steer_dir = _steer_dir.lerp(target_dir, blend).normalized()
+	return _steer_dir
+
+
 func _flash_white() -> void:
 	if get_tree() == null:
 		return
@@ -1319,3 +1637,32 @@ func _flash_white() -> void:
 	_flash_tween = create_tween()
 	_flash_tween.tween_interval(0.055)
 	_flash_tween.tween_method(_set_shader_flash, 1.0, 0.0, 0.06)
+
+
+## Post-motion benturan terarah (squash-stretch searah vektor tebasan + pantulan pegas ala Dimraeth).
+func _play_hit_recoil_post_motion(hit_dir: Vector2, is_heavy: bool) -> void:
+	if get_tree() == null or sprite == null or not is_instance_valid(sprite):
+		return
+	if _recoil_tween != null and _recoil_tween.is_valid():
+		_recoil_tween.kill()
+	var base_sc: Vector2 = sprite.scale
+	var mag_x: float = absf(base_sc.x) if absf(base_sc.x) > 0.01 else 1.0
+	var mag_y: float = absf(base_sc.y) if absf(base_sc.y) > 0.01 else 1.0
+	var sx_sign: float = -1.0 if base_sc.x < 0.0 else 1.0
+	var sy_sign: float = -1.0 if base_sc.y < 0.0 else 1.0
+	var horiz: bool = absf(hit_dir.x) >= absf(hit_dir.y)
+	var sq_a: float = 0.78 if is_heavy else 0.84
+	var st_a: float = 1.24 if is_heavy else 1.16
+	var squash_v: Vector2 = Vector2(
+		sx_sign * mag_x * (sq_a if horiz else st_a),
+		sy_sign * mag_y * (st_a if horiz else sq_a)
+	)
+	var rebound_v: Vector2 = Vector2(
+		sx_sign * mag_x * (1.10 if horiz else 0.92),
+		sy_sign * mag_y * (0.92 if horiz else 1.10)
+	)
+	var rest_v: Vector2 = Vector2(sx_sign * mag_x, sy_sign * mag_y)
+	sprite.scale = squash_v
+	_recoil_tween = create_tween()
+	_recoil_tween.tween_property(sprite, ^"scale", rebound_v, 0.075).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_recoil_tween.tween_property(sprite, ^"scale", rest_v, 0.085).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)

@@ -230,7 +230,7 @@ func set_weapon(weapon_name: String) -> void:
 func _equip(weapon_name: String) -> void:
 	var tex_path: String = "res://assets/rig/weapons/%s_rot.png" % weapon_name
 	if not ResourceLoader.exists(tex_path):
-		tex_path = "res://assets/rig/weapons/sword_rot.png"
+		tex_path = "res://assets/rig/weapons/battle_axe_rot.png" if weapon_name == "wood_axe" else "res://assets/rig/weapons/sword_rot.png"
 	var tex: Texture2D = ResourceLoader.load(tex_path) as Texture2D
 	if tex == null:
 		push_warning("senjata rig '%s' tidak ada" % weapon_name)
@@ -253,7 +253,7 @@ func _equip(weapon_name: String) -> void:
 
 
 func _weapon_type_for(wname: String) -> String:
-	if wname == "battle_axe":
+	if wname == "battle_axe" or wname == "wood_axe":
 		return "axe"
 	if wname == "iron_spear":
 		return "spear"
@@ -295,14 +295,16 @@ func _apply_skin(skin_name: String) -> void:
 	if ResourceLoader.exists(base + "fist_toward.png"):
 		ft = ResourceLoader.load(base + "fist_toward.png") as Texture2D
 	if ft != null:   # kepalan mengarah ke kamera (dari tampak samping pose T) untuk pukulan tampak depan
-		_fist_toward = Sprite2D.new()
-		_fist_toward.name = "FistToward"
+		_fist_toward = torso.get_node_or_null(^"FistToward") as Sprite2D
+		if _fist_toward == null:
+			_fist_toward = Sprite2D.new()
+			_fist_toward.name = "FistToward"
+			torso.add_child(_fist_toward)
 		_fist_toward.texture = ft
 		_fist_toward.region_enabled = true
 		_fist_toward.region_rect = Rect2(2.0 * 32.0, 0.0, 32.0, 32.0)
 		_fist_toward.visible = false
 		_fist_toward.z_index = 1
-		torso.add_child(_fist_toward)
 	head.texture = parts
 	head.offset.y = float(data["head_offset_y"])
 	for limb: RigLimb in [arm_front, arm_back, leg_front, leg_back]:

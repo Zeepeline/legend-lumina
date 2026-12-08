@@ -117,7 +117,7 @@ func _build_active_quest_notice() -> String:
 	if gs == null:
 		return ""
 	if StoryDatabase.is_story_active(gs.story_stage):
-		var st: Dictionary = StoryDatabase.get_stage(gs.story_stage)
+		var st: Dictionary = StoryDatabase.get_stage_for(gs.story_stage, gs.flags)
 		return "%s — %s" % [
 			str(st.get("chapter_title", "Cerita")),
 			StoryDatabase.format_text(str(st.get("immediate", "")), gs.player_name),

@@ -22,6 +22,7 @@ const CLOTH_COLORS: Array[Color] = [
 var _region_id: StringName = &""
 var _doors: Array[Dictionary] = []
 var _cafes: Array[Vector2] = []
+var _cafe_baked_art: Array[bool] = []
 var _gardens: Array[Vector2] = []
 var _clotheslines: Array[Dictionary] = []
 
@@ -58,6 +59,7 @@ func configure(rid: StringName, ysorted: Node) -> void:
 	_region_id = rid
 	_doors.clear()
 	_cafes.clear()
+	_cafe_baked_art.clear()
 	_gardens.clear()
 	_clotheslines.clear()
 
@@ -94,13 +96,15 @@ func configure(rid: StringName, ysorted: Node) -> void:
 			var n: String = String(ch.name)
 			if n.begins_with("AcadCafe"):
 				_cafes.append((ch as Node2D).position)
+				var cspr: Sprite2D = ch.get_node_or_null(^"Sprite2D") as Sprite2D
+				var has_baked: bool = cspr != null and cspr.texture != null and cspr.texture.resource_path.contains("student_center/cafe_table_")
+				_cafe_baked_art.append(has_baked)
 			elif n == "AcadHerbGardenW":
 				_gardens.append((ch as Node2D).position)
 
 	# 3) Pasang tali jemuran di halaman rumah warga (area aman, bebas jalan & pintu)
 	if rid == &"village":
-		_clotheslines.append({"a": Vector2(226.0, 588.0), "b": Vector2(262.0, 588.0), "seed": 11})
-		_clotheslines.append({"a": Vector2(468.0, 174.0), "b": Vector2(502.0, 174.0), "seed": 27})
+		_clotheslines.append({"a": Vector2(246.0, 560.0), "b": Vector2(276.0, 560.0), "seed": 27})
 	elif rid == &"kpermukiman":
 		_clotheslines.append({"a": Vector2(246.0, 650.0), "b": Vector2(284.0, 650.0), "seed": 41})
 		_clotheslines.append({"a": Vector2(500.0, 728.0), "b": Vector2(536.0, 728.0), "seed": 59})
@@ -401,11 +405,13 @@ func _draw_overlay_props(canvas: CanvasItem) -> void:
 		var cp: Vector2 = _cafes[ci]
 		var cx: float = roundf(cp.x)
 		var cy: float = roundf(cp.y)
+		var has_baked: bool = ci < _cafe_baked_art.size() and _cafe_baked_art[ci]
 		if served:
-			# Piring kue kecil / teko di depan meja kafe
-			canvas.draw_rect(Rect2(cx - 3.0, cy - 19.0, 6.0, 3.0), Color(0.92, 0.90, 0.86, 0.96))
-			canvas.draw_rect(Rect2(cx - 2.0, cy - 20.0, 4.0, 2.0), Color(0.76, 0.50, 0.24, 1.0))
-			canvas.draw_rect(Rect2(cx - 1.0, cy - 21.0, 2.0, 1.0), Color(0.96, 0.84, 0.64, 1.0))
+			# Piring kue kecil / teko di depan meja kafe (hanya jika belum terlukis pada sprite meja baru)
+			if not has_baked:
+				canvas.draw_rect(Rect2(cx - 3.0, cy - 19.0, 6.0, 3.0), Color(0.92, 0.90, 0.86, 0.96))
+				canvas.draw_rect(Rect2(cx - 2.0, cy - 20.0, 4.0, 2.0), Color(0.76, 0.50, 0.24, 1.0))
+				canvas.draw_rect(Rect2(cx - 1.0, cy - 21.0, 2.0, 1.0), Color(0.96, 0.84, 0.64, 1.0))
 			# Uap teh halus naik dari 2 cangkir kafe (kiri & kanan)
 			for cup_off: Vector2 in CUP_OFFSETS:
 				for si: int in 2:
@@ -416,8 +422,8 @@ func _draw_overlay_props(canvas: CanvasItem) -> void:
 					canvas.draw_rect(Rect2(sx, sy, 1.0, 1.0), Color(0.98, 0.96, 0.90, sa))
 		if candle:
 			var fl: float = 0.78 + 0.22 * sin(_t * 9.5 + float(ci) * 1.9)
-			var lx: float = cx - 4.0
-			var ly: float = cy - 28.0
+			var lx: float = cx - 7.0 if has_baked else cx - 4.0
+			var ly: float = cy - 23.0 if has_baked else cy - 28.0
 			canvas.draw_rect(Rect2(lx - 2.0, ly - 3.0, 5.0, 5.0), Color(1.0, 0.76, 0.30, 0.22 * fl))
 			canvas.draw_rect(Rect2(lx, ly, 1.0, 2.0), Color(0.96, 0.92, 0.82, 1.0))
 			canvas.draw_rect(Rect2(lx, ly - 2.0, 1.0, 2.0), Color(1.0, 0.78, 0.24, 0.95 * fl))

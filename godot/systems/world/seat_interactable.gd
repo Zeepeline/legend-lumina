@@ -7,6 +7,8 @@ extends Interactable
 @export var seat_offset: Vector2 = Vector2(0.0, -7.0)
 @export var exit_offset: Vector2 = Vector2(0.0, 12.0)
 @export var seat_facing: Vector2 = Vector2.DOWN
+@export var seat_cushion_y: float = 0.0
+@export var stand_on_move: bool = true
 
 var _occupant: Player = null
 var _stand_delay: float = 0.0
@@ -58,8 +60,12 @@ func _process(delta: float) -> void:
 		return
 	_stand_delay = maxf(0.0, _stand_delay - delta)
 	_tick_cozy_recovery(delta)
-	if _stand_delay <= 0.0 and not _is_interaction_blocked() and Input.is_action_just_pressed(&"interact"):
-		_stand_up()
+	if _stand_delay <= 0.0 and not _is_interaction_blocked():
+		var want_stand: bool = Input.is_action_just_pressed(&"interact")
+		if not want_stand and stand_on_move:
+			want_stand = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down").length() > 0.35
+		if want_stand:
+			_stand_up()
 
 
 func _tick_cozy_recovery(delta: float) -> void:
@@ -128,7 +134,7 @@ func _on_interacted(by: Node) -> void:
 	_rest_accum = 0.35
 	_notified_rest = false
 	prompt_key = "prompt_stand"
-	player.begin_sitting(global_position + seat_offset, seat_facing)
+	player.begin_sitting(global_position + seat_offset, seat_facing, seat_cushion_y)
 	_start_rest_motes()
 	if EventsBus.ref != null:
 		if not _notified_rest:

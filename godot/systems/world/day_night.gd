@@ -191,7 +191,13 @@ func _scan_street_lamps() -> void:
 		if cur is Sprite2D:
 			var spr: Sprite2D = cur as Sprite2D
 			if spr.texture != null and spr.texture.resource_path.to_lower().contains("lamp"):
-				var top_y: float = spr.offset.y - float(spr.texture.get_height()) * 0.34
+				var tw: float = float(spr.texture.get_width())
+				var th: float = float(spr.texture.get_height())
+				var lamp_center: Vector2 = (
+					Vector2(spr.offset.x, spr.offset.y - th * 0.28)
+					if spr.centered
+					else Vector2(spr.offset.x + tw * 0.5, spr.offset.y + th * 0.22)
+				)
 				var pool: Sprite2D = spr.get_node_or_null("NightLampLight") as Sprite2D
 				if pool == null:
 					var old_pl: Node = spr.get_node_or_null("NightLampLight")
@@ -199,7 +205,7 @@ func _scan_street_lamps() -> void:
 						old_pl.queue_free()
 					pool = Sprite2D.new()
 					pool.name = "NightLampLight"
-					pool.position = Vector2(0.0, top_y + 12.0)
+					pool.position = lamp_center
 					pool.texture = NightLightFx.radial_light_texture()
 					pool.scale = Vector2(0.95, 0.72)
 					pool.z_index = 4
@@ -207,17 +213,21 @@ func _scan_street_lamps() -> void:
 					pool.modulate = Color(1.0, 0.80, 0.44, 0.0)
 					pool.visible = false
 					spr.add_child(pool)
+				else:
+					pool.position = lamp_center
 
 				var glow: Sprite2D = spr.get_node_or_null("NightLampGlow") as Sprite2D
 				if glow == null:
 					glow = Sprite2D.new()
 					glow.name = "NightLampGlow"
-					glow.position = Vector2(0.0, top_y)
+					glow.position = lamp_center
 					glow.texture = NightLightFx.radial_light_texture()
 					glow.scale = Vector2(0.16, 0.16)
 					glow.material = NightLightFx.additive_light_material()
 					glow.visible = false
 					spr.add_child(glow)
+				else:
+					glow.position = lamp_center
 
 				_lamp_lights.append({
 					"light": pool,
@@ -311,8 +321,26 @@ func _compute_target_color(hour: float) -> Color:
 		return Color.WHITE
 	if gs.is_indoor:
 		var map_file: String = gs.current_map.get_file().get_basename().to_lower()
-		if gs.visual_quality_high and map_file in ["home", "home_gallery", "linahome", "inn", "elderhome", "kinn", "arsip", "temple"]:
-			return Color(0.78, 0.74, 0.76, 1.0)
+		if map_file in [
+			"home", "home_gallery", "linahome", "inn", "elderhome",
+			"kinn", "arsip", "temple", "arena",
+			"cathedral_hall", "balai_dewan", "clinic_kitchen", "garnisun_hall",
+		]:
+			if not gs.visual_quality_high:
+				return Color(0.84, 0.81, 0.80, 1.0)
+			# Ambient indoor teduh dinamis agar PointLight2D & real shadow LightOccluder2D terlihat nyata
+			var day_in: Color = Color(0.74, 0.71, 0.70, 1.0)
+			var dusk_in: Color = Color(0.68, 0.60, 0.56, 1.0)
+			var night_in: Color = Color(0.54, 0.53, 0.62, 1.0)
+			if hour >= 7.0 and hour < 16.0:
+				return day_in
+			if hour >= 16.0 and hour < 18.5:
+				return day_in.lerp(dusk_in, (hour - 16.0) / 2.5)
+			if hour >= 18.5 and hour < 20.0:
+				return dusk_in.lerp(night_in, (hour - 18.5) / 1.5)
+			if hour >= 20.0 or hour < 5.0:
+				return night_in
+			return night_in.lerp(day_in, (hour - 5.0) / 2.0)
 		return Color.WHITE
 	if gs.is_dark_cave:
 		return Color(0.28, 0.26, 0.38, 1.0)

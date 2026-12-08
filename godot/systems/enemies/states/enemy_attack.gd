@@ -48,6 +48,8 @@ func _start_strike(e: EnemyBase) -> void:
 
 func exit() -> void:
 	var e: EnemyBase = actor as EnemyBase
+	CombatDirector.release_token(e)
+	e.release_pack_turn()
 	e.set_punishable(false)
 	e.clear_active_telegraph()
 	e.set_telegraph_glow(false)
@@ -118,6 +120,8 @@ func physics_update(delta: float) -> void:
 
 	_in_recovery = true
 	_elapsed = 0.0
+	CombatDirector.release_token(e)
+	e.release_pack_turn()
 	if _chain_total >= 2 or (e.data != null and e.data.is_boss):
 		e.set_punishable(true)
 	e.play_anim(&"idle")

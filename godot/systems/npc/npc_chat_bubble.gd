@@ -343,6 +343,37 @@ func _draw_emote_icon(orig: Vector2) -> void:
 			draw_rect(Rect2(ox + 2.0, oy + 2.0, 2.0, 1.0), hi)
 			draw_rect(Rect2(ox + 1.0, oy + 5.0, 1.0, 2.0), Color(0.32, 0.46, 0.20, 1.0))
 			draw_rect(Rect2(ox + 5.0, oy + 1.0, 1.0, 1.0), Color(0.58, 0.90, 1.0, 1.0))
+		&"food":
+			# Mangkuk sup hangat mengepul untuk pesanan makanan di tavern
+			var bowl: Color = Color(0.62, 0.34, 0.18, 1.0)
+			var rim: Color = Color(0.38, 0.20, 0.10, 1.0)
+			var broth: Color = Color(0.95, 0.72, 0.26, 1.0)
+			var steam: Color = Color(0.76, 0.72, 0.66, 0.90)
+			draw_rect(Rect2(ox + 2.0, oy, 1.0, 2.0), steam)
+			draw_rect(Rect2(ox + 4.0, oy + 1.0, 1.0, 1.0), steam)
+			draw_rect(Rect2(ox + 1.0, oy + 3.0, 5.0, 1.0), broth)
+			draw_rect(Rect2(ox, oy + 4.0, 7.0, 1.0), bowl)
+			draw_rect(Rect2(ox + 1.0, oy + 5.0, 5.0, 1.0), bowl)
+			draw_rect(Rect2(ox + 2.0, oy + 6.0, 3.0, 1.0), rim)
+		&"coin":
+			# Koin emas berkilau untuk transaksi di kasir tavern
+			var rim: Color = Color(0.72, 0.46, 0.10, 1.0)
+			var gold: Color = Color(0.96, 0.78, 0.22, 1.0)
+			var hi: Color = Color(1.0, 0.96, 0.64, 1.0)
+			draw_rect(Rect2(ox + 2.0, oy, 3.0, 7.0), rim)
+			draw_rect(Rect2(ox + 1.0, oy + 1.0, 5.0, 5.0), rim)
+			draw_rect(Rect2(ox + 2.0, oy + 1.0, 3.0, 5.0), gold)
+			draw_rect(Rect2(ox + 2.0, oy + 2.0, 1.0, 2.0), hi)
+		&"rumor":
+			# Gulungan kabar / rumor hangat desa & kota
+			var paper: Color = Color(0.96, 0.88, 0.68, 1.0)
+			var edge: Color = Color(0.56, 0.36, 0.18, 1.0)
+			var ink: Color = Color(0.32, 0.20, 0.12, 1.0)
+			draw_rect(Rect2(ox + 1.0, oy, 5.0, 1.0), edge)
+			draw_rect(Rect2(ox + 1.0, oy + 1.0, 5.0, 5.0), paper)
+			draw_rect(Rect2(ox + 2.0, oy + 2.0, 3.0, 1.0), ink)
+			draw_rect(Rect2(ox + 2.0, oy + 4.0, 2.0, 1.0), ink)
+			draw_rect(Rect2(ox + 1.0, oy + 6.0, 5.0, 1.0), edge)
 		_:
 			var c: Color = Color(0.45, 0.34, 0.22, 0.9)
 			draw_rect(Rect2(ox + 1.0, oy + 3.0, 1.0, 1.0), c)

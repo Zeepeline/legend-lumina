@@ -5,6 +5,7 @@ const SWING_TEX: Texture2D = preload("res://assets/art/vfx/vfx_swing_combo.png")
 const IMPACT_TEX: Texture2D = preload("res://assets/art/vfx/vfx_hit_impact.png")
 const SPIN_TEX: Texture2D = preload("res://assets/art/vfx/vfx_charge_spin.png")
 const FIRE_BURST_TEX: Texture2D = preload("res://assets/art/vfx/vfx_fire_burst.png")
+const SPELL_TEX: Texture2D = preload("res://assets/art/vfx/vfx_skill_spells.png")
 
 const COL_WHITE: Color = Color(1.0, 1.0, 1.0, 1.0)
 const COL_ICE: Color = Color(0.80, 0.91, 1.0, 1.0)
@@ -26,6 +27,96 @@ static var _swing_frames: SpriteFrames = null
 static var _impact_frames: SpriteFrames = null
 static var _spin_frames: SpriteFrames = null
 static var _fire_burst_frames: SpriteFrames = null
+static var _spell_frames: SpriteFrames = null
+static var _combat_light_tex: GradientTexture2D = null
+
+
+static func _get_combat_light_tex() -> GradientTexture2D:
+	if _combat_light_tex == null:
+		var g: Gradient = Gradient.new()
+		g.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
+		g.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+		var gt: GradientTexture2D = GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(0.5, 0.0)
+		gt.width = 64
+		gt.height = 64
+		_combat_light_tex = gt
+	return _combat_light_tex
+
+
+## Kilatan cahaya real-time singkat (ala Dimraeth) pada lantai & dinding sekitar tebasan/benturan.
+static func _spawn_combat_light_flash(
+	parent: Node,
+	world_pos: Vector2,
+	light_col: Color,
+	energy: float = 0.65,
+	tex_scale: float = 0.85,
+	dur: float = 0.11
+) -> void:
+	if parent == null or DisplayServer.get_name() == "headless":
+		return
+	var gs: GameStateStore = GameStateStore.ref
+	if gs != null and not gs.visual_quality_high:
+		return
+	var lt: PointLight2D = PointLight2D.new()
+	lt.position = world_pos.round()
+	lt.texture = _get_combat_light_tex()
+	lt.texture_scale = tex_scale
+	lt.color = light_col
+	lt.energy = energy
+	lt.shadow_enabled = false
+	parent.add_child(lt)
+	var tw: Tween = lt.create_tween()
+	tw.tween_property(lt, ^"energy", 0.0, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(lt.queue_free)
+
+
+## VFX area sekitar pemain saat mengayun senjata: debu tendangan kaki, air-shavings sekeliling,
+## serta kerikil & bara melayang saat tebasan berat/finisher.
+static func _spawn_surrounding_slash_fx(
+	parent: Node,
+	world_pos: Vector2,
+	dir: Vector2,
+	is_heavy: bool
+) -> void:
+	if parent == null or DisplayServer.get_name() == "headless":
+		return
+	var d: Vector2 = dir.normalized() if dir.length_squared() > 0.001 else Vector2.RIGHT
+	var perp: Vector2 = Vector2(-d.y, d.x)
+	var foot_pos: Vector2 = world_pos + Vector2(0.0, 7.0)
+	# 1. Debu tendangan kaki belakang saat menerjang maju
+	var dust_cols: Array[Color] = [Color(0.88, 0.78, 0.62, 1.0), Color(0.68, 0.54, 0.39, 1.0), Color(0.48, 0.36, 0.25, 1.0)]
+	_spawn_mote_burst(
+		parent, foot_pos - d * 4.0, -d, 4 if is_heavy else 3, 0.85, 18.0, 42.0,
+		dust_cols, 0.22, 1, -18.0, false, 2
+	)
+	# 2. Serpihan angin / energi di udara sekeliling pemain mengikuti tepi luar ayunan
+	var air_cols: Array[Color] = [COL_WHITE, COL_CRYSTAL, COL_ICE]
+	if is_heavy:
+		air_cols = [COL_WHITE, COL_GOLD_BRIGHT, COL_BURN_MID]
+	_spawn_mote_burst(
+		parent, world_pos + d * 10.0 + perp * 6.0, (d * 0.7 + perp * 0.7).normalized(),
+		5 if is_heavy else 3, 0.75, 42.0, 88.0, air_cols, 0.19, 4, 0.0, true, 1
+	)
+	_spawn_mote_burst(
+		parent, world_pos + d * 10.0 - perp * 6.0, (d * 0.7 - perp * 0.7).normalized(),
+		3 if is_heavy else 2, 0.65, 36.0, 74.0, air_cols, 0.17, 4, 0.0, true, 1
+	)
+	# 3. Khusus tebasan berat / finisher: kerikil lantai + bara lembut naik di sekitar pemain
+	if is_heavy:
+		var grit_cols: Array[Color] = [Color(0.76, 0.66, 0.52, 1.0), Color(0.46, 0.38, 0.30, 1.0)]
+		_spawn_mote_burst(
+			parent, foot_pos + d * 5.0, (d * 0.5 + Vector2.UP * 0.85).normalized(),
+			4, 0.95, 34.0, 68.0, grit_cols, 0.28, 2, 260.0, false, 1
+		)
+		var ember_air_cols: Array[Color] = [COL_GOLD_BRIGHT, COL_BURN_MID, COL_BURN_DARK]
+		_spawn_mote_burst(
+			parent, world_pos + Vector2(0.0, 2.0), Vector2.UP,
+			4, 1.15, 16.0, 34.0, ember_air_cols, 0.34, 5, -26.0, false, 1
+		)
 
 
 ## Kanvas partikel & efek skill pixel-art murni (tanpa anti-aliasing, tanpa Polygon2D halus).
@@ -1055,7 +1146,7 @@ class ChargeAuraNode extends Node2D:
 
 	func set_weapon_style(weapon_name: String) -> void:
 		var next_style: StringName = &"sword"
-		if weapon_name == "battle_axe":
+		if weapon_name == "battle_axe" or weapon_name == "wood_axe":
 			next_style = &"axe"
 		elif weapon_name == "iron_spear":
 			next_style = &"spear"
@@ -1171,6 +1262,27 @@ static func _get_swing_frames() -> SpriteFrames:
 			sf.add_frame(anim_name, atlas)
 	_swing_frames = sf
 	return _swing_frames
+
+
+static func _get_spell_frames() -> SpriteFrames:
+	if _spell_frames != null:
+		return _spell_frames
+	var sf: SpriteFrames = SpriteFrames.new()
+	if sf.has_animation(&"default"):
+		sf.remove_animation(&"default")
+	var spell_names: Array[StringName] = [&"fire", &"venom", &"nova", &"heal", &"holy"]
+	for row: int in spell_names.size():
+		var anim_name: StringName = spell_names[row]
+		sf.add_animation(anim_name)
+		sf.set_animation_speed(anim_name, 13.0)
+		sf.set_animation_loop(anim_name, false)
+		for col: int in 4:
+			var atlas: AtlasTexture = AtlasTexture.new()
+			atlas.atlas = SPELL_TEX
+			atlas.region = Rect2(col * 48, row * 48, 48, 48)
+			sf.add_frame(anim_name, atlas)
+	_spell_frames = sf
+	return _spell_frames
 
 
 static func _get_impact_frames() -> SpriteFrames:
@@ -1301,6 +1413,16 @@ static func spawn_swing(parent: Node, world_pos: Vector2, dir: Vector2, combo_st
 	parent.add_child(vfx)
 	vfx.animation_finished.connect(vfx.queue_free)
 	vfx.play(StringName("swing_%d" % row))
+	var is_heavy: bool = combo_step >= 3
+	_spawn_surrounding_slash_fx(parent, world_pos, d, is_heavy)
+	_spawn_combat_light_flash(
+		parent,
+		world_pos + d * 10.0,
+		Color(1.0, 0.52, 0.28, 1.0) if is_heavy else Color(0.42, 0.82, 1.0, 1.0),
+		0.72 if is_heavy else 0.48,
+		1.05 if is_heavy else 0.78,
+		0.12 if is_heavy else 0.09
+	)
 
 
 ## Tusukan tombak aerodinamis (Mach-Cone + 1 cincin kompresi), menggantikan Line2D lama.
@@ -1333,6 +1455,16 @@ static func spawn_weapon_accent(
 	if parent == null:
 		return
 	var wid: StringName = weapon_id
+	var is_heavy_w: bool = combo_step >= 3 or weapon_type == "axe"
+	_spawn_surrounding_slash_fx(parent, world_pos, dir, is_heavy_w)
+	_spawn_combat_light_flash(
+		parent,
+		world_pos + (dir.normalized() if dir.length_squared() > 0.001 else Vector2.RIGHT) * 10.0,
+		Color(1.0, 0.54, 0.28, 1.0) if is_heavy_w else Color(0.45, 0.84, 1.0, 1.0),
+		0.68 if is_heavy_w else 0.45,
+		0.95 if is_heavy_w else 0.72,
+		0.11 if is_heavy_w else 0.085
+	)
 	if wid == &"" and weapon_type != "unarmed" and GameStateStore.ref != null:
 		wid = GameStateStore.ref.equipped_weapon_id
 	var is_crystal: bool = wid == &"crystal_sword"
@@ -1499,6 +1631,14 @@ static func spawn_impact(
 	parent.add_child(vfx)
 	vfx.animation_finished.connect(vfx.queue_free)
 	vfx.play(&"hit_1" if is_crit else &"hit_0")
+	_spawn_combat_light_flash(
+		parent,
+		world_pos,
+		Color(1.0, 0.56, 0.26, 1.0) if is_crit else Color(0.46, 0.86, 1.0, 1.0),
+		0.88 if is_crit else 0.58,
+		1.15 if is_crit else 0.82,
+		0.13 if is_crit else 0.095
+	)
 
 	# Lapisan 2: efek piksel tajam khusus elemen / kelas senjata
 	if element_id == &"burn":
@@ -1663,6 +1803,8 @@ static func spawn_charge_spin(
 	if parent == null and behind_host == null:
 		return
 	var wid: StringName = weapon_id
+	if parent != null:
+		_spawn_combat_light_flash(parent, world_pos, Color(0.50, 0.88, 1.0, 1.0), 0.78, 1.25, 0.14)
 	if wid == &"" and weapon_type != "unarmed" and GameStateStore.ref != null:
 		wid = GameStateStore.ref.equipped_weapon_id
 	var is_crystal: bool = wid == &"crystal_sword"
@@ -1800,6 +1942,15 @@ static func spawn_aoe_ring(parent: Node, world_pos: Vector2, radius: float, ring
 static func spawn_skill_vfx(parent: Node, world_pos: Vector2, skill_id: StringName, radius: float, ring_color: Color) -> void:
 	if parent == null:
 		return
+	var sf_spells: SpriteFrames = _get_spell_frames()
+	if sf_spells.has_animation(skill_id):
+		var sp_vfx: SlashVfx = _make_sprite(sf_spells, world_pos, 6)
+		var sc: float = clampf(radius / 38.0, 0.95, 1.55) if skill_id in [&"venom", &"nova", &"holy"] else 1.15
+		sp_vfx.scale = Vector2(sc, sc)
+		parent.add_child(sp_vfx)
+		sp_vfx.animation_finished.connect(sp_vfx.queue_free)
+		sp_vfx.play(skill_id)
+		_spawn_combat_light_flash(parent, world_pos, ring_color, 0.85, maxf(1.0, sc * 1.15), 0.16)
 	if skill_id == &"fire":
 		var fx_f: PixelVfxCanvas = PixelVfxCanvas.new()
 		fx_f.mode = &"skill_fire"
@@ -2180,3 +2331,130 @@ static func spawn_enemy_death_vfx(
 			parent, world_pos, Vector2.UP, 12, PI, 54.0, 118.0,
 			[COL_WHITE, COL_GOLD_PALE, COL_GOLD_BRIGHT], 0.42, 6, 85.0, true, 2
 		)
+
+
+## VFX elemen air untuk Jamur Air (shroom): windup, dash (aqua rush), impact, & step.
+static func spawn_water_shroom_vfx(
+	parent: Node,
+	world_pos: Vector2,
+	phase: StringName,
+	dash_dir: Vector2 = Vector2.RIGHT
+) -> void:
+	if parent == null:
+		return
+	var d: Vector2 = dash_dir.normalized() if dash_dir.length_squared() > 0.001 else Vector2.RIGHT
+	const COL_FOAM: Color = Color(0.89, 0.98, 1.0, 1.0)
+	const COL_SPLASH: Color = Color(0.56, 0.89, 1.0, 1.0)
+	const COL_AQUA: Color = Color(0.36, 0.77, 0.93, 1.0)
+	const COL_DEEP: Color = Color(0.18, 0.53, 0.78, 1.0)
+
+	if phase == &"windup":
+		spawn_aoe_ring(parent, world_pos + Vector2(0.0, 2.0), 15.0, COL_AQUA)
+		var bub: PixelVfxCanvas = PixelVfxCanvas.new()
+		bub.mode = &"death_slime"
+		bub.position = (world_pos + Vector2(0.0, -6.0)).round()
+		bub.duration = 0.34
+		bub.z_index = 4
+		bub.primary_col = COL_FOAM
+		bub.secondary_col = COL_AQUA
+		for i: int in 4:
+			var ang: float = TAU * float(i) / 4.0 + 0.35
+			bub.motes.append({
+				"pos": Vector2(cos(ang) * 9.0, sin(ang) * 5.0),
+				"vel": Vector2(cos(ang) * 8.0, -24.0 - float(i % 2) * 7.0),
+				"grav": 0.0,
+				"drag": 2.2,
+				"rad": 2.6 + float(i % 2) * 0.6,
+				"life": 0.30,
+				"bubble": true,
+			})
+		parent.add_child(bub)
+	elif phase == &"dash":
+		var spray: PixelVfxCanvas = PixelVfxCanvas.new()
+		spray.mode = &"dust_puffs"
+		spray.position = (world_pos - d * 4.0).round()
+		spray.duration = 0.28
+		spray.z_index = 3
+		spray.primary_col = COL_FOAM
+		spray.secondary_col = COL_SPLASH
+		spray.accent_col = COL_DEEP
+		for i: int in 5:
+			var ang_d: float = (-d).angle() + lerpf(-0.68, 0.68, float(i) / 4.0)
+			var vel_d: Vector2 = Vector2(cos(ang_d), sin(ang_d) * 0.72) * (54.0 + float(i % 2) * 14.0)
+			spray.motes.append({
+				"pos": Vector2(cos(ang_d), sin(ang_d) * 0.55) * 3.0,
+				"vel": vel_d + Vector2(0.0, -8.0),
+				"rad": 3.0 if (i % 2 == 0) else 2.2,
+				"life": 0.24 + float(i % 2) * 0.03,
+				"drag": 4.2,
+			})
+		parent.add_child(spray)
+
+		var drops: PixelVfxCanvas = PixelVfxCanvas.new()
+		drops.mode = &"death_slime"
+		drops.position = (world_pos + Vector2(0.0, -6.0) + d * 4.0).round()
+		drops.duration = 0.30
+		drops.z_index = 4
+		drops.primary_col = COL_SPLASH
+		drops.secondary_col = COL_DEEP
+		for j: int in 5:
+			var ang_j: float = (-d).angle() + lerpf(-0.95, 0.95, float(j) / 4.0)
+			drops.motes.append({
+				"pos": Vector2.ZERO,
+				"vel": Vector2(cos(ang_j) * 46.0, sin(ang_j) * 26.0 - 26.0),
+				"grav": 140.0,
+				"drag": 1.6,
+				"life": 0.26 + float(j % 2) * 0.03,
+				"bubble": false,
+			})
+		parent.add_child(drops)
+	elif phase == &"impact":
+		spawn_aoe_ring(parent, world_pos + Vector2(0.0, 2.0), 18.0, COL_SPLASH)
+		var burst: PixelVfxCanvas = PixelVfxCanvas.new()
+		burst.mode = &"death_slime"
+		burst.position = (world_pos + Vector2(0.0, -4.0)).round()
+		burst.duration = 0.36
+		burst.z_index = 4
+		burst.primary_col = COL_SPLASH
+		burst.secondary_col = COL_DEEP
+		for i: int in 7:
+			var ang_b: float = TAU * float(i) / 7.0 + 0.2
+			burst.motes.append({
+				"pos": Vector2(cos(ang_b), sin(ang_b) * 0.55) * 3.0,
+				"vel": Vector2(cos(ang_b) * 48.0, sin(ang_b) * 24.0 - 38.0),
+				"grav": 160.0,
+				"drag": 1.9,
+				"life": 0.30 + float(i % 3) * 0.02,
+				"bubble": false,
+			})
+		for k: int in 3:
+			var ak: float = TAU * float(k) / 3.0 + 0.5
+			burst.motes.append({
+				"pos": Vector2(cos(ak) * 6.0, sin(ak) * 4.0),
+				"vel": Vector2(cos(ak) * 12.0, -20.0 - float(k) * 4.0),
+				"grav": 0.0,
+				"drag": 2.0,
+				"rad": 2.8,
+				"life": 0.32,
+				"bubble": true,
+			})
+		parent.add_child(burst)
+	elif phase == &"step":
+		var step_fx: PixelVfxCanvas = PixelVfxCanvas.new()
+		step_fx.mode = &"death_slime"
+		step_fx.position = (world_pos + Vector2(0.0, 2.0)).round()
+		step_fx.duration = 0.22
+		step_fx.z_index = 2
+		step_fx.primary_col = COL_SPLASH
+		step_fx.secondary_col = COL_AQUA
+		for s: int in 2:
+			var sx: float = -1.0 if s == 0 else 1.0
+			step_fx.motes.append({
+				"pos": Vector2(sx * 3.0, 0.0),
+				"vel": Vector2(sx * 16.0, -18.0),
+				"grav": 120.0,
+				"drag": 2.0,
+				"life": 0.20,
+				"bubble": false,
+			})
+		parent.add_child(step_fx)

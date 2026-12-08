@@ -5,7 +5,7 @@ extends Node2D
 
 enum PigeonState { GROUND, FLYING_AWAY, RETURNING }
 
-## Bentangan bunting & lentera kertas menempel tepat ke puncak tiang lampu (kpasar: y - 56; village: puncak sumur & lapak).
+## Bentangan bunting & lentera kertas menempel tepat ke puncak tiang lampu / cucuran teras (kpasar: y - 56; village: LampCenter ke Inn & teras Inn).
 const KPASAR_STRANDS: Array[Dictionary] = [
 	{"a": Vector2(695.0, 479.0), "b": Vector2(905.0, 479.0), "sag": 13.0, "flags": 13, "lanterns": 5},
 	{"a": Vector2(695.0, 649.0), "b": Vector2(905.0, 649.0), "sag": 13.0, "flags": 13, "lanterns": 5},
@@ -14,8 +14,8 @@ const KPASAR_STRANDS: Array[Dictionary] = [
 ]
 
 const VILLAGE_STRANDS: Array[Dictionary] = [
-	{"a": Vector2(440.0, 267.0), "b": Vector2(512.0, 308.0), "sag": 8.0, "flags": 7, "lanterns": 3},
-	{"a": Vector2(512.0, 308.0), "b": Vector2(622.0, 256.0), "sag": 9.0, "flags": 8, "lanterns": 3},
+	{"a": Vector2(628.0, 424.0), "b": Vector2(772.0, 424.0), "sag": 8.0, "flags": 9, "lanterns": 4},
+	{"a": Vector2(460.0, 542.0), "b": Vector2(588.0, 444.0), "sag": 10.0, "flags": 8, "lanterns": 3},
 ]
 
 const KPASAR_PIGEONS: Array[Vector2] = [
@@ -27,10 +27,10 @@ const KPASAR_PIGEONS: Array[Vector2] = [
 ]
 
 const VILLAGE_PIGEONS: Array[Vector2] = [
-	Vector2(484.0, 316.0),
-	Vector2(512.0, 294.0),
-	Vector2(536.0, 396.0),
-	Vector2(482.0, 392.0),
+	Vector2(484.0, 608.0),
+	Vector2(512.0, 588.0),
+	Vector2(536.0, 686.0),
+	Vector2(482.0, 682.0),
 ]
 
 const FLAG_COLORS: Array[Color] = [

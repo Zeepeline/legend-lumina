@@ -4,6 +4,16 @@ extends StaticBody2D
 
 const PEEK_SHADER: Shader = preload("res://systems/world/peek_through.gdshader")
 const CURTAIN_SHADER: Shader = preload("res://systems/world/curtain_sway.gdshader")
+## Irisan vertikal Full Arch Kincir Angin (200x258) agar Y-sort mengikuti dasar miring oktagonal & gudang kiri.
+const WINDMILL_Y_SLICES: Array[Vector3i] = [
+	Vector3i(0, 48, -44),   # Gudang gandum kiri (-100..-52)
+	Vector3i(48, 16, -20),  # Karung tepung & palet kiri (-52..-36)
+	Vector3i(64, 88, -1),   # Tangga batu & pintu lengkung depan (-36..+52)
+	Vector3i(152, 10, -21), # Dinding miring oktagonal kanan 1 (+52..+62)
+	Vector3i(162, 10, -28), # Dinding miring oktagonal kanan 2 (+62..+72)
+	Vector3i(172, 10, -36), # Dinding miring oktagonal kanan 3 (+72..+82)
+	Vector3i(182, 18, -44), # Sudut batu oktagonal kanan (+82..+100)
+]
 static var _curtain_mat_pool: Array[ShaderMaterial] = []
 
 @onready var sprite: Sprite2D = get_node_or_null("Sprite2D") as Sprite2D
@@ -12,9 +22,13 @@ static var _curtain_mat_pool: Array[ShaderMaterial] = []
 var _fade_tween: Tween = null
 var _peek_mat: ShaderMaterial = null
 var _peek_val: float = 0.0
+var _y_sort_slices: Array[Sprite2D] = []
+var _rotor_ref: WindmillRotor = null
 var _window_glow: Sprite2D = null
+var _window_glow_nodes: Array[Sprite2D] = []
 var _porch_light: Sprite2D = null
 var _curtain_overlay: Sprite2D = null
+var _curtain_nodes: Array[Sprite2D] = []
 var _interior_audio: AudioStreamPlayer2D = null
 var _vis_notifier: VisibleOnScreenNotifier2D = null
 var _on_screen: bool = true
@@ -31,9 +45,10 @@ func _ready() -> void:
 	if fade_area != null:
 		fade_area.body_entered.connect(_on_fade_entered)
 		fade_area.body_exited.connect(_on_fade_exited)
-	_setup_night_lights()
 	_setup_animated_rig()
+	_setup_night_lights()
 	if not (self is SproutTree):
+		BuildingGroundPolish.attach_to_building_prop(self, sprite)
 		NightLightFx.ensure_occluders_for_body(self)
 	if _has_night_fx():
 		_setup_visibility_culling()
@@ -122,25 +137,8 @@ func _setup_night_lights() -> void:
 	_light_seed = "%s|%d|%d" % [String(name), int(roundf(position.x / 8.0)), int(roundf(position.y / 8.0))]
 	_light_profile = NightLightFx.classify_building_light_profile(tex_path + "|" + scene_file_path, String(name))
 	_light_tint = NightLightFx.building_warm_tint(_light_seed)
-	var wtex: Texture2D = NightLightFx.window_glow_for(sprite.texture)
-	if wtex != null:
-		_window_glow = Sprite2D.new()
-		_window_glow.name = "WindowGlow"
-		_window_glow.texture = wtex
-		_window_glow.offset = sprite.offset
-		_window_glow.material = NightLightFx.unshaded_material()
-		var wg_tint: Color = Color.WHITE.lerp(_light_tint, 0.35)
-		_window_glow.modulate = Color(wg_tint.r, wg_tint.g, wg_tint.b, 0.0)
-		_window_glow.visible = false
-		sprite.add_child(_window_glow)
-		_curtain_overlay = Sprite2D.new()
-		_curtain_overlay.name = "CurtainSway"
-		_curtain_overlay.texture = wtex
-		_curtain_overlay.offset = sprite.offset
-		_curtain_overlay.material = _get_pooled_curtain_mat(float(abs(name.hash()) % 628) / 100.0)
-		_curtain_overlay.modulate.a = 0.0
-		_curtain_overlay.visible = false
-		sprite.add_child(_curtain_overlay)
+	# Window glow scan runs off the main thread (was a 30-230 ms hitch per building on chunk load).
+	NightLightFx.request_window_glow(sprite.texture, _on_window_glow_ready)
 	_porch_light = Sprite2D.new()
 	_porch_light.name = "PorchLight"
 	_porch_light.position = Vector2(0.0, -10.0)
@@ -154,15 +152,84 @@ func _setup_night_lights() -> void:
 	_setup_interior_audio()
 
 
+func _add_window_fx_pair(
+	parent_sp: Sprite2D,
+	wtex: Texture2D,
+	wg_tint: Color,
+	cmat: ShaderMaterial,
+	use_region: bool
+) -> void:
+	var wg: Sprite2D = Sprite2D.new()
+	wg.name = "WindowGlow"
+	wg.texture = wtex
+	wg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	wg.centered = parent_sp.centered
+	wg.flip_h = parent_sp.flip_h
+	wg.offset = parent_sp.offset
+	if use_region:
+		wg.region_enabled = true
+		wg.region_rect = parent_sp.region_rect
+	wg.material = NightLightFx.unshaded_material()
+	wg.modulate = Color(wg_tint.r, wg_tint.g, wg_tint.b, 0.0)
+	wg.visible = false
+	parent_sp.add_child(wg)
+	_window_glow_nodes.append(wg)
+
+	var co: Sprite2D = Sprite2D.new()
+	co.name = "CurtainSway"
+	co.texture = wtex
+	co.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	co.centered = parent_sp.centered
+	co.flip_h = parent_sp.flip_h
+	co.offset = parent_sp.offset
+	if use_region:
+		co.region_enabled = true
+		co.region_rect = parent_sp.region_rect
+	co.material = cmat
+	co.modulate.a = 0.0
+	co.visible = false
+	parent_sp.add_child(co)
+	_curtain_nodes.append(co)
+
+
+func _on_window_glow_ready(wtex: Texture2D) -> void:
+	if wtex == null or sprite == null or not is_instance_valid(sprite) or _window_glow != null:
+		return
+	var wg_tint: Color = Color.WHITE.lerp(_light_tint, 0.35)
+	var cmat: ShaderMaterial = _get_pooled_curtain_mat(float(abs(name.hash()) % 628) / 100.0)
+	if not _y_sort_slices.is_empty():
+		for sl: Sprite2D in _y_sort_slices:
+			_add_window_fx_pair(sl, wtex, wg_tint, cmat, true)
+	else:
+		_add_window_fx_pair(sprite, wtex, wg_tint, cmat, false)
+	if not _window_glow_nodes.is_empty():
+		_window_glow = _window_glow_nodes[0]
+	if not _curtain_nodes.is_empty():
+		_curtain_overlay = _curtain_nodes[0]
+	if is_inside_tree() and GameStateStore.ref != null:
+		var k: float = _compute_light_factor(GameStateStore.ref.world_hour)
+		var is_on: bool = k > 0.02
+		for wg: Sprite2D in _window_glow_nodes:
+			wg.visible = is_on
+			wg.modulate.a = k * 0.92
+		for co: Sprite2D in _curtain_nodes:
+			co.visible = is_on
+			co.modulate.a = k
+
+
 func _setup_animated_rig() -> void:
 	if sprite == null or sprite.texture == null:
 		return
 	var lp: String = (sprite.texture.resource_path + "|" + scene_file_path).to_lower()
-	if lp.contains("sp_b_windmill") and get_node_or_null("WindmillRotor") == null:
-		# Poros kayu di sp_b_windmill.png (116x140, offset y=-70) berada tepat di y = -63 dari pangkal.
-		var rotor: WindmillRotor = WindmillRotor.new()
-		rotor.position = Vector2(0.0, -63.0)
-		add_child(rotor)
+	if lp.contains("sp_b_windmill"):
+		var rotor: WindmillRotor = get_node_or_null("WindmillRotor") as WindmillRotor
+		if rotor == null:
+			# Poros kayu-besi pada sp_b_windmill.png Full Arch (200x258, offset y=-129) berada di (15, -164) dari alas.
+			rotor = WindmillRotor.new()
+			rotor.position = Vector2(15.0, -164.0)
+			add_child(rotor)
+		_rotor_ref = rotor
+		_setup_octagonal_y_sort_slices()
 	elif (lp.ends_with("/fountain.png") or lp.contains("sp_b_acad_fountain")) and get_node_or_null("FountainWaterRig") == null:
 		var fw: FountainWaterRig = FountainWaterRig.new()
 		fw.name = "FountainWaterRig"
@@ -179,27 +246,27 @@ func _setup_chimney_smoke(lp: String) -> void:
 	var chimney_pos: Vector2 = Vector2.ZERO
 	var is_forge: bool = false
 	if lp.contains("/sp_house_thatch.png"):
-		chimney_pos = Vector2(35.0, -142.0)
+		chimney_pos = Vector2(20.0, -118.0)
 	elif lp.contains("/sp_house_thatch_l.png"):
-		chimney_pos = Vector2(-4.0, -162.0)
+		chimney_pos = Vector2(-52.0, -140.0)
 	elif lp.contains("/sp_housea.png"):
-		chimney_pos = Vector2(-35.0, -142.0)
+		chimney_pos = Vector2(-30.0, -126.0)
 	elif lp.contains("/sp_house_brown_cottage.png") or lp.contains("/sp_house_red_cottage.png"):
 		chimney_pos = Vector2(35.0, -140.0)
 	elif lp.contains("/sp_blacksmith_forge.png"):
-		chimney_pos = Vector2(32.0, -149.0)
+		chimney_pos = Vector2(46.0, -156.0)
 		is_forge = true
 	elif lp.contains("/sp_blacksmith_thatch.png"):
-		chimney_pos = Vector2(34.0, -150.0)
+		chimney_pos = Vector2(37.0, -150.0)
 		is_forge = true
 	elif lp.contains("/sp_b_tavern.png"):
 		chimney_pos = Vector2(31.0, -143.0)
 	elif lp.contains("sp_b_barakbayaran.png"):
 		chimney_pos = Vector2(27.0, -104.0)
 	elif lp.contains("sp_houseb.png"):
-		chimney_pos = Vector2(-28.0, -150.0)
+		chimney_pos = Vector2(-28.0, -127.0)
 	elif lp.contains("sp_housec.png"):
-		chimney_pos = Vector2(32.0, -164.0)
+		chimney_pos = Vector2(29.0, -134.0)
 	elif lp.contains("bld_main.png"):
 		chimney_pos = Vector2(126.0, -368.0)
 	elif lp.contains("bld_forge.png"):
@@ -207,16 +274,26 @@ func _setup_chimney_smoke(lp: String) -> void:
 		is_forge = true
 	elif lp.contains("bld_canteen.png"):
 		chimney_pos = Vector2(80.0, -196.0)
+	elif lp.contains("bld_house.png"):
+		chimney_pos = Vector2(50.0, -171.0)
+	elif lp.contains("city_basic_townhouse"):
+		chimney_pos = Vector2(-45.0, -171.0)
+	elif lp.contains("city_basic_shop"):
+		chimney_pos = Vector2(46.0, -171.0)
 	elif lp.contains("city_service_bakery"):
-		chimney_pos = Vector2(45.0, -177.0)
+		chimney_pos = Vector2(50.0, -161.0)
 	elif lp.contains("city_service_inn"):
-		chimney_pos = Vector2(-49.0, -181.0)
+		chimney_pos = Vector2(-50.0, -171.0)
+	elif lp.contains("city_service_apothecary"):
+		chimney_pos = Vector2(-50.0, -169.0)
+	elif lp.contains("city_service_carpenter"):
+		chimney_pos = Vector2(-54.0, -169.0)
 	elif lp.contains("sp_b_wide_townhouse.png"):
-		chimney_pos = Vector2(-54.0, -174.0)
+		chimney_pos = Vector2(-51.0, -164.0)
 	elif lp.contains("sp_b_corner_l_house.png"):
-		chimney_pos = Vector2(37.0, -174.0)
+		chimney_pos = Vector2(45.0, -150.0)
 	elif lp.contains("sp_b_industrial_row.png"):
-		chimney_pos = Vector2(42.0, -168.0)
+		chimney_pos = Vector2(51.0, -160.0)
 	else:
 		return
 	if sprite.flip_h:
@@ -235,26 +312,32 @@ func _setup_shop_sign(lp: String) -> void:
 	var sign_pos: Vector2 = Vector2.ZERO
 	var face_left: bool = false
 	var nl: String = name.to_lower()
-	if lp.contains("/sp_blacksmith_thatch.png") or lp.contains("/sp_blacksmith_forge.png"):
+	if lp.contains("/sp_blacksmith_thatch.png"):
 		sign_id = &"blacksmith"
-		sign_pos = Vector2(-60.0, -56.0)
+		sign_pos = Vector2(-56.0, -52.0)
+		face_left = true
+	elif lp.contains("/sp_blacksmith_forge.png"):
+		sign_id = &"blacksmith"
+		sign_pos = Vector2(-74.0, -64.0)
 		face_left = true
 	elif lp.contains("city_service_inn"):
 		sign_id = &"inn"
-		sign_pos = Vector2(65.0, -68.0)
+		sign_pos = Vector2(76.0, -64.0)
 	elif lp.contains("sp_b_tavern.png"):
 		sign_id = &"inn"
 		sign_pos = Vector2(92.0, -62.0)
 	elif lp.contains("/sp_house_thatch_l.png") and nl.contains("inn"):
 		sign_id = &"inn"
-		sign_pos = Vector2(-68.0, -54.0)
+		sign_pos = Vector2(-62.0, -52.0)
 		face_left = true
 	elif lp.contains("city_service_bakery"):
 		sign_id = &"food"
-		sign_pos = Vector2(63.0, -62.0)
+		sign_pos = Vector2(-58.0, -68.0)
+		face_left = true
 	elif lp.contains("city_basic_shop") or lp.contains("city_service_apothecary"):
 		sign_id = &"general"
-		sign_pos = Vector2(62.0, -62.0)
+		sign_pos = Vector2(-68.0, -62.0)
+		face_left = true
 	else:
 		return
 	if sprite.flip_h:
@@ -296,15 +379,17 @@ func _apply_night_immediate(hour: float) -> void:
 	var k: float = _compute_light_factor(hour)
 	var is_on: bool = k > 0.02
 	_want_porch_on = is_on
-	if _window_glow != null:
-		_window_glow.visible = is_on
-		_window_glow.modulate.a = k * 0.92
+	for wg: Sprite2D in _window_glow_nodes:
+		if is_instance_valid(wg):
+			wg.visible = is_on
+			wg.modulate.a = k * 0.92
 	if _porch_light != null:
 		_porch_light.visible = is_on and _on_screen
 		_porch_light.modulate = Color(_light_tint.r, _light_tint.g, _light_tint.b, k * 0.36)
-	if _curtain_overlay != null:
-		_curtain_overlay.visible = is_on
-		_curtain_overlay.modulate.a = k
+	for co: Sprite2D in _curtain_nodes:
+		if is_instance_valid(co):
+			co.visible = is_on
+			co.modulate.a = k
 	if _interior_audio != null:
 		_interior_audio.volume_db = lerpf(-32.0, -24.0, k)
 
@@ -321,15 +406,17 @@ func _on_time_changed(hour: float) -> void:
 	if _light_tween != null and _light_tween.is_valid():
 		_light_tween.kill()
 	_light_tween = create_tween().set_parallel(true)
-	if _window_glow != null:
-		_window_glow.visible = is_on or _window_glow.modulate.a > 0.01
-		_light_tween.tween_property(_window_glow, "modulate:a", k * 0.92, 1.15)
+	for wg: Sprite2D in _window_glow_nodes:
+		if is_instance_valid(wg):
+			wg.visible = is_on or wg.modulate.a > 0.01
+			_light_tween.tween_property(wg, "modulate:a", k * 0.92, 1.15)
 	if _porch_light != null:
 		_porch_light.visible = (is_on or _porch_light.modulate.a > 0.01) and _on_screen
 		_light_tween.tween_property(_porch_light, "modulate:a", k * 0.36, 1.0)
-	if _curtain_overlay != null:
-		_curtain_overlay.visible = is_on
-		_light_tween.tween_property(_curtain_overlay, "modulate:a", k, 1.35)
+	for co: Sprite2D in _curtain_nodes:
+		if is_instance_valid(co):
+			co.visible = is_on
+			_light_tween.tween_property(co, "modulate:a", k, 1.35)
 	if _interior_audio != null:
 		_light_tween.tween_property(_interior_audio, "volume_db", lerpf(-32.0, -24.0, k), 1.2)
 
@@ -344,18 +431,62 @@ func _on_fade_exited(body: Node) -> void:
 		_set_peek_state(false)
 
 
+func _setup_octagonal_y_sort_slices() -> void:
+	if sprite == null or sprite.texture == null or not _y_sort_slices.is_empty():
+		return
+	if sprite.texture.get_width() != 200 or sprite.texture.get_height() != 258:
+		return
+	y_sort_enabled = true
+	# Sembunyikan gambar dasar tanpa mematikan sprite.visible agar WindowGlow & CurtainSway malam tetap tampil.
+	sprite.self_modulate.a = 0.0
+	for i: int in WINDMILL_Y_SLICES.size():
+		var spec: Vector3i = WINDMILL_Y_SLICES[i]
+		var sl: Sprite2D = Sprite2D.new()
+		sl.name = "WindmillYSlice_%d" % i
+		sl.texture = sprite.texture
+		sl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sl.region_enabled = true
+		sl.region_rect = Rect2(float(spec.x), 0.0, float(spec.y), 258.0)
+		sl.centered = true
+		var cx: float = float(spec.x) + float(spec.y) * 0.5 - 100.0
+		if sprite.flip_h:
+			sl.flip_h = true
+			cx = -cx
+		var y_base: float = float(spec.z)
+		sl.position = Vector2(cx, y_base)
+		sl.offset = Vector2(0.0, -129.0 - y_base)
+		add_child(sl)
+		_y_sort_slices.append(sl)
+
+
+func _peek_target_sprites() -> Array[Sprite2D]:
+	var targets: Array[Sprite2D] = []
+	if not _y_sort_slices.is_empty():
+		targets.append_array(_y_sort_slices)
+	elif sprite != null:
+		targets.append(sprite)
+	if _rotor_ref != null and is_instance_valid(_rotor_ref):
+		targets.append(_rotor_ref)
+	return targets
+
+
 func _set_peek_state(active: bool) -> void:
 	if sprite == null or not is_inside_tree():
 		return
+	var targets: Array[Sprite2D] = _peek_target_sprites()
+	if targets.is_empty():
+		return
+	var lead: Sprite2D = targets[0]
 	var high: bool = GameStateStore.ref == null or GameStateStore.ref.visual_quality_high
-	if high and (sprite.material == null or sprite.material == _peek_mat):
+	if high and (lead.material == null or lead.material == _peek_mat):
 		if _peek_mat == null:
 			_peek_mat = ShaderMaterial.new()
 			_peek_mat.shader = PEEK_SHADER
 			_peek_mat.set_shader_parameter(&"radius_px", 26.0)
 			_peek_mat.set_shader_parameter(&"cutout_amount", 0.0)
-		sprite.material = _peek_mat
-		sprite.modulate.a = 1.0
+		for sp: Sprite2D in targets:
+			sp.material = _peek_mat
+			sp.modulate.a = 1.0
 		if _fade_tween != null and _fade_tween.is_valid():
 			_fade_tween.kill()
 		_fade_tween = create_tween()
@@ -373,7 +504,11 @@ func _apply_peek_val(v: float) -> void:
 func _tween_alpha(target_a: float) -> void:
 	if sprite == null or not is_inside_tree():
 		return
+	var targets: Array[Sprite2D] = _peek_target_sprites()
+	if targets.is_empty():
+		return
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
-	_fade_tween = create_tween()
-	_fade_tween.tween_property(sprite, "modulate:a", target_a, 0.16)
+	_fade_tween = create_tween().set_parallel(true)
+	for sp: Sprite2D in targets:
+		_fade_tween.tween_property(sp, "modulate:a", target_a, 0.16)

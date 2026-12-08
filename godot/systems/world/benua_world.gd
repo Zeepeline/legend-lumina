@@ -9,10 +9,15 @@ const PROP_SWAY_SHADER: Shader = preload("res://systems/world/prop_sway.gdshader
 const SHIMMER_SHADER: Shader = preload("res://systems/world/shimmer_glow.gdshader")
 const NOTICE_BOARD_TEX: Texture2D = preload("res://assets/art/props/gpt_city_board.png")
 const SIGNPOST_TEX: Texture2D = preload("res://assets/art/props/prop_signpost.png")
-const OUTDOOR_CAMERA_ZOOM: float = 0.70
+const OUTDOOR_CAMERA_ZOOM: float = 0.75
 const STREAM_LOAD_DIST: float = 620.0
 const STREAM_UNLOAD_DIST: float = 920.0
 const STREAM_CHECK_INTERVAL: float = 0.25
+## Regions inside this distance are read from disk on a background thread ahead of time,
+## so crossing STREAM_LOAD_DIST only instantiates (no 75-280 ms disk read on the main thread).
+const STREAM_PRELOAD_DIST: float = 1100.0
+## Below this distance a region still loading in the background is finished synchronously.
+const STREAM_FORCE_SYNC_DIST: float = 240.0
 
 static var _shimmer_pond_mat: ShaderMaterial = null
 static var _shimmer_lab_mat: ShaderMaterial = null
@@ -45,6 +50,7 @@ var _loaded_chunks: Dictionary = {}
 var _active_region: StringName = &""
 var _player: Node2D = null
 var _stream_timer: float = 0.0
+var _preload_paths: Dictionary = {}
 var _initialized: bool = false
 var _caravan_pos: Vector2 = CARAVAN_ROUTE[0]
 var _caravan_dir: Vector2 = Vector2.LEFT
@@ -58,6 +64,7 @@ var _caravan_greet_cd: float = 0.0
 var _caravan_greet_timer: float = 0.0
 var _caravan_greet_label: Label = null
 var _caravan_bubble: NpcChatBubble = null
+var _cached_title_screen: Control = null
 var _npc_sim: NpcWorldSim = null
 var _commuter_nodes: Dictionary = {}
 
@@ -67,8 +74,28 @@ func _ready() -> void:
 	y_sort_enabled = true
 	set_meta("is_indoor", false)
 	set_meta("is_dark_cave", false)
-	set_meta("camera_zoom", OUTDOOR_CAMERA_ZOOM)
+	var init_zoom: float = GameStateStore.ref.get_outdoor_camera_zoom() if GameStateStore.ref != null else OUTDOOR_CAMERA_ZOOM
+	set_meta("camera_zoom", init_zoom)
 	_ensure_structure()
+	if EventsBus.ref != null and not EventsBus.ref.camera_zoom_changed.is_connected(_on_camera_zoom_changed):
+		EventsBus.ref.camera_zoom_changed.connect(_on_camera_zoom_changed)
+
+
+func _exit_tree() -> void:
+	if EventsBus.ref != null and EventsBus.ref.camera_zoom_changed.is_connected(_on_camera_zoom_changed):
+		EventsBus.ref.camera_zoom_changed.disconnect(_on_camera_zoom_changed)
+	_drain_preloads()
+
+
+func _drain_preloads() -> void:
+	for pk: Variant in _preload_paths.keys().duplicate():
+		var p_path: String = str(_preload_paths[pk])
+		if not p_path.is_empty():
+			var p_st: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(p_path)
+			if p_st == ResourceLoader.THREAD_LOAD_IN_PROGRESS or p_st == ResourceLoader.THREAD_LOAD_LOADED:
+				ResourceLoader.load_threaded_get(p_path)
+		_preload_paths.erase(pk)
+	_preload_paths.clear()
 
 
 func _ensure_structure() -> void:
@@ -158,15 +185,25 @@ func get_loaded_region_ids() -> Array[StringName]:
 func update_streaming_at(world_pos: Vector2, max_loads: int = -1) -> void:
 	_ensure_structure()
 	var pending: Array[Array] = []
+	var streaming: bool = max_loads > 0
 	for k: Variant in WorldLayout.REGIONS.keys():
 		var rid: StringName = k
 		var r: Rect2i = WorldLayout.REGIONS[rid]["rect"]
 		var d: float = WorldLayout.distance_to_rect(world_pos, r)
 		if d <= STREAM_LOAD_DIST:
 			if not _loaded_chunks.has(rid):
-				pending.append([d, rid])
+				# While walking, wait for the background read unless the player is already close.
+				if not streaming or d <= STREAM_FORCE_SYNC_DIST or _preload_ready(rid):
+					pending.append([d, rid])
+				else:
+					_request_preload(rid)
 		elif d > STREAM_UNLOAD_DIST and rid != _active_region:
 			_unload_region(rid)
+		if streaming and not _loaded_chunks.has(rid):
+			if d <= STREAM_PRELOAD_DIST:
+				_request_preload(rid)
+			else:
+				_drop_preload(rid)
 	if pending.is_empty():
 		return
 	if max_loads > 0 and pending.size() > max_loads:
@@ -180,9 +217,12 @@ func update_streaming_at(world_pos: Vector2, max_loads: int = -1) -> void:
 
 
 func cleanup() -> void:
+	if EventsBus.ref != null and EventsBus.ref.camera_zoom_changed.is_connected(_on_camera_zoom_changed):
+		EventsBus.ref.camera_zoom_changed.disconnect(_on_camera_zoom_changed)
 	for k: Variant in _loaded_chunks.keys().duplicate():
 		_unload_region(k as StringName)
 	_loaded_chunks.clear()
+	_drain_preloads()
 	for cid: Variant in _commuter_nodes.keys().duplicate():
 		var cnode: NpcActor = _commuter_nodes[cid] as NpcActor
 		if cnode != null and is_instance_valid(cnode):
@@ -228,8 +268,19 @@ func get_caravan_greeting() -> String:
 	return "Permisi, karavan kembali ke desa!"
 
 
+func _is_title_screen_open() -> bool:
+	if _cached_title_screen == null or not is_instance_valid(_cached_title_screen):
+		if is_inside_tree() and get_tree() != null:
+			_cached_title_screen = get_tree().root.find_child("TitleScreen", true, false) as Control
+	return _cached_title_screen != null and _cached_title_screen.visible
+
+
 func _show_caravan_greeting(txt: String) -> void:
 	if DisplayServer.get_name() == "headless" or _caravan_node == null:
+		return
+	if _is_title_screen_open():
+		if _caravan_bubble != null and is_instance_valid(_caravan_bubble):
+			_caravan_bubble.hide_bubble()
 		return
 	if _caravan_bubble == null or not is_instance_valid(_caravan_bubble):
 		_caravan_bubble = NpcChatBubble.new()
@@ -244,7 +295,7 @@ func _update_caravan(delta: float, player_pos: Vector2) -> void:
 		_caravan_greet_cd = maxf(0.0, _caravan_greet_cd - delta)
 	if _caravan_greet_timer > 0.0:
 		_caravan_greet_timer -= delta
-		if _caravan_greet_timer <= 0.0 and _caravan_bubble != null and is_instance_valid(_caravan_bubble):
+		if (_caravan_greet_timer <= 0.0 or _is_title_screen_open()) and _caravan_bubble != null and is_instance_valid(_caravan_bubble):
 			_caravan_bubble.hide_bubble()
 	var walking: bool = false
 	var dist: float = _caravan_pos.distance_to(player_pos)
@@ -314,12 +365,14 @@ func _update_caravan(delta: float, player_pos: Vector2) -> void:
 
 
 func _on_caravan_interacted(_by: Node) -> void:
-	_show_caravan_greeting("Silakan pilih bekal atau tumpangan kereta!")
+	_show_caravan_greeting("Silakan pilih rute atau barter kafilah!")
 	if EventsBus.ref != null:
-		var items: Array[StringName] = [
-			&"potion", &"hi_potion", &"ether", &"bread_mila", &"honey", &"ore", &"shard",
-		]
-		EventsBus.ref.shop_requested.emit(&"caravan", "ui_shop_caravan", items)
+		var origin_rid: StringName = WorldLayout.region_at(_caravan_pos)
+		if origin_rid == &"" and GameStateStore.ref != null:
+			origin_rid = WorldLayout.id_from_path(GameStateStore.ref.current_map)
+		if origin_rid == &"":
+			origin_rid = &"road"
+		EventsBus.ref.caravan_requested.emit(origin_rid, tr("npc_kafilah_name"))
 
 
 func _on_region_crossed(new_rid: StringName) -> void:
@@ -337,13 +390,19 @@ func _on_region_crossed(new_rid: StringName) -> void:
 		EventsBus.ref.map_changed.emit(new_path, &"seamless")
 
 
+func _on_camera_zoom_changed(_zoom_val: float) -> void:
+	_apply_continent_camera()
+
+
 func _apply_continent_camera() -> void:
+	var z: float = GameStateStore.ref.get_outdoor_camera_zoom() if GameStateStore.ref != null else OUTDOOR_CAMERA_ZOOM
+	set_meta("camera_zoom", z)
 	if _player == null or not is_instance_valid(_player):
 		return
 	if _player.has_method("set_camera_zoom"):
-		_player.call("set_camera_zoom", Vector2(OUTDOOR_CAMERA_ZOOM, OUTDOOR_CAMERA_ZOOM))
+		_player.call("set_camera_zoom", Vector2(z, z))
 	if _player.has_method("set_camera_limits"):
-		_player.call("set_camera_limits", WorldLayout.continent_bounds(), OUTDOOR_CAMERA_ZOOM)
+		_player.call("set_camera_limits", WorldLayout.continent_bounds(), z)
 
 
 func _load_region(rid: StringName) -> void:
@@ -355,7 +414,13 @@ func _load_region(rid: StringName) -> void:
 	var map_path: String = str(reg.get("path", ""))
 	if map_path.is_empty():
 		return
-	var res: Resource = ResourceLoader.load(map_path)
+	var res: Resource = null
+	if _preload_paths.has(rid):
+		# Blocks only if the background read has not finished yet (close-range fallback).
+		res = ResourceLoader.load_threaded_get(map_path)
+		_preload_paths.erase(rid)
+	if res == null:
+		res = ResourceLoader.load(map_path)
 	if res == null or not res is PackedScene:
 		push_error("BenuaWorld: gagal memuat wilayah '%s'" % map_path)
 		return
@@ -378,6 +443,36 @@ func _load_region(rid: StringName) -> void:
 	_chunks_root.add_child(chunk)
 	_loaded_chunks[rid] = chunk
 	_restore_chunk_npcs(chunk, rid)
+
+
+func _region_path(rid: StringName) -> String:
+	return str(WorldLayout.get_region(rid).get("path", ""))
+
+
+func _request_preload(rid: StringName) -> void:
+	if _preload_paths.has(rid) or _loaded_chunks.has(rid):
+		return
+	var path: String = _region_path(rid)
+	if path.is_empty():
+		return
+	if ResourceLoader.load_threaded_request(path) == OK:
+		_preload_paths[rid] = path
+
+
+func _preload_ready(rid: StringName) -> bool:
+	if not _preload_paths.has(rid):
+		return false
+	return ResourceLoader.load_threaded_get_status(str(_preload_paths[rid])) != ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+
+func _drop_preload(rid: StringName) -> void:
+	if not _preload_paths.has(rid):
+		return
+	var path: String = str(_preload_paths[rid])
+	# Only collect finished reads; an in-progress one is collected on a later tick.
+	if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		ResourceLoader.load_threaded_get(path)
+		_preload_paths.erase(rid)
 
 
 func _void_tree_variant(rid: StringName) -> String:
@@ -703,8 +798,8 @@ func _attach_readable_props(chunk: Node2D, region_id: StringName) -> void:
 			if gate_board != null and gate_board.get_node_or_null("ReadableProp") == null:
 				_add_readable_area(gate_board, &"board_city", "ui_board_city", true, PackedStringArray(["board_city_1", "board_city_2", "board_city_3"]))
 		&"village":
-			_spawn_readable_prop(ysorted, "VillageNoticeBoard", NOTICE_BOARD_TEX, Vector2(560.0, 274.0), Vector2(28.0, 10.0), &"board_village", "ui_board_village", true, PackedStringArray(["board_vil_1", "board_vil_2", "board_vil_3"]))
-			_spawn_readable_prop(ysorted, "VillageSignpost", SIGNPOST_TEX, Vector2(544.0, 616.0), Vector2(14.0, 8.0), &"sign_village", "ui_signpost_title", false, PackedStringArray(["sign_village_1"]))
+			_spawn_readable_prop(ysorted, "VillageNoticeBoard", NOTICE_BOARD_TEX, Vector2(562.0, 586.0), Vector2(28.0, 10.0), &"board_village", "ui_board_village", true, PackedStringArray(["board_vil_1", "board_vil_2", "board_vil_3"]))
+			_spawn_readable_prop(ysorted, "VillageSignpost", SIGNPOST_TEX, Vector2(548.0, 910.0), Vector2(14.0, 8.0), &"sign_village", "ui_signpost_title", false, PackedStringArray(["sign_village_1"]))
 		&"kpasar":
 			_spawn_readable_prop(ysorted, "MarketNoticeBoard", NOTICE_BOARD_TEX, Vector2(792.0, 618.0), Vector2(28.0, 10.0), &"board_market", "ui_board_market", true, PackedStringArray(["board_mkt_1", "board_mkt_2", "board_mkt_3"]))
 		&"kakademi":
