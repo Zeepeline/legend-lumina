@@ -111,10 +111,12 @@ func _test_city_district_integrity() -> void:
 			var arena: Node = ysorted.get_node_or_null("ArenaHall")
 			_check(arena != null, "kbawah memiliki ArenaHall")
 			if arena != null:
-				var aspr: Sprite2D = arena.get_node_or_null("Sprite2D") as Sprite2D
+				var aspr: Sprite2D = arena.get_node_or_null(^"Body/Sprite2D") as Sprite2D
+				if aspr == null:
+					aspr = arena.get_node_or_null(^"Sprite2D") as Sprite2D
 				_check(
-					aspr != null and aspr.texture != null and aspr.texture.resource_path.ends_with("sp_b_arena_hall.png"),
-					"ArenaHall memakai sp_b_arena_hall.png (bukan baling-baling kincir)"
+					aspr != null and aspr.texture != null and (aspr.texture.resource_path.ends_with("kbw_arena_body.png") or aspr.texture.resource_path.ends_with("sp_b_arena_hall.png")),
+					"ArenaHall memakai aset arena resmi (bukan baling-baling kincir)"
 				)
 
 		if rid in ["kgate", "kpasar", "kpermukiman", "kbawah"] and ysorted != null:

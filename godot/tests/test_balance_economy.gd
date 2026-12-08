@@ -67,7 +67,27 @@ func _process(_delta: float) -> bool:
 	var fish: ItemData = ItemDatabase.get_item(&"fish")
 	var gfish: ItemData = ItemDatabase.get_item(&"grilled_fish")
 	var pelt: ItemData = ItemDatabase.get_item(&"pelt")
+	var ore: ItemData = ItemDatabase.get_item(&"ore")
+	var shard: ItemData = ItemDatabase.get_item(&"shard")
 	_assert(pelt != null and pelt.price > 0 and pelt.sell_price > 0, "pelt memiliki harga beli & jual > 0")
+	_assert(ore != null and ore.price >= ore.sell_price * 2 and ore.sell_price == 9, "ore memiliki harga beli wajar >= 2x sell_price (%d vs %d)" % [ore.price if ore != null else 0, ore.sell_price if ore != null else 0])
+	_assert(shard != null and shard.price >= shard.sell_price * 2 and shard.sell_price == 12, "shard memiliki harga beli wajar >= 2x sell_price (%d vs %d)" % [shard.price if shard != null else 0, shard.sell_price if shard != null else 0])
+
+	# Anti-arbitrase Hari Pasar (-15%) & Balai Lelang (-28%/-25%) pada seluruh katalog dapat-dibeli
+	for aid: StringName in [&"ore", &"shard", &"honey", &"hi_potion", &"ether", &"grilled_fish", &"potion", &"bread_mila", &"pelt", &"antidote", &"fish", &"crystal_sword", &"battle_axe", &"iron_spear", &"steel_sword", &"stone_armor", &"iron_chainmail", &"leather_vest"]:
+		var bp: int = ItemDatabase.buy_price(aid)
+		var sp: int = ItemDatabase.sell_price(aid)
+		if bp > 0 and sp > 0:
+			var mkt_p: int = maxi(1, roundi(float(bp) * 0.85))
+			var auc_p: int = maxi(5, roundi(float(bp) * 0.72))
+			_assert(mkt_p > sp, "Anti-arbitrase Hari Pasar %s: beli %dG > jual %dG" % [String(aid), mkt_p, sp])
+			_assert(auc_p > sp, "Anti-arbitrase Lelang %s: beli %dG > jual %dG" % [String(aid), auc_p, sp])
+	var gs_ec: GameStateStore = GameStateStore.ref
+	if gs_ec != null:
+		gs_ec.reset()
+		gs_ec.gold = 200
+		_assert(not gs_ec.buy_entry_discounted(&"jelly", 1, 1), "buy_entry_discounted menolak item price <= 0 (jelly)")
+		gs_ec.reset()
 	_assert(bread.heal_amount >= pot.heal_amount and bread.price <= pot.price, "bread_mila bernilai >= potion")
 	_assert(ether.mp_amount > honey.mp_amount, "ether memulihkan MP lebih besar dari honey")
 	_assert(gfish.heal_amount > fish.heal_amount + honey.heal_amount and gfish.mp_amount > honey.mp_amount,

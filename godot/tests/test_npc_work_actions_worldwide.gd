@@ -274,11 +274,8 @@ func _test_live_world_maps_npcs() -> void:
 	# Verifikasi NPC nyata di peta produksi memakai alat kerja yang sesuai pada jam kerja mereka
 	var checks: Array[Dictionary] = [
 		{"map": "res://maps/village.tscn", "npc": "PakBesi", "hour": 10.0, "tool": &"forge_hammer"},
-		{"map": "res://maps/village.tscn", "npc": "Sekar", "hour": 7.0, "tool": &"broom"},
-		{"map": "res://maps/village.tscn", "npc": "PakKarta", "hour": 7.5, "tool": &"crate"},
 		{"map": "res://maps/village.tscn", "npc": "PakDarto", "hour": 8.0, "tool": &"hoe"},
-		{"map": "res://maps/village.tscn", "npc": "BuLastri", "hour": 15.0, "tool": &"watering_can"},
-		{"map": "res://maps/village.tscn", "npc": "PakTarma", "hour": 9.0, "tool": &"axe"},
+		{"map": "res://maps/village.tscn", "npc": "PakDarto", "hour": 15.0, "tool": &"watering_can"},
 		{"map": "res://maps/kpasar.tscn", "npc": "PandaiBesiKota", "hour": 10.0, "tool": &"forge_hammer"},
 		{"map": "res://maps/kpasar.tscn", "npc": "PenyapuPasar", "hour": 7.0, "tool": &"broom"},
 		{"map": "res://maps/lake.tscn", "npc": "PakGun", "hour": 8.0, "tool": &"fishing_rod"},

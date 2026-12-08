@@ -1,7 +1,7 @@
 extends SceneTree
 ## Render rangkaian frame rig prototipe (jalan 8, pukul 10, pukul2 10, pukul3 12, lari 8 frame) untuk 5 arah → OUT_DIR (bawaan /tmp/gt/riganim).
 
-var OUT_DIR: String = "/tmp/gt/riganim"
+var _out_dir: String = "/tmp/gt/riganim"
 var _player: Node = null
 var _vp: SubViewport = null
 ## Viewport tangkapan: menampilkan PixelViewport lewat material DisplaySprite (shader garis tepi) seperti di game.
@@ -14,8 +14,8 @@ var _wait: int = 0
 
 func _initialize() -> void:
 	if OS.get_environment("RIG_OUT") != "":
-		OUT_DIR = OS.get_environment("RIG_OUT")
-	DirAccess.make_dir_recursive_absolute(OUT_DIR)
+		_out_dir = OS.get_environment("RIG_OUT")
+	DirAccess.make_dir_recursive_absolute(_out_dir)
 	_player = (ResourceLoader.load("res://systems/player/player_rig.tscn") as PackedScene).instantiate()
 	if OS.get_environment("RIG_SKIN") != "":   # karakter lain (mis. NPC girl_red)
 		_player.set("skin", OS.get_environment("RIG_SKIN"))
@@ -134,6 +134,6 @@ func _process(_delta: float) -> bool:
 	if _wait == 0:
 		if OS.get_environment("RIG_DEBUG") != "":
 			printerr("%s t=%.2f pos=%.2f armF=%.2f armB=%.2f" % [st["label"], st["t"], float(st["t"]), (_player.get_node("PixelViewport/Rig/Torso/ArmFront") as Node2D).rotation, (_player.get_node("PixelViewport/Rig/Torso/ArmBack") as Node2D).rotation])
-		_cap.get_texture().get_image().save_png("%s/%s.png" % [OUT_DIR, st["label"]])
+		_cap.get_texture().get_image().save_png("%s/%s.png" % [_out_dir, st["label"]])
 		_idx += 1
 	return false

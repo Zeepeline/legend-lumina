@@ -193,10 +193,10 @@ func _test_spawn_in_water_and_bridge_exemption() -> void:
 	_check(AUDIT_SCRIPT.is_spawn_in_water(root, Vector2(104.0, 88.0), &"village"), "Mendeteksi air dalam di GroundTerrain")
 	_check(not AUDIT_SCRIPT.is_spawn_in_water(root, Vector2(120.0, 88.0), &"village"), "Rumput GroundTerrain tidak dianggap air")
 
-	# Jembatan dari BridgesData.LIST[&"lake"] = Rect2i(832, 536, 48, 144) -> titik (856, 608) -> sel (53, 38)
-	gter.set_cell(Vector2i(53, 38), 0, Vector2i(12, 1))
-	_check(AUDIT_SCRIPT.is_spawn_in_water(root, Vector2(856.0, 608.0), &"village"), "Air tanpa jembatan tetap terdeteksi")
-	_check(not AUDIT_SCRIPT.is_spawn_in_water(root, Vector2(856.0, 608.0), &"lake"), "Air di bawah jembatan BridgesData.LIST dikecualikan")
+	# Jembatan horizontal dari BridgesData.LIST[&"snow"] = Rect2i(664, 832, 192, 48) -> titik (760, 856) -> sel (47, 53)
+	gter.set_cell(Vector2i(47, 53), 0, Vector2i(12, 1))
+	_check(AUDIT_SCRIPT.is_spawn_in_water(root, Vector2(760.0, 856.0), &"village"), "Air tanpa jembatan tetap terdeteksi")
+	_check(not AUDIT_SCRIPT.is_spawn_in_water(root, Vector2(760.0, 856.0), &"snow"), "Air di bawah jembatan BridgesData.LIST dikecualikan")
 
 	# Jembatan dari Sprite2D Bridge*
 	var bspr: Sprite2D = Sprite2D.new()

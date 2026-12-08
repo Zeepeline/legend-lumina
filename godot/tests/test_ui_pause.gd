@@ -145,6 +145,19 @@ func _test_layout_toggles_and_portrait(gs: GameStateStore) -> void:
 	pm.visual_quality_btn.pressed.emit()
 	_assert(gs.visual_quality_high != vq0, "VisualQualityBtn toggle visual_quality_high")
 
+	# Opsi jarak kamera (Luas 0.75x <-> Dekat 1.0x) + save/load
+	_assert(gs.camera_wide and is_equal_approx(gs.get_outdoor_camera_zoom(), 0.75), "Bawaan camera_wide == true (0.75x)")
+	pm.camera_zoom_btn.pressed.emit()
+	_assert((not gs.camera_wide) and is_equal_approx(gs.get_outdoor_camera_zoom(), 1.0), "CameraZoomBtn beralih ke Dekat (1.0x)")
+	_assert(pm.camera_zoom_btn.get_theme_color("font_color").is_equal_approx(PauseMenu.COL_TOGGLE_OFF), "Warna font CameraZoomBtn saat Dekat (OFF)")
+	var saved_cam: Dictionary = gs.to_dict()
+	gs.set_camera_wide(true)
+	gs.from_dict(saved_cam)
+	_assert(not gs.camera_wide and is_equal_approx(gs.get_outdoor_camera_zoom(), 1.0), "Save/load memulihkan camera_wide=false")
+	pm.camera_zoom_btn.pressed.emit()
+	_assert(gs.camera_wide and is_equal_approx(gs.get_outdoor_camera_zoom(), 0.75), "CameraZoomBtn kembali ke Luas (0.75x)")
+	_assert(pm.camera_zoom_btn.get_theme_color("font_color").is_equal_approx(PauseMenu.COL_TOGGLE_ON), "Warna font CameraZoomBtn saat Luas (ON)")
+
 	# Audio step + MusicBar/SfxBar
 	gs.set_music_volume(0.0)
 	gs.set_sfx_volume(0.5)

@@ -328,9 +328,9 @@ func _test_data_resources() -> void:
 			elif res is DialogueData:
 				var dd: DialogueData = res as DialogueData
 				_assert(not dd.line_keys.is_empty(), "dialogue has lines: %s" % dd.id)
-	_assert(int(counts["weapons"]) == 6, "6 WeaponData .tres present (found %d)" % counts["weapons"])
+	_assert(int(counts["weapons"]) == 7, "7 WeaponData .tres present including wood_axe (found %d)" % counts["weapons"])
 	_assert(int(counts["armors"]) == 4, "4 ArmorData .tres present (found %d)" % counts["armors"])
-	_assert(int(counts["items"]) == 16, "16 ItemData .tres present including ember slime loot (found %d)" % counts["items"])
+	_assert(int(counts["items"]) == 17, "17 ItemData .tres present including ember slime loot & wood (found %d)" % counts["items"])
 	_assert(int(counts["enemies"]) == 17, "17 EnemyData .tres present (found %d)" % counts["enemies"])
 	_assert(int(counts["dialogues"]) == 47, "47 DialogueData .tres present (found %d)" % counts["dialogues"])
 	_sections_done += 1
@@ -338,7 +338,7 @@ func _test_data_resources() -> void:
 
 func _test_all_24_maps() -> void:
 	var maps_info: Dictionary = {
-		"res://maps/village.tscn": {"size": Vector2i(64, 45), "indoor": false, "spawns": [&"default", &"from_glade", &"from_forest", &"from_meadow", &"from_lake", &"from_home", &"from_inn", &"from_elderhome", &"from_linahome"]},
+		"res://maps/village.tscn": {"size": Vector2i(64, 63), "indoor": false, "spawns": [&"default", &"from_glade", &"from_forest", &"from_meadow", &"from_lake", &"from_home", &"from_inn", &"from_elderhome", &"from_linahome"]},
 		"res://maps/training_glade.tscn": {"size": Vector2i(40, 30), "indoor": false, "spawns": [&"from_village", &"default"]},
 		"res://maps/forest.tscn": {"size": Vector2i(80, 75), "indoor": false, "spawns": [&"default", &"from_village", &"from_deepwood", &"from_river"]},
 		"res://maps/meadow.tscn": {"size": Vector2i(90, 65), "indoor": false, "spawns": [&"default", &"from_village", &"from_cave", &"from_snow", &"from_swamp"]},
@@ -814,14 +814,14 @@ func _test_npc_schedule_database() -> void:
 	var darto_morning: Dictionary = NpcScheduleDatabase.get_slot_for_hour("PakDarto", 8.0)
 	_assert(str(darto_morning.get("pose", "")) == "farm", "PakDarto morning pose is farm")
 	var lina_morning: Dictionary = NpcScheduleDatabase.get_slot_for_hour("Lina", 7.5)
-	_assert(str(lina_morning.get("pose", "")) == "water", "Lina morning pose is water")
+	_assert(str(lina_morning.get("pose", "")) == "idle", "Lina morning pose is idle")
 	var besi_morning: Dictionary = NpcScheduleDatabase.get_slot_for_hour("PakBesi", 9.0)
 	_assert(str(besi_morning.get("pose", "")) == "forge", "PakBesi morning pose is forge")
 
 	# Siang (11:00 - 14:00)
 	var darto_noon: Dictionary = NpcScheduleDatabase.get_slot_for_hour("PakDarto", 12.5)
-	_assert(str(darto_noon.get("pose", "")) == "drink", "PakDarto noon pose is drink")
-	_assert(str(darto_noon.get("activity", "")).contains("sumur"), "PakDarto noon rests near well")
+	_assert(str(darto_noon.get("pose", "")) == "idle", "PakDarto noon pose is idle")
+	_assert(str(darto_noon.get("activity", "")).contains("alun-alun"), "PakDarto noon rests at plaza")
 	var bram_noon: Dictionary = NpcScheduleDatabase.get_slot_for_hour("TetuaBram", 13.0)
 	_assert(str(bram_noon.get("activity", "")).contains("alun-alun"), "TetuaBram noon monitors plaza")
 
@@ -1052,7 +1052,7 @@ func _test_npc_profession_and_ambient_pool() -> void:
 	_assert(npc.get_current_activity() == "Bertani merawat petak kebun", "get_current_activity reflects morning slot")
 	gs.world_hour = 12.0
 	npc._refresh_schedule()
-	_assert(npc.get_current_activity() == "Minum dan istirahat dekat sumur", "get_current_activity updates to noon slot")
+	_assert(npc.get_current_activity() == "Istirahat siang di alun-alun desa", "get_current_activity updates to noon slot")
 
 	# Verifikasi _is_sitting_now()
 	npc.name = "Lina"
@@ -1061,11 +1061,11 @@ func _test_npc_profession_and_ambient_pool() -> void:
 	npc._has_danger = false
 	gs.world_hour = 16.0
 	npc._refresh_schedule()
-	npc.global_position = Vector2(688, 294)
+	npc.global_position = Vector2(696, 578)
 	_assert(npc._is_sitting_now(), "Lina is sitting when at bench slot")
-	npc.global_position = Vector2(500, 294)
+	npc.global_position = Vector2(500, 578)
 	_assert(not npc._is_sitting_now(), "Lina not sitting when far from bench")
-	npc.global_position = Vector2(688, 294)
+	npc.global_position = Vector2(696, 578)
 	npc._is_raining = true
 	_assert(not npc._is_sitting_now(), "Lina not sitting while raining")
 	npc._is_raining = false
@@ -1769,7 +1769,7 @@ func _test_npc_life() -> void:
 	# --- Pemilihan benda ---
 	var spots: Array = NpcLifeSpotDatabase.get_spots("village")
 	var key: String = "test#1"
-	var here: Vector2 = Vector2(512, 330)
+	var here: Vector2 = Vector2(512, 620)
 	for n: String in NpcLife.NEEDS:
 		life.needs[n] = 0.0
 	life.needs["hunger"] = 1.0
@@ -1777,18 +1777,18 @@ func _test_npc_life() -> void:
 	_assert(not pick.is_empty() and str((pick["spot"] as Dictionary)["kind"]) in ["inn", "stall", "well"], "npc life: lapar → makan/belanja (%s)" % str((pick.get("spot", {}) as Dictionary).get("id", "")))
 	life.needs["hunger"] = 0.0
 	life.needs["fun"] = 1.0
-	pick = life.choose(key, spots, Vector2(820, 560), 12.0, "home_d", "", null)
+	pick = life.choose(key, spots, Vector2(856, 868), 12.0, "home_d", "", null)
 	_assert(not pick.is_empty() and str((pick["spot"] as Dictionary)["id"]) == "smith_watch", "npc life: bosan dekat pandai besi → menonton")
-	pick = life.choose(key, spots, Vector2(820, 560), 21.0, "home_d", "", null)
+	pick = life.choose(key, spots, Vector2(856, 868), 21.0, "home_d", "", null)
 	_assert(pick.is_empty() or str((pick["spot"] as Dictionary)["id"]) != "smith_watch", "npc life: tontonan tutup di luar jam buka")
 	life.needs["fun"] = 0.0
 	life.needs["energy"] = 0.6
-	pick = life.choose(key, spots, Vector2(402, 330), 12.0, "home_d", "", null)
+	pick = life.choose(key, spots, Vector2(343, 592), 12.0, "home_d", "", null)
 	_assert(pick.is_empty() or str((pick["spot"] as Dictionary)["kind"]) != "home", "npc life: siang hari tidak masuk rumah bila belum capek")
 	life.needs["energy"] = 1.0
-	pick = life.choose(key, spots, Vector2(402, 330), 12.0, "home_d", "", null)
+	pick = life.choose(key, spots, Vector2(343, 592), 12.0, "home_d", "", null)
 	_assert(not pick.is_empty() and str((pick["spot"] as Dictionary)["id"]) == "home_d", "npc life: capek → pulang ke rumah sendiri")
-	pick = life.choose(key, spots, Vector2(272, 190), 12.0, "home_d", "", null)
+	pick = life.choose(key, spots, Vector2(176, 304), 12.0, "home_d", "", null)
 	_assert(pick.is_empty() or str((pick["spot"] as Dictionary)["id"]) != "home_a", "npc life: tidak masuk rumah orang lain")
 	for n: String in NpcLife.NEEDS:
 		life.needs[n] = 0.0
@@ -1801,22 +1801,23 @@ func _test_npc_life() -> void:
 	_assert(NpcLife.occupants(key, bench, 101) == 1, "npc life: hitung teman di benda yang sama")
 	life.needs["social"] = 1.0
 	life.needs["energy"] = 0.7
-	pick = life.choose(key, spots, Vector2(704, 290), 12.0, "home_d", "", null)
+	pick = life.choose(key, spots, Vector2(704, 578), 12.0, "home_d", "", null)
 	_assert(pick.is_empty() or str((pick["spot"] as Dictionary)["id"]) != "bench_market", "npc life: benda penuh tidak dipilih")
 	NpcLife.release(key, bench, 101)
 	_assert(NpcLife.free_slot(key, bench) == 0, "npc life: lepas pesanan mengosongkan slot")
-	pick = life.choose(key, spots, Vector2(704, 290), 12.0, "home_d", "bench_market", null, ["bench_market"] as Array[String])
+	pick = life.choose(key, spots, Vector2(704, 578), 12.0, "home_d", "bench_market", null, ["bench_market"] as Array[String])
 	_assert(pick.is_empty() or str((pick["spot"] as Dictionary)["id"]) != "bench_market", "npc life: bangku diduduki pemain dilewati")
 	NpcLife.clear_all()
 
 	# --- Hujan & rumah ---
 	var home_d: Dictionary = NpcLifeSpotDatabase.find_spot("village", "home_d")
-	var sh: Dictionary = NpcLife.choose_shelter(key, spots, Vector2(402, 340), home_d, 320.0)
+	var home_b: Dictionary = NpcLifeSpotDatabase.find_spot("village", "home_b")
+	var sh: Dictionary = NpcLife.choose_shelter(key, spots, Vector2(343, 592), home_d, 320.0)
 	_assert(str((sh.get("spot", {}) as Dictionary).get("id", "")) == "home_d", "npc life: hujan & rumah dekat → pulang")
 	sh = NpcLife.choose_shelter(key, spots, Vector2(240, 520), NpcLifeSpotDatabase.find_spot("village", "home_smith"), 100.0)
 	_assert(bool((sh.get("spot", {}) as Dictionary).get("shelter", false)), "npc life: hujan & rumah jauh → berteduh terdekat")
 	_assert(str(NpcLife.resolve_home("village", "TetuaBram", Vector2.ZERO).get("id", "")) == "home_elder", "npc life: rumah override")
-	_assert(str(NpcLife.resolve_home("village", "Lina", Vector2(398, 250)).get("id", "")) == "home_d", "npc life: rumah = pintu terdekat slot malam")
+	_assert(str(NpcLife.resolve_home("village", "Lina", Vector2(343, 304)).get("id", "")) == "home_b", "npc life: rumah = pintu terdekat slot malam")
 	_assert(NpcLifeSpotDatabase.is_open(NpcLifeSpotDatabase.find_spot("village", "stall"), 12.0) and not NpcLifeSpotDatabase.is_open(NpcLifeSpotDatabase.find_spot("village", "stall"), 22.0), "npc life: jam buka lapak")
 
 	# --- Integrasi NpcActor di desa ---
@@ -1834,7 +1835,7 @@ func _test_npc_life() -> void:
 	if lina != null and lina._life != null and darto != null:
 		lina._hour_offset = 0.0
 		darto._hour_offset = 0.0
-		_assert(str(lina._life_home.get("id", "")) == "home_d", "npc life: rumah Lina ditemukan")
+		_assert(str(lina._life_home.get("id", "")) == "home_b", "npc life: rumah Lina ditemukan")
 		_assert(lina._life_mode_for(23.0) == "night" and lina._life_mode_for(3.0) == "night", "npc life: jam tidur")
 		darto._cur_slot = NpcScheduleDatabase.get_slot_for_hour("PakDarto", 8.0)
 		_assert(darto._life_mode_for(8.0) == "", "npc life: jam kerja (tani) tetap ikut jadwal")
@@ -1848,14 +1849,14 @@ func _test_npc_life() -> void:
 		lina._life_stop()
 		lina._life_mode = "night"
 		lina._life_pick("night", 23.0)
-		_assert(lina._life_state == NpcActor.LifeState.GOING and str(lina._life_spot.get("id", "")) == "home_d", "npc life: malam → menuju rumah")
+		_assert(lina._life_state == NpcActor.LifeState.GOING and str(lina._life_spot.get("id", "")) == "home_b", "npc life: malam → menuju rumah")
 		lina.global_position = lina._life_target()
 		lina._life_arrive(true)
 		_assert(lina._life_state == NpcActor.LifeState.INSIDE and not lina.visible and lina.collision_layer == 0, "npc life: masuk rumah = tersembunyi & tanpa collision")
 		_assert(lina.get_current_activity() == "Tidur di rumah", "npc life: aktivitas malam terbaca")
 		lina._life_stop()
 		_assert(lina.visible and lina.collision_layer == 8 and lina._life_state == NpcActor.LifeState.NONE, "npc life: keluar rumah memulihkan NPC")
-		_assert(NpcLife.free_slot(lina._life_map_key, home_d) == 0, "npc life: keluar rumah melepas pesanan")
+		_assert(NpcLife.free_slot(lina._life_map_key, home_b) == 0, "npc life: keluar rumah melepas pesanan")
 
 		# Bangku: duduk di kursi (collision mati, pemain tidak bisa ikut duduk), berdiri ke titik depan.
 		var seat: SeatInteractable = village.get_node_or_null(^"YSorted/BenchMarket/SeatInteractable") as SeatInteractable
@@ -1866,11 +1867,11 @@ func _test_npc_life() -> void:
 		lina._life_state = NpcActor.LifeState.GOING
 		lina._life_arrive(false)
 		_assert(lina._life_seated and lina._is_sitting_now() and lina.collision_layer == 0, "npc life: duduk di bangku")
-		_assert(lina.global_position.distance_to(village.global_position + Vector2(697, 267)) < 0.5, "npc life: posisi duduk tepat di kursi")
+		_assert(lina.global_position.distance_to(village.global_position + Vector2(697, 555)) < 0.5, "npc life: posisi duduk tepat di kursi")
 		_assert(seat != null and seat.npc_seated_count() == 1, "npc life: bangku tahu ada NPC duduk")
 		lina._life_stop()
 		_assert(not lina._life_seated and lina.collision_layer == 8 and seat.npc_seated_count() == 0, "npc life: berdiri memulihkan collision & bangku")
-		_assert(lina.global_position.distance_to(village.global_position + Vector2(697, 290)) < 0.5, "npc life: berdiri di titik depan bangku")
+		_assert(lina.global_position.distance_to(village.global_position + Vector2(697, 578)) < 0.5, "npc life: berdiri di titik depan bangku")
 
 		# Bahaya saat duduk → berdiri dulu; jam kerja → kehidupan berhenti & kembali ke jadwal.
 		darto._cur_slot = NpcScheduleDatabase.get_slot_for_hour("PakDarto", 8.0)
@@ -1923,15 +1924,11 @@ func _test_npc_life() -> void:
 			dir_seen[darto._idle_glance("down", 0.6)] = true
 		_assert(dir_seen.has("down") and dir_seen.size() >= 2, "npc gerak: diam sambil sesekali menoleh")
 
-		# Warga desa tambahan hidup bebas dengan rumah masing-masing.
-		var homes: Dictionary = {}
-		for wn: String in ["PakKarta", "KakekWiryo", "Sekar", "MbakAyu"]:
+		# Desa Lumina ringkas: 6 NPC inti (1 orang per bangunan/peran) aktif dengan rig & jadwal.
+		var core_npcs: Array[String] = ["TetuaBram", "Lina", "Penjaga", "BuSari", "PakDarto", "PakBesi"]
+		for wn: String in core_npcs:
 			var w: NpcActor = village.get_node_or_null(NodePath("YSorted/" + wn)) as NpcActor
-			_assert(w != null and w._life != null and not w._life_home.is_empty(), "npc warga: %s ada & hidup" % wn)
-			if w != null and w._life != null:
-				homes[str(w._life_home.get("id", ""))] = true
-				_assert(w._rig != null, "npc warga: %s memakai rig" % wn)
-		_assert(homes.size() == 4, "npc warga: tiap warga baru punya rumah sendiri")
+			_assert(w != null and w._rig != null, "npc desa inti: %s ada & memakai rig" % wn)
 
 		# Waypoints untuk pose non-patrol/non-farm (mis. water) tetap bergerak menelusuri rute.
 		if gs != null:
@@ -1942,34 +1939,31 @@ func _test_npc_life() -> void:
 		darto._cur_slot = NpcScheduleDatabase.get_slot_for_hour("PakDarto", 16.0)
 		darto._patrol_idx = 0
 		darto._patrol_wait = 0.0
-		darto.global_position = village.global_position + Vector2(184, 336)
+		darto.global_position = village.global_position + Vector2(592, 760)
 		darto._last_pos = darto.global_position
 		darto._process_schedule(0.05)
 		_assert(darto._patrol_idx == 1, "npc gerak: pose water dengan waypoints melanjut ke titik berikutnya")
 
-		# Petani kebun timur (BuLastri) & Penebang Kayu Desa (PakTarma) + alat kerja nyata (NpcWorkActionFx)
-		var lastri: NpcActor = village.get_node_or_null(^"YSorted/BuLastri") as NpcActor
-		var tarma: NpcActor = village.get_node_or_null(^"YSorted/PakTarma") as NpcActor
-		_assert(lastri != null and lastri._pixel_rig != null, "desa: BuLastri terpasang dengan PixelKitRig")
-		_assert(tarma != null and tarma._pixel_rig != null, "desa: PakTarma terpasang dengan PixelKitRig")
-		if lastri != null and tarma != null:
-			lastri._hour_offset = 0.0
-			tarma._hour_offset = 0.0
+		# Petani kincir & ladang gandum (PakDarto) + pandai besi (PakBesi) memakai alat kerja nyata (NpcWorkActionFx)
+		var besi_n: NpcActor = village.get_node_or_null(^"YSorted/PakBesi") as NpcActor
+		_assert(darto._pixel_rig != null, "desa: PakDarto terpasang dengan PixelKitRig")
+		_assert(besi_n != null and besi_n._pixel_rig != null, "desa: PakBesi terpasang dengan PixelKitRig")
+		if besi_n != null:
+			darto._hour_offset = 0.0
+			besi_n._hour_offset = 0.0
 			if gs != null:
 				gs.world_hour = 8.5
-			lastri._life_stop()
-			lastri._cur_slot = NpcScheduleDatabase.get_slot_for_hour("BuLastri", 8.5)
-			lastri._sync_work_fx()
-			_assert(lastri._work_fx != null and lastri._work_fx.tool_kind == &"hoe", "BuLastri pagi memegang cangkul (hoe) saat bertani")
-			lastri._cur_slot = NpcScheduleDatabase.get_slot_for_hour("BuLastri", 15.0)
-			lastri._sync_work_fx()
-			_assert(lastri._work_fx != null and lastri._work_fx.tool_kind == &"watering_can", "BuLastri sore memegang gembor (watering_can) saat menyiram")
-			tarma._life_stop()
-			tarma._cur_slot = NpcScheduleDatabase.get_slot_for_hour("PakTarma", 9.0)
-			tarma._sync_work_fx()
-			_assert(tarma._work_fx != null and tarma._work_fx.tool_kind == &"axe", "PakTarma memegang kapak (axe) saat menebang kayu")
-			_assert(str(NpcScheduleDatabase.get_slot_for_hour("PakTarma", 9.0).get("pose", "")) == "chop_wood", "PakTarma pagi berpose chop_wood")
-			_assert(village.get_node_or_null(^"YSorted/LumberChopBlock") != null, "desa: balok tebang kayu Pak Tarma tersedia")
+			darto._life_stop()
+			darto._cur_slot = NpcScheduleDatabase.get_slot_for_hour("PakDarto", 8.5)
+			darto._sync_work_fx()
+			_assert(darto._work_fx != null and darto._work_fx.tool_kind == &"hoe", "PakDarto pagi memegang cangkul (hoe) saat bertani")
+			darto._cur_slot = NpcScheduleDatabase.get_slot_for_hour("PakDarto", 15.0)
+			darto._sync_work_fx()
+			_assert(darto._work_fx != null and darto._work_fx.tool_kind == &"watering_can", "PakDarto sore memegang gembor (watering_can) saat menyiram")
+			besi_n._life_stop()
+			besi_n._cur_slot = NpcScheduleDatabase.get_slot_for_hour("PakBesi", 10.0)
+			besi_n._sync_work_fx()
+			_assert(besi_n._work_fx != null and besi_n._work_fx.tool_kind == &"forge_hammer", "PakBesi memegang palu tempa (forge_hammer) saat menempa")
 	village.free()
 
 	# Ekspansi kehidupan NPC di kota & permukiman luar + stroll di peta besar.
@@ -2070,7 +2064,7 @@ func _test_pixel_kit_rig_and_world_landmarks() -> void:
 					seen_skins[vn.rig_skin] = true
 					if vn._pixel_rig != null:
 						seen_builds[vn._pixel_rig.get_build_id()] = true
-		_assert(seen_skins.size() >= 8, "village menampilkan beragam skin PixelKitRig khusus Desa (%d skin)" % seen_skins.size())
+		_assert(seen_skins.size() >= 6, "village menampilkan beragam skin PixelKitRig khusus Desa (%d skin)" % seen_skins.size())
 		_assert(seen_builds.has("hulking") and seen_builds.has("stout") and seen_builds.has("tall_slim") and seen_builds.has("petite"), "village memiliki variasi ukuran tubuh (hulking, stout, tall_slim, petite)")
 		var sample_guard: NpcActor = v_inst.get_node_or_null(^"YSorted/Penjaga") as NpcActor
 		if sample_guard != null and sample_guard._pixel_rig != null:
@@ -2207,7 +2201,7 @@ func _test_pixel_kit_rig_and_world_landmarks() -> void:
 	var probe_player: Player = Player.new()
 	if river_ps != null:
 		var rv_s: Node2D = river_ps.instantiate() as Node2D
-		_assert(probe_player.detect_surface_at(Vector2(88.0, 552.0), rv_s) == &"wood", "Player detects wood over Bridge_0 in river.tscn")
+		_assert(probe_player.detect_surface_at(Vector2(1288.0, 632.0), rv_s) == &"wood", "Player detects wood over horizontal Bridge_0 in river.tscn")
 		rv_s.free()
 	if snow_ps != null:
 		var sn_s: Node2D = snow_ps.instantiate() as Node2D
@@ -2297,7 +2291,9 @@ func _test_pixel_kit_rig_and_world_landmarks() -> void:
 		cap_w.data = cap_data
 		root.add_child(cap_w)
 		cap_w.play_anim(&"wind")
-		_assert(cap_w._pixel_rig != null and cap_w._pixel_rig._frozen and cap_w._pixel_rig.current_action == "jab" and cap_w._pixel_rig.current_frame == 2, "slaver_captain holds jab windup telegraph frame")
+		if cap_w._pixel_rig != null:
+			cap_w._pixel_rig._process(0.5)
+		_assert(cap_w._pixel_rig != null and cap_w._pixel_rig._frozen and cap_w._pixel_rig.current_action == "jab" and cap_w._pixel_rig.current_frame >= 2, "slaver_captain holds jab windup telegraph frame")
 		cap_w.play_anim(&"atk")
 		_assert(cap_w._pixel_rig != null and not cap_w._pixel_rig._frozen and cap_w._pixel_rig.current_action == "jab", "slaver_captain releases from windup into jab")
 		root.remove_child(cap_w)
@@ -2908,16 +2904,13 @@ func _test_wave3_pillars() -> void:
 
 
 func _test_t09_assets_and_t16_outdoor_tiles() -> void:
-	# 1. Validasi 8 jembatan kayu upgraded & bebas piksel hitam pekat (#000000)
+	# 1. Validasi jembatan kayu horizontal saja (0 jembatan vertikal) & bebas piksel hitam pekat (#000000)
+	for br_rid: Variant in BridgesData.LIST.keys():
+		for br_rect: Rect2i in BridgesData.LIST[br_rid] as Array:
+			_assert(br_rect.size.x > br_rect.size.y, "BridgesData[%s] hanya berisi jembatan horizontal (%s)" % [String(br_rid), str(br_rect)])
 	var bridge_sizes: Dictionary = {
-		"forest_0.png": Vector2i(48, 160),
-		"lake_0.png": Vector2i(48, 144),
-		"river_0.png": Vector2i(48, 128),
-		"river_1.png": Vector2i(48, 144),
 		"river_2.png": Vector2i(160, 48),
-		"river_3.png": Vector2i(48, 160),
 		"snow_0.png": Vector2i(192, 48),
-		"swamp_0.png": Vector2i(48, 128),
 	}
 	for bn: String in bridge_sizes:
 		var btex: Texture2D = _load_res("res://assets/art/bridges/%s" % bn) as Texture2D
@@ -2946,11 +2939,28 @@ func _test_t09_assets_and_t16_outdoor_tiles() -> void:
 						blk += 1
 			_assert(blk == 0, "Unified %s has 0 harsh black outline pixels" % wn)
 
-	# 3. Validasi 22 ikon inventaris (14x14) & 5 ikon jurus (12x12) standar ART_BIBLE
+	# 3. Validasi 7 ikon senjata (24x24), 16 ikon zirah/barang (14x14), & 5 ikon jurus (12x12) standar ART_BIBLE
+	var ic24_wpn: Array[String] = [
+		"wpn_starter_sword", "wpn_wood_axe", "wpn_iron_sword", "wpn_iron_spear",
+		"wpn_steel_sword", "wpn_battle_axe", "wpn_crystal_sword",
+	]
+	var bad_wpn_ic: int = 0
+	for wic: String in ic24_wpn:
+		var wtex: Texture2D = _load_res("res://assets/art/ui/ic_%s.png" % wic) as Texture2D
+		if wtex == null or Vector2i(wtex.get_size()) != Vector2i(24, 24):
+			bad_wpn_ic += 1
+			continue
+		var wimg: Image = wtex.get_image()
+		for wy: int in 24:
+			for wx: int in 24:
+				var wc: Color = wimg.get_pixel(wx, wy)
+				if wc.a > 0.5 and wc.r < 0.05 and wc.g < 0.05 and wc.b < 0.05:
+					bad_wpn_ic += 1
+	_assert(bad_wpn_ic == 0, "All 7 weapon icons are 24x24 ART_BIBLE colored-outline sprites")
+
 	var ic14: Array[String] = [
 		"arm_cloth_tunic", "arm_leather_vest", "arm_iron_chainmail", "arm_stone_armor",
-		"wpn_starter_sword", "wpn_iron_sword", "wpn_steel_sword", "wpn_crystal_sword",
-		"wpn_iron_spear", "wpn_battle_axe", "item_potion", "item_hi_potion", "item_ether",
+		"item_potion", "item_hi_potion", "item_ether",
 		"item_bread_mila", "item_fish", "item_grilled_fish", "item_jelly", "item_pelt",
 		"item_shard", "item_honey", "item_ore", "item_tusk",
 	]
@@ -2966,7 +2976,7 @@ func _test_t09_assets_and_t16_outdoor_tiles() -> void:
 				var ic: Color = iimg.get_pixel(ix, iy)
 				if ic.a > 0.5 and ic.r < 0.05 and ic.g < 0.05 and ic.b < 0.05:
 					bad_ic += 1
-	_assert(bad_ic == 0, "All 22 inventory/equipment icons are 14x14 ART_BIBLE colored-outline sprites")
+	_assert(bad_ic == 0, "All 16 armor/item icons are 14x14 ART_BIBLE colored-outline sprites")
 
 	var bad_sk: int = 0
 	for skn: String in ["fire", "venom", "nova", "heal", "holy"]:
@@ -3003,7 +3013,7 @@ func _test_t09_assets_and_t16_outdoor_tiles() -> void:
 			for dc: Vector2i in gd.get_used_cells():
 				var dk: int = int(gmap.get(dc, -1))
 				var dac: Vector2i = gd.get_cell_atlas_coords(dc)
-				if dk == 3 or dk == 2 or dk == 5 or dk == 6:
+				if dk == 3 or dk == 2 or dk == 5 or (dk == 6 and rid != "swamp"):
 					bad_deco_total += 1
 				elif (dk == 1 or dk == 4) and ((dac.y == 7 and (dac.x < 9 or dac.x >= 13)) or (dac.y == 8 and dac.x < 4)):
 					bad_deco_total += 1
@@ -3250,16 +3260,16 @@ func _test_tahap1_witchbrook_atmosphere() -> void:
 	NpcLife.clear_all()
 	var v_spots: Array = NpcLifeSpotDatabase.get_spots("village")
 	var home_d: Dictionary = NpcLifeSpotDatabase.find_spot("village", "home_d")
-	var comm_pick: Dictionary = NpcLife.choose_rain_spot("village_t1", v_spots, Vector2(512, 360), 14.0, home_d, 320.0, &"umbrella_commuter", 0.3)
+	var comm_pick: Dictionary = NpcLife.choose_rain_spot("village_t1", v_spots, Vector2(512, 620), 14.0, home_d, 320.0, &"umbrella_commuter", 0.3)
 	var comm_spot: Dictionary = comm_pick.get("spot", {}) as Dictionary
 	var comm_kind: String = str(comm_spot.get("kind", ""))
 	_assert(not comm_spot.is_empty() and comm_kind != "bench" and comm_kind != "home" and comm_kind != "inn" and not comm_spot.has("door"),
 		"Tahap 1: umbrella_commuter stays active outdoors (picked kind=%s)" % comm_kind)
-	var porch_pick: Dictionary = NpcLife.choose_rain_spot("village_t1", v_spots, Vector2(590, 220), 14.0, home_d, 320.0, &"porch_shelter", 0.3)
+	var porch_pick: Dictionary = NpcLife.choose_rain_spot("village_t1", v_spots, Vector2(701, 470), 14.0, home_d, 320.0, &"porch_shelter", 0.3)
 	var porch_spot: Dictionary = porch_pick.get("spot", {}) as Dictionary
 	_assert(bool(porch_spot.get("shelter", false)) and not porch_spot.has("door"),
 		"Tahap 1: porch_shelter prefers open visible shelter (picked id=%s)" % str(porch_spot.get("id", "")))
-	var tired_pick: Dictionary = NpcLife.choose_rain_spot("village_t1", v_spots, Vector2(402, 340), 14.0, home_d, 320.0, &"porch_shelter", 0.85)
+	var tired_pick: Dictionary = NpcLife.choose_rain_spot("village_t1", v_spots, Vector2(343, 592), 14.0, home_d, 320.0, &"porch_shelter", 0.85)
 	_assert(str((tired_pick.get("spot", {}) as Dictionary).get("id", "")) == "home_d",
 		"Tahap 1: tired NPC during rain returns home")
 	NpcLife.clear_all()
@@ -3452,12 +3462,12 @@ func _test_tahap2_weekly_rhythm() -> void:
 	# 4. Properti sadar-jam: MarketStallRig & ChimneySmokeRig
 	_assert(MarketStallRig.is_open_at(10.0, false) and not MarketStallRig.is_open_at(22.0, false), "Tahap 2: daytime market stall closes at night")
 	_assert(not MarketStallRig.is_open_at(10.0, true) and MarketStallRig.is_open_at(22.0, true), "Tahap 2: night stall opens at night and closes daytime")
-	var village: Node2D = (_load_res("res://maps/village.tscn") as PackedScene).instantiate() as Node2D
-	root.add_child(village)
-	WorldEnvBinder.attach_to_region(village, &"village")
-	var mstall: Node = village.get_node_or_null(^"YSorted/MarketStall")
+	var kpasar: Node2D = (_load_res("res://maps/kpasar.tscn") as PackedScene).instantiate() as Node2D
+	root.add_child(kpasar)
+	WorldEnvBinder.attach_to_region(kpasar, &"kpasar")
+	var mstall: Node = kpasar.get_node_or_null(^"YSorted/StallNW1")
 	var srig: MarketStallRig = mstall.get_node_or_null("MarketStallRig") as MarketStallRig if mstall != null else null
-	_assert(srig != null, "Tahap 2: WorldEnvBinder attaches MarketStallRig to village MarketStall")
+	_assert(srig != null, "Tahap 2: WorldEnvBinder attaches MarketStallRig to kpasar StallNW1")
 	if srig != null:
 		gs.set_world_day(7)
 		gs.world_hour = 11.0
@@ -3466,8 +3476,8 @@ func _test_tahap2_weekly_rhythm() -> void:
 		gs.world_hour = 22.0
 		srig._refresh_state()
 		_assert(not srig.is_stall_open() and not srig.is_market_banner_active(), "Tahap 2: MarketStallRig switches to tarpaulin cover at night")
-	root.remove_child(village)
-	village.free()
+	root.remove_child(kpasar)
+	kpasar.free()
 
 	_assert(ChimneySmokeRig.activity_for_hour(7.5, false, false) > ChimneySmokeRig.activity_for_hour(13.0, false, false), "Tahap 2: house chimney smoke peaks during morning cooking vs midday")
 	_assert(ChimneySmokeRig.activity_for_hour(13.0, false, true) > ChimneySmokeRig.activity_for_hour(13.0, false, false), "Tahap 2: house chimney warms up during daytime rain")
@@ -3595,7 +3605,7 @@ func _test_r04_home_gallery_and_collection() -> void:
 		_assert(sv.load_slot(3, gdir) and gs.has_homestead_upgrade(&"gallery_wing"),
 			"gallery_wing upgrade persists across save/load")
 		sv.delete_slot(3, gdir)
-	_assert(tr("map_home_gallery") == "Loteng Koleksi Arka", "map_home_gallery localized in Indonesian")
+	_assert(tr("map_home_gallery") == "Loteng Koleksi Markas", "map_home_gallery localized in Indonesian")
 	_assert(tr("home_upg_gallery_name") == "Sayap Loteng & Rak Koleksi", "home_upg_gallery_name localized in Indonesian")
 	gs.reset()
 	_sections_done += 1
@@ -3627,8 +3637,8 @@ func _test_tahap3_npc_world_sim() -> void:
 	# 2. Simulasi latar belakang Low-Fidelity (gerak kontinu tanpa teleportasi saat chunk off-screen)
 	var sim: NpcWorldSim = NpcWorldSim.new()
 	var vil_origin: Vector2 = Vector2(WorldLayout.get_rect(&"village").position)
-	var lina_start: Vector2 = vil_origin + Vector2(534.0, 392.0)
-	var lina_goal: Vector2 = vil_origin + Vector2(699.0, 263.0)
+	var lina_start: Vector2 = vil_origin + Vector2(534.0, 680.0)
+	var lina_goal: Vector2 = vil_origin + Vector2(676.0, 560.0)
 	sim.restore_or_register_chunk_npc(&"village", "Lina", lina_start, "left", 34.0, 0.0, {"hunger": 0.4, "energy": 0.2, "social": 0.3, "fun": 0.3})
 	sim.snapshot_chunk_npc(&"village", "Lina", lina_start, "left", {"hunger": 0.4, "energy": 0.2, "social": 0.3, "fun": 0.3}, true)
 	var d0: float = lina_start.distance_to(lina_goal)

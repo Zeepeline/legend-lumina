@@ -174,7 +174,7 @@ func _process(_delta: float) -> bool:
 			_assert(dorm_at != null and dorm_at.region == HomesteadExteriorRig.REGION_DORMER_NIGHT,
 				"Jendela loteng berganti ke kaca menyala emas saat malam")
 
-			# Verifikasi keamanan posisi: tidak ada ornamen yang menutup koordinat DoorHome (+42, +1)
+			# Verifikasi keamanan posisi: tidak ada ornamen yang menutup koordinat DoorHome (-1, -51)
 			var door_local: Vector2 = door_home.position - house.position
 			for ch_ext: Node in rig.get_children():
 				if ch_ext is Sprite2D:
@@ -182,7 +182,7 @@ func _process(_delta: float) -> bool:
 					var sz: Vector2 = sp_ext.texture.get_size()
 					var r_ext: Rect2 = Rect2(sp_ext.position - sz * 0.5, sz)
 					_assert(not r_ext.has_point(door_local), "Ornamen %s tidak menghalangi DoorHome (%s)" % [String(sp_ext.name), str(door_local)])
-					_assert(r_ext.position.x >= -90.0 and r_ext.end.x <= 90.0 and r_ext.position.y >= -168.0 and r_ext.end.y <= 8.0,
+					_assert(r_ext.position.x >= -152.0 and r_ext.end.x <= 152.0 and r_ext.position.y >= -280.0 and r_ext.end.y <= 8.0,
 						"Ornamen %s berada rapi dalam bingkai HouseArka" % String(sp_ext.name))
 
 		root.remove_child(vil)

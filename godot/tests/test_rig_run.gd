@@ -1,14 +1,15 @@
 extends SceneTree
 ## Regresi pemilihan animasi lari melalui Player dan penutupan tangan saat membelakangi.
 
+const PLAYER_SCENE: PackedScene = preload("res://systems/player/player.tscn")
+
 var _failures: Array[String] = []
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	var scene: PackedScene = preload("res://systems/player/player.tscn")
-	var player: Player = scene.instantiate() as Player
+	var player: Player = PLAYER_SCENE.instantiate() as Player
 	root.add_child(player)
 	player.set_physics_process(false)
 	var rig: Node2D = player.get("_rig") as Node2D

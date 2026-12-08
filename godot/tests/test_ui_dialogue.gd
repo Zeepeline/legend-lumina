@@ -173,5 +173,25 @@ func _test_dialogue_modes_and_lifecycle() -> void:
 	_assert(not dlg.hint_label.visible and dlg.hint_label.text.is_empty() and not dlg.activity_plate.visible, "HintLabel & ActivityPlate bersih saat tutup")
 	_assert(_finished_ids.has(&"test_short_name"), "Sinyal dialogue_finished dipancarkan dengan ID tepat")
 
+	# Mode D: Satu baris sangat panjang (mis. prasasti kuil 4+ baris) otomatis terpecah multi-halaman tanpa terpotong vertikal
+	DialogueBox.pending_sheet = ratih_tex
+	var d_clip: DialogueData = DialogueData.new()
+	d_clip.id = &"test_autopage_long"
+	d_clip.speaker_key = "Arsiparis Kuil"
+	d_clip.line_keys = PackedStringArray([
+		"Ketika kristal pertama bergetar di bawah puncak gunung utara, para penjaga menyalakan tujuh lentera abadi sepanjang jembatan batu agar seluruh peziarah tidak kehilangan arah saat badai salju menelan cakrawala lembah sunyi.",
+	])
+	EventsBus.ref.dialogue_requested.emit(d_clip)
+	await process_frame
+	_assert(dlg._pages.size() >= 2, "Teks panjang dipecah otomatis menjadi >= 2 halaman (%d)" % dlg._pages.size())
+	_assert(dlg.page_label.text == "1/%d" % dlg._pages.size(), "PageLabel menampilkan badge halaman pertama (%s)" % dlg.page_label.text)
+	_assert(dlg.body_label.get_line_count() <= 3, "Halaman 1 tidak melebihi batas baris kotak dialog (%d)" % dlg.body_label.get_line_count())
+	var safety_steps: int = 0
+	while dlg.is_open() and safety_steps < 10:
+		dlg._advance()
+		await process_frame
+		safety_steps += 1
+	_assert(not dlg.is_open() and _finished_ids.has(&"test_autopage_long"), "Seluruh halaman hasil auto-paginasi selesai dilewati dengan bersih")
+
 	vp.queue_free()
 	await process_frame
