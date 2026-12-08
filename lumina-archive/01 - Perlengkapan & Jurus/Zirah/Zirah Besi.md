@@ -11,7 +11,7 @@ harga: 150
 
 > [!entity-card] ★★★★ · Zirah Pelindung
 > ![[arm_iron_chainmail.png]]
-> _Zirah rantai besi rapat pelindung badan. DEF +6, HP +15._
+> _Zirah rantai besi rapat pelindung badan. DEF +6, HP +20._
 >
 > **Kategori:** [[00 - Katalog Perlengkapan & Jurus|Perlengkapan & Jurus]] · **ID Resource:** `res://data/armors/iron_chainmail.tres`
 

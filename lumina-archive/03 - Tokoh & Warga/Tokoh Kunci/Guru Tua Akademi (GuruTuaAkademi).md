@@ -9,7 +9,7 @@ wilayah: "Distrik Akademi"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_mage_v7.png]]
-> **ID Node:** `GuruTuaAkademi` · **Skin Eksklusif:** `mage_v7` (`22×41 px`)
+> **ID Node:** `GuruTuaAkademi` · **Skin Eksklusif:** `mage_v7` (`17×38 px`)
 > **Wilayah Domisili:** [[Distrik Akademi]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

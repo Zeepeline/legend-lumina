@@ -9,7 +9,7 @@ wilayah: "Distrik Permukiman"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_archbishop_v7.png]]
-> **ID Node:** `PendetaKatedral` · **Skin Eksklusif:** `archbishop_v7` (`18×39 px`)
+> **ID Node:** `PendetaKatedral` · **Skin Eksklusif:** `archbishop_v7` (`16×37 px`)
 > **Wilayah Domisili:** [[Distrik Permukiman]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

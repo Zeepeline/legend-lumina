@@ -9,7 +9,7 @@ wilayah: "Kota Bawah"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_brawler_hulking_v7.png]]
-> **ID Node:** `PengawasGelanggang` · **Skin Eksklusif:** `brawler_hulking_v7` (`32×41 px`)
+> **ID Node:** `PengawasGelanggang` · **Skin Eksklusif:** `brawler_hulking_v7` (`20×36 px`)
 > **Wilayah Domisili:** [[Kota Bawah]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

@@ -30,13 +30,7 @@ Kembali ke [[index|Beranda Arsip Lumina]] · Panduan Standar: **[[01 - Master Mo
 >   `★★★★★` · HP 860 · [[Puncak Beku]]
 
 > [!archive-grid] Monster Liar (11)
-> - ![[ember_slime_idle.gif]]
->   **[[Slime Bara (Ember Slime)]]**
->   `★★★` · HP 68 · [[Gua Batu]]
-> - ![[golem_idle.gif]]
->   **[[Golem]]**
->   `★★★★` · HP 95 · [[Hutan Dalam]]
-> - ![[enemy_shroom.png]]
+> - ![[shroom_idle.gif]]
 >   **[[Jamur Racun]]**
 >   `★★` · HP 24 · [[Hutan Lumina]]
 > - ![[enemy_plant.png]]
@@ -57,9 +51,15 @@ Kembali ke [[index|Beranda Arsip Lumina]] · Panduan Standar: **[[01 - Master Mo
 > - ![[enemy_mimic.png]]
 >   **[[Peti Mimic]]**
 >   `★★★` · HP 60 · [[Gua Batu]]
+> - ![[enemy_ember_slime.png]]
+>   **[[Slime Bara]]**
+>   `★★★` · HP 68 · [[Hutan Lumina]]
 > - ![[enemy_slaver.png]]
 >   **[[Bandit]]**
 >   `★★★` · HP 70 · [[Jalan Raya Lama]]
+> - ![[enemy_golem.png]]
+>   **[[Golem]]**
+>   `★★★★` · HP 95 · [[Hutan Dalam]]
 > - ![[enemy_golemi.png]]
 >   **[[Golem Es]]**
 >   `★★★★` · HP 155 · [[Puncak Beku]]

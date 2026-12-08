@@ -23,7 +23,7 @@ harga: 0
 
 ## Keterkaitan Resep & Kerajinan
 
-- **Sumber Tetesan Monster:** [[Slime Bara (Ember Slime)]] (`42%`), [[Jamur Racun]] (`35%`)
+- **Sumber Tetesan Monster:** [[Jamur Racun]] (`35%`), [[Slime Bara]] (`42%`)
 - **Dipakai dalam Resep Masakan:** [[Sup Jeli & Roti Hangat]], [[Kaldu Lele & Salju]]
 - **Dipakai dalam Resep Tempa / Racikan:** [[Ramuan]], [[Eter]], [[Ramuan Penawar]], [[Minyak Bilah Api]], `swamp_amulet`
 - **Dipakai dalam Ukiran Rune:** **Rune Lentera Akademi** ([[00 - Katalog Perlengkapan & Jurus|Ukiran Rune]]), **Rune Cermin Suci** ([[00 - Katalog Perlengkapan & Jurus|Ukiran Rune]])

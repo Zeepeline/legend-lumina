@@ -9,7 +9,7 @@ wilayah: "Desa Lumina"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_villager_petite_v7.png]]
-> **ID Node:** `Lina` · **Skin Eksklusif:** `villager_petite_v7` (`18×36 px`)
+> **ID Node:** `Lina` · **Skin Eksklusif:** `villager_petite_v7` (`16×33 px`)
 > **Wilayah Domisili:** [[Desa Lumina]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

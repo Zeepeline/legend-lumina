@@ -9,7 +9,7 @@ kelangkaan: 4
 
 > [!entity-card] ★★★★ · Jurus Sihir Lumina
 > ![[skill_nova.png]]
-> _Ledakan cincin es membekukan area sekitar Arka (8 MP)._
+> _Ledakan cincin es membekukan area sekitarmu (8 MP)._
 >
 > **Cara Mempelajari:** Penjaga Nila — Puncak Beku
 

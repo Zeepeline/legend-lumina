@@ -9,7 +9,7 @@ judul: "Barang & Kuliner"
 
 Kembali ke [[index|Beranda Arsip Lumina]]
 
-> [!archive-grid] Barang & Material Petualangan (16)
+> [!archive-grid] Barang & Material Petualangan (17)
 > - ![[item_antidote.png]]
 >   **[[Ramuan Penawar]]**
 >   `★★★` · Consumable · 18 G
@@ -45,7 +45,7 @@ Kembali ke [[index|Beranda Arsip Lumina]]
 >   `★★★` · Material · 0 G
 > - ![[item_ore.png]]
 >   **[[Bijih Besi]]**
->   `★★★` · Material · 0 G
+>   `★★★` · Material · 22 G
 > - ![[item_pelt.png]]
 >   **[[Bulu Hangat]]**
 >   `★★★` · Material · 14 G
@@ -54,10 +54,13 @@ Kembali ke [[index|Beranda Arsip Lumina]]
 >   `★★★` · Consumable · 15 G
 > - ![[item_shard.png]]
 >   **[[Pecahan Kristal]]**
->   `★★★★` · Material · 0 G
+>   `★★★★` · Material · 32 G
 > - ![[item_tusk.png]]
 >   **[[Taring Gading]]**
 >   `★★★` · Material · 0 G
+> - ![[item_wood.png]]
+>   **[[Kayu]]**
+>   `★★★` · Material · 14 G
 
 > [!archive-grid] Buku Resep Perapian & Hidangan Khas (10)
 > - ![[meal_camp_tea.png]]

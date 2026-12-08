@@ -9,7 +9,7 @@ wilayah: "Danau Cermin"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_priest_light_v7.png]]
-> **ID Node:** `PendetaElian` · **Skin Eksklusif:** `priest_light_v7` (`18×41 px`)
+> **ID Node:** `PendetaElian` · **Skin Eksklusif:** `priest_light_v7` (`16×36 px`)
 > **Wilayah Domisili:** [[Danau Cermin]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

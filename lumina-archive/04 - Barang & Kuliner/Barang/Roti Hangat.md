@@ -9,7 +9,7 @@ harga: 14
 
 > [!entity-card] ★★★ · Barang (Consumable)
 > ![[item_bread_mila.png]]
-> _Roti gandum hangat yang lezat. Pulihkan 35 HP._
+> _Roti gandum hangat yang lezat. Pulihkan 45 HP._
 >
 > **ID Resource:** `res://data/items/bread_mila.tres`
 

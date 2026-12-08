@@ -23,7 +23,6 @@ harga: 0
 
 ## Keterkaitan Resep & Kerajinan
 
-- **Sumber Tetesan Monster:** [[Slime Bara (Ember Slime)]] (`28%`)
 - **Dipakai dalam Resep Masakan:** [[Kaldu Bara Puncak]]
 - **Dipakai dalam Resep Tempa / Racikan:** [[Minyak Bilah Api]]
 - **Dipakai dalam Ukiran Rune:** **Rune Hangat** ([[00 - Katalog Perlengkapan & Jurus|Ukiran Rune]])

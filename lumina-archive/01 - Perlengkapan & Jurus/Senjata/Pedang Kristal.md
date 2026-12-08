@@ -10,7 +10,7 @@ harga: 320
 
 > [!entity-card] ★★★★★ · Senjata (Sword)
 > ![[wpn_crystal_sword.png]]
-> _Bilah kristal murni berpendar magis. ATK +20, MAG +4._
+> _Bilah kristal murni berpendar magis. ATK +22, MAG +4._
 >
 > **Kategori:** [[00 - Katalog Perlengkapan & Jurus|Perlengkapan & Jurus]] · **ID Resource:** `res://data/weapons/crystal_sword.tres`
 

@@ -9,7 +9,7 @@ wilayah: "Kota Bawah"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_healer_sage_v7.png]]
-> **ID Node:** `GuruLestari` · **Skin Eksklusif:** `healer_sage_v7` (`18×34 px`)
+> **ID Node:** `GuruLestari` · **Skin Eksklusif:** `healer_sage_v7` (`16×34 px`)
 > **Wilayah Domisili:** [[Kota Bawah]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

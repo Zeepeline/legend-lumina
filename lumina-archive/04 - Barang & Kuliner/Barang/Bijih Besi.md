@@ -2,7 +2,7 @@
 kategori: "Barang"
 subkategori: "material"
 id: "ore"
-harga: 0
+harga: 22
 ---
 
 # Bijih Besi
@@ -19,12 +19,12 @@ harga: 0
 | :--- | :--- |
 | **Kategori** | `material` |
 | **Pemulihan HP / MP** | `+0 HP` / `+0 MP` |
-| **Harga Beli / Jual** | `0 Emas` / `9 Emas` |
+| **Harga Beli / Jual** | `22 Emas` / `9 Emas` |
 
 ## Keterkaitan Resep & Kerajinan
 
-- **Sumber Tetesan Monster:** [[Golem]] (`70%`), [[Tengkorak]] (`25%`)
-- **Dipakai dalam Resep Tempa / Racikan:** [[Pedang Besi]], [[Tombak Besi]], [[Kapak Perang]], [[Pedang Baja]], [[Pedang Kristal]], [[Zirah Besi]], [[Zirah Batu]], `lumina_talisman`, `frost_brooch`
+- **Sumber Tetesan Monster:** [[Tengkorak]] (`25%`), [[Golem]] (`70%`)
+- **Dipakai dalam Resep Tempa / Racikan:** [[Kapak Tebang]], [[Pedang Besi]], [[Tombak Besi]], [[Kapak Perang]], [[Pedang Baja]], [[Pedang Kristal]], [[Zirah Besi]], [[Zirah Batu]], `lumina_talisman`, `frost_brooch`
 - **Dipakai dalam Ukiran Rune:** **Rune Tajam Besi** ([[00 - Katalog Perlengkapan & Jurus|Ukiran Rune]]), **Rune Bara** ([[00 - Katalog Perlengkapan & Jurus|Ukiran Rune]]), **Rune Benteng Sendaru** ([[00 - Katalog Perlengkapan & Jurus|Ukiran Rune]]), **Rune Cermin Suci** ([[00 - Katalog Perlengkapan & Jurus|Ukiran Rune]])
 
 ---

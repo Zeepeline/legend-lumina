@@ -2,7 +2,7 @@
 cssclasses:
   - "lumina-wide"
 kategori: "Galeri Aset"
-jumlah_aset: 16
+jumlah_aset: 15
 ---
 
 # Monster & Atlas Sprite Sheet
@@ -11,7 +11,7 @@ Kembali ke [[00 - Indeks Galeri Aset|Indeks Galeri Aset]] · [[index|Beranda Ars
 
 _Seluruh lembar sprite monster aktif di godot/assets/art/monsters/ beserta atlas bersih Slime Bara (Ember Slime)._
 
-> [!archive-grid] Pratinjau Visual Monster & Atlas Sprite Sheet (16 PNG)
+> [!archive-grid] Pratinjau Visual Monster & Atlas Sprite Sheet (15 PNG)
 > - ![[art_monsters_esh_ember_slime.png]]
 >   **`esh_ember_slime.png`**
 >   `144×264 px` · 10 warna · Dipakai `2×`
@@ -41,7 +41,7 @@ _Seluruh lembar sprite monster aktif di godot/assets/art/monsters/ beserta atlas
 >   `384×480 px` · 14 warna · Dipakai `1×`
 > - ![[art_monsters_esh_shroom.png]]
 >   **`esh_shroom.png`**
->   `160×222 px` · 4215 warna · Dipakai `2×`
+>   `96×144 px` · 10 warna · Dipakai `2×`
 > - ![[art_monsters_esh_skel.png]]
 >   **`esh_skel.png`**
 >   `304×324 px` · 42 warna · Dipakai `1×`
@@ -57,9 +57,6 @@ _Seluruh lembar sprite monster aktif di godot/assets/art/monsters/ beserta atlas
 > - ![[art_monsters_esh_witch.png]]
 >   **`esh_witch.png`**
 >   `376×336 px` · 48 warna · Dipakai `1×`
-> - ![[art_previews_ember_slime_sheet_preview.png]]
->   **`ember_slime_sheet_preview.png`**
->   `144×264 px` · 10 warna · Dipakai `0×`
 
 ## Tabel Spesifikasi Teknis & Audit Art Bible
 
@@ -74,10 +71,9 @@ _Seluruh lembar sprite monster aktif di godot/assets/art/monsters/ beserta atlas
 | `esh_mimic.png` | `192×264 px` | 28 | 0 `#000000` | `1×` | `res://assets/art/monsters/esh_mimic.png` |
 | `esh_plant.png` | `176×252 px` | 10070 | 0 `#000000` | `1×` | `res://assets/art/monsters/esh_plant.png` |
 | `esh_samurai.png` | `384×480 px` | 14 | 0 `#000000` | `1×` | `res://assets/art/monsters/esh_samurai.png` |
-| `esh_shroom.png` | `160×222 px` | 4215 | 0 `#000000` | `2×` | `res://assets/art/monsters/esh_shroom.png` |
+| `esh_shroom.png` | `96×144 px` | 10 | 0 `#000000` | `2×` | `res://assets/art/monsters/esh_shroom.png` |
 | `esh_skel.png` | `304×324 px` | 42 | 0 `#000000` | `1×` | `res://assets/art/monsters/esh_skel.png` |
 | `esh_slaver.png` | `304×300 px` | 4466 | 14 px `#000000` | `2×` | `res://assets/art/monsters/esh_slaver.png` |
 | `esh_slaver_captain.png` | `456×480 px` | 4166 | 15 px `#000000` | `1×` | `res://assets/art/monsters/esh_slaver_captain.png` |
 | `esh_wisp.png` | `136×186 px` | 5935 | 2 px `#000000` | `1×` | `res://assets/art/monsters/esh_wisp.png` |
 | `esh_witch.png` | `376×336 px` | 48 | 0 `#000000` | `1×` | `res://assets/art/monsters/esh_witch.png` |
-| `ember_slime_sheet_preview.png` | `144×264 px` | 10 | 0 `#000000` | `0×` | `docs/previews/ember_slime_sheet_preview.png` |

@@ -11,7 +11,7 @@ kelangkaan: 4
 > ![[skill_fire.png]]
 > _Melempar bola api jarak jauh (3 MP). Kerusakan membesar seiring kemahiran._
 >
-> **Cara Mempelajari:** Jurus bawaan Arka
+> **Cara Mempelajari:** Jurus bawaan sejak awal
 
 ## Parameter Jurus (`SkillDatabase`)
 

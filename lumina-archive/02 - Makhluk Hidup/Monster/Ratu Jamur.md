@@ -12,7 +12,7 @@ kelangkaan: 5
 > [!entity-card] ★★★★★ · Penguasa / Bos Wilayah
 > ![[enemy_squeen.png]]
 > **Habitat Utama:** [[Hutan Dalam]]
-> **Mode Visual:** Sprite Sheet (`esh_shroom.png`) · **Ukuran Siluet:** `25×31 px`
+> **Mode Visual:** Sprite Sheet (`esh_shroom.png`) · **Ukuran Siluet:** `16×17 px`
 > **Kategori:** [[00 - Bestiarium & Fauna|Makhluk Hidup]]
 
 ## Tetesan Material (*Loot Drop*)

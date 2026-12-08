@@ -10,7 +10,7 @@ harga: 140
 
 > [!entity-card] ★★★★ · Senjata (Sword)
 > ![[wpn_steel_sword.png]]
-> _Bilah baja padat yang tajam dan tahan benturan. ATK +12._
+> _Bilah baja padat yang tajam dan tahan benturan. ATK +14._
 >
 > **Kategori:** [[00 - Katalog Perlengkapan & Jurus|Perlengkapan & Jurus]] · **ID Resource:** `res://data/weapons/steel_sword.tres`
 

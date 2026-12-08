@@ -9,7 +9,7 @@ wilayah: "Distrik Akademi"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_archivist_v7.png]]
-> **ID Node:** `Arsiparis` · **Skin Eksklusif:** `archivist_v7` (`18×37 px`)
+> **ID Node:** `Arsiparis` · **Skin Eksklusif:** `archivist_v7` (`16×36 px`)
 > **Wilayah Domisili:** [[Distrik Akademi]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

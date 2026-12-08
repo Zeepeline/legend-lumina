@@ -11,7 +11,7 @@ harga: 55
 
 > [!entity-card] ★★★ · Zirah Pelindung
 > ![[arm_leather_vest.png]]
-> _Rompi kulit tebal pelindung tebasan ringan. DEF +3._
+> _Rompi kulit tebal pelindung tebasan ringan. DEF +3, HP +10._
 >
 > **Kategori:** [[00 - Katalog Perlengkapan & Jurus|Perlengkapan & Jurus]] · **ID Resource:** `res://data/armors/leather_vest.tres`
 

@@ -9,7 +9,7 @@ wilayah: "Distrik Pasar"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_city_smith_v7.png]]
-> **ID Node:** `PandaiBesiKota` · **Skin Eksklusif:** `city_smith_v7` (`32×41 px`)
+> **ID Node:** `PandaiBesiKota` · **Skin Eksklusif:** `city_smith_v7` (`20×35 px`)
 > **Wilayah Domisili:** [[Distrik Pasar]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

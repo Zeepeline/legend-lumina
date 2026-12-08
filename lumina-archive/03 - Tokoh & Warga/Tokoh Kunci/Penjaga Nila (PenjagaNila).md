@@ -9,7 +9,7 @@ wilayah: "Puncak Beku"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_frost_warden_v7.png]]
-> **ID Node:** `PenjagaNila` · **Skin Eksklusif:** `frost_warden_v7` (`22×36 px`)
+> **ID Node:** `PenjagaNila` · **Skin Eksklusif:** `frost_warden_v7` (`18×34 px`)
 > **Wilayah Domisili:** [[Puncak Beku]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

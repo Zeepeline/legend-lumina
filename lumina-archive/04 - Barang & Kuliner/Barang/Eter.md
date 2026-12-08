@@ -9,7 +9,7 @@ harga: 24
 
 > [!entity-card] ★★★★ · Barang (Consumable)
 > ![[item_ether.png]]
-> _Cairan biru pemulih energi sihir. Pulihkan 15 MP._
+> _Cairan biru pemulih energi sihir. Pulihkan 25 MP._
 >
 > **ID Resource:** `res://data/items/ether.tres`
 

@@ -15,7 +15,7 @@ kawasan: "Hutan & Lembah"
 ## Jaringan Wilayah & Ekosistem
 
 - **Perbatasan Terbuka (*Seamless*):** [[Desa Lumina]], [[Hutan Dalam]], [[Jalur Sungai Senja]]
-- **Monster & Ancaman:** [[Jamur Racun]]
+- **Monster & Ancaman:** [[Jamur Racun]], [[Slime Bara]]
 - **Spesies Ikan Perairan:** [[Mas Koki Desa]]
 
 ## Tokoh & Warga Setempat

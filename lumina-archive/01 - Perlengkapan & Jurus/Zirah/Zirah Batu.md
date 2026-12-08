@@ -11,7 +11,7 @@ harga: 240
 
 > [!entity-card] ★★★★ · Zirah Pelindung
 > ![[arm_stone_armor.png]]
-> _Lempengan pelindung batu keras dari Gua Batu. DEF +8, HP +30._
+> _Lempengan pelindung batu keras dari Gua Batu. DEF +8, HP +35._
 >
 > **Kategori:** [[00 - Katalog Perlengkapan & Jurus|Perlengkapan & Jurus]] · **ID Resource:** `res://data/armors/stone_armor.tres`
 

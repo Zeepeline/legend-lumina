@@ -9,7 +9,7 @@ harga: 42
 
 > [!entity-card] ★★★ · Barang (Consumable)
 > ![[item_grilled_fish.png]]
-> _Ikan bakar berbumbu hangat. Pulihkan 65 HP dan 10 MP._
+> _Ikan bakar berbumbu hangat. Pulihkan 75 HP dan 20 MP._
 >
 > **ID Resource:** `res://data/items/grilled_fish.tres`
 

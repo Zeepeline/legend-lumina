@@ -9,7 +9,7 @@ kelangkaan: 4
 
 > [!entity-card] ★★★★ · Jurus Sihir Lumina
 > ![[skill_venom.png]]
-> _Melepas kabut racun beradius di sekitar Arka (6 MP). Mengikis nyawa musuh._
+> _Melepas kabut racun beradius di sekitarmu (6 MP). Mengikis nyawa musuh._
 >
 > **Cara Mempelajari:** Pertapa Sura — Rawa Senja
 

@@ -15,7 +15,7 @@ kawasan: "Gua & Reruntuhan"
 ## Jaringan Wilayah & Ekosistem
 
 - **Perbatasan Terbuka (*Seamless*):** _Lokasi khusus / terhubung via gerbang portal_
-- **Monster & Ancaman:** [[Slime Bara (Ember Slime)]], [[Golem Purba]], [[Tengkorak]], [[Peti Mimic]]
+- **Monster & Ancaman:** [[Golem Purba]], [[Tengkorak]], [[Peti Mimic]]
 - **Spesies Ikan Perairan:** _Tidak ada titik pancing utama_
 
 ## Tokoh & Warga Setempat

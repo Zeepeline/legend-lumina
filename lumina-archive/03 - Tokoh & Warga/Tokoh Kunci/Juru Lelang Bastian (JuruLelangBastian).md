@@ -9,7 +9,7 @@ wilayah: "Distrik Pasar"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_auctioneer_v7.png]]
-> **ID Node:** `JuruLelangBastian` · **Skin Eksklusif:** `auctioneer_v7` (`18×39 px`)
+> **ID Node:** `JuruLelangBastian` · **Skin Eksklusif:** `auctioneer_v7` (`17×37 px`)
 > **Wilayah Domisili:** [[Distrik Pasar]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

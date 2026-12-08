@@ -174,6 +174,22 @@ Berdasarkan bedah frame-by-frame langsung dari tutorial asli Pedro Medeiros (`Wi
 Untuk resep lengkap elemen lain (**Impact**, **Explosion 4-Layer**, **Fire S-Wave**, **Water 2-Layer**, **Timing**, **Shape Language**, dan **Burn-Down Dissipation**) hasil riset multi-sumber (Saint11 + SLYNYRD + Real-Time 2D VFX), baca:
 - `references/vfx_mastery_bible.md`
 
+---
+
+## 11. Prinsip *Juicy VFX* Hasil Bedah *Dimraeth*, *NYKNCK*, *BDragon1727*, *Sprite Kitchen*, & *IceMaan*
+
+1. **Hemat Warna (`2–5` warna), Siluet *Expand → Hollow → Shatter*:**
+   - Rasa *juicy* bukan berasal dari banyak gradasi warna, melainkan dari transisi siluet: **padat kecil (*compression*) → mekar cepat (*burst*) → tengahnya bolong (*negative-space hollowing*) → pecah menjadi serpihan terpisah (*shatter*) → 2–3 titik residu**. Jangan pernah sekadar mengecilkan bentuk secara linier.
+2. **Asimetri Wajib (*Big–Medium–Small*, Nol Cermin Atas-Bawah):**
+   - Hindari elips parametrik simetris atau duri *impact* yang dicerminkan atas-bawah. Satu sisi/sapuan harus dominan, lubang erosi muncul tidak beraturan, dan percikan menyebar pada sudut & panjang berbeda.
+3. ***Top-Down Grounding* (Efek Menginjak Lantai):**
+   - VFX sihir, *dash*, dan *slam* wajib membaca bidang lantai (cincin elips pipih di bawah kaki, debu tendangan kaki belakang, percikan memantul dari tanah, aura naik dari dasar kaki) plus kilatan `PointLight2D` singkat (`85–140 ms`) yang menerangi lantai sekitar.
+4. **Kontras Ritme 2 Lapis + *Post-Motion* Karakter/Musuh:**
+   - Gabungkan kilatan inti sangat cepat (`1–2 frame`) dengan residu asap/debu/bara yang lebih lambat (`3–5 frame`), serta dukung dengan *post-motion* fisik (*squash-stretch* & *recoil* musuh searah vektor tebasan, *skid dust* & *sprint burst* pada pemain).
+5. ***Pipeline* Hibrida untuk AI (Sketsa Organik / Aset *Hand-Animated* → Kuantisasi Ketat):**
+   - Untuk siluet utama (ikon, *smear*, ledakan, jurus), gunakan sketsa organik atau kurasi aset *hand-animated* di `tools/vfx_library/` lalu proses lewat *pipeline* kuantisasi **maksimal `32` warna**, `0` `#000000`, `0` semi-alpha, `0` *orphan pixel*, `Image.NEAREST`.
+
+
 
 
 

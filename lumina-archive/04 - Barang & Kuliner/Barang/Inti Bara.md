@@ -23,7 +23,6 @@ harga: 0
 
 ## Keterkaitan Resep & Kerajinan
 
-- **Sumber Tetesan Monster:** [[Slime Bara (Ember Slime)]] (`8%`)
 - **Dipakai dalam Ukiran Rune:** **Rune Bara** ([[00 - Katalog Perlengkapan & Jurus|Ukiran Rune]])
 - **Fasilitas Rumah & Eksplorasi:** Merakit **Lampu Toples Bara** di Rumah Arka (`+25 Stamina` & *upgrade* lentera gua `1.30×`)
 

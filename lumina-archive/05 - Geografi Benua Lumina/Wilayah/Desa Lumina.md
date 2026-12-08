@@ -8,7 +8,7 @@ kawasan: "Desa & Pemukiman"
 
 > [!entity-card] Wilayah Benua Lumina · Desa & Pemukiman
 > ![[map_village.png]]
-> _Permukiman damai di tepi selatan hutan dengan sumur pusat, bengkel tempa Pak Besi, dan markas rumah Arka._
+> _Permukiman damai di tepi selatan hutan dengan alun-alun desa, bengkel tempa Pak Besi, dan rumah markasmu._
 >
 > **Scene Peta:** `res://maps/village.tscn` · **Kelompok Kawasan:** `Desa & Pemukiman`
 

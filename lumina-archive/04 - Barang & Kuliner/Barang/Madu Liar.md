@@ -9,7 +9,7 @@ harga: 22
 
 > [!entity-card] ★★★ · Barang (Consumable)
 > ![[item_honey.png]]
-> _Madu murni hutan yang memulihkan 35 HP dan 15 MP._
+> _Madu murni hutan yang memulihkan 30 HP dan 12 MP._
 >
 > **ID Resource:** `res://data/items/honey.tres`
 

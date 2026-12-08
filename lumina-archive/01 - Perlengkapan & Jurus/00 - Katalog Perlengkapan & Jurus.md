@@ -9,10 +9,13 @@ judul: "Perlengkapan & Jurus"
 
 Kembali ke [[index|Beranda Arsip Lumina]]
 
-> [!archive-grid] Koleksi Senjata (6)
+> [!archive-grid] Koleksi Senjata (7)
 > - ![[wpn_starter_sword.png]]
 >   **[[Pedang Kayu]]**
 >   `★★` · ATK +4 · 0 G
+> - ![[wpn_wood_axe.png]]
+>   **[[Kapak Tebang]]**
+>   `★★` · ATK +5 · 35 G
 > - ![[wpn_iron_sword.png]]
 >   **[[Pedang Besi]]**
 >   `★★★` · ATK +8 · 60 G

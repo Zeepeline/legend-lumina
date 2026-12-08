@@ -9,7 +9,7 @@ wilayah: "Desa Lumina"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_elder_bram_v7.png]]
-> **ID Node:** `TetuaBram` · **Skin Eksklusif:** `elder_bram_v7` (`18×41 px`)
+> **ID Node:** `TetuaBram` · **Skin Eksklusif:** `elder_bram_v7` (`16×36 px`)
 > **Wilayah Domisili:** [[Desa Lumina]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

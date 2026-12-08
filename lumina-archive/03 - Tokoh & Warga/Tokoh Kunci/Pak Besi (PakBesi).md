@@ -9,7 +9,7 @@ wilayah: "Desa Lumina"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_smith_heavy_v7.png]]
-> **ID Node:** `PakBesi` · **Skin Eksklusif:** `smith_heavy_v7` (`32×41 px`)
+> **ID Node:** `PakBesi` · **Skin Eksklusif:** `smith_heavy_v7` (`20×35 px`)
 > **Wilayah Domisili:** [[Desa Lumina]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

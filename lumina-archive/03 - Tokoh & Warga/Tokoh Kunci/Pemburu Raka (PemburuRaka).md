@@ -9,7 +9,7 @@ wilayah: "Hutan Lumina"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_ranger_v7.png]]
-> **ID Node:** `PemburuRaka` · **Skin Eksklusif:** `ranger_v7` (`20×36 px`)
+> **ID Node:** `PemburuRaka` · **Skin Eksklusif:** `ranger_v7` (`16×36 px`)
 > **Wilayah Domisili:** [[Hutan Lumina]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

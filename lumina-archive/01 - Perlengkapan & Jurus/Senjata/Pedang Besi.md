@@ -10,7 +10,7 @@ harga: 60
 
 > [!entity-card] ★★★ · Senjata (Sword)
 > ![[wpn_iron_sword.png]]
-> _Pedang tempaan besi standar prajurit desa. ATK +6._
+> _Pedang tempaan besi standar prajurit desa. ATK +8._
 >
 > **Kategori:** [[00 - Katalog Perlengkapan & Jurus|Perlengkapan & Jurus]] · **ID Resource:** `res://data/weapons/iron_sword.tres`
 

@@ -9,7 +9,7 @@ wilayah: "Rawa Senja"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_hermit_swamp_v7.png]]
-> **ID Node:** `PertapaSura` · **Skin Eksklusif:** `hermit_swamp_v7` (`22×36 px`)
+> **ID Node:** `PertapaSura` · **Skin Eksklusif:** `hermit_swamp_v7` (`19×34 px`)
 > **Wilayah Domisili:** [[Rawa Senja]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

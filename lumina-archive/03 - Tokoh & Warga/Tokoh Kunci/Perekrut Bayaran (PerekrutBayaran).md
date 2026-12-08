@@ -9,7 +9,7 @@ wilayah: "Gerbang Kota Lumina"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_mercenary_capt_v7.png]]
-> **ID Node:** `PerekrutBayaran` · **Skin Eksklusif:** `mercenary_capt_v7` (`28×41 px`)
+> **ID Node:** `PerekrutBayaran` · **Skin Eksklusif:** `mercenary_capt_v7` (`20×35 px`)
 > **Wilayah Domisili:** [[Gerbang Kota Lumina]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

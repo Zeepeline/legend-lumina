@@ -8,25 +8,25 @@ cssclasses:
 
 Selamat datang di **Arsip Resmi Legenda Lumina** — pusat dokumentasi *lore*, statistik, penghuni dunia, dan galeri aset *pixel-art* bergaya **Genshin Impact Archive** yang terhubung penuh lewat `[[Wikilink]]`.
 
-> [!archive-grid] Pintu Utama Arsip (463 PNG · 15 Makhluk · 38 Rig Karakter · 16 Wilayah)
+> [!archive-grid] Pintu Utama Arsip (421 PNG · 17 Makhluk · 44 Rig Karakter · 16 Wilayah)
 > - ![[nav_equip.png]]
 >   **[[00 - Katalog Perlengkapan & Jurus|Perlengkapan & Jurus]]**
->   `6 Senjata · 4 Zirah · 5 Jurus · 6 Rune`
+>   `7 Senjata · 4 Zirah · 5 Jurus · 6 Rune`
 > - ![[enemy_golemi.png]]
 >   **[[00 - Bestiarium & Fauna|Makhluk Hidup]]**
->   `15 Monster & Bos · 6 Ikan · [[01 - Master Mob Design Checklist|Checklist 53 Poin]]`
+>   `17 Monster & Bos · 6 Ikan · [[01 - Master Mob Design Checklist|Checklist 53 Poin]]`
 > - ![[rig_outlander_m_v7.png]]
 >   **[[00 - Direktori Tokoh & Warga|Tokoh & Warga]]**
->   `Arka · 18 Tokoh Kunci · 38 Skin Rig`
+>   `Arka · 18 Tokoh Kunci · 44 Skin Rig`
 > - ![[nav_items.png]]
 >   **[[00 - Katalog Barang, Masakan, & Tempa|Barang & Kuliner]]**
->   `16 Item · 10 Resep Masakan`
+>   `17 Item · 10 Resep Masakan`
 > - ![[nav_world.png]]
 >   **[[00 - Atlas Benua Lumina|Geografi Benua Lumina]]**
 >   `16 Wilayah & Distrik Kota`
 > - ![[nav_art.png]]
 >   **[[00 - Indeks Galeri Aset|Galeri Aset Visual]]**
->   `463 Aset PNG + 19 Audio`
+>   `421 Aset PNG + 19 Audio`
 
 ## Cara Pakai Cepat di Obsidian & Quartz 4
 

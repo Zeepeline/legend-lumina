@@ -9,7 +9,7 @@ wilayah: "Desa Lumina"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_brawler_hulking_v7.png]]
-> **ID Node:** `MasterArena` · **Skin Eksklusif:** `brawler_hulking_v7` (`32×41 px`)
+> **ID Node:** `MasterArena` · **Skin Eksklusif:** `brawler_hulking_v7` (`20×36 px`)
 > **Wilayah Domisili:** [[Desa Lumina]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

@@ -15,7 +15,7 @@ kawasan: "Hutan & Lembah"
 ## Jaringan Wilayah & Ekosistem
 
 - **Perbatasan Terbuka (*Seamless*):** [[Hutan Lumina]]
-- **Monster & Ancaman:** [[Golem]], [[Ratu Jamur]], [[Hantu]], [[Bandit Pemanah]]
+- **Monster & Ancaman:** [[Ratu Jamur]], [[Hantu]], [[Bandit Pemanah]], [[Golem]]
 - **Spesies Ikan Perairan:** [[Tawes Senja]]
 
 ## Tokoh & Warga Setempat

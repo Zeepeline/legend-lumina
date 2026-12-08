@@ -2,7 +2,7 @@
 kategori: "Barang"
 subkategori: "material"
 id: "shard"
-harga: 0
+harga: 32
 ---
 
 # Pecahan Kristal
@@ -19,7 +19,7 @@ harga: 0
 | :--- | :--- |
 | **Kategori** | `material` |
 | **Pemulihan HP / MP** | `+0 HP` / `+0 MP` |
-| **Harga Beli / Jual** | `0 Emas` / `12 Emas` |
+| **Harga Beli / Jual** | `32 Emas` / `12 Emas` |
 
 ## Keterkaitan Resep & Kerajinan
 

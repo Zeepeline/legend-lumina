@@ -9,7 +9,7 @@ wilayah: "Desa Lumina"
 
 > [!entity-card] ★★★★ · Tokoh Kunci Benua Lumina
 > ![[rig_farmer_v7.png]]
-> **ID Node:** `PakDarto` · **Skin Eksklusif:** `farmer_v7` (`20×36 px`)
+> **ID Node:** `PakDarto` · **Skin Eksklusif:** `farmer_v7` (`19×34 px`)
 > **Wilayah Domisili:** [[Desa Lumina]]
 
 ## Rutinitas & Aktivitas Harian (`NpcScheduleDatabase`)

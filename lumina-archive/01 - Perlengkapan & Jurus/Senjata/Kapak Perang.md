@@ -10,7 +10,7 @@ harga: 190
 
 > [!entity-card] ★★★★★ · Senjata (Axe)
 > ![[wpn_battle_axe.png]]
-> _Ayunan berat berdaya hancur besar. ATK +15._
+> _Ayunan berat berdaya hancur besar. ATK +20._
 >
 > **Kategori:** [[00 - Katalog Perlengkapan & Jurus|Perlengkapan & Jurus]] · **ID Resource:** `res://data/weapons/battle_axe.tres`
 

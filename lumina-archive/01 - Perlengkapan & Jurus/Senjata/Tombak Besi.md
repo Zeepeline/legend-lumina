@@ -10,7 +10,7 @@ harga: 75
 
 > [!entity-card] ★★★ · Senjata (Spear)
 > ![[wpn_iron_spear.png]]
-> _Jangkauan tusuk jauh ke depan. ATK +5._
+> _Jangkauan tusuk jauh ke depan. ATK +10._
 >
 > **Kategori:** [[00 - Katalog Perlengkapan & Jurus|Perlengkapan & Jurus]] · **ID Resource:** `res://data/weapons/iron_spear.tres`
 
