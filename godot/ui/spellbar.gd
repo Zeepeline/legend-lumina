@@ -48,6 +48,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if EventsBus.ref != null:
 		EventsBus.ref.player_stats_changed.connect(refresh_from_state)
+		EventsBus.ref.inventory_changed.connect(refresh_from_state)
 		EventsBus.ref.skill_changed.connect(_on_skill_changed)
 		EventsBus.ref.touch_controls_toggled.connect(_on_touch_toggled)
 	if GameStateStore.ref != null:
@@ -84,6 +85,8 @@ func _exit_tree() -> void:
 	if EventsBus.ref != null:
 		if EventsBus.ref.player_stats_changed.is_connected(refresh_from_state):
 			EventsBus.ref.player_stats_changed.disconnect(refresh_from_state)
+		if EventsBus.ref.inventory_changed.is_connected(refresh_from_state):
+			EventsBus.ref.inventory_changed.disconnect(refresh_from_state)
 		if EventsBus.ref.skill_changed.is_connected(_on_skill_changed):
 			EventsBus.ref.skill_changed.disconnect(_on_skill_changed)
 		if EventsBus.ref.touch_controls_toggled.is_connected(_on_touch_toggled):
@@ -148,6 +151,13 @@ func refresh_from_state() -> void:
 	_active_id = gs.active_skill_id
 	_mp_cur = gs.mp
 	_learned = gs.learned_skills.duplicate()
+	# Shrink-to-fit dock width berdasarkan jumlah jurus yang dimiliki (tidak lagi kotak kosong raksasa!)
+	var n_vis: int = _visible_skills().size()
+	var fit_w: float = clampf(float(maxi(1, n_vis)) * SLOT_STEP + 20.0, 48.0, 156.0)
+	custom_minimum_size = Vector2(fit_w, 42.0)
+	offset_left = -fit_w * 0.5
+	offset_right = fit_w * 0.5
+	size.x = fit_w
 	queue_redraw()
 
 
@@ -202,18 +212,32 @@ func _gui_input(event: InputEvent) -> void:
 			return
 
 
+static func effective_mp_cost(gs: GameStateStore, sk: Dictionary) -> int:
+	var cost: int = int(sk.get("mp_cost", 0))
+	if gs == null:
+		return cost
+	var sk_id: StringName = sk.get("id", &"") as StringName
+	if gs.active_archetype_id == &"mist_stalker" and (sk_id == &"venom" or sk_id == &"nova"):
+		cost = maxi(1, cost - 1)
+	var disc: int = gs.charm_mp_discount()
+	if disc > 0:
+		cost = maxi(1, cost - disc)
+	return maxi(1, cost)
+
+
 func _draw() -> void:
 	draw_style_box(_sb_dock, Rect2(Vector2.ZERO, size))
 	var bold_font: Font = get_theme_font(&"font", &"HeadLabel")
 	if bold_font == null:
 		bold_font = get_theme_default_font()
 	var vis: Array[Dictionary] = _visible_skills()
+	var gs: GameStateStore = GameStateStore.ref
 	var found_active: bool = false
 	for i: int in vis.size():
 		var sk: Dictionary = vis[i]
 		var sk_id: StringName = sk["id"]
 		var is_active: bool = _active_id == sk_id
-		var mp_cost: int = int(sk["mp_cost"])
+		var mp_cost: int = effective_mp_cost(gs, sk)
 		var no_mp: bool = _mp_cur < mp_cost
 		var sx: float = _slot_x(i, vis.size())
 		var sy: float = 5.5 if is_active else 6.5

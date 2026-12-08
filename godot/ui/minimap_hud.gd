@@ -20,6 +20,23 @@ const FLOURISH_TEX: Texture2D = preload("res://assets/art/ui/grimoire_flourish.p
 const VINE_TR_TEX: Texture2D = preload("res://assets/art/ui/grimoire_vine_tr.png")
 const VINE_BL_TEX: Texture2D = preload("res://assets/art/ui/grimoire_vine_bl.png")
 
+const SHORT_REGION_NAMES: Dictionary = {
+	&"kpasar": "Pasar Kota",
+	&"kakademi": "Akademi Sihir",
+	&"kpermukiman": "Permukiman",
+	&"kbawah": "Kota Bawah",
+	&"kgate": "Gerbang Kota",
+	&"river": "Sungai Senja",
+	&"road": "Jalan Raya",
+	&"training_glade": "Arena Latih",
+}
+
+
+static func short_title_for(rid: StringName, fallback: String) -> String:
+	if SHORT_REGION_NAMES.has(rid):
+		return str(SHORT_REGION_NAMES[rid])
+	return fallback
+
 static var _terrain_tex_cache: Dictionary = {}
 
 var _title_lbl: Label = null
@@ -468,7 +485,11 @@ func _resolve_standalone_rect(chunk_node: Node, rid: StringName) -> Rect2i:
 
 func refresh_now() -> void:
 	var gs: GameStateStore = GameStateStore.ref
-	if gs == null or not gs.show_minimap or gs.is_indoor:
+	var in_narrative: bool = (
+		(DialogueBox.ref != null and DialogueBox.ref.visible)
+		or (StoryManager.ref != null and bool(StoryManager.ref.get("_in_cutscene")))
+	)
+	if gs == null or not gs.show_minimap or gs.is_indoor or gs.story_stage == 1 or in_narrative:
 		visible = false
 		return
 
@@ -497,7 +518,7 @@ func refresh_now() -> void:
 	visible = true
 	_cur_rid = rid
 	if _title_lbl != null:
-		_title_lbl.text = title_txt
+		_title_lbl.text = short_title_for(rid, title_txt)
 
 	var origin: Vector2 = Vector2(_cur_rect.position)
 	var reg_sz: Vector2 = Vector2(_cur_rect.size)

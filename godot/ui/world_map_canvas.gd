@@ -6,7 +6,7 @@ signal region_selected(region_id: StringName)
 signal npc_selected(info: Dictionary)
 signal pin_changed
 
-const MIN_ZOOM: float = 0.020
+const MIN_ZOOM: float = 0.018
 const MAX_ZOOM: float = 0.140
 const DEFAULT_ZOOM: float = 0.036
 const PULSE_STEP: float = 1.0 / 15.0
@@ -34,16 +34,16 @@ const SHORT_LABELS: Dictionary = {
 	&"lake": "Danau",
 	&"meadow": "Padang",
 	&"forest": "Hutan",
-	&"deepwood": "Hutan Dalam",
-	&"river": "Sungai Senja",
+	&"deepwood": "H. Dalam",
+	&"river": "Sungai",
 	&"swamp": "Rawa",
-	&"snow": "Puncak Beku",
-	&"road": "Jalan Raya",
+	&"snow": "P. Beku",
+	&"road": "Jl. Raya",
 	&"kgate": "Gerbang",
 	&"kpasar": "Pasar",
 	&"kakademi": "Akademi",
-	&"kbawah": "Kota Bawah",
-	&"kpermukiman": "Permukiman",
+	&"kbawah": "Bawah",
+	&"kpermukiman": "Perm.",
 }
 
 ## Peta wilayah & titik awal 8 sekutu utama untuk Pin NPC Real-Time (R-05)
@@ -232,7 +232,7 @@ func fit_continent() -> void:
 	_pan_center_world = c
 	if size.x > 16.0 and size.y > 16.0:
 		var zx: float = (size.x - 24.0) / maxf(1.0, float(b.size.x))
-		var zy: float = (size.y - 24.0) / maxf(1.0, float(b.size.y))
+		var zy: float = (size.y - 32.0) / maxf(1.0, float(b.size.y))
 		_zoom = clampf(minf(zx, zy), MIN_ZOOM, MAX_ZOOM)
 	else:
 		_zoom = DEFAULT_ZOOM
@@ -442,6 +442,7 @@ func _draw() -> void:
 		draw_rect(draw_r.grow(2.5), Color(0.08, 0.22, 0.34, 0.45))
 
 	var font: Font = ThemeDB.fallback_font
+	var region_labels: Array[Dictionary] = []
 	for k: Variant in WorldLayout.REGIONS.keys():
 		var rid: StringName = k as StringName
 		var reg: Dictionary = WorldLayout.REGIONS[rid]
@@ -474,16 +475,13 @@ func _draw() -> void:
 			var border_col: Color = Color(0.98, 0.86, 0.36, 0.95) if is_sel else Color(0.42, 0.96, 0.84, 0.85)
 			draw_rect(draw_r, border_col, false, 1.6 if is_sel else 1.1)
 
-		if draw_r.size.x >= 22.0 and draw_r.size.y >= 14.0:
-			var full_name: String = str(reg["name"])
-			var label_str: String = full_name if _zoom >= 0.045 else str(SHORT_LABELS.get(rid, full_name))
-			var f_sz: int = 6 if _zoom >= 0.036 else 5
-			var txt_col: Color = Color(1.0, 0.98, 0.90, 0.98) if is_vis else Color(0.78, 0.82, 0.88, 0.82)
-			var y_off: float = -2.0 if (rid == &"meadow" and _zoom < 0.045) else 3.0
-			var max_w: int = maxi(28, int(draw_r.size.x) + 12)
-			var tpos: Vector2 = Vector2(draw_r.get_center().x - float(max_w) * 0.5, draw_r.get_center().y + y_off)
-			draw_string_outline(font, tpos, label_str, HORIZONTAL_ALIGNMENT_CENTER, max_w, f_sz, 2, Color(0.05, 0.07, 0.10, 0.92))
-			draw_string(font, tpos, label_str, HORIZONTAL_ALIGNMENT_CENTER, max_w, f_sz, txt_col)
+		if draw_r.size.x >= 18.0 and draw_r.size.y >= 12.0:
+			region_labels.append({
+				"rid": rid,
+				"name": str(reg["name"]),
+				"rect": draw_r,
+				"visited": is_vis,
+			})
 
 		if is_q_target:
 			var qpos: Vector2 = Vector2(draw_r.get_center().x, draw_r.position.y + minf(6.5, draw_r.size.y * 0.28))
@@ -525,7 +523,15 @@ func _draw() -> void:
 		draw_colored_polygon(poly, mc)
 		var m_rim: Color = Color(0.98, 0.84, 0.34) if (is_sel_m or is_qm) else Color(0.90, 0.88, 0.80)
 		draw_polyline(PackedVector2Array([poly[0], poly[1], poly[2], poly[3], poly[0]]), m_rim, 1.2)
-		draw_string(font, mpos + Vector2(-22.0, 11.0), str(m["name"]), HORIZONTAL_ALIGNMENT_CENTER, 44, 5, Color(0.94, 0.9, 0.78))
+		var m_lbl: String = str(m["name"])
+		if _zoom < 0.045:
+			if mid == &"training_glade":
+				m_lbl = "Latih"
+			elif mid == &"cave":
+				m_lbl = "Gua"
+		var m_tpos: Vector2 = mpos + (Vector2(-32.0, 9.5) if mid == &"training_glade" else Vector2(-22.0, 10.5))
+		draw_string_outline(font, m_tpos, m_lbl, HORIZONTAL_ALIGNMENT_CENTER, 44, 5, 2, Color(0.05, 0.07, 0.10, 0.92))
+		draw_string(font, m_tpos, m_lbl, HORIZONTAL_ALIGNMENT_CENTER, 44, 5, Color(0.94, 0.9, 0.78))
 
 	# Lensa POI Eksplorasi (Patung Cahaya, Perkemahan Api Unggun, & Prasasti Kuno)
 	_draw_poi_markers()
@@ -565,8 +571,11 @@ func _draw() -> void:
 			])
 			draw_colored_polygon(tr_poly, Color(1.0, 0.92, 0.36, 1.0))
 
-	# Pin Posisi NPC Real-Time (R-05) — lencana potret 11x11 berbingkai kayu-emas
+	# Pin Posisi NPC Real-Time (R-05) — lencana potret adaptif zoom agar tidak menumpuk label wilayah
 	_draw_npc_pins(font)
+
+	# Lapisan teks nama wilayah digambar setelah potret NPC agar tetap tajam & mudah dibaca
+	_draw_region_labels(font, region_labels)
 
 	var pulse_r: float = 4.5 + sin(_pulse_time * 5.0) * 1.8
 	draw_circle(ppos, pulse_r, Color(0.32, 0.94, 1.0, 0.32))
@@ -574,25 +583,71 @@ func _draw() -> void:
 	draw_arc(ppos, 3.0, 0.0, TAU, 16, Color(1.0, 1.0, 1.0, 0.95), 1.0)
 
 
+func _draw_region_labels(font: Font, labels: Array[Dictionary]) -> void:
+	for item: Dictionary in labels:
+		var rid: StringName = item["rid"] as StringName
+		var full_name: String = str(item["name"])
+		var draw_r: Rect2 = item["rect"] as Rect2
+		var is_vis: bool = bool(item["visited"])
+		var label_str: String = full_name if _zoom >= 0.048 else str(SHORT_LABELS.get(rid, full_name))
+		var f_sz: int = 6 if _zoom >= 0.042 else 5
+		var txt_col: Color = Color(1.0, 0.98, 0.90, 0.98) if is_vis else Color(0.78, 0.82, 0.88, 0.84)
+		var y_pos: float = draw_r.get_center().y + 2.5
+		if _zoom < 0.045:
+			match rid:
+				&"village":
+					y_pos = draw_r.end.y - 1.5
+				&"meadow":
+					y_pos = draw_r.position.y + 6.5
+				&"lake":
+					y_pos = draw_r.position.y + 6.5
+				&"forest":
+					y_pos = draw_r.end.y - 2.0
+				&"snow":
+					y_pos = draw_r.position.y + 7.5
+				&"kbawah":
+					y_pos = draw_r.position.y + 7.5
+				&"kpasar":
+					y_pos = draw_r.end.y - 2.5
+				&"kpermukiman":
+					y_pos = draw_r.position.y + 7.5
+		var max_w: int = maxi(32, int(draw_r.size.x) + (6 if _zoom < 0.045 else 10))
+		var tpos: Vector2 = Vector2(draw_r.get_center().x - float(max_w) * 0.5, y_pos)
+		draw_string_outline(font, tpos, label_str, HORIZONTAL_ALIGNMENT_CENTER, max_w, f_sz, 2, Color(0.05, 0.07, 0.10, 0.94))
+		draw_string(font, tpos, label_str, HORIZONTAL_ALIGNMENT_CENTER, max_w, f_sz, txt_col)
+
+
 func _draw_npc_pins(font: Font) -> void:
 	_ensure_marker_cache()
 	var markers: Array[Dictionary] = _cached_npc_markers
 	if markers.is_empty():
 		return
+	var compact_zoom: bool = _zoom < 0.045
+	var min_sep: float = 8.5 if compact_zoom else 11.0
 	var placed: Array[Vector2] = []
 	for info: Dictionary in markers:
 		var aid: StringName = info["id"] as StringName
 		var nc: Vector2 = world_to_canvas(info["world_pos"] as Vector2).round()
-		# Pisahkan sedikit jika dua NPC desa berdekatan pada zoom jauh
-		for prev_p: Vector2 in placed:
-			if nc.distance_to(prev_p) < 11.0:
-				nc.x += 11.0
+		if compact_zoom and (info.get("region_id", &"") as StringName) == &"village":
+			nc.y -= 3.0
+		# Pisahkan dengan rapi jika dua NPC berdekatan pada zoom jauh
+		var tries: int = 0
+		while tries < 4:
+			var collided: bool = false
+			for prev_p: Vector2 in placed:
+				if nc.distance_to(prev_p) < min_sep:
+					nc.x += min_sep
+					collided = true
+					break
+			if not collided:
+				break
+			tries += 1
 		placed.append(nc)
 		if nc.x < -10.0 or nc.x > size.x + 10.0 or nc.y < -10.0 or nc.y > size.y + 10.0:
 			continue
 		var is_sel_n: bool = _selected_npc_id == aid
 		var rank: int = int(info["bond_rank"])
-		var half: float = 6.0 if is_sel_n else 5.0
+		var half: float = 6.0 if is_sel_n else (3.5 if compact_zoom else 5.0)
 		var box: Rect2 = Rect2(nc - Vector2(half, half), Vector2(half * 2.0, half * 2.0))
 		# Bayangan & bingkai kayu-emas
 		draw_rect(Rect2(box.position + Vector2(1.0, 1.0), box.size), Color(0.06, 0.04, 0.04, 0.72))

@@ -3,8 +3,18 @@ extends Control
 ## Tooltip aksi interaktif non-blocking di HUD: menampilkan instruksi singkat fitur saat pemain harus melakukannya langsung.
 
 const PANEL_WIDTH: float = 216.0
-const PANEL_TOP_Y: float = 26.0
+const PANEL_TOP_Y: float = 30.0
+const PANEL_ANCHOR_X: float = 0.525
 const REDRAW_STEP: float = 1.0 / 15.0
+const FULL_MENU_NAMES: Array[StringName] = [
+	&"InventoryMenu",
+	&"JournalMenu",
+	&"PauseMenu",
+	&"WorldMapMenu",
+	&"ShopMenu",
+	&"CookingMenu",
+	&"QuestCard",
+]
 
 const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
 const COL_GOLD_BRIGHT: Color = Color(1.0, 0.87, 0.44, 1.0)
@@ -88,6 +98,7 @@ var _pulse_t: float = 0.0
 var _redraw_accum: float = 0.0
 var _action_seq: int = 0
 var _show_tween: Tween = null
+var _watched_menus: Array[CanvasItem] = []
 
 
 static func format_status_color(is_done: bool) -> Color:
@@ -107,12 +118,14 @@ func _ready() -> void:
 	visible = false
 	set_process(false)
 	_build_ui()
+	call_deferred(&"_bind_menu_visibility_watchers")
 
 
 func _exit_tree() -> void:
 	if _show_tween != null and _show_tween.is_valid():
 		_show_tween.kill()
 	_show_tween = null
+	_unbind_menu_visibility_watchers()
 	_clear_highlights()
 
 
@@ -152,6 +165,8 @@ func show_action(title_text: String, body_text: String, target_paths: Array = []
 
 	_update_highlights(target_paths)
 	set_process(not _highlights.is_empty())
+	_bind_menu_visibility_watchers()
+	_sync_menu_occlusion()
 
 	if is_inside_tree() and DisplayServer.get_name() != "headless":
 		_panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
@@ -213,8 +228,8 @@ func _build_ui() -> void:
 	var half_w: float = PANEL_WIDTH * 0.5
 	_panel = PanelContainer.new()
 	_panel.name = "TooltipPanel"
-	_panel.anchor_left = 0.5
-	_panel.anchor_right = 0.5
+	_panel.anchor_left = PANEL_ANCHOR_X
+	_panel.anchor_right = PANEL_ANCHOR_X
 	_panel.anchor_top = 0.0
 	_panel.anchor_bottom = 0.0
 	_panel.offset_left = -half_w
@@ -317,3 +332,42 @@ func _clear_highlights() -> void:
 		if is_instance_valid(br):
 			br.queue_free()
 	_highlights.clear()
+
+
+func _bind_menu_visibility_watchers() -> void:
+	if not is_inside_tree() or get_tree() == null:
+		return
+	var ui_root: Node = get_parent()
+	if ui_root != null and ui_root.get_parent() != null:
+		ui_root = ui_root.get_parent()
+	for mname: StringName in FULL_MENU_NAMES:
+		var menu_node: CanvasItem = null
+		if ui_root != null:
+			menu_node = ui_root.get_node_or_null(NodePath(mname)) as CanvasItem
+		if menu_node == null:
+			menu_node = get_tree().root.find_child(String(mname), true, false) as CanvasItem
+		if menu_node == null or _watched_menus.has(menu_node):
+			continue
+		if not menu_node.visibility_changed.is_connected(_sync_menu_occlusion):
+			menu_node.visibility_changed.connect(_sync_menu_occlusion)
+		_watched_menus.append(menu_node)
+	_sync_menu_occlusion()
+
+
+func _unbind_menu_visibility_watchers() -> void:
+	for m: CanvasItem in _watched_menus:
+		if is_instance_valid(m) and m.visibility_changed.is_connected(_sync_menu_occlusion):
+			m.visibility_changed.disconnect(_sync_menu_occlusion)
+	_watched_menus.clear()
+
+
+func _sync_menu_occlusion() -> void:
+	var any_menu_open: bool = false
+	for m: CanvasItem in _watched_menus:
+		if is_instance_valid(m) and m.visible:
+			any_menu_open = true
+			break
+	if _panel != null:
+		_panel.visible = not any_menu_open
+	if _highlight_layer != null:
+		_highlight_layer.visible = not any_menu_open

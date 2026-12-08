@@ -3,8 +3,8 @@ extends Control
 ## HUD utama bergaya kayu & perkamen piksel: panel status berpotret, tombol ikon kayu, papan info, catatan misi, bilah jurus kayu.
 
 const PEACE_FADE_DELAY: float = 5.0
-const MC_PIXEL_SKIN: String = "outlander_m_v7"
-const HERO_TEX_MC2: Texture2D = preload("res://assets/rig/outlander_m_v7/sheet.png")
+const MC_PIXEL_SKIN: String = "hero_arka_v7"
+const HERO_TEX_MC2: Texture2D = preload("res://assets/rig/hero_arka_v7/sheet.png")
 const HERO_TEX_SLAVE: Texture2D = HERO_TEX_MC2
 const COL_SAGE_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
 
@@ -54,6 +54,7 @@ const COL_SAGE_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
 @onready var prompt_label: Label = $PromptPanel/PromptLabel
 @onready var toast_panel: PanelContainer = $ToastPanel
 @onready var toast_label: Label = $ToastPanel/ToastLabel
+@onready var spell_bar: Control = get_node_or_null("SpellBar") as Control
 
 var _hp_target_ratio: float = 1.0
 var _trail_ratio: float = 1.0
@@ -71,6 +72,7 @@ var _stats_tween: Tween = null
 ## Perangkat masukan terakhir ("kb", "pad", "touch") untuk menyesuaikan petunjuk tombol.
 var _device: String = "kb"
 var _prompt_key: String = ""
+var _active_badge_title: String = ""
 var _wayfinder_timer: float = 0.0
 var _last_wayfinder_hint: String = ""
 var _meal_buff_plank: PanelContainer = null
@@ -82,6 +84,8 @@ var _status_plank: PanelContainer = null
 var _status_label: Label = null
 var _status_accum: float = 0.0
 var _minimap_hud: MinimapHud = null
+var _narrative_hidden: bool = false
+var _hp_pulse_t: float = 0.0
 
 
 func _ready() -> void:
@@ -124,6 +128,7 @@ func _ready() -> void:
 	dev_button.pressed.connect(_on_dev_pressed)
 	quest_toggle_btn.pressed.connect(_toggle_quest_card)
 	quest_name_btn.pressed.connect(_toggle_quest_card)
+	quest_card.resized.connect(_sync_minimap_position)
 	stats_panel.mouse_entered.connect(_wake_stats_panel)
 
 	_refresh_portrait()
@@ -194,18 +199,81 @@ func _refresh_portrait() -> void:
 		return
 	var at: AtlasTexture = portrait_rect.texture as AtlasTexture
 	if at != null:
-		at.atlas = HERO_TEX_MC2 if GameStateStore.ref.skin_id == &"mc2" else HERO_TEX_SLAVE
-		at.region = PixelKitRig.get_skin_portrait_rect(MC_PIXEL_SKIN)
+		var skin_name: String = GameStateStore.ref.get_player_rig_skin()
+		var tex: Texture2D = GameStateStore.get_hero_sheet_for_skin(skin_name)
+		at.atlas = tex if tex != null else (HERO_TEX_MC2 if GameStateStore.ref.skin_id == &"mc2" else HERO_TEX_SLAVE)
+		at.region = PixelKitRig.get_skin_portrait_rect(skin_name)
 
 
 func _on_touch_toggled(enabled: bool) -> void:
+	_refresh_spell_bar_visibility()
 	if prompt_panel == null:
 		return
 	prompt_panel.offset_top = -92.0 if enabled else -72.0
 	prompt_panel.offset_bottom = -72.0 if enabled else -52.0
+	if enabled:
+		prompt_panel.visible = false
+	else:
+		prompt_panel.visible = not _prompt_key.is_empty()
+		if prompt_panel.visible:
+			prompt_label.text = device_prompt(tr(_prompt_key), _device)
+
+
+func _refresh_spell_bar_visibility() -> void:
+	if spell_bar == null:
+		return
+	var gs: GameStateStore = GameStateStore.ref
+	var touch_on: bool = gs != null and gs.is_touch_enabled()
+	var has_skills: bool = gs != null and not gs.learned_skills.is_empty()
+	# Progressive Disclosure: sembunyikan SpellBar bila pemain belum punya jurus sihir (Prolog & awal Bab 1)
+	spell_bar.visible = (not touch_on) and has_skills and (not _narrative_hidden)
+
+
+func _set_narrative_focus(hidden: bool) -> void:
+	if _narrative_hidden == hidden:
+		return
+	_narrative_hidden = hidden
+	var show_hud: bool = not hidden
+	if stats_panel != null:
+		stats_panel.visible = show_hud
+	var clock_row: CanvasItem = get_node_or_null("ClockRow") as CanvasItem
+	if clock_row != null:
+		clock_row.visible = show_hud
+	var top_right: CanvasItem = get_node_or_null("TopRightCapsule") as CanvasItem
+	if top_right != null:
+		top_right.visible = show_hud
+	if quick_bar != null and hidden:
+		quick_bar.visible = false
+	if quest_card != null:
+		quest_card.visible = show_hud and (not _quest_collapsed)
+	if _minimap_hud != null:
+		_minimap_hud.visible = show_hud
+	if prompt_panel != null and hidden:
+		prompt_panel.visible = false
+	_refresh_spell_bar_visibility()
+
+
+static func _compact_badge_title(raw: String, max_len: int = 22) -> String:
+	var s: String = raw.strip_edges()
+	if s.length() <= max_len:
+		return s
+	return s.substr(0, maxi(1, max_len - 1)).strip_edges() + "…"
+
+
+func _is_feature_tooltip_visible() -> bool:
+	if StoryManager.ref == null:
+		return false
+	var ft: CanvasItem = StoryManager.ref.get("_feature_tooltip") as CanvasItem
+	return ft != null and ft.visible
 
 
 func _process(delta: float) -> void:
+	# Fokus naratif: sembunyikan HUD & minimap saat kotak dialog / cutscene aktif agar layar bersih!
+	var in_narrative: bool = (
+		(DialogueBox.ref != null and DialogueBox.ref.visible)
+		or (StoryManager.ref != null and bool(StoryManager.ref.get("_in_cutscene")))
+	)
+	_set_narrative_focus(in_narrative)
 	var gs: GameStateStore = GameStateStore.ref
 	if gs != null:
 		var cap_hp: int = gs.total_max_hp()
@@ -215,6 +283,13 @@ func _process(delta: float) -> void:
 		else:
 			_trail_ratio = _hp_target_ratio
 		hp_bar.set_ratios(_hp_target_ratio, _trail_ratio)
+		# Denyut halus peringatan HP rendah (< 40%) agar kondisi lemah di Prolog terasa jelas
+		if _hp_target_ratio < 0.40 and hp_label != null:
+			_hp_pulse_t += delta * 5.0
+			var pulse: float = 0.72 + 0.28 * sin(_hp_pulse_t)
+			hp_label.modulate = Color(1.0, pulse, pulse, 1.0)
+		elif hp_label != null:
+			hp_label.modulate = Color.WHITE
 
 		var is_peaceful: bool = (
 			gs.hp >= cap_hp
@@ -398,6 +473,7 @@ func _refresh_stats() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
 		return
+	_refresh_portrait()
 	_refresh_meal_buff()
 	_refresh_astro_buff()
 	_wake_stats_panel()
@@ -408,14 +484,19 @@ func _refresh_stats() -> void:
 		_trail_ratio = _hp_target_ratio
 	hp_bar.set_ratios(_hp_target_ratio, _trail_ratio)
 	hp_label.text = "%d/%d" % [gs.hp, cap_hp]
+	hp_label.visible = true
 
 	var sta_ratio: float = clampf(gs.stamina / maxf(1.0, gs.max_stamina), 0.0, 1.0)
 	sta_bar.set_ratios(sta_ratio)
 
+	var has_skills: bool = not gs.learned_skills.is_empty()
 	var cap_mp: int = gs.total_max_mp()
 	var mp_ratio: float = clampf(float(gs.mp) / float(maxi(1, cap_mp)), 0.0, 1.0)
 	mp_bar.set_ratios(mp_ratio)
+	mp_bar.visible = has_skills
 	mp_label.text = "%d/%d" % [gs.mp, cap_mp]
+	mp_label.visible = has_skills
+	_refresh_spell_bar_visibility()
 
 	level_label.text = "Lv %d" % gs.level
 	var needed_exp: int = maxi(1, CombatMath.exp_to_next_level(gs.level))
@@ -437,11 +518,19 @@ func _refresh_quest_card() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
 		return
+	_refresh_portrait()
 	_refresh_meal_buff()
+	var chev: String = " v" if _quest_collapsed else " ^"
 	if StoryDatabase.is_story_active(gs.story_stage):
-		var st: Dictionary = StoryDatabase.get_stage(gs.story_stage)
+		var st: Dictionary = StoryDatabase.get_stage_for(gs.story_stage, gs.flags)
 		quest_title_label.text = str(st.get("chapter_title", tr("ui_story_card_title")))
-		quest_name_btn.text = tr("ui_story_card_title")
+		var st_title: String = str(st.get("stage_title", "")).strip_edges()
+		# Tampilkan progres berburu langsung di kapsul atas saat Hari 3 Berburu aktif
+		if gs.story_stage == 6 and int(gs.flags.get("ch1a_hunt_state", 0)) == 1:
+			var h_left: int = int(gs.flags.get("ch1a_hunt_left", 0))
+			st_title = "Buru Jamur Air (%d/4)" % (4 - clampi(h_left, 0, 4))
+		_active_badge_title = _compact_badge_title(st_title if not st_title.is_empty() else tr("ui_story_card_title"), 22)
+		quest_name_btn.text = _active_badge_title + chev
 		var story_desc: String = "%s — %s" % [
 			str(st.get("stage_title", "")),
 			StoryDatabase.format_text(str(st.get("immediate", "")), gs.player_name),
@@ -449,19 +538,23 @@ func _refresh_quest_card() -> void:
 		if not _last_wayfinder_hint.is_empty():
 			story_desc += "\nArah: %s" % _last_wayfinder_hint
 		quest_desc_label.text = story_desc
+		call_deferred(&"_sync_minimap_position")
 		return
 	var snap: Dictionary = gs.quest_snapshot()
 	var chosen: Dictionary = QuestDatabase.active_quest_for(snap, gs.claimed_quests, gs.story_stage, gs.accepted_quests)
 	if chosen.is_empty():
 		quest_title_label.text = tr("ui_quest_card_title")
 		quest_desc_label.text = tr("ui_quest_none")
-		quest_name_btn.text = tr("ui_quest_card_title")
+		_active_badge_title = tr("ui_quest_card_title")
+		quest_name_btn.text = _active_badge_title + chev
+		call_deferred(&"_sync_minimap_position")
 		return
 
 	var is_ready: bool = QuestDatabase.is_completed(chosen, snap)
 	var q_name: String = tr(String(chosen["name_key"]))
 	var prog_txt: String = QuestDatabase.progress_text(chosen, snap)
-	quest_name_btn.text = tr("ui_quest_card_title") + ("!" if is_ready else "")
+	_active_badge_title = _compact_badge_title(q_name, 22) + ("!" if is_ready else "")
+	quest_name_btn.text = _active_badge_title + chev
 	if is_ready:
 		var giver_key: String = String(chosen.get("giver_npc", ""))
 		quest_title_label.text = "%s · %s" % [tr("ui_quest_card_title"), tr("ui_quest_ready")]
@@ -475,6 +568,7 @@ func _refresh_quest_card() -> void:
 		if not _last_wayfinder_hint.is_empty():
 			base_desc += "\nArah: %s" % _last_wayfinder_hint
 		quest_desc_label.text = base_desc
+	call_deferred(&"_sync_minimap_position")
 
 
 func compute_quest_wayfinder_for(player_world_pos: Vector2) -> Dictionary:
@@ -596,13 +690,9 @@ func _update_quest_wayfinder() -> void:
 	var meters: int = maxi(4, roundi(dist / 16.0))
 	var new_hint: String = "%s (%s · %dm)" % [str(info["label"]), dirs[sec], meters]
 	quest_arrow_icon.tooltip_text = new_hint
-	var gs: GameStateStore = GameStateStore.ref
-	if gs != null and StoryDatabase.is_story_active(gs.story_stage):
-		quest_name_btn.text = "%s · %s" % [short_dirs[sec], tr("ui_story_card_title")]
-	elif gs != null and QuestDatabase.is_completed(QuestDatabase.active_quest_for(gs.quest_snapshot(), gs.claimed_quests, gs.story_stage, gs.accepted_quests), gs.quest_snapshot()):
-		pass
-	else:
-		quest_name_btn.text = "%s · %s" % [short_dirs[sec], tr("ui_quest_card_title")]
+	var chev2: String = " v" if _quest_collapsed else " ^"
+	var pill_base: String = _active_badge_title if not _active_badge_title.is_empty() else tr("ui_story_card_title")
+	quest_name_btn.text = _compact_badge_title(pill_base, 22) + chev2
 	if new_hint != _last_wayfinder_hint:
 		_last_wayfinder_hint = new_hint
 		if quest_card.visible:
@@ -612,7 +702,9 @@ func _update_quest_wayfinder() -> void:
 func _toggle_quest_card() -> void:
 	_quest_collapsed = not _quest_collapsed
 	quest_card.visible = not _quest_collapsed
+	_refresh_quest_card()
 	_sync_minimap_position()
+	call_deferred(&"_sync_minimap_position")
 	if AudioService.ref != null:
 		AudioService.ref.play_ui_id(&"ui_click")
 
@@ -620,7 +712,11 @@ func _toggle_quest_card() -> void:
 func _sync_minimap_position() -> void:
 	if _minimap_hud == null:
 		return
-	var top_y: float = 94.0 if quest_card.visible else 30.0
+	if not quest_card.visible:
+		_minimap_hud.set_vertical_offset(30.0)
+		return
+	var card_h: float = maxf(quest_card.size.y, quest_card.get_combined_minimum_size().y)
+	var top_y: float = maxf(94.0, quest_card.position.y + card_h + 4.0)
 	_minimap_hud.set_vertical_offset(top_y)
 
 
@@ -666,10 +762,11 @@ func _on_boss_hp_changed(boss_name: String, cur_hp: int, cap_hp: int, active: bo
 
 
 func _on_interact_prompt(label_key: String, is_visible: bool) -> void:
-	prompt_panel.visible = is_visible and not label_key.is_empty()
-	_prompt_key = label_key if prompt_panel.visible else ""
+	_prompt_key = label_key if (is_visible and not label_key.is_empty()) else ""
+	var touch_on: bool = GameStateStore.ref != null and GameStateStore.ref.is_touch_enabled()
+	prompt_panel.visible = (not _prompt_key.is_empty()) and not touch_on
 	if prompt_panel.visible:
-		prompt_label.text = device_prompt(tr(label_key), _device)
+		prompt_label.text = device_prompt(tr(_prompt_key), _device)
 
 
 ## Ganti petunjuk tombol [E] sesuai perangkat: [A] untuk controller, tanpa petunjuk untuk layar sentuh.
@@ -710,8 +807,12 @@ func _on_map_changed(map_path: String, _spawn_id: StringName) -> void:
 		title_text = translated if translated != key else base.capitalize()
 		if base == "cave":
 			sub_text = "Gua Gelap"
+		elif base == "temple":
+			sub_text = "Danau Cermin"
 		elif base in ["home", "home_gallery", "inn", "elderhome", "linahome"]:
 			sub_text = "Desa Lumina"
+		elif base in ["cathedral_hall", "balai_dewan", "clinic_kitchen", "garnisun_hall"]:
+			sub_text = "Balai & Bangunan Kota"
 		elif GameStateStore.ref != null and GameStateStore.ref.is_indoor:
 			sub_text = "Gelanggang & Ruangan"
 		else:
@@ -725,6 +826,9 @@ func _on_map_changed(map_path: String, _spawn_id: StringName) -> void:
 func _show_region_banner(title_text: String, sub_text: String) -> void:
 	region_title_label.text = title_text
 	region_subtitle_label.text = sub_text
+	var banner_top: float = 82.0 if _is_feature_tooltip_visible() else 42.0
+	region_banner.offset_top = banner_top
+	region_banner.offset_bottom = banner_top + 30.0
 	region_banner.visible = true
 	region_banner.modulate.a = 1.0
 	if not is_inside_tree():
@@ -741,6 +845,10 @@ func _show_region_banner(title_text: String, sub_text: String) -> void:
 
 func _show_toast(msg: String) -> void:
 	toast_label.text = msg
+	var stack_down: bool = _is_feature_tooltip_visible() or (region_banner != null and region_banner.visible)
+	var toast_top: float = 116.0 if stack_down else 92.0
+	toast_panel.offset_top = toast_top
+	toast_panel.offset_bottom = toast_top + 18.0
 	toast_panel.visible = true
 	toast_panel.modulate.a = 1.0
 	if not is_inside_tree():

@@ -48,7 +48,29 @@ static func short_interact_verb(label_key: String) -> String:
 		if txt.begins_with(prefix):
 			txt = txt.substr(prefix.length())
 			break
+	for suffix: String in [" [E]", " [A]"]:
+		if txt.ends_with(suffix):
+			txt = txt.substr(0, txt.length() - suffix.length())
+			break
 	txt = txt.strip_edges()
+	const COMPACT_VERBS: Dictionary = {
+		"Rawat Lentera": "Cek Lentera",
+		"Periksa Petunjuk": "Petunjuk",
+		"Lempar Koin Harapan": "Lempar Koin",
+		"Timba Air Sumur": "Timba Air",
+		"Belah Kayu Bakar": "Belah Kayu",
+		"Tempa di Tungku": "Tempa",
+		"Amati Altar Kristal Lumina": "Amati Altar",
+		"Papan Misi & Warta": "Papan Misi",
+	}
+	if COMPACT_VERBS.has(txt):
+		txt = COMPACT_VERBS[txt] as String
+	elif txt.begins_with("Bicara dengan "):
+		var npc_nm: String = txt.substr("Bicara dengan ".length()).strip_edges()
+		if not npc_nm.is_empty() and npc_nm.length() <= 12:
+			txt = npc_nm
+		else:
+			txt = "Bicara"
 	if txt.length() > 12:
 		txt = txt.substr(0, 11) + "…"
 	return txt
@@ -83,7 +105,7 @@ func is_joystick_active() -> bool:
 
 
 func _ready() -> void:
-	visible = (GameStateStore.ref != null and GameStateStore.ref.is_touch_enabled()) and not _is_title_screen_open()
+	visible = (GameStateStore.ref != null and GameStateStore.ref.is_touch_enabled()) and not _is_title_screen_open() and not _is_cutscene_active()
 	_setup_badge_styles()
 	_setup_compact_verb_plank()
 
@@ -228,6 +250,10 @@ func _is_title_screen_open() -> bool:
 	return ts != null and ts.visible
 
 
+func _is_cutscene_active() -> bool:
+	return StoryManager.ref != null and StoryManager.ref.is_in_cutscene()
+
+
 func _can_accept_touch_input() -> bool:
 	if not visible or _is_title_screen_open():
 		return false
@@ -312,7 +338,7 @@ func _bind_action_button(btn: Button, action_name: StringName) -> void:
 
 func _on_toggled(enabled: bool) -> void:
 	var dlg_open: bool = DialogueBox.ref != null and DialogueBox.ref.is_open()
-	visible = enabled and not _is_title_screen_open() and not dlg_open
+	visible = enabled and not _is_title_screen_open() and not dlg_open and not _is_cutscene_active()
 	if not visible:
 		release_all_inputs()
 	else:
@@ -327,7 +353,12 @@ func _on_dialogue_started(_data: DialogueData) -> void:
 
 
 func _on_dialogue_ended(_id: StringName) -> void:
-	visible = (GameStateStore.ref != null and GameStateStore.ref.is_touch_enabled()) and not _is_title_screen_open()
+	visible = (
+		GameStateStore.ref != null
+		and GameStateStore.ref.is_touch_enabled()
+		and not _is_title_screen_open()
+		and not _is_cutscene_active()
+	)
 	if visible:
 		_refresh_button_states()
 	_update_process_state()

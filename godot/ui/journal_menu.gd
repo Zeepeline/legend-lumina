@@ -134,14 +134,35 @@ func _on_touch_toggled(_on: bool) -> void:
 	_update_hint()
 
 
+func _is_title_screen_open() -> bool:
+	var ui_layer: Node = get_parent()
+	if ui_layer == null:
+		return false
+	var ts: CanvasItem = ui_layer.get_node_or_null(^"TitleScreen") as CanvasItem
+	return ts != null and ts.visible
+
+
+func _can_open_journal() -> bool:
+	if get_tree() != null and get_tree().paused:
+		return false
+	if _is_title_screen_open():
+		return false
+	if DialogueBox.ref != null and DialogueBox.ref.is_open():
+		return false
+	if StoryManager.ref != null and (StoryManager.ref.is_modal_open() or StoryManager.ref.is_in_cutscene()):
+		return false
+	return true
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var scene_busy: bool = SceneService.ref != null and SceneService.ref.is_busy()
 	if event.is_action_pressed(&"journal") and not scene_busy:
-		var dlg_open: bool = DialogueBox.ref != null and DialogueBox.ref.is_open()
+		if _is_title_screen_open():
+			return
 		if visible:
 			get_viewport().set_input_as_handled()
 			_close()
-		elif not get_tree().paused and not dlg_open:
+		elif _can_open_journal():
 			get_viewport().set_input_as_handled()
 			_open()
 		return
@@ -309,7 +330,7 @@ func _update_sub_header(gs: GameStateStore, snap: Dictionary) -> void:
 	summary_icon.visible = false
 	match _tab:
 		"story":
-			var st_entry: Dictionary = StoryDatabase.get_stage(gs.story_stage)
+			var st_entry: Dictionary = StoryDatabase.get_stage_for(gs.story_stage, gs.flags)
 			var blessed: int = 0
 			for ally: Dictionary in BondDatabase.ALLIES:
 				if gs.get_bond_rank(ally["id"] as StringName) >= 2:
@@ -366,7 +387,7 @@ func _rebuild() -> void:
 
 func _build_story_tab(gs: GameStateStore) -> void:
 	_add_section_header(tr("ui_story_header"))
-	var st_entry: Dictionary = StoryDatabase.get_stage(gs.story_stage)
+	var st_entry: Dictionary = StoryDatabase.get_stage_for(gs.story_stage, gs.flags)
 	var st_title: String = "%s · %s" % [str(st_entry.get("chapter_title", "")), str(st_entry.get("stage_title", ""))]
 	var st_body: String = "%s: %s\n%s: %s\n%s: %s" % [
 		tr("ui_story_immediate"),
@@ -473,8 +494,6 @@ func _on_give_bond_gift(ally_id: StringName, name_key: String) -> void:
 
 
 func _build_skills_tab(gs: GameStateStore) -> void:
-	_build_archetypes_section(gs)
-	_build_tome_study_section(gs)
 	_add_section_header(tr("ui_tab_skills"))
 	for sk: Dictionary in SkillDatabase.SKILLS:
 		var sid: StringName = sk["id"] as StringName
@@ -526,6 +545,8 @@ func _build_skills_tab(gs: GameStateStore) -> void:
 			"on_press": func() -> void: _on_equip_skill(sid),
 			"card_modulate": Color.WHITE if learned else Color(1.0, 1.0, 1.0, 0.78),
 		})
+	_build_archetypes_section(gs)
+	_build_tome_study_section(gs)
 
 
 func _build_archetypes_section(gs: GameStateStore) -> void:
@@ -637,25 +658,31 @@ func _build_craft_tab(gs: GameStateStore) -> void:
 		var rid: StringName = r["id"] as StringName
 		var can_make: bool = CraftLogic.can_craft(gs.inventory, r)
 		var res_id: StringName = r["result_id"] as StringName
-		var already_eq: bool = (
+		var already_owned: bool = (
 			(ItemDatabase.has_weapon(res_id) and gs.owned_weapons.has(res_id))
 			or (ItemDatabase.has_armor(res_id) and gs.owned_armors.has(res_id))
 			or (CharmDatabase.has_charm(res_id) and gs.owned_charms.has(res_id))
+		)
+		var is_equipped: bool = (
+			(ItemDatabase.has_weapon(res_id) and gs.equipped_weapon_id == res_id)
+			or (ItemDatabase.has_armor(res_id) and gs.equipped_armor_id == res_id)
+			or (CharmDatabase.has_charm(res_id) and gs.equipped_charm_id == res_id)
 		)
 		var parts: PackedStringArray = PackedStringArray()
 		var need: Dictionary = r["ingredients"] as Dictionary
 		for k: Variant in need.keys():
 			var iid: StringName = StringName(str(k))
 			parts.append("%s %d/%d" % [ItemDatabase.display_name(iid), InventoryLogic.count_item(gs.inventory, iid), int(need[k])])
+		var craft_action_lbl: String = tr("ui_craft_btn") if not already_owned else (tr("ui_equipped") if is_equipped else tr("ui_owned"))
 		_add_card_row(tr(String(r["name_key"])), ", ".join(parts), {
-			"highlight": can_make and not already_eq,
+			"highlight": can_make and not already_owned,
 			"icon": InventoryMenu.icon_for(res_id),
 			"icon_box_size": Vector2(24, 24),
 			"icon_size": 16,
-			"title_color": COL_GAIN if already_eq else COL_INK,
-			"desc_color": COL_MUTED if already_eq else (COL_GAIN if can_make else COL_LOSS),
-			"action_text": tr("ui_craft_btn") if not already_eq else tr("ui_equipped"),
-			"disabled": already_eq or not can_make,
+			"title_color": COL_GAIN if already_owned else COL_INK,
+			"desc_color": COL_MUTED if already_owned else (COL_GAIN if can_make else COL_LOSS),
+			"action_text": craft_action_lbl,
+			"disabled": already_owned or not can_make,
 			"on_press": func() -> void: _on_craft(rid),
 		})
 
@@ -1440,7 +1467,7 @@ func _build_quests_three_layer_tab(gs: GameStateStore, snap: Dictionary) -> void
 	var pinned_qid: StringName = &""
 	if _quest_filter == &"all" or _quest_filter == &"mystery":
 		_add_section_header(tr("ui_journal_layer1"))
-		var st_e: Dictionary = StoryDatabase.get_stage(gs.story_stage)
+		var st_e: Dictionary = StoryDatabase.get_stage_for(gs.story_stage, gs.flags)
 		var imm: String = StoryDatabase.format_text(str(st_e.get("immediate", "")), gs.player_name)
 		var st_lbl: String = "%s · %s" % [str(st_e.get("chapter_title", "")), str(st_e.get("stage_title", ""))]
 		_add_card_row(st_lbl, imm, {
@@ -1499,7 +1526,7 @@ func _build_quests_three_layer_tab(gs: GameStateStore, snap: Dictionary) -> void
 
 func _append_mystery_tracker_card(gs: GameStateStore, include_midterm: bool) -> void:
 	var mt: Dictionary = QuestDatabase.mystery_tracker(gs)
-	var st_m: Dictionary = StoryDatabase.get_stage(gs.story_stage)
+	var st_m: Dictionary = StoryDatabase.get_stage_for(gs.story_stage, gs.flags)
 	var m_mid: String = StoryDatabase.format_text(str(st_m.get("midterm", "")), gs.player_name)
 	var m_long: String = StoryDatabase.format_text(str(st_m.get("longterm", "")), gs.player_name)
 	var m_counts: String = tr("ui_journal_mystery_body") % [

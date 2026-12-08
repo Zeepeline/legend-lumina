@@ -4,12 +4,19 @@ extends Control
 ## Terbuka saat berinteraksi dengan perapian Rumah Arka, api unggun perjalanan, atau Dapur Herbal Klinik.
 
 const SEAL_CLOSE_TEX: Texture2D = preload("res://assets/art/ui/seal_close.png")
-const IC_HONEY: Texture2D = preload("res://assets/art/ui/ic_item_honey.png")
-const IC_GRILLED_FISH: Texture2D = preload("res://assets/art/ui/ic_item_grilled_fish.png")
-const IC_BREAD: Texture2D = preload("res://assets/art/ui/ic_item_bread_mila.png")
-const IC_FISH: Texture2D = preload("res://assets/art/ui/ic_item_fish.png")
-const IC_JELLY: Texture2D = preload("res://assets/art/ui/ic_item_jelly.png")
-const IC_EMBER_GEL: Texture2D = preload("res://assets/art/ui/ic_item_ember_gel.png")
+const MEAL_ICONS: Dictionary = {
+	&"camp_tea": preload("res://assets/art/ui/ic_meal_camp_tea.png"),
+	&"honey_fish": preload("res://assets/art/ui/ic_meal_honey_fish.png"),
+	&"hearty_stew": preload("res://assets/art/ui/ic_meal_hearty_stew.png"),
+	&"lake_broth": preload("res://assets/art/ui/ic_meal_lake_broth.png"),
+	&"mirror_gourami_soup": preload("res://assets/art/ui/ic_meal_mirror_gourami_soup.png"),
+	&"twilight_barbel_roast": preload("res://assets/art/ui/ic_meal_twilight_barbel_roast.png"),
+	&"swamp_catfish_broth": preload("res://assets/art/ui/ic_meal_swamp_catfish_broth.png"),
+	&"alpine_trout_soup": preload("res://assets/art/ui/ic_meal_alpine_trout_soup.png"),
+	&"windmill_honey_toast": preload("res://assets/art/ui/ic_meal_windmill_honey_toast.png"),
+	&"ember_spice_broth": preload("res://assets/art/ui/ic_meal_ember_spice_broth.png"),
+}
+const IC_MEAL_FALLBACK: Texture2D = preload("res://assets/art/ui/ic_meal_hearty_stew.png")
 
 const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
 const COL_MUTED: Color = Color(0.353, 0.302, 0.361, 1.0)
@@ -35,6 +42,7 @@ var _detail_name: Label = null
 var _detail_buff_name: Label = null
 var _detail_effects: Label = null
 var _detail_ingredients_box: VBoxContainer = null
+var _detail_overwrite_label: Label = null
 var _detail_cook_btn: Button = null
 
 var _meal_entries: Array[Dictionary] = []
@@ -50,46 +58,14 @@ var _list_layout_ready: bool = false
 
 ## Mengembalikan ikon hidangan non-null untuk setiap resep di CookingDatabase.
 static func meal_icon_for(meal_id: StringName) -> Texture2D:
-	match meal_id:
-		&"camp_tea":
-			return IC_HONEY
-		&"honey_fish", &"twilight_barbel_roast":
-			return IC_GRILLED_FISH
-		&"hearty_stew", &"windmill_honey_toast":
-			return IC_BREAD
-		&"lake_broth", &"mirror_gourami_soup", &"alpine_trout_soup":
-			return IC_FISH
-		&"swamp_catfish_broth":
-			return IC_JELLY
-		&"ember_spice_broth":
-			return IC_EMBER_GEL
-		_:
-			return IC_BREAD
+	if MEAL_ICONS.has(meal_id):
+		return MEAL_ICONS[meal_id] as Texture2D
+	return IC_MEAL_FALLBACK
 
 
-## Mengembalikan tint warna ringan agar tiap ikon hidangan mudah dibedakan.
-static func meal_icon_tint(meal_id: StringName) -> Color:
-	match meal_id:
-		&"camp_tea":
-			return Color(1.0, 0.90, 0.72, 1.0)
-		&"hearty_stew":
-			return Color(1.0, 0.92, 0.80, 1.0)
-		&"lake_broth":
-			return Color(0.88, 0.96, 1.0, 1.0)
-		&"mirror_gourami_soup":
-			return Color(0.76, 0.95, 1.0, 1.0)
-		&"twilight_barbel_roast":
-			return Color(1.0, 0.84, 0.74, 1.0)
-		&"swamp_catfish_broth":
-			return Color(0.80, 0.98, 0.76, 1.0)
-		&"alpine_trout_soup":
-			return Color(0.84, 0.94, 1.0, 1.0)
-		&"windmill_honey_toast":
-			return Color(1.0, 0.96, 0.72, 1.0)
-		&"ember_spice_broth":
-			return Color(1.0, 0.94, 0.86, 1.0)
-		_:
-			return Color.WHITE
+## Mengembalikan tint warna netral karena tiap resep kini memiliki ikon khusus 24x24.
+static func meal_icon_tint(_meal_id: StringName) -> Color:
+	return Color.WHITE
 
 
 ## Mengembalikan true bila meal_id termasuk resep regional CookingDatabase.REGIONAL_MEALS.
@@ -386,6 +362,16 @@ func _build_ui() -> void:
 	_detail_ingredients_box = VBoxContainer.new()
 	_detail_ingredients_box.add_theme_constant_override(&"separation", 2)
 	ing_box.add_child(_detail_ingredients_box)
+
+	_detail_overwrite_label = Label.new()
+	_detail_overwrite_label.name = "OverwriteBuffNote"
+	_detail_overwrite_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_detail_overwrite_label.clip_text = true
+	_detail_overwrite_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_detail_overwrite_label.add_theme_color_override(&"font_color", COL_GOLD_INK)
+	_detail_overwrite_label.text = "Mengganti buff aktif"
+	_detail_overwrite_label.visible = false
+	det_vb.add_child(_detail_overwrite_label)
 
 	_detail_cook_btn = Button.new()
 	_detail_cook_btn.custom_minimum_size = Vector2(0.0, 21.0)
@@ -723,8 +709,9 @@ func _select_meal(idx: int, play_sfx: bool = false) -> void:
 			var ing_row: HBoxContainer = HBoxContainer.new()
 			ing_row.add_theme_constant_override(&"separation", 4)
 			var ing_ic: TextureRect = TextureRect.new()
-			ing_ic.custom_minimum_size = Vector2(14.0, 14.0)
-			ing_ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			ing_ic.custom_minimum_size = Vector2(16.0, 16.0)
+			ing_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ing_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			ing_ic.texture = InventoryMenu.icon_for(iid)
 			ing_row.add_child(ing_ic)
 
@@ -737,6 +724,11 @@ func _select_meal(idx: int, play_sfx: bool = false) -> void:
 			ing_row.add_child(ing_lbl)
 			_detail_ingredients_box.add_child(ing_row)
 
+	var has_active_buff: bool = gs != null and gs.active_meal_id != &"" and gs.meal_buff_timer > 0.0
+	if _detail_overwrite_label != null:
+		_detail_overwrite_label.visible = has_active_buff and can_make
+		if _detail_overwrite_label.visible:
+			_detail_overwrite_label.text = "Mengganti buff aktif"
 	_detail_cook_btn.text = "Masak Sekarang" if can_make else "Bahan Kurang"
 	_detail_cook_btn.disabled = not can_make
 

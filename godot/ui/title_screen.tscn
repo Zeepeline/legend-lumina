@@ -1,7 +1,7 @@
 [gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://ui/title_screen.gd" id="1_title"]
-[ext_resource type="Texture2D" path="res://assets/rig/outlander_m_v7/sheet.png" id="2_hero"]
+[ext_resource type="Texture2D" path="res://assets/rig/hero_arka_v7/sheet.png" id="2_hero"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_holy.png" id="3_holy"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_scroll.png" id="4_scroll"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_sun.png" id="5_sun"]
@@ -191,6 +191,7 @@ size_flags_vertical = 4
 theme_type_variation = &"SlotPanel"
 
 [node name="MiniFace" type="TextureRect" parent="Center/VBox/MainPanel/Margin/VBox/JourneyPill/Row/MiniFaceBox"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(13, 13)
 layout_mode = 2
 texture = SubResource("AtlasTexture_mini_face")
@@ -281,6 +282,78 @@ text = "Kembali"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 4
+
+[node name="CharSelectPanel" type="PanelContainer" parent="Center/VBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Margin" type="MarginContainer" parent="Center/VBox/CharSelectPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 3
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 3
+
+[node name="VBox" type="VBoxContainer" parent="Center/VBox/CharSelectPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="CharHeader" type="HBoxContainer" parent="Center/VBox/CharSelectPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="CharTitle" type="Label" parent="Center/VBox/CharSelectPanel/Margin/VBox/CharHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeadLabel"
+text = "Pilih Karakter"
+vertical_alignment = 1
+
+[node name="CharBackBtn" type="Button" parent="Center/VBox/CharSelectPanel/Margin/VBox/CharHeader"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(58, 17)
+layout_mode = 2
+text = "Kembali"
+
+[node name="CharCardsBox" type="HBoxContainer" parent="Center/VBox/CharSelectPanel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="CharBottomRow" type="HBoxContainer" parent="Center/VBox/CharSelectPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CharInfoCol" type="VBoxContainer" parent="Center/VBox/CharSelectPanel/Margin/VBox/CharBottomRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 1
+
+[node name="CharSelectedName" type="Label" parent="Center/VBox/CharSelectPanel/Margin/VBox/CharBottomRow/CharInfoCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadLabel"
+theme_override_font_sizes/font_size = 9
+text = "Arka Asli"
+
+[node name="CharSelectedDesc" type="Label" parent="Center/VBox/CharSelectPanel/Margin/VBox/CharBottomRow/CharInfoCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
+text = "Tunik Merah · Pengelana"
+
+[node name="CharConfirmBtn" type="Button" parent="Center/VBox/CharSelectPanel/Margin/VBox/CharBottomRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(114, 21)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"PrimaryButton"
+text = "Pilih Slot"
 
 [node name="FooterBar" type="PanelContainer" parent="."]
 unique_name_in_owner = true

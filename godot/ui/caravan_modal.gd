@@ -18,6 +18,7 @@ const COL_DIM: Color = Color(0.08, 0.06, 0.11, 0.56)
 const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
 const COL_MUTED: Color = Color(0.353, 0.302, 0.361, 1.0)
 const COL_GOLD_INK: Color = Color(0.478, 0.322, 0.098, 1.0)
+const COL_ACTIVE_DOT: Color = Color(0.706, 0.325, 0.035, 1.0)
 const COL_GOLD_BRIGHT: Color = Color(1.0, 0.87, 0.44, 1.0)
 const COL_GAIN: Color = Color(0.122, 0.302, 0.361, 1.0)
 const COL_LOSS: Color = Color(0.686, 0.212, 0.184, 1.0)
@@ -43,6 +44,7 @@ var _close_btn: BaseButton = null
 var _subtitle_label: Label = null
 var _promo_label: Label = null
 var _side_col: PanelContainer = null
+var _side_scroll: ScrollContainer = null
 var _side_box: VBoxContainer = null
 var _list_scroll: ScrollContainer = null
 var _list_box: VBoxContainer = null
@@ -208,7 +210,9 @@ func _make_icon_box(icon_tex: Texture2D, box_px: float, icon_px: float) -> Panel
 	var rect: TextureRect = TextureRect.new()
 	rect.texture = icon_tex
 	rect.custom_minimum_size = Vector2(icon_px, icon_px)
-	rect.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(rect)
 	return frame
 
@@ -317,15 +321,23 @@ func _build_ui() -> void:
 
 	_side_col = _make_card_panel(&"ParchmentPanel")
 	_side_col.name = "SideCol"
+	if _side_col is GrimoireCard:
+		(_side_col as GrimoireCard).set_card_padding(5.0, 3.5)
 	_side_col.custom_minimum_size = Vector2(138.0, 0.0)
 	_side_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_row.add_child(_side_col)
 
+	_side_scroll = ScrollContainer.new()
+	_side_scroll.name = "SideScroll"
+	_side_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_side_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_side_col.add_child(_side_scroll)
+
 	_side_box = VBoxContainer.new()
 	_side_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_side_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_side_box.add_theme_constant_override(&"separation", 3)
-	_side_col.add_child(_side_box)
+	_side_box.add_theme_constant_override(&"separation", 1)
+	_side_scroll.add_child(_side_box)
 
 	_list_scroll = ScrollContainer.new()
 	_list_scroll.name = "ListScroll"
@@ -353,8 +365,8 @@ func _build_ui() -> void:
 	if _sb_plank_compact != null:
 		_title_plate.add_theme_stylebox_override(&"panel", _sb_plank_compact)
 	_title_plate.position = Vector2(8.0, 0.0)
-	_title_plate.custom_minimum_size = Vector2(140.0, 19.0)
-	_title_plate.size = Vector2(140.0, 19.0)
+	_title_plate.custom_minimum_size = Vector2(136.0, 19.0)
+	_title_plate.size = Vector2(136.0, 19.0)
 	_root.add_child(_title_plate)
 
 	var tp_hb: HBoxContainer = HBoxContainer.new()
@@ -378,12 +390,12 @@ func _build_ui() -> void:
 
 	_tabs_row = HBoxContainer.new()
 	_tabs_row.name = "TabsRow"
-	_tabs_row.position = Vector2(151.0, 1.0)
+	_tabs_row.position = Vector2(147.0, 1.0)
 	_tabs_row.add_theme_constant_override(&"separation", 3)
 	_root.add_child(_tabs_row)
 
 	_tab_travel_btn = Button.new()
-	_tab_travel_btn.custom_minimum_size = Vector2(82.0, 19.0)
+	_tab_travel_btn.custom_minimum_size = Vector2(80.0, 19.0)
 	_tab_travel_btn.focus_mode = Control.FOCUS_NONE
 	_tab_travel_btn.clip_text = true
 	_tab_travel_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -392,7 +404,7 @@ func _build_ui() -> void:
 	_tabs_row.add_child(_tab_travel_btn)
 
 	_tab_trade_btn = Button.new()
-	_tab_trade_btn.custom_minimum_size = Vector2(92.0, 19.0)
+	_tab_trade_btn.custom_minimum_size = Vector2(88.0, 19.0)
 	_tab_trade_btn.focus_mode = Control.FOCUS_NONE
 	_tab_trade_btn.clip_text = true
 	_tab_trade_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -405,7 +417,7 @@ func _build_ui() -> void:
 	_gold_plate.theme_type_variation = &"PlankPanel"
 	if _sb_plank_compact != null:
 		_gold_plate.add_theme_stylebox_override(&"panel", _sb_plank_compact)
-	_gold_plate.position = Vector2(332.0, 0.0)
+	_gold_plate.position = Vector2(325.0, 0.0)
 	_gold_plate.custom_minimum_size = Vector2(78.0, 19.0)
 	_gold_plate.size = Vector2(78.0, 19.0)
 	_root.add_child(_gold_plate)
@@ -719,7 +731,7 @@ func _rebuild_side_panel(gs: GameStateStore, stop_entries: Array[Dictionary]) ->
 	_side_box.add_child(_make_plank_header(IC_COMPASS, "Pos: %s" % stop_display_name(_origin_id)))
 
 	var route_list: VBoxContainer = VBoxContainer.new()
-	route_list.add_theme_constant_override(&"separation", 2)
+	route_list.add_theme_constant_override(&"separation", 0)
 	_side_box.add_child(route_list)
 
 	var unlocked_cnt: int = 0
@@ -732,18 +744,23 @@ func _rebuild_side_panel(gs: GameStateStore, stop_entries: Array[Dictionary]) ->
 
 		var r_hb: HBoxContainer = HBoxContainer.new()
 		r_hb.add_theme_constant_override(&"separation", 4)
+		var dot_wrap: ColorRect = ColorRect.new()
+		dot_wrap.custom_minimum_size = Vector2(7.0, 7.0)
+		dot_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dot_wrap.color = COL_INK if is_cur else Color(COL_INK.r, COL_INK.g, COL_INK.b, 0.0)
 		var dot: ColorRect = ColorRect.new()
-		dot.custom_minimum_size = Vector2(6.0, 6.0)
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		dot.color = COL_GOLD_BRIGHT if is_cur else (COL_GAIN if unlocked else COL_MUTED)
-		r_hb.add_child(dot)
+		dot.position = Vector2(1.0, 1.0)
+		dot.size = Vector2(5.0, 5.0)
+		dot.color = COL_ACTIVE_DOT if is_cur else (COL_GAIN if unlocked else COL_MUTED)
+		dot_wrap.add_child(dot)
+		r_hb.add_child(dot_wrap)
 
 		var r_lbl: Label = Label.new()
 		r_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r_lbl.clip_text = true
 		r_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		r_lbl.text = stop_display_name(sid)
-		r_lbl.add_theme_color_override(&"font_color", COL_GOLD_INK if is_cur else (COL_INK if unlocked else COL_MUTED))
+		r_lbl.add_theme_color_override(&"font_color", COL_ACTIVE_DOT if is_cur else (COL_INK if unlocked else COL_MUTED))
 		r_hb.add_child(r_lbl)
 		route_list.add_child(r_hb)
 
@@ -770,11 +787,12 @@ func _rebuild_side_panel(gs: GameStateStore, stop_entries: Array[Dictionary]) ->
 	_side_box.add_child(bar)
 
 	var info_card: PanelContainer = _make_card_panel(&"SlotPanel")
-	info_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if info_card is GrimoireCard:
+		(info_card as GrimoireCard).set_card_padding(4.5, 2.5)
 	_side_box.add_child(info_card)
 
 	var info_vb: VBoxContainer = VBoxContainer.new()
-	info_vb.add_theme_constant_override(&"separation", 2)
+	info_vb.add_theme_constant_override(&"separation", 0)
 	info_card.add_child(info_vb)
 
 	if _active_tab == &"trade":
@@ -785,18 +803,20 @@ func _rebuild_side_panel(gs: GameStateStore, stop_entries: Array[Dictionary]) ->
 
 		var done_tr: int = int(gs.flags.get("caravan_trades_done", 0))
 		var body_l: Label = Label.new()
-		body_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body_l.clip_text = true
+		body_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		body_l.add_theme_color_override(&"font_color", COL_INK)
-		body_l.text = "Kuota 1x/paket per hari · Total: %d" % done_tr
+		body_l.text = "1x/hari · Total: %d" % done_tr
 		info_vb.add_child(body_l)
 
 		var sp_l: Label = Label.new()
-		sp_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sp_l.clip_text = true
+		sp_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		if gs.is_market_day():
-			sp_l.text = "Lot Spesial tersedia hari ini!"
+			sp_l.text = "Lot Spesial hari ini!"
 			sp_l.add_theme_color_override(&"font_color", COL_GAIN)
 		else:
-			sp_l.text = "Lot Spesial hadir tiap Hari Pasar."
+			sp_l.text = "Lot tiap Hari Pasar"
 			sp_l.add_theme_color_override(&"font_color", COL_MUTED)
 		info_vb.add_child(sp_l)
 	else:
@@ -807,20 +827,22 @@ func _rebuild_side_panel(gs: GameStateStore, stop_entries: Array[Dictionary]) ->
 
 		var eta_l: Label = Label.new()
 		eta_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		eta_l.add_theme_constant_override(&"line_spacing", 0)
 		eta_l.add_theme_color_override(&"font_color", COL_INK)
 		eta_l.text = format_arrival_preview(gs.world_hour)
 		info_vb.add_child(eta_l)
 
 		var note_l: Label = Label.new()
 		note_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note_l.add_theme_constant_override(&"line_spacing", 0)
 		if gs.is_market_day():
-			note_l.text = "Subsidi Hari Pasar aktif (-50%)."
+			note_l.text = "Subsidi Hari Pasar (-50%)."
 			note_l.add_theme_color_override(&"font_color", COL_GOLD_INK)
 		elif gs.relaxed_mode:
 			note_l.text = "Perjalanan gratis aktif."
 			note_l.add_theme_color_override(&"font_color", COL_GAIN)
 		else:
-			note_l.text = "Kunjungi wilayah untuk membuka pos baru."
+			note_l.text = "Kunjungi wilayah buka pos."
 			note_l.add_theme_color_override(&"font_color", COL_MUTED)
 		info_vb.add_child(note_l)
 

@@ -8,8 +8,8 @@ const DOUBLE_TAP_MS: int = 400
 const TWEEN_DUR: float = 0.12
 const TAB_ORDER: Array[String] = ["items", "weapons", "armors", "charms"]
 
-const MC_PIXEL_SKIN: String = "outlander_m_v7"
-const HERO_TEX_MC2: Texture2D = preload("res://assets/rig/outlander_m_v7/sheet.png")
+const MC_PIXEL_SKIN: String = "hero_arka_v7"
+const HERO_TEX_MC2: Texture2D = preload("res://assets/rig/hero_arka_v7/sheet.png")
 const HERO_TEX_SLAVE: Texture2D = HERO_TEX_MC2
 
 const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
@@ -229,16 +229,26 @@ func _ready() -> void:
 		slot_sb.draw_shadow = false
 		slot_sb.corner_radius = 3.2
 		slot_sb.wobble_amp = 0.36
+		slot_sb.content_margin_left = 2.0
+		slot_sb.content_margin_right = 2.0
+		slot_sb.content_margin_top = 2.0
+		slot_sb.content_margin_bottom = 2.0
 		_slot_sbs.append(slot_sb)
 	_sb = _slot_sbs[0]
 	_sb_sel = StorybookStyleBox.create(&"slot_sel", 129)
 	_sb_sel.draw_shadow = false
 	_sb_sel.corner_radius = 3.2
 	_sb_sel.wobble_amp = 0.38
+	_sb_sel.content_margin_left = 2.0
+	_sb_sel.content_margin_right = 2.0
+	_sb_sel.content_margin_top = 2.0
+	_sb_sel.content_margin_bottom = 2.0
 
 	var fig_at: AtlasTexture = AtlasTexture.new()
-	fig_at.atlas = HERO_TEX_SLAVE
-	fig_at.region = PixelKitRig.get_skin_idle_rect(MC_PIXEL_SKIN)
+	var init_skin: String = GameStateStore.ref.get_player_rig_skin() if GameStateStore.ref != null else MC_PIXEL_SKIN
+	var init_tex: Texture2D = GameStateStore.get_hero_sheet_for_skin(init_skin)
+	fig_at.atlas = init_tex if init_tex != null else HERO_TEX_SLAVE
+	fig_at.region = PixelKitRig.get_skin_idle_rect(init_skin)
 	_fig_atlas = fig_at
 	figure_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	figure_tex.texture = _fig_atlas
@@ -260,6 +270,7 @@ func _ready() -> void:
 	_build_slot_grid()
 	_build_stats_rows()
 	_build_stat_upgrade_buttons()
+	_compact_left_column_layout()
 
 	if EventsBus.ref != null:
 		EventsBus.ref.inventory_changed.connect(_rebuild_if_open)
@@ -299,6 +310,7 @@ func _build_slot_grid() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.expand_icon = false
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		var base_sb: StorybookStyleBox = _slot_sbs[i % _slot_sbs.size()]
 		for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 			b.add_theme_stylebox_override(st, base_sb)
@@ -358,30 +370,66 @@ func _build_stats_rows() -> void:
 		_stat_val_labels[spec[0] as String] = val_lbl
 
 
+func _compact_left_column_layout() -> void:
+	if left_vbox != null:
+		left_vbox.add_theme_constant_override(&"separation", 1)
+		var prof_row: Control = left_vbox.get_node_or_null(^"ProfileRow") as Control
+		if prof_row != null:
+			prof_row.custom_minimum_size.y = 32.0
+			var fig_frame: Control = prof_row.get_node_or_null(^"FigureFrame") as Control
+			if fig_frame != null:
+				fig_frame.custom_minimum_size = Vector2(26.0, 32.0)
+			var meta_col: VBoxContainer = prof_row.get_node_or_null(^"ProfileMeta") as VBoxContainer
+			if meta_col != null:
+				meta_col.add_theme_constant_override(&"separation", 0)
+		for row_name: StringName in [&"WeaponRow", &"ArmorRow", &"CharmRow"]:
+			var eq_row: Control = left_vbox.get_node_or_null(NodePath(row_name)) as Control
+			if eq_row != null:
+				eq_row.custom_minimum_size.y = 16.0
+				var sl: Control = eq_row.get_node_or_null(^"Slot") as Control
+				if sl != null:
+					sl.custom_minimum_size = Vector2(18.0, 16.0)
+		for eq_ic: TextureRect in [weapon_icon, armor_icon, _charm_icon]:
+			if eq_ic != null:
+				eq_ic.custom_minimum_size = Vector2(14.0, 14.0)
+				eq_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				eq_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		for div_name: StringName in [&"Divider", &"StatDivider"]:
+			var dv: Control = left_vbox.get_node_or_null(NodePath(div_name)) as Control
+			if dv != null:
+				dv.custom_minimum_size.y = 2.0
+	if stats_grid != null:
+		stats_grid.add_theme_constant_override(&"v_separation", 0)
+
+
 func _build_stat_upgrade_buttons() -> void:
 	for c: Node in stat_upgrade_box.get_children():
 		c.queue_free()
 	_upgrade_btns.clear()
+	stat_upgrade_box.add_theme_constant_override(&"separation", 1)
 	var btn_styles: Dictionary = {}
 	for st: String in ["normal", "hover", "pressed", "disabled"]:
 		var base_sb: StyleBox = get_theme_stylebox(st, "Button")
 		if base_sb != null:
 			var dup_sb: StyleBox = base_sb.duplicate()
-			dup_sb.content_margin_left = 3.0
-			dup_sb.content_margin_right = 3.0
-			dup_sb.content_margin_top = 4.0 if st == "pressed" else 3.0
-			dup_sb.content_margin_bottom = 2.0 if st == "pressed" else 3.0
+			dup_sb.content_margin_left = 1.0
+			dup_sb.content_margin_right = 1.0
+			dup_sb.content_margin_top = 2.0 if st == "pressed" else 1.0
+			dup_sb.content_margin_bottom = 0.0 if st == "pressed" else 1.0
 			btn_styles[st] = dup_sb
 	for spec: Array in [
-		[&"hp", "+HP"],
-		[&"mp", "+MP"],
-		[&"atk", "+ATK"],
-		[&"def", "+DEF"],
+		[&"hp", "HP", "+15 HP Maks"],
+		[&"mp", "MP", "+8 MP Maks"],
+		[&"atk", "ATK", "+3 Serang (ATK)"],
+		[&"def", "DEF", "+2 Tahan (DEF)"],
+		[&"mag", "MAG", "+3 Sihir (MAG)"],
 	]:
 		var btn: Button = Button.new()
 		btn.text = spec[1] as String
+		btn.tooltip_text = spec[2] as String
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.add_theme_font_size_override(&"font_size", 7)
 		for st: String in btn_styles.keys():
 			btn.add_theme_stylebox_override(st, btn_styles[st] as StyleBox)
 		var stat_id: StringName = spec[0] as StringName
@@ -390,13 +438,36 @@ func _build_stat_upgrade_buttons() -> void:
 		_upgrade_btns[stat_id] = btn
 
 
+func _is_title_screen_open() -> bool:
+	var ui_layer: Node = get_parent()
+	if ui_layer == null:
+		return false
+	var ts: CanvasItem = ui_layer.get_node_or_null(^"TitleScreen") as CanvasItem
+	return ts != null and ts.visible
+
+
+func _can_open_inventory() -> bool:
+	if get_tree() != null and get_tree().paused:
+		return false
+	if _is_title_screen_open():
+		return false
+	if DialogueBox.ref != null and DialogueBox.ref.is_open():
+		return false
+	if StoryManager.ref != null and (StoryManager.ref.is_modal_open() or StoryManager.ref.is_in_cutscene()):
+		return false
+	return true
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var busy: bool = SceneService.ref != null and SceneService.ref.is_busy()
 	if event.is_action_pressed(&"inventory") and not busy:
-		get_viewport().set_input_as_handled()
+		if _is_title_screen_open():
+			return
 		if visible:
+			get_viewport().set_input_as_handled()
 			_close()
-		elif not get_tree().paused:
+		elif _can_open_inventory():
+			get_viewport().set_input_as_handled()
 			_open()
 		return
 	if not visible:
@@ -546,8 +617,10 @@ func _update_skin_portrait() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if _fig_atlas == null or gs == null:
 		return
-	_fig_atlas.atlas = HERO_TEX_MC2 if gs.skin_id == &"mc2" else HERO_TEX_SLAVE
-	_fig_atlas.region = PixelKitRig.get_skin_idle_rect(MC_PIXEL_SKIN)
+	var skin_name: String = gs.get_player_rig_skin()
+	var tex: Texture2D = GameStateStore.get_hero_sheet_for_skin(skin_name)
+	_fig_atlas.atlas = tex if tex != null else (HERO_TEX_MC2 if gs.skin_id == &"mc2" else HERO_TEX_SLAVE)
+	_fig_atlas.region = PixelKitRig.get_skin_idle_rect(skin_name)
 
 
 func _update_hint() -> void:

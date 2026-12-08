@@ -154,16 +154,18 @@ layout_mode = 2
 theme_override_constants/separation = 5
 
 [node name="IconFrame" type="PanelContainer" parent="Center/Root/Panel/VBox/BodyHBox/InspectCard/InspectVBox/InspectHeader"]
-custom_minimum_size = Vector2(24, 24)
+custom_minimum_size = Vector2(26, 26)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBoxEmpty_nobox")
 
 [node name="InspectIcon" type="TextureRect" parent="Center/Root/Panel/VBox/BodyHBox/InspectCard/InspectVBox/InspectHeader/IconFrame"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(18, 18)
+custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
-stretch_mode = 3
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
 
 [node name="TitleCol" type="VBoxContainer" parent="Center/Root/Panel/VBox/BodyHBox/InspectCard/InspectVBox/InspectHeader"]
 layout_mode = 2

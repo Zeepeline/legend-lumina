@@ -108,6 +108,7 @@ static func inspect_info_for_entry(id: StringName, gs: GameStateStore) -> Dictio
 		"delta_sign": 0,
 		"owned_count": 0,
 		"owned_gear": false,
+		"equipped_gear": false,
 	}
 	var kind: String = ItemDatabase.entry_kind(id)
 	match kind:
@@ -119,8 +120,9 @@ static func inspect_info_for_entry(id: StringName, gs: GameStateStore) -> Dictio
 			var cand_crit: float = w.crit_chance + CraftLogic.weapon_upgrade_crit(lv)
 			var owned_w: bool = gs != null and gs.owned_weapons.has(id)
 			var is_eq_w: bool = gs != null and gs.equipped_weapon_id == id
-			out["kind_label"] = "Senjata · Dimiliki" if owned_w else "Senjata"
+			out["kind_label"] = "Senjata · Terpasang" if is_eq_w else ("Senjata · Dimiliki" if owned_w else "Senjata")
 			out["owned_gear"] = owned_w
+			out["equipped_gear"] = is_eq_w
 			out["desc"] = TranslationServer.translate(w.description_key)
 			if is_eq_w:
 				out["delta_sign"] = 0
@@ -149,8 +151,9 @@ static func inspect_info_for_entry(id: StringName, gs: GameStateStore) -> Dictio
 			var cand_hp: int = a.max_hp_bonus + CraftLogic.armor_upgrade_hp(alv)
 			var owned_a: bool = gs != null and gs.owned_armors.has(id)
 			var is_eq_a: bool = gs != null and gs.equipped_armor_id == id
-			out["kind_label"] = "Zirah · Dimiliki" if owned_a else "Zirah"
+			out["kind_label"] = "Zirah · Terpasang" if is_eq_a else ("Zirah · Dimiliki" if owned_a else "Zirah")
 			out["owned_gear"] = owned_a
+			out["equipped_gear"] = is_eq_a
 			out["desc"] = TranslationServer.translate(a.description_key)
 			if is_eq_a:
 				out["delta_sign"] = 0
@@ -174,8 +177,9 @@ static func inspect_info_for_entry(id: StringName, gs: GameStateStore) -> Dictio
 			var owned_c: bool = gs != null and gs.owned_charms.has(id)
 			var is_eq_c: bool = gs != null and gs.equipped_charm_id == id
 			var summ: String = CharmDatabase.summary_text(id)
-			out["kind_label"] = "Jimat · Dimiliki" if owned_c else "Jimat"
+			out["kind_label"] = "Jimat · Terpasang" if is_eq_c else ("Jimat · Dimiliki" if owned_c else "Jimat")
 			out["owned_gear"] = owned_c
+			out["equipped_gear"] = is_eq_c
 			out["desc"] = TranslationServer.translate(String(ch.get("desc_key", "")))
 			if is_eq_c:
 				out["delta_sign"] = 0
@@ -213,8 +217,10 @@ static func format_price_summary(mode: String, eff_price: int, base_price: int, 
 		return "Jual: +%d G" % maxi(0, eff_price)
 	if mode == "bounty":
 		return "Hadiah: +%d G" % maxi(0, eff_price)
-	if mode == "free" or eff_price <= 0:
+	if mode == "free":
 		return "Gratis"
+	if mode == "unavailable" or eff_price <= 0:
+		return "Tidak Dijual"
 	if is_discount and base_price > eff_price:
 		var pct: int = clampi(roundi((1.0 - float(eff_price) / float(base_price)) * 100.0), 1, 99)
 		return "%d G (Asli %d G -%d%%)%s" % [eff_price, base_price, pct, "" if can_afford else " · Kurang"]
@@ -340,7 +346,26 @@ func _unhandled_input(event: InputEvent) -> void:
 				_switch_mode("sell")
 
 
+func _can_open_modal() -> bool:
+	if not visible and get_tree() != null and get_tree().paused:
+		return false
+	if DialogueBox.ref != null and DialogueBox.ref.is_open():
+		return false
+	if StoryManager.ref != null and (StoryManager.ref.is_modal_open() or StoryManager.ref.is_in_cutscene()):
+		return false
+	if SceneService.ref != null and SceneService.ref.is_busy():
+		return false
+	var ui_layer: Node = get_parent()
+	if ui_layer != null:
+		var ts: CanvasItem = ui_layer.get_node_or_null(^"TitleScreen") as CanvasItem
+		if ts != null and ts.visible:
+			return false
+	return true
+
+
 func _on_shop_requested(shop_id: StringName, title_key: String, item_ids: Array[StringName]) -> void:
+	if not _can_open_modal():
+		return
 	_shop_id = shop_id
 	title_label.text = tr(title_key)
 	_shop_items = item_ids.duplicate()
@@ -362,6 +387,9 @@ func _on_shop_requested(shop_id: StringName, title_key: String, item_ids: Array[
 			for nid: StringName in [&"ore", &"shard"]:
 				if not _shop_items.has(nid):
 					_shop_items.append(nid)
+	elif shop_id == &"village_smith":
+		if not _shop_items.has(&"wood_axe"):
+			_shop_items.insert(0, &"wood_axe")
 	elif shop_id == &"mercenary_bounty":
 		for mid: StringName in [&"antidote", &"garrison_crest"]:
 			if not _shop_items.has(mid):
@@ -503,14 +531,28 @@ func _rebuild() -> void:
 				var price: int = effective_buy_price(gs, id)
 				var info: Dictionary = inspect_info_for_entry(id, gs)
 				var owned_gear: bool = bool(info["owned_gear"])
+				var equipped_gear: bool = bool(info.get("equipped_gear", false))
 				var owned_cnt: int = int(info["owned_count"])
-				var is_disc: bool = is_market_discount_active(gs) and price < base_p
-				var can_buy: bool = (not owned_gear) and gs.gold >= price
-				var btn_txt: String = tr("ui_equipped") if owned_gear else ("%s (%d G)" % [tr("ui_shop_buy"), price])
+				var sellable: bool = base_p > 0 and price > 0
+				var is_disc: bool = sellable and is_market_discount_active(gs) and price < base_p
+				var can_buy: bool = sellable and (not owned_gear) and gs.gold >= price
+				var btn_txt: String = ""
+				if equipped_gear:
+					btn_txt = tr("ui_equipped")
+				elif owned_gear:
+					btn_txt = tr("ui_owned")
+				elif not sellable:
+					btn_txt = "Tidak Dijual"
+				else:
+					btn_txt = "%s (%d G)" % [tr("ui_shop_buy"), price]
 				var sub_txt: String = ""
 				var sub_col: Color = COL_MUTED
-				if owned_gear:
-					sub_txt = "Dimiliki"
+				if equipped_gear:
+					sub_txt = tr("ui_equipped")
+				elif owned_gear:
+					sub_txt = tr("ui_owned")
+				elif not sellable:
+					sub_txt = "Tidak dijual di toko"
 				elif is_disc:
 					sub_txt = ("-15%% Hari Pasar · Tas: %d" % owned_cnt) if ItemDatabase.get_item(id) != null else "-15% Hari Pasar"
 					sub_col = COL_GAIN
@@ -519,11 +561,11 @@ func _rebuild() -> void:
 				else:
 					sub_txt = str(info["delta_text"])
 				var buy_meta: Dictionary = info.duplicate()
-				buy_meta["price_mode"] = "buy"
+				buy_meta["price_mode"] = "buy" if sellable else "unavailable"
 				buy_meta["eff_price"] = price
 				buy_meta["base_price"] = base_p
 				buy_meta["is_discount"] = is_disc
-				buy_meta["can_afford"] = gs.gold >= price
+				buy_meta["can_afford"] = sellable and gs.gold >= price
 				buy_meta["sub"] = sub_txt
 				buy_meta["sub_col"] = sub_col
 				_add_row(id, ItemDatabase.display_name(id), btn_txt, not can_buy, func() -> void: _on_buy(id), buy_meta)
@@ -581,7 +623,10 @@ func _build_auction_rows(gs: GameStateStore) -> void:
 		var slot_idx: int = int(lot["slot"])
 		var item_id: StringName = lot["id"] as StringName
 		var qty: int = int(lot["qty"])
-		var base_total: int = maxi(10, ItemDatabase.buy_price(item_id) * qty)
+		var unit_price: int = ItemDatabase.buy_price(item_id)
+		if unit_price <= 0:
+			continue
+		var base_total: int = unit_price * qty
 		var auc_price: int = maxi(5, roundi(float(base_total) * float(lot["disc"])))
 		var flag_key: StringName = StringName("auc_%d_%d" % [cyc, slot_idx])
 		var already_sold: bool = bool(gs.get_flag(flag_key, false))
@@ -589,15 +634,21 @@ func _build_auction_rows(gs: GameStateStore) -> void:
 			(ItemDatabase.has_weapon(item_id) and gs.owned_weapons.has(item_id))
 			or (ItemDatabase.has_armor(item_id) and gs.owned_armors.has(item_id))
 		)
+		var equipped_gear: bool = (
+			(ItemDatabase.has_weapon(item_id) and gs.equipped_weapon_id == item_id)
+			or (ItemDatabase.has_armor(item_id) and gs.equipped_armor_id == item_id)
+		)
 		var disp_title: String = ItemDatabase.display_name(item_id)
-		var disc_pct: int = roundi((1.0 - float(lot["disc"])) * 100.0)
+		var disc_pct: int = clampi(roundi((1.0 - float(auc_price) / float(base_total)) * 100.0), 1, 99)
 		if qty > 1:
 			disp_title = "%s x%d (-%d%%)" % [disp_title, qty, disc_pct]
 		else:
 			disp_title = "%s (-%d%%)" % [disp_title, disc_pct]
 		var btn_txt: String = "%s (%d G)" % [tr("ui_auction_bid"), auc_price]
-		if owned_gear:
+		if equipped_gear:
 			btn_txt = tr("ui_equipped")
+		elif owned_gear:
+			btn_txt = tr("ui_owned")
 		elif already_sold:
 			btn_txt = tr("ui_auction_sold")
 		var dis: bool = already_sold or owned_gear or gs.gold < auc_price
@@ -608,7 +659,7 @@ func _build_auction_rows(gs: GameStateStore) -> void:
 		info["base_price"] = base_total
 		info["is_discount"] = true
 		info["can_afford"] = gs.gold >= auc_price
-		info["sub"] = "Terjual" if already_sold else ("Dimiliki" if owned_gear else ("Lot x%d · Hemat -%d%%" % [qty, disc_pct]))
+		info["sub"] = "Terjual" if already_sold else (tr("ui_equipped") if equipped_gear else (tr("ui_owned") if owned_gear else ("Lot x%d · Hemat -%d%%" % [qty, disc_pct])))
 		info["sub_col"] = COL_MUTED if (already_sold or owned_gear) else COL_GAIN
 		_add_row(item_id, disp_title, btn_txt, dis, func() -> void: _on_buy_auction_lot(flag_key, item_id, qty, auc_price), info)
 
@@ -717,35 +768,37 @@ func _on_bounty_claim(spec: Dictionary) -> void:
 
 
 func _build_arena_rows(gs: GameStateStore) -> void:
+	var t4_open: bool = ArenaTrialController.is_tier4_unlocked(gs)
 	var tiers: Array[Dictionary] = [
-		{"tier": 1, "icon": &"steel_sword", "title": tr("ui_arena_row_1"), "fee": 0},
-		{"tier": 2, "icon": &"battle_axe", "title": tr("ui_arena_row_2"), "fee": 25},
-		{"tier": 3, "icon": &"crystal_sword", "title": tr("ui_arena_row_3"), "fee": 50},
+		{"tier": 1, "icon": &"steel_sword", "title": tr("ui_arena_row_1"), "unlocked": true, "desc": "2 Pemburu Budak & 1 Pemanah Bandit — Hadiah: 110G · 90 EXP"},
+		{"tier": 2, "icon": &"battle_axe", "title": tr("ui_arena_row_2"), "unlocked": true, "desc": "Pemanah, Golem, & Pemburu — Hadiah: 220G · 180 EXP · +1 Ramuan Besar"},
+		{"tier": 3, "icon": &"crystal_sword", "title": tr("ui_arena_row_3"), "unlocked": true, "desc": "Golem Es, Tengkorak, & Kapten — Hadiah: 380G · 300 EXP · +1 Pecahan Kristal"},
+		{"tier": 4, "icon": &"shard", "title": tr("ui_arena_row_4"), "unlocked": t4_open, "desc": tr("ui_arena_tier_4_desc") if t4_open else tr("ui_arena_tier_4_locked")},
 	]
 	for t_info: Dictionary in tiers:
 		var tier_num: int = int(t_info["tier"])
-		var fee: int = int(t_info["fee"])
+		var is_unlocked: bool = bool(t_info["unlocked"])
 		var title_s: String = str(t_info["title"])
-		var btn_lbl: String = tr("ui_arena_enter_free") if fee <= 0 else ("%s (%d G)" % [tr("ui_arena_enter"), fee])
+		var btn_lbl: String = tr("ui_arena_enter_free") if is_unlocked else "Terkunci"
 		var arena_meta: Dictionary = {
 			"kind_label": "Gelanggang",
-			"price_mode": "free" if fee <= 0 else "buy",
-			"eff_price": fee,
-			"base_price": fee,
+			"price_mode": "free" if is_unlocked else "unavailable",
+			"eff_price": 0,
+			"base_price": 0,
 			"is_discount": false,
-			"can_afford": gs.gold >= fee,
+			"can_afford": is_unlocked,
 			"delta_text": "Hadiah Menang Emas & EXP",
-			"delta_sign": 1,
-			"desc": title_s,
-			"sub": "Biaya masuk: Gratis" if fee <= 0 else ("Biaya masuk: %d G" % fee),
-			"sub_col": COL_GAIN if fee <= 0 else COL_MUTED,
+			"delta_sign": 1 if is_unlocked else 0,
+			"desc": str(t_info["desc"]),
+			"sub": "Biaya masuk: Gratis" if is_unlocked else "Selesaikan Kelas Juara / 2 bos",
+			"sub_col": COL_GAIN if is_unlocked else COL_LOSS,
 		}
 		_add_row(
 			t_info["icon"] as StringName,
 			title_s,
 			btn_lbl,
-			gs.gold < fee,
-			func() -> void: _on_start_arena_trial(tier_num, fee),
+			not is_unlocked,
+			func() -> void: _on_start_arena_trial(tier_num, 0),
 			arena_meta
 		)
 
@@ -780,7 +833,7 @@ func _add_row(id: StringName, title: String, btn_text: String, disabled: bool, o
 
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	row.add_child(GrimoireCard.make_floating_icon(InventoryMenu.icon_for(id), Vector2(18, 18)))
+	row.add_child(GrimoireCard.make_floating_icon(InventoryMenu.icon_for(id), Vector2(24, 24)))
 
 	var txt_col: VBoxContainer = VBoxContainer.new()
 	txt_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -958,6 +1011,8 @@ func is_market_discount_active(gs: GameStateStore) -> bool:
 
 func effective_buy_price(gs: GameStateStore, id: StringName) -> int:
 	var base: int = ItemDatabase.buy_price(id)
+	if base <= 0:
+		return 0
 	if is_market_discount_active(gs):
 		return maxi(1, roundi(float(base) * 0.85))
 	return base

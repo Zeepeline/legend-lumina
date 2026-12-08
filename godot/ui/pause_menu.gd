@@ -1,12 +1,12 @@
 class_name PauseMenu
 extends Control
 
-const MC_PIXEL_SKIN: String = "outlander_m_v7"
-const HERO_TEX_MC2: Texture2D = preload("res://assets/rig/outlander_m_v7/sheet.png")
+const MC_PIXEL_SKIN: String = "hero_arka_v7"
+const HERO_TEX_MC2: Texture2D = preload("res://assets/rig/hero_arka_v7/sheet.png")
 const HERO_TEX_SLAVE: Texture2D = HERO_TEX_MC2
 const TWEEN_DUR: float = 0.12
 const COL_TOGGLE_ON: Color = Color(0.137, 0.110, 0.102, 1.0)
-const COL_TOGGLE_OFF: Color = Color(0.475, 0.430, 0.405, 1.0)
+const COL_TOGGLE_OFF: Color = Color(0.320, 0.265, 0.245, 1.0)
 
 const BLOCKING_MODAL_NAMES: Array[StringName] = [
 	&"InventoryMenu",
@@ -40,6 +40,7 @@ const BLOCKING_MODAL_NAMES: Array[StringName] = [
 @onready var quest_compass_btn: Button = %QuestCompassBtn
 @onready var _minimap_btn: Button = %MinimapBtn
 @onready var visual_quality_btn: Button = %VisualQualityBtn
+@onready var camera_zoom_btn: Button = %CameraZoomBtn
 @onready var fullscreen_btn: Button = %FullscreenBtn
 @onready var music_vol_btn: Button = %MusicVolBtn
 @onready var sfx_vol_btn: Button = %SfxVolBtn
@@ -75,8 +76,10 @@ func _ready() -> void:
 	visible = false
 
 	var face_at: AtlasTexture = AtlasTexture.new()
-	face_at.atlas = HERO_TEX_SLAVE
-	face_at.region = PixelKitRig.get_skin_portrait_rect(MC_PIXEL_SKIN)
+	var init_skin: String = GameStateStore.ref.get_player_rig_skin() if GameStateStore.ref != null else MC_PIXEL_SKIN
+	var init_tex: Texture2D = GameStateStore.get_hero_sheet_for_skin(init_skin)
+	face_at.atlas = init_tex if init_tex != null else HERO_TEX_SLAVE
+	face_at.region = PixelKitRig.get_skin_portrait_rect(init_skin)
 	_portrait_atlas = face_at
 	session_portrait.texture = _portrait_atlas
 
@@ -96,6 +99,7 @@ func _ready() -> void:
 	quest_compass_btn.pressed.connect(_on_toggle_quest_compass)
 	_minimap_btn.pressed.connect(_on_toggle_minimap)
 	visual_quality_btn.pressed.connect(_on_toggle_visual_quality)
+	camera_zoom_btn.pressed.connect(_on_toggle_camera_zoom)
 	fullscreen_btn.pressed.connect(_on_toggle_fullscreen)
 	music_vol_btn.pressed.connect(_on_cycle_music_vol)
 	sfx_vol_btn.pressed.connect(_on_cycle_sfx_vol)
@@ -132,7 +136,7 @@ func _apply_compact_button_styles() -> void:
 	var targets: Array[Button] = [
 		_start_story_btn, slot_btn, save_btn, load_btn, to_title_btn,
 		skin_btn, relaxed_btn, touch_btn, aim_btn, quest_compass_btn,
-		_minimap_btn, visual_quality_btn, fullscreen_btn, music_vol_btn, sfx_vol_btn,
+		_minimap_btn, visual_quality_btn, camera_zoom_btn, fullscreen_btn, music_vol_btn, sfx_vol_btn,
 	]
 	for btn: Button in targets:
 		if btn == null:
@@ -143,6 +147,8 @@ func _apply_compact_button_styles() -> void:
 
 func _has_blocking_ui_open() -> bool:
 	if DialogueBox.ref != null and DialogueBox.ref.is_open():
+		return true
+	if StoryManager.ref != null and StoryManager.ref.is_modal_open():
 		return true
 	var ui_layer: Node = get_parent()
 	if ui_layer != null:
@@ -244,8 +250,10 @@ func _refresh_labels() -> void:
 	resume_btn.text = tr("ui_resume")
 
 	if _portrait_atlas != null:
-		_portrait_atlas.atlas = HERO_TEX_MC2 if gs.skin_id == &"mc2" else HERO_TEX_SLAVE
-		_portrait_atlas.region = PixelKitRig.get_skin_portrait_rect(MC_PIXEL_SKIN)
+		var skin_name: String = gs.get_player_rig_skin()
+		var tex: Texture2D = GameStateStore.get_hero_sheet_for_skin(skin_name)
+		_portrait_atlas.atlas = tex if tex != null else (HERO_TEX_MC2 if gs.skin_id == &"mc2" else HERO_TEX_SLAVE)
+		_portrait_atlas.region = PixelKitRig.get_skin_portrait_rect(skin_name)
 	var p_name: String = gs.player_name if not gs.player_name.is_empty() else "Arka"
 	session_name_label.text = "%s · %s%d" % [p_name, tr("ui_level"), gs.level]
 	session_loc_label.text = SaveService.map_display_name(gs.current_map)
@@ -259,8 +267,11 @@ func _refresh_labels() -> void:
 	save_btn.text = tr("ui_save_short")
 	load_btn.text = tr("ui_load_short")
 
-	var skin_key: String = "ui_skin_mc2" if gs.skin_id == &"mc2" else "ui_skin_mc2_slave"
-	skin_btn.text = tr("ui_switch_skin") % tr(skin_key)
+	var preset: Dictionary = GameStateStore.get_hero_preset(gs.hero_preset_id)
+	var hero_label: String = str(preset.get("name", "Arka Asli"))
+	if gs.hero_preset_id == GameStateStore.DEFAULT_HERO_PRESET and gs.skin_id == &"mc2_slave":
+		hero_label = tr("ui_skin_mc2_slave")
+	skin_btn.text = tr("ui_switch_skin") % hero_label
 
 	var touch_on: bool = gs.is_touch_enabled()
 	relaxed_btn.text = tr("ui_relaxed_mode") % tr("ui_on" if gs.relaxed_mode else "ui_off")
@@ -269,6 +280,7 @@ func _refresh_labels() -> void:
 	quest_compass_btn.text = tr("ui_quest_compass") % tr("ui_on" if gs.quest_compass else "ui_off")
 	_minimap_btn.text = tr("ui_minimap_toggle") % tr("ui_on" if gs.show_minimap else "ui_off")
 	visual_quality_btn.text = tr("ui_visual_quality") % tr("ui_quality_high" if gs.visual_quality_high else "ui_quality_low")
+	camera_zoom_btn.text = tr("ui_camera_zoom") % tr("ui_cam_wide" if gs.camera_wide else "ui_cam_close")
 	var is_fs: bool = _is_fullscreen()
 	fullscreen_btn.text = "Layar Penuh: %s" % tr("ui_on" if is_fs else "ui_off")
 
@@ -283,6 +295,7 @@ func _refresh_labels() -> void:
 	_apply_toggle_tint(quest_compass_btn, gs.quest_compass)
 	_apply_toggle_tint(_minimap_btn, gs.show_minimap)
 	_apply_toggle_tint(visual_quality_btn, gs.visual_quality_high)
+	_apply_toggle_tint(camera_zoom_btn, gs.camera_wide)
 	_apply_toggle_tint(fullscreen_btn, is_fs)
 	_apply_toggle_tint(music_vol_btn, gs.music_volume > 0.01)
 	_apply_toggle_tint(sfx_vol_btn, gs.sfx_volume > 0.01)
@@ -347,7 +360,23 @@ func _on_load() -> void:
 func _on_switch_skin() -> void:
 	if AudioService.ref != null:
 		AudioService.ref.play_ui_id(&"ui_click")
-	GameStateStore.ref.toggle_skin()
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return
+	if gs.hero_preset_id == GameStateStore.DEFAULT_HERO_PRESET and gs.skin_id == &"mc2":
+		gs.toggle_skin()
+	else:
+		var presets: Array[Dictionary] = GameStateStore.HERO_PRESETS
+		var cur_idx: int = 0
+		for i: int in presets.size():
+			if (presets[i]["id"] as StringName) == gs.hero_preset_id:
+				cur_idx = i
+				break
+		var next_idx: int = (cur_idx + 1) % maxi(1, presets.size())
+		var next_id: StringName = presets[next_idx]["id"] as StringName
+		if next_id == GameStateStore.DEFAULT_HERO_PRESET:
+			gs.skin_id = &"mc2"
+		gs.set_hero_preset(next_id)
 	_refresh_labels()
 
 
@@ -383,6 +412,13 @@ func _on_toggle_visual_quality() -> void:
 	if AudioService.ref != null:
 		AudioService.ref.play_ui_id(&"ui_click")
 	GameStateStore.ref.toggle_visual_quality()
+	_refresh_labels()
+
+
+func _on_toggle_camera_zoom() -> void:
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
+	GameStateStore.ref.toggle_camera_wide()
 	_refresh_labels()
 
 

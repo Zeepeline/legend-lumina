@@ -89,7 +89,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(42, 17)
 layout_mode = 2
 focus_mode = 0
-text = "• Arka"
+text = "• Pahlawan"
 
 [node name="FitBtn" type="Button" parent="Center/Panel/Margin/VBox/Header"]
 unique_name_in_owner = true
@@ -160,7 +160,7 @@ color = Color(0.25, 0.95, 1, 1)
 [node name="Lbl" type="Label" parent="Center/Panel/Margin/VBox/LegendRow/ItemArka"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
-text = "Arka"
+text = "Pahlawan"
 
 [node name="ItemMisi" type="HBoxContainer" parent="Center/Panel/Margin/VBox/LegendRow"]
 layout_mode = 2

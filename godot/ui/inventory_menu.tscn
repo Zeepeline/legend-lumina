@@ -1,7 +1,7 @@
 [gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://ui/inventory_menu.gd" id="1_inv"]
-[ext_resource type="Texture2D" path="res://assets/rig/outlander_m_v7/sheet.png" id="2_hero"]
+[ext_resource type="Texture2D" path="res://assets/rig/hero_arka_v7/sheet.png" id="2_hero"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/seal_close.png" id="3_seal"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_coin.png" id="4_coin"]
 [ext_resource type="Script" path="res://ui/grimoire_card.gd" id="5_gcard"]
@@ -134,7 +134,7 @@ text_overrun_behavior = 3
 
 [node name="GoldRow" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Left/VBox/ProfileRow/ProfileMeta"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 4
 
 [node name="GoldIcon" type="TextureRect" parent="Center/Root/Panel/MainHBox/Left/VBox/ProfileRow/ProfileMeta/GoldRow"]
 custom_minimum_size = Vector2(7, 7)
@@ -170,8 +170,9 @@ theme_type_variation = &"SlotPanel"
 
 [node name="WeaponIcon" type="TextureRect" parent="Center/Root/Panel/MainHBox/Left/VBox/WeaponRow/Slot"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(12, 12)
+custom_minimum_size = Vector2(14, 14)
 layout_mode = 2
+texture_filter = 1
 expand_mode = 1
 stretch_mode = 5
 
@@ -318,15 +319,16 @@ size_flags_vertical = 3
 theme_override_constants/separation = 6
 
 [node name="IconBox" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Right/Detail/VBox/Top"]
-custom_minimum_size = Vector2(22, 22)
+custom_minimum_size = Vector2(26, 26)
 layout_mode = 2
 size_flags_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxEmpty_nobox")
 
 [node name="DetailIcon" type="TextureRect" parent="Center/Root/Panel/MainHBox/Right/Detail/VBox/Top/IconBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(18, 18)
+custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
+texture_filter = 1
 expand_mode = 1
 stretch_mode = 5
 

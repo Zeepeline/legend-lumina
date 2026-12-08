@@ -1,126 +1,80 @@
-[gd_resource type="Theme" load_steps=24 format=3 uid="uid://bm72sn0ym1n5h"]
+[gd_resource type="Theme" format=3 uid="uid://bm72sn0ym1n5h"]
 
-[ext_resource type="FontFile" path="res://assets/art/ui/fonts/fusion_pixel_10px_proportional_latin.ttf" id="1_font"]
-[ext_resource type="FontFile" path="res://assets/art/ui/fonts/fusion_pixel_10px_proportional_latin.ttf" id="2_font_b"]
-[ext_resource type="Script" path="res://ui/storybook_style_box.gd" id="3_sb"]
+[ext_resource type="FontFile" uid="uid://durfbipgjf65m" path="res://assets/art/ui/fonts/fusion_pixel_10px_proportional_latin.ttf" id="2_font_b"]
+[ext_resource type="Script" uid="uid://cdf27t37fy0bb" path="res://ui/storybook_style_box.gd" id="3_sb"]
 
 [sub_resource type="StyleBox" id="btn_d"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 8.0
 content_margin_top = 4.5
 content_margin_right = 8.0
 content_margin_bottom = 2.5
 script = ExtResource("3_sb")
 variant = &"button_disabled"
-ink_seed = 41
-draw_shadow = false
 corner_radius = 4.0
 wobble_amp = 0.44
+ink_seed = 41
+draw_shadow = false
 
 [sub_resource type="StyleBoxEmpty" id="focus"]
 
 [sub_resource type="StyleBox" id="btn_h"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 8.0
 content_margin_top = 3.5
 content_margin_right = 8.0
 content_margin_bottom = 3.5
 script = ExtResource("3_sb")
 variant = &"button_hover"
-ink_seed = 42
 corner_radius = 4.0
 wobble_amp = 0.44
+ink_seed = 42
 
 [sub_resource type="StyleBox" id="btn_p"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 8.0
 content_margin_top = 4.5
 content_margin_right = 8.0
 content_margin_bottom = 2.5
 script = ExtResource("3_sb")
 variant = &"button_pressed"
-ink_seed = 43
-draw_shadow = false
 corner_radius = 4.0
 wobble_amp = 0.44
+ink_seed = 43
+draw_shadow = false
 
 [sub_resource type="StyleBox" id="btn"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 8.0
 content_margin_top = 3.5
 content_margin_right = 8.0
 content_margin_bottom = 3.5
 script = ExtResource("3_sb")
 variant = &"button"
+corner_radius = 4.0
+wobble_amp = 0.44
 ink_seed = 44
-corner_radius = 4.0
-wobble_amp = 0.44
-
-[sub_resource type="StyleBox" id="btn_pri"]
-content_margin_left = 8.0
-content_margin_top = 3.5
-content_margin_right = 8.0
-content_margin_bottom = 3.5
-script = ExtResource("3_sb")
-variant = &"button_primary"
-ink_seed = 61
-corner_radius = 4.0
-wobble_amp = 0.44
-
-[sub_resource type="StyleBox" id="btn_pri_h"]
-content_margin_left = 8.0
-content_margin_top = 3.5
-content_margin_right = 8.0
-content_margin_bottom = 3.5
-script = ExtResource("3_sb")
-variant = &"button_primary_hover"
-ink_seed = 62
-corner_radius = 4.0
-wobble_amp = 0.44
-
-[sub_resource type="StyleBox" id="btn_pri_p"]
-content_margin_left = 8.0
-content_margin_top = 4.5
-content_margin_right = 8.0
-content_margin_bottom = 2.5
-script = ExtResource("3_sb")
-variant = &"button_primary_pressed"
-ink_seed = 63
-draw_shadow = false
-corner_radius = 4.0
-wobble_amp = 0.44
-
-[sub_resource type="StyleBox" id="btn_pri_d"]
-content_margin_left = 8.0
-content_margin_top = 4.5
-content_margin_right = 8.0
-content_margin_bottom = 2.5
-script = ExtResource("3_sb")
-variant = &"button_primary_disabled"
-ink_seed = 64
-draw_shadow = false
-corner_radius = 4.0
-wobble_amp = 0.44
-
-[sub_resource type="StyleBox" id="plank"]
-content_margin_left = 9.0
-content_margin_top = 4.0
-content_margin_right = 9.0
-content_margin_bottom = 4.0
-script = ExtResource("3_sb")
-variant = &"plank"
-ink_seed = 45
-corner_radius = 4.5
-wobble_amp = 0.46
 
 [sub_resource type="StyleBox" id="gdark"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 7.0
 content_margin_top = 4.5
 content_margin_right = 7.0
 content_margin_bottom = 4.5
 script = ExtResource("3_sb")
 variant = &"hud_dark"
-ink_seed = 46
 corner_radius = 4.2
 wobble_amp = 0.42
+ink_seed = 46
 
 [sub_resource type="StyleBox" id="glav"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 7.0
 content_margin_top = 3.0
 content_margin_right = 7.0
@@ -131,13 +85,14 @@ use_custom_colors = true
 fill_color = Color(0.755, 0.68, 0.79, 1)
 rim_color = Color(0.64, 0.56, 0.68, 1)
 edge_color = Color(0.45, 0.365, 0.495, 0.24)
-ink_color = Color(0.137, 0.11, 0.102, 0.94)
 inner_ink_color = Color(0.955, 0.905, 0.825, 0.46)
-ink_seed = 47
 corner_radius = 3.8
 wobble_amp = 0.38
+ink_seed = 47
 
 [sub_resource type="StyleBox" id="gsage"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 7.0
 content_margin_top = 3.0
 content_margin_right = 7.0
@@ -148,94 +103,179 @@ use_custom_colors = true
 fill_color = Color(0.705, 0.762, 0.485, 1)
 rim_color = Color(0.58, 0.64, 0.36, 1)
 edge_color = Color(0.39, 0.45, 0.195, 0.24)
-ink_color = Color(0.137, 0.11, 0.102, 0.94)
 inner_ink_color = Color(0.955, 0.915, 0.795, 0.46)
-ink_seed = 48
 corner_radius = 3.8
 wobble_amp = 0.38
+ink_seed = 48
 
 [sub_resource type="StyleBox" id="panel"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 10.0
 content_margin_top = 8.0
 content_margin_right = 10.0
 content_margin_bottom = 8.0
 script = ExtResource("3_sb")
 variant = &"main_frame"
-ink_seed = 11
-use_notches = true
 corner_radius = 5.5
 wobble_amp = 0.56
+ink_seed = 11
+use_notches = true
 
 [sub_resource type="StyleBox" id="parch"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 8.0
 content_margin_top = 6.0
 content_margin_right = 8.0
 content_margin_bottom = 6.0
 script = ExtResource("3_sb")
-variant = &"card"
-ink_seed = 21
-use_notches = true
 corner_radius = 4.5
 wobble_amp = 0.52
+ink_seed = 21
+use_notches = true
+
+[sub_resource type="StyleBox" id="plank"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = 9.0
+content_margin_top = 4.0
+content_margin_right = 9.0
+content_margin_bottom = 4.0
+script = ExtResource("3_sb")
+variant = &"plank"
+corner_radius = 4.5
+wobble_amp = 0.46
+ink_seed = 45
+
+[sub_resource type="StyleBox" id="btn_pri_d"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = 8.0
+content_margin_top = 4.5
+content_margin_right = 8.0
+content_margin_bottom = 2.5
+script = ExtResource("3_sb")
+variant = &"button_primary_disabled"
+corner_radius = 4.0
+wobble_amp = 0.44
+ink_seed = 64
+draw_shadow = false
+
+[sub_resource type="StyleBox" id="btn_pri_h"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = 8.0
+content_margin_top = 3.5
+content_margin_right = 8.0
+content_margin_bottom = 3.5
+script = ExtResource("3_sb")
+variant = &"button_primary_hover"
+corner_radius = 4.0
+wobble_amp = 0.44
+ink_seed = 62
+
+[sub_resource type="StyleBox" id="btn_pri_p"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = 8.0
+content_margin_top = 4.5
+content_margin_right = 8.0
+content_margin_bottom = 2.5
+script = ExtResource("3_sb")
+variant = &"button_primary_pressed"
+corner_radius = 4.0
+wobble_amp = 0.44
+ink_seed = 63
+draw_shadow = false
+
+[sub_resource type="StyleBox" id="btn_pri"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = 8.0
+content_margin_top = 3.5
+content_margin_right = 8.0
+content_margin_bottom = 3.5
+script = ExtResource("3_sb")
+variant = &"button_primary"
+corner_radius = 4.0
+wobble_amp = 0.44
+ink_seed = 61
 
 [sub_resource type="StyleBox" id="parch_d"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 4.5
 content_margin_top = 3.5
 content_margin_right = 4.5
 content_margin_bottom = 3.5
 script = ExtResource("3_sb")
 variant = &"card_warm"
-ink_seed = 22
-use_notches = true
 corner_radius = 4.5
 wobble_amp = 0.52
+ink_seed = 22
+use_notches = true
 
 [sub_resource type="StyleBox" id="tab_off"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 8.0
 content_margin_top = 3.0
 content_margin_right = 8.0
 content_margin_bottom = 2.5
 script = ExtResource("3_sb")
 variant = &"tab_off"
+corner_radius = 4.8
+wobble_amp = 0.42
 ink_seed = 31
 draw_shadow = false
 flat_bottom = true
-corner_radius = 4.8
-wobble_amp = 0.42
 
 [sub_resource type="StyleBox" id="tab_on"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 8.0
 content_margin_top = 3.0
 content_margin_right = 8.0
 content_margin_bottom = 2.5
 script = ExtResource("3_sb")
 variant = &"tab_on"
+corner_radius = 4.8
+wobble_amp = 0.42
 ink_seed = 32
 draw_shadow = false
 flat_bottom = true
-corner_radius = 4.8
-wobble_amp = 0.42
 
 [sub_resource type="StyleBox" id="grabber"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = -1.0
+content_margin_top = -1.0
+content_margin_right = -1.0
+content_margin_bottom = -1.0
 script = ExtResource("3_sb")
 variant = &"scroll_grabber"
+corner_radius = 2.5
+wobble_amp = 0.18
 ink_seed = 51
 draw_shadow = false
-corner_radius = 2.5
-wobble_amp = 0.18
 
 [sub_resource type="StyleBox" id="scroll_bg"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 2.0
+content_margin_top = -1.0
 content_margin_right = 2.0
+content_margin_bottom = -1.0
 script = ExtResource("3_sb")
 variant = &"scroll_track"
-ink_seed = 52
-draw_shadow = false
 corner_radius = 2.5
 wobble_amp = 0.18
+ink_seed = 52
+draw_shadow = false
 
 [resource]
-default_font = ExtResource("1_font")
+default_font = ExtResource("2_font_b")
 default_font_size = 9
 Button/colors/font_color = Color(0.137, 0.11, 0.102, 1)
 Button/colors/font_disabled_color = Color(0.47, 0.435, 0.405, 1)

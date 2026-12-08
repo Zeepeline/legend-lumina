@@ -20,6 +20,7 @@ const COL_TOGGLE_OFF_HOVER: Color = Color(0.285, 0.255, 0.240, 1.0)
 @onready var zoom_in_btn: Button = %ZoomInBtn
 @onready var close_btn: BaseButton = %CloseBtn
 @onready var map_canvas: WorldMapCanvas = $Center/Panel/Margin/VBox/MapCanvas
+@onready var _legend_player_lbl: Label = $Center/Panel/Margin/VBox/LegendRow/ItemArka/Lbl
 @onready var info_label: Label = %InfoLabel
 @onready var teleport_btn: Button = %TeleportBtn
 
@@ -57,7 +58,7 @@ func _ready() -> void:
 	visible = false
 
 	title_label.text = tr("ui_worldmap_title")
-	focus_btn.text = "• %s" % tr("ui_focus_arka")
+	_refresh_player_name_labels()
 	fit_btn.text = "Penuh"
 	close_btn.tooltip_text = tr("ui_close")
 	teleport_btn.text = tr("ui_teleport")
@@ -153,14 +154,52 @@ func _is_title_screen_open() -> bool:
 	return ts != null and ts.visible
 
 
+func _refresh_player_name_labels() -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	var pname: String = ""
+	if gs != null and not gs.player_name.strip_edges().is_empty():
+		pname = gs.player_name.strip_edges()
+	else:
+		pname = tr("ui_focus_arka")
+	if focus_btn != null:
+		focus_btn.text = "• %s" % pname
+	if _legend_player_lbl != null:
+		_legend_player_lbl.text = pname
+
+
+func _is_arena_trial_active() -> bool:
+	if ArenaTrialController.ref != null and is_instance_valid(ArenaTrialController.ref):
+		return ArenaTrialController.ref.is_trial_active()
+	if SceneService.ref != null:
+		var cur_map: Node = SceneService.ref.get_current_map()
+		if cur_map != null:
+			var ctrl: ArenaTrialController = cur_map.get_node_or_null(^"ArenaTrialController") as ArenaTrialController
+			if ctrl != null and ctrl.is_trial_active():
+				return true
+	return false
+
+
+func _teleport_block_reason(gs: GameStateStore) -> String:
+	if gs != null and gs.is_prolog_in_progress():
+		return "Teleport terkunci selama Prolog"
+	if gs != null and gs.story_stage == 7:
+		return "Teleport terkunci saat serbuan malam desa"
+	if _is_arena_trial_active():
+		return "Teleport terkunci saat ronde Gelanggang aktif"
+	return ""
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var scene_busy: bool = SceneService.ref != null and SceneService.ref.is_busy()
 	if event.is_action_pressed(&"world_map") and not scene_busy:
+		if _is_title_screen_open():
+			return
 		var dlg_open: bool = DialogueBox.ref != null and DialogueBox.ref.is_open()
+		var story_blocked: bool = StoryManager.ref != null and (StoryManager.ref.is_modal_open() or StoryManager.ref.is_in_cutscene())
 		if visible:
 			get_viewport().set_input_as_handled()
 			_close()
-		elif not get_tree().paused and not dlg_open and not _is_title_screen_open():
+		elif not get_tree().paused and not dlg_open and not story_blocked:
 			get_viewport().set_input_as_handled()
 			_open()
 		return
@@ -209,11 +248,11 @@ func _open() -> void:
 	_view_adjusted = false
 	map_canvas.set_selected_id(_selected_id)
 	map_canvas.fit_continent()
-	if map_canvas.size.x <= 16.0:
-		call_deferred(&"_deferred_fit_continent")
+	call_deferred(&"_deferred_fit_continent")
 	_sync_pin_btn()
 	_sync_npc_btn()
 	_sync_poi_btn()
+	_refresh_player_name_labels()
 	_refresh_explore_summary()
 	_refresh_footer()
 	if DisplayServer.get_name() != "headless" and is_inside_tree():
@@ -421,7 +460,7 @@ func _refresh_footer() -> void:
 	var quest_tag: String = ""
 	if gs != null:
 		if StoryDatabase.is_story_active(gs.story_stage) and StoryDatabase.target_region_for(gs.story_stage, gs.flags) == _selected_id:
-			var st_cur: Dictionary = StoryDatabase.get_stage(gs.story_stage)
+			var st_cur: Dictionary = StoryDatabase.get_stage_for(gs.story_stage, gs.flags)
 			quest_tag = "* Cerita: %s" % str(st_cur.get("stage_title", ""))
 		else:
 			var snap: Dictionary = gs.quest_snapshot()
@@ -438,12 +477,16 @@ func _refresh_footer() -> void:
 						quest_tag = "* Misi (%d aktif): %s" % [active_accepted_cnt, tr(String(aq["name_key"]))]
 					else:
 						quest_tag = "* Misi: %s" % tr(String(aq["name_key"]))
+	var block_reason: String = _teleport_block_reason(gs)
 	if not _selected_npc.is_empty():
 		var n_nm: String = str(_selected_npc.get("name", ""))
 		var n_reg: String = str(_selected_npc.get("region_name", name_str))
 		var n_act: String = str(_selected_npc.get("activity", ""))
-		info_label.text = tr("ui_map_npc_footer") % [n_nm, n_reg, n_act]
-		teleport_btn.disabled = is_cur or not is_vis
+		var npc_txt: String = tr("ui_map_npc_footer") % [n_nm, n_reg, n_act]
+		if not block_reason.is_empty():
+			npc_txt += " | %s" % block_reason
+		info_label.text = npc_txt
+		teleport_btn.disabled = is_cur or not is_vis or not block_reason.is_empty()
 		return
 	if not svc.is_empty():
 		parts.append(svc)
@@ -459,11 +502,15 @@ func _refresh_footer() -> void:
 			parts.append(tr("ui_map_pinned_tag"))
 	if not quest_tag.is_empty():
 		parts.append(quest_tag)
+	if not block_reason.is_empty():
+		parts.append(block_reason)
 	info_label.text = " | ".join(parts)
-	teleport_btn.disabled = is_cur or not is_vis
+	teleport_btn.disabled = is_cur or not is_vis or not block_reason.is_empty()
 
 
 func _on_teleport() -> void:
+	if not _teleport_block_reason(GameStateStore.ref).is_empty():
+		return
 	var entry: Dictionary = _lookup_entry(_selected_id)
 	if entry.is_empty() or SceneService.ref == null:
 		return

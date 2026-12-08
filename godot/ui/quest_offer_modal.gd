@@ -319,7 +319,9 @@ func _make_icon_box(icon_tex: Texture2D, box_px: float, icon_px: float) -> Panel
 	var rect: TextureRect = TextureRect.new()
 	rect.texture = icon_tex
 	rect.custom_minimum_size = Vector2(icon_px, icon_px)
-	rect.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(rect)
 	return frame
 
@@ -417,7 +419,9 @@ func _build_ui() -> void:
 
 	_warta_col = _make_card_panel(&"ParchmentPanel")
 	_warta_col.name = "WartaCol"
-	_warta_col.custom_minimum_size = Vector2(146.0, 0.0)
+	if _warta_col is GrimoireCard:
+		(_warta_col as GrimoireCard).set_card_padding(4.5, 2.5)
+	_warta_col.custom_minimum_size = Vector2(158.0, 0.0)
 	_warta_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_warta_col.visible = false
 	body_row.add_child(_warta_col)
@@ -430,7 +434,7 @@ func _build_ui() -> void:
 
 	_warta_box = VBoxContainer.new()
 	_warta_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_warta_box.add_theme_constant_override(&"separation", 4)
+	_warta_box.add_theme_constant_override(&"separation", 1)
 	_warta_scroll.add_child(_warta_box)
 
 	_list_scroll = ScrollContainer.new()
@@ -953,7 +957,7 @@ func _rebuild_arena_board() -> void:
 	var tiers: Array[Dictionary] = [
 		{"tier": 1, "name": tr("ui_arena_tier_1"), "desc": "2 Pemburu Budak & 1 Pemanah Bandit — Hadiah: 110G · 90 EXP", "unlocked": true},
 		{"tier": 2, "name": tr("ui_arena_tier_2"), "desc": "Pemanah, Golem, & Pemburu — Hadiah: 220G · 180 EXP · +1 Ramuan Besar", "unlocked": true},
-		{"tier": 3, "name": tr("ui_arena_tier_3"), "desc": "Golem Es, Tengkorak, & Kapten — Hadiah: 380G · 300 EXP · +1 Serpihan Kristal", "unlocked": true},
+		{"tier": 3, "name": tr("ui_arena_tier_3"), "desc": "Golem Es, Tengkorak, & Kapten — Hadiah: 380G · 300 EXP · +1 Pecahan Kristal", "unlocked": true},
 		{
 			"tier": 4,
 			"name": tr("ui_arena_tier_4"),
@@ -1057,18 +1061,22 @@ func _rebuild_board() -> void:
 		var ed_short: String = ed_txt.trim_prefix("Warta Lumina · ")
 		var ed_lbl: Label = Label.new()
 		ed_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ed_lbl.add_theme_constant_override(&"line_spacing", 0)
 		ed_lbl.add_theme_color_override(&"font_color", COL_GOLD_INK)
 		ed_lbl.text = ed_short if not ed_short.is_empty() else ed_txt
 		_warta_box.add_child(ed_lbl)
 
 		var hl_lbl: Label = Label.new()
 		hl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hl_lbl.max_lines_visible = 2
+		hl_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		hl_lbl.add_theme_constant_override(&"line_spacing", 0)
 		hl_lbl.add_theme_color_override(&"font_color", COL_INK)
 		hl_lbl.text = str(warta.get("headline", ""))
 		_warta_box.add_child(hl_lbl)
 
 		var w_div: GrimoireDottedRule = GrimoireDottedRule.new()
-		w_div.custom_minimum_size = Vector2(0.0, 4.0)
+		w_div.custom_minimum_size = Vector2(0.0, 2.0)
 		w_div.dot_seed = 47
 		_warta_box.add_child(w_div)
 
@@ -1078,23 +1086,29 @@ func _rebuild_board() -> void:
 		var w_ic: TextureRect = TextureRect.new()
 		w_ic.texture = IC_MOON if is_night else IC_SUN
 		w_ic.custom_minimum_size = Vector2(10.0, 10.0)
-		w_ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		w_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		w_ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		w_row.add_child(w_ic)
 
 		var w_lbl: Label = Label.new()
 		w_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		w_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		w_lbl.clip_text = true
+		w_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		w_lbl.add_theme_color_override(&"font_color", COL_MUTED)
-		w_lbl.text = str(warta.get("weather_note", ""))
+		var w_note: String = str(warta.get("weather_note", ""))
+		if w_note.begins_with("Prakiraan Cuaca: "):
+			w_note = w_note.trim_prefix("Prakiraan Cuaca: ")
+		w_lbl.text = w_note
 		w_row.add_child(w_lbl)
 		_warta_box.add_child(w_row)
 
 	if not _board_rumors.is_empty():
 		var rum_card: PanelContainer = _make_card_panel(&"SlotPanel")
+		if rum_card is GrimoireCard:
+			(rum_card as GrimoireCard).set_card_padding(4.5, 2.5)
 		_warta_box.add_child(rum_card)
 		var rum_vb: VBoxContainer = VBoxContainer.new()
-		rum_vb.add_theme_constant_override(&"separation", 2)
+		rum_vb.add_theme_constant_override(&"separation", 1)
 		rum_card.add_child(rum_vb)
 
 		var rum_hd: HBoxContainer = HBoxContainer.new()
@@ -1113,6 +1127,9 @@ func _rebuild_board() -> void:
 
 		_rumor_text_lbl = Label.new()
 		_rumor_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_rumor_text_lbl.max_lines_visible = 2
+		_rumor_text_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_rumor_text_lbl.add_theme_constant_override(&"line_spacing", 0)
 		_rumor_text_lbl.add_theme_color_override(&"font_color", COL_INK)
 		rum_vb.add_child(_rumor_text_lbl)
 		_update_rumor_display()
@@ -1120,7 +1137,7 @@ func _rebuild_board() -> void:
 		if _board_rumors.size() > 1:
 			var next_rumor_btn: Button = Button.new()
 			next_rumor_btn.text = "Rumor Lain"
-			next_rumor_btn.custom_minimum_size = Vector2(0.0, 16.0)
+			next_rumor_btn.custom_minimum_size = Vector2(0.0, 14.0)
 			next_rumor_btn.focus_mode = Control.FOCUS_NONE
 			_apply_btn_styles(next_rumor_btn)
 			next_rumor_btn.pressed.connect(_cycle_rumor)
@@ -1133,7 +1150,8 @@ func _rebuild_board() -> void:
 	for it_cnt: Dictionary in entries:
 		if String(it_cnt["status"]) == "claimed":
 			done_q_cnt += 1
-	_list_box.add_child(_make_plank_header(IC_SCROLL, "%s (%d/%d)" % [tr("ui_board_contracts_header"), done_q_cnt, entries.size()]))
+	if not entries.is_empty():
+		_list_box.add_child(_make_plank_header(IC_SCROLL, "%s (%d/%d)" % [tr("ui_board_contracts_header"), done_q_cnt, entries.size()]))
 
 	for item: Dictionary in entries:
 		var q: Dictionary = item["quest"] as Dictionary
