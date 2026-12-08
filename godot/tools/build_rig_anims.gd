@@ -31,7 +31,7 @@ const TS38: Array = [0.0, 0.08, 0.20, 0.25, 0.31, 0.36, 0.46, 0.55]   # tebasan 
 const TC: Array = [0.0, 0.04, 0.10, 0.18, 0.26, 0.34]   # charge spin 360°
 
 ## nama: [panjang, berulang, [[jalur, waktu, nilai, (opsional) "diskrit"], ...]]
-var ANIMS: Dictionary = {
+var anims: Dictionary = {
 	"walk": [0.48, true, [   # samping (barat; timur = dicerminkan)
 		["Torso:position:y", T5, [-17, -18, -17, -18, -17]],
 		["Torso/LegFront:position:x", T5, [1, -1, -3, -1, 1]],
@@ -910,14 +910,14 @@ var ANIMS: Dictionary = {
 
 
 func _init() -> void:
-	NpcRigGestures.populate(ANIMS)
+	NpcRigGestures.populate(anims)
 	# Punggung menutupi kedua tangan saat berlari menjauhi kamera.
-	ANIMS["run_diag_up"] = (ANIMS["run_diag"] as Array).duplicate(true)
+	anims["run_diag_up"] = (anims["run_diag"] as Array).duplicate(true)
 	for run_name: String in ["run_back", "run_diag_up"]:
-		var tracks: Array = ANIMS[run_name][2]
+		var tracks: Array = anims[run_name][2]
 		for arm: String in ["ArmFront", "ArmBack"]:
 			tracks.append(["Torso/" + arm + ":show_behind_parent", [0.0], [true], "diskrit"])
-	(ANIMS["run_front"][2] as Array).append(["Torso/ArmBack:show_behind_parent", [0.0], [false], "diskrit"])
+	(anims["run_front"][2] as Array).append(["Torso/ArmBack:show_behind_parent", [0.0], [false], "diskrit"])
 	var packed: PackedScene = ResourceLoader.load(SCENE_PATH) as PackedScene
 	var root_node: Node = packed.instantiate()
 	var ap: AnimationPlayer = root_node.get_node("AnimationPlayer") as AnimationPlayer
@@ -925,14 +925,14 @@ func _init() -> void:
 	for existing_name: StringName in lib.get_animation_list():
 		lib.remove_animation(existing_name)
 	_add_skin_variants()
-	for anim_name: String in ANIMS.keys():
-		var spec: Array = ANIMS[anim_name]
+	for anim_name: String in anims.keys():
+		var spec: Array = anims[anim_name]
 		lib.add_animation(StringName(anim_name), _build(anim_name, float(spec[0]), bool(spec[1]), spec[2] as Array))
 	var out: PackedScene = PackedScene.new()
 	var err: Error = out.pack(root_node)
 	if err == OK:
 		err = ResourceSaver.save(out, SCENE_PATH)
-	print_rich("build_rig_anims: %s (%d animasi)" % ["ok" if err == OK else error_string(err), ANIMS.size()])
+	print_rich("build_rig_anims: %s (%d animasi)" % ["ok" if err == OK else error_string(err), anims.size()])
 	root_node.free()
 	quit(0 if err == OK else 1)
 
@@ -944,7 +944,7 @@ func _init() -> void:
 func _add_skin_variants() -> void:
 	var hide: Array = [0.0, 0.09, 0.24]
 	for v: Array in [["punch_front", "ArmFront", 1.0], ["punch2_front", "ArmBack", -1.0]]:
-		var spec: Array = (ANIMS[v[0]] as Array).duplicate(true)
+		var spec: Array = (anims[v[0]] as Array).duplicate(true)
 		var sx: float = float(v[2])
 		(spec[2] as Array).append_array([
 			["Torso/%s:visible" % v[1], hide, [true, false, true], "diskrit"],
@@ -953,9 +953,9 @@ func _add_skin_variants() -> void:
 			["Torso/FistToward:position", [0.09, 0.12, 0.20, 0.24],
 				[Vector2(5 * sx, -5), Vector2(2 * sx, -2), Vector2(2 * sx, -2), Vector2(5 * sx, -5)]],
 		])
-		ANIMS[String(v[0]) + "_fist"] = spec
+		anims[String(v[0]) + "_fist"] = spec
 	for v: Array in [["punch_back", "ArmFront", "ArmBack"], ["punch2_back", "ArmBack", "ArmFront"]]:
-		var spec: Array = (ANIMS[v[0]] as Array).duplicate(true)
+		var spec: Array = (anims[v[0]] as Array).duplicate(true)
 		# tangan penjaga TIDAK diangkat ke dagu: dari belakang kepalannya mengintip di samping kepala/tudung
 		var kept: Array = []
 		for tr: Array in spec[2] as Array:
@@ -964,7 +964,7 @@ func _add_skin_variants() -> void:
 		spec[2] = kept
 		# kepalan (lengan bawah) lenyap di depan badan sepanjang pukulan; lengan atas tetap terlihat bergerak di bahu
 		(spec[2] as Array).append(["Torso/%s/Forearm:visible" % v[1], [0.0, 0.03, 0.33], [true, false, true], "diskrit"])
-		ANIMS[String(v[0]) + "_hide"] = spec
+		anims[String(v[0]) + "_hide"] = spec
 
 
 func _build(anim_name: String, length: float, looped: bool, tracks: Array) -> Animation:
