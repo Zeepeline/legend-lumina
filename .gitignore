@@ -7,8 +7,10 @@ __pycache__/
 *.pyc
 *.pyo
 
-# Assets referensi lokal
+# Assets referensi & paket VFX unduhan lokal
 assets/ref/
+assets_local/
+vfx_library/
 Free/
 
 # Godot 4 & Android/macOS export
@@ -38,3 +40,8 @@ lumina-archive/.obsidian/workspace*.json
 docs/previews/
 tools/building_benchmark/
 tools/*/out/
+
+# Backup & sumber mentah lokal art/VFX
+art_src/**/backups/
+tools/vfx/src/
+*.aseprite~
