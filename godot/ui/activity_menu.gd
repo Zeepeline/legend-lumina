@@ -118,7 +118,10 @@ func _recenter() -> void:
 func _show_tab(page: String) -> void:
 	_page = page
 	for i: int in TABS.size():
-		(_tabs.get_child(i) as Button).set_pressed_no_signal(TABS[i] == page)
+		var tab_btn: Button = _tabs.get_child(i) as Button
+		var is_cur: bool = TABS[i] == page
+		tab_btn.set_pressed_no_signal(is_cur)
+		tab_btn.theme_type_variation = &"PrimaryButton" if is_cur else &"Button"
 	for child: Node in _choices.get_children():
 		_choices.remove_child(child)
 		child.queue_free()

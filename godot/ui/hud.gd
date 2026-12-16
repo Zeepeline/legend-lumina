@@ -201,6 +201,7 @@ var _last_compass_dir: String = ""
 var _toast_tween: Tween = null
 var _banner_tween: Tween = null
 var _stats_tween: Tween = null
+var _bar_flash_tweens: Dictionary = {}
 var _touch_layout_active: bool = false
 
 ## Perangkat masukan terakhir ("kb", "pad", "touch") untuk menyesuaikan petunjuk tombol.
@@ -382,6 +383,11 @@ func _exit_tree() -> void:
 		_banner_tween.kill()
 	if _stats_tween != null and _stats_tween.is_valid():
 		_stats_tween.kill()
+	for bar_key: Variant in _bar_flash_tweens.keys():
+		var bar_tw: Tween = _bar_flash_tweens[bar_key] as Tween
+		if bar_tw != null and bar_tw.is_valid():
+			bar_tw.kill()
+	_bar_flash_tweens.clear()
 	for m: CanvasItem in _watched_menus:
 		if is_instance_valid(m) and m.visibility_changed.is_connected(_on_blocking_menu_visibility_changed):
 			m.visibility_changed.disconnect(_on_blocking_menu_visibility_changed)
@@ -609,6 +615,12 @@ func _trigger_bar_hit_flash(bar: HudGradientBar, duration: float = 0.08) -> void
 			else:
 				bar.call(&"trigger_hit_flash", duration)
 			return
+	var bar_id: int = bar.get_instance_id()
+	if _bar_flash_tweens.has(bar_id):
+		var old_tw: Tween = _bar_flash_tweens[bar_id] as Tween
+		if old_tw != null and old_tw.is_valid():
+			old_tw.kill()
+		_bar_flash_tweens.erase(bar_id)
 	var has_flash_prop: bool = false
 	for prop: Dictionary in bar.get_property_list():
 		if String(prop.get("name", "")) == "flash_alpha":
@@ -618,14 +630,17 @@ func _trigger_bar_hit_flash(bar: HudGradientBar, duration: float = 0.08) -> void
 		bar.set(&"flash_alpha", 1.0)
 		if is_inside_tree() and DisplayServer.get_name() != "headless":
 			var tw: Tween = create_tween()
+			_bar_flash_tweens[bar_id] = tw
 			tw.tween_property(bar, "flash_alpha", 0.0, duration)
 		else:
 			bar.set(&"flash_alpha", 0.0)
 		return
 	if not is_inside_tree() or DisplayServer.get_name() == "headless":
+		bar.self_modulate = Color.WHITE
 		return
 	bar.self_modulate = Color(1.45, 1.45, 1.45, 1.0)
 	var ftw: Tween = create_tween()
+	_bar_flash_tweens[bar_id] = ftw
 	ftw.tween_property(bar, "self_modulate", Color.WHITE, duration)
 
 
@@ -1382,8 +1397,10 @@ func _sync_minimap_position() -> void:
 		quest_card.offset_left = -166.0
 		quest_card.offset_right = -8.0
 		quest_card.offset_top = q_top
-		var q_h: float = maxf(40.0, ceilf(maxf(quest_card.size.y, quest_card.get_combined_minimum_size().y)))
+		var q_min_h: float = quest_card.get_combined_minimum_size().y
+		var q_h: float = maxf(42.0, ceilf(q_min_h))
 		quest_card.offset_bottom = q_top + q_h
+		quest_card.size.y = q_h
 
 	if _gold_container != null:
 		if _touch_layout_active:

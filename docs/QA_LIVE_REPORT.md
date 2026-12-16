@@ -91,24 +91,47 @@
 | **QA-36** | **P1** | Teko porselen & cangkir teh di `clinic_kitchen` mengambang di lantai kosong atas karpet biru `(154, 124)` & `(175, 126)` | Koordinat prop statis lama `civic_interior_rig.gd:234-240` tidak cocok dengan meja baru `clinic_kitchen_bg.png` | Dipindah ke atas meja makan kiri `(42, 166)` & `(70, 168)` di `godot/systems/world/civic_interior_rig.gd` | **TERVERIFIKASI** (`run14_v9_final/01`) |
 | **QA-37** | **P2** | Label tab `ComboStyleDrawer` masih berbahasa Inggris (`"Basic Atk"` & `"Ulti"`) | Kunci `hud_style_basic_tab` & `hud_style_finisher_tab` di `lumina.csv` | Diubah ke `"Dasar"` & `"Pamungkas"` di `godot/localization/lumina.csv` + reimport `--import --quit` | **TERVERIFIKASI** (`run11_v8/01`) |
 
-### Temuan Lintas-Swarm (Dicatat ke Swarm Pengunci `c6c40f8d` — Tidak Ditimpa demi Hindari Konflik)
+### Temuan Lintas-Swarm (QA-SW1..SW4 — Diverifikasi Live di Gelombang 3)
 
-| ID | File Terkunci (`c6c40f8d`) | Temuan Teramati di Live Playtest |
-| --- | --- | --- |
-| **QA-SW1** | `godot/core/npc_schedule_database.gd:566-578` | Jadwal `BuWulan` di `linahome` memakai koordinat lama `Vector2(88, 54)` (di dalam dinding utara `y <= 62` / di atas meja dapur `linahome_bg.png`), tampak menembus bar HUD di `run9/03_r6_int_linahome.png`. Perlu digeser ke lantai dalam (`y >= 96`, mis. `Vector2(148, 102)`). |
-| **QA-SW2** | `godot/ui/shop_menu.gd` | `default_catalog_for_shop(&"ibu_kota_shop")` mengembalikan katalog kosong (`"Tidak ada barang tersedia."` di `run12_v9/12_r6_shop_ibu_kota.png`). Perlu tambahkan katalog/alias untuk `&"ibu_kota_shop"`. |
-| **QA-SW3** | `godot/ui/quest_offer_modal.gd` | Pada mode `NoticeBoard` (`run12_v9/19_r6_modal_notice_board.png`), tombol `"Rumor Lain"` di bawah kotak kiri `Warta Lumina` terpotong setengah vertikal, dan padding kiri teks deskripsi mode `QuestOffer` (`18`) cukup rapat ke tepi bingkai. |
-| **QA-SW4** | `godot/systems/animals/horse_cart.gd` / `npc.gd` | Di Desa Lumina (`run10/07–09`), 1–2 warga yang berjalan melintas jalan desa tampak bertumpuk di atas kanvas atap `HorseCart` yang lewat. Perlu penghindar/collider lembut atau penyelarasan `y_sort` kaki gerobak. |
+| ID | File Terkait | Temuan Awal | Status Verifikasi Live Gelombang 3 (`run16–run18`) |
+| --- | --- | --- | --- |
+| **QA-SW1** | `godot/core/npc_schedule_database.gd` | `BuWulan` di `linahome` menembus dinding utara / HUD (`y = 54`) | **TERVERIFIKASI SELESAI** (`run16–18/01`: berdiri rapi di lantai dalam `y >= 104`) |
+| **QA-SW2** | `godot/ui/shop_menu.gd` | `Bursa Ibu Kota Kerajaan` (`ibu_kota_shop`) kosong | **TERVERIFIKASI SELESAI** (`run16–18/13`: katalog lengkap & harga dinamis tampil) |
+| **QA-SW3** | `godot/ui/quest_offer_modal.gd` | Tombol `"Rumor Lain"` terpotong, baris `"Arus Niaga"` terbelah dua, & kartu Hadiah misi tersembunyi di balik lipatan scroll | **DIPOLES & TERVERIFIKASI SELESAI** (`run18/18–19`: kartu Hadiah disematkan di atas tombol, `RumorCard` inset bersih, Warta & Komisi bebas tabrak bingkai) |
+| **QA-SW4** | `godot/systems/animals/horse_cart.gd` / `npc.gd` | Warga menumpuk di atas kanvas atap `HorseCart` | **TERVERIFIKASI SELESAI** (`run16–18/02`: YSort 2-unit & sidestep rapi) |
+
+### Gelombang 3 — Audit Visual Live & Poles Menyeluruh 25 Layar UI (QA-UI-01 s/d QA-UI-14)
+
+- **Akar Masalah Global yang Ditemukan:** Aset 9-patch batu gading `ivory_panel_parchment.png` (`36×25`) menggunakan margin 9-patch asimetris `tl = (11, 7), br = (7, 7)` (rosette batu sudut kiri-atas memakan `11×7 px`), sedangkan `content_margin` bawaan pada `Panel` (`8/6`), `ParchmentPanel` (`8/5`), dan `GrimoireCard` (`5–8/3.5–6`) lebih kecil dari ketebalan bingkai, sehingga huruf awal di hampir semua modal menabrak sudut kiri-atas bingkai batu.
+
+| ID | Layar / Berkas | Cacat Visual Teramati (`run16_ui_audit`) | Perbaikan Diterapkan | Status (`run18_ui_final`) |
+| --- | --- | --- | --- | --- |
+| **QA-UI-01** | Global (`lumina_theme.tres`, `storybook_style_box.gd`, `grimoire_card.gd`) | Teks judul & isi pada hampir semua panel perkamen menempel/menabrak blok batu sudut kiri-atas (`11×7 px`) | Margin `main_frame` & `card` (`ParchmentPanel`) dinaikkan ke `11/7/9/7`, dan `GrimoireCard.set_card_padding()` mengunci batas aman minimal `left >= 11, right >= 8.5, top/bottom >= 6.5` (tanpa mengubah `SlotPanel` kotak potret kecil) | **TERVERIFIKASI** |
+| **QA-UI-02** | HUD `QuestCard` (`hud.gd`) | Kotak `QuestCard` meninggalkan ruang kosong besar di bagian bawah (`~45 px` kosong) karena `maxf(quest_card.size.y, ...)` mengunci tinggi maksimum selamanya | Dihitung murni dari `get_combined_minimum_size().y` + `quest_card.size.y = q_h` agar pas memeluk teks objektif | **TERVERIFIKASI** (`02`) |
+| **QA-UI-03** | `TitleScreen` Slot Simpan (`title_screen.tscn`) | Judul `"Pilih Slot Petualangan Baru"` menempel di bingkai kiri | Tambahan margin panel `11/7` + `SlotsPanel/Margin` `left/right = 2` | **TERVERIFIKASI** (`04`) |
+| **QA-UI-04** | `InventoryMenu` (`inventory_menu.{gd,tscn}`) | Deskripsi item (`Beri Liar Hutan`) terpotong di tengah kalimat (`"Pulihkan 18"`) dan `"Efek:"` mepet bingkai kiri | `SLOT_SIZE` diubah ke kotak presisi `26×26` (`Grid` `268×110`, `h_sep=4`), `DetailDesc` `font_size=8` `line_spacing=0`, padding kartu detail `11/6.5` -> seluruh deskripsi tampil utuh tanpa terpotong | **TERVERIFIKASI** (`05`) |
+| **QA-UI-05** | `JournalMenu` (`journal_menu.gd`) | Sub-header atas mepet bingkai kiri & tombol `"Tempa +1"` menabrak ornamen emas kiri-kanan tombol `PrimaryButton` | Sub-header mengikuti margin `Panel` `11/7`; tombol aksi `_add_card_row` diperlebar ke `74×19` dengan padding horizontal `14 px` | **TERVERIFIKASI** (`06–10`) |
+| **QA-UI-06** | `WorldMapMenu` (`world_map.gd`) | Teks 3 baris info bawah (`Desa Lumina`, `Pilar:`, `Kafilah:`) menabrak bingkai kiri (`content_margin_left=8`) | Override `_info_card` dinaikkan ke `left=12, right=9, top=6, bottom=6` (`min_h=46`) tanpa menyentuh `world_map_canvas.gd` | **TERVERIFIKASI** (`11`) |
+| **QA-UI-07** | `PauseMenu` (`pause_menu.{gd,tscn}`) | Judul 3 kartu kanan (`Permainan & Bantuan`, `Tampilan & Navigasi`, `Audio`) bertabrakan dengan sudut kiri-atas bingkai batu; lebar tombol kanan sempat memotong 2 label saat margin dinaikkan | Padding kartu diperbaiki ke `11/7`, tombol kanan distabilkan `16 px`, kolom kiri disetel `148 px`, `SessionMetaLabel` `font_size=8`, padding tombol gelap diringkas -> seluruh label 100% utuh | **TERVERIFIKASI** (`12`) |
+| **QA-UI-08** | `ShopMenu` (`shop_menu.{gd,tscn}`) | Kotak harga (`Harga: 46 G`, `Jual: +7 G`) mepet bingkai kiri; tombol lelang `"Menang (270 ..."` terpotong elipsis dan menabrak tepi tombol (`pad=3 px`) | Padding tombol baris `3 -> 7 px`, CTA kanan `6 -> 11 px`, lebar tombol baris `78 -> 88 px`, `InspectCard` `162 -> 154 px`, format ringkas `"Menang (%dG)"` -> `"Menang (270G)"` tampil utuh | **TERVERIFIKASI** (`13–15`) |
+| **QA-UI-09** | `CookingMenu` (`cooking_menu.gd`) | 3 kotak `ParchmentPanel` bersarang di panel kanan memakan `42 px` bingkai ganda, teks `Pulih:`/`Asal:` menabrak sudut batu, & baris bawah lore terbelah setengah | Diganti kartu inset hangat `StyleBoxFlat` bersih (`6/4/6/4`) + `font_size=8` `line_spacing=0` -> seluruh statistik & kisah hidangan tampil utuh | **TERVERIFIKASI** (`16`) |
+| **QA-UI-10** | `CaravanModal` (`caravan_modal.gd`) | `"Pos Terbuka: 1/10"` terpotong bingkai kiri (`pad=5 px`) & kartu kanan mepet tepi kiri | `_side_col` diperlebar `138 -> 146 px`, padding `11/7`, `separation=0`, label pos `font_size=8` -> 10 pos + `"Pos Terbuka: 1/10"` + bar progres tampil utuh | **TERVERIFIKASI** (`17`) |
+| **QA-UI-11** | `QuestOfferModal` (`quest_offer_modal.gd`) | Kartu `Hadiah` misi terpotong menyisakan 3 px garis emas; di mode papan, `"Arus Niaga"` terbelah setengah horizontal & teks kedua kolom mepet bingkai kiri | `SIZE_OFFER` `414×256`, `OfferRewardCard` disematkan permanen di atas tombol aksi (`_offer_reward_host`), tombol `"Terima Misi"` memakai `PrimaryButton`; mode `board`: `WartaCol` `162 px` pad `11/7`, teks Warta `font_size=8`, `RumorCard` inset `StyleBoxFlat` ringkas, tombol komisi `58 px` | **TERVERIFIKASI** (`18–19`) |
+| **QA-UI-12** | `ComboStyleDrawer` (`combo_style_drawer.gd`) | Ringkasan kombo kiri-bawah (`"Pedang Arka II + Bulan"`) menyentuh bingkai kiri | Mengikuti margin `ParchmentPanel` `11/7` + `DRAWER_SIZE` disesuaikan ke `298×185` | **TERVERIFIKASI** (`21`) |
+| **QA-UI-13** | `ActivityMenu` (`activity_menu.gd`) | Tab kategori aktif (`Santai`) hampir tak bisa dibedakan dari 4 tab nonaktif | Tab aktif memakai `theme_type_variation = &"PrimaryButton"` (bingkai emas hangat) & nonaktif `&"Button"` | **TERVERIFIKASI** (`22`) |
+| **QA-UI-14** | `Wardrobe` (`wardrobe.gd`) | Baris aktif `"Tunik Arka"` memakai `TabOn` (`flat_bottom = true`) sehingga garis batas bawahnya terpotong terbuka, & baris lain terlalu redup (`TabOff`) | Baris aktif memakai `&"PrimaryButton"` (bingkai emas 4-sisi utuh) & nonaktif `&"Button"`, posisi kotak sampel warna digeser ke `x = 11` agar bebas dari ornamen | **TERVERIFIKASI** (`23`) |
 
 ---
 
 ## Catatan Pengamatan Non-Bug
 - **Jurus `holy` (`Cahaya Suci`) menampilkan MP `60 -> 60` di Run 2:** Bukan bug — casting `holy` (-10 MP) mengenai 2 musuh yang terkena status `poison`/`freeze`, memicu pasif `PEMURNIAN! +5 MP` sebanyak 2× (`60 - 10 + 5 + 5 = 60`).
+- **Lencana `"TG"` di `ComboStyleDrawer` & Tab Jurus:** Bukan bug — singkatan arah hadap pratinjau (**Tenggara**; berputar lewat klik: `U/TL/T/TG/S/BD/B/BL`).
 - **Sinyal teardown `exit=134` / `signal 11` di macOS setelah `[QA LIVE RUN X SELESAI]`:** Terjadi pada fase penutupan akhir `NSApplication terminate` / MoltenVK Apple Silicon setelah `SceneTree.quit(0)` selesai mengeksekusi seluruh rangkaian QA; tidak pernah terjadi saat gameplay berjalan.
-- **Koordinasi Kunci File Swarm:** Berkas yang sedang dipegang oleh Swarm `[S3-B]` (`dialogue_box.gd`, `shop_menu.gd`, `minimap_hud.gd`, `caravan_modal.gd`, `pause_menu.gd`) dan Swarm Bioma `59ec916c` (`benua_world.gd`) dihormati tanpa ditimpa ulang pada gelombang perbaikan final.
+- **Koordinasi Kunci File Swarm:** Seluruh kunci aktif di `docs/AGENT_REVIEW.md` dihormati; tidak menyentuh `world_map_canvas.gd` maupun file bioma/rig milik swarm lain.
 
 ## Verifikasi Teknis
 - `godot --headless --path godot --import --quit`: **LULUS (exit 0)**
-- `godot --headless --path godot --check-only --script ...`: **100% LULUS (0 error)** pada seluruh skrip yang disentuh QA
+- `godot --headless --path godot --check-only --script ...`: **100% LULUS (`STRICT_CHECK_FAIL=0` pada 16/16 skrip UI + `main.gd` + `qa_live_runner.gd`)**
 - Live Playtest Verification Gelombang 1 (`run7_zero_findings/`, 23 screenshot): **0 catatan otomatis, 0 `SCRIPT ERROR`, 0 `ERROR:`, 0 `CanvasItem RID leak`, 0 `RAW_I18N_KEY`**.
 - Live Playtest Verification Gelombang 2 (`run11_v8` 14 shot + `run14_v9_final` 23 shot + `run15_v10_final` 13 shot = 50 screenshot): **Triple Zero (0 catatan otomatis, 0 `SCRIPT ERROR`, 0 `ERROR:`, 0 `RID leak`, 100% lulus Self-Review visual)**.
+- Live Playtest Verification Gelombang 3 (`run16_ui_audit` 25 shot -> `run17_ui_polished` 25 shot -> `run18_ui_final` 25 shot = 75 screenshot): **Triple Zero (0 catatan otomatis, 0 `SCRIPT ERROR`, 0 `ERROR:`, 0 `RID leak`, 14/14 temuan UI & 4/4 `QA-SW1..SW4` terverifikasi visual)**.

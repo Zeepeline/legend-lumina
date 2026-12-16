@@ -180,9 +180,9 @@ func _cache_compact_styles() -> void:
 			dup_sb.content_margin_top = 3.0 if st == "pressed" else 2.0
 			dup_sb.content_margin_bottom = 1.0 if st == "pressed" else 2.0
 			_compact_btn_styles[st] = dup_sb
-	_card_style_normal = _make_compact_panel_sb("ParchmentPanel", 10.0, 5.0)
-	_card_style_sel = _make_compact_panel_sb("SlotPanel", 10.0, 5.0)
-	_banner_style = _make_compact_panel_sb("ParchmentPanel", 10.0, 5.0)
+	_card_style_normal = _make_compact_panel_sb("ParchmentPanel", 11.0, 7.0)
+	_card_style_sel = _make_compact_panel_sb("SlotPanel", 11.0, 7.0)
+	_banner_style = _make_compact_panel_sb("ParchmentPanel", 11.0, 6.5)
 
 
 func _make_compact_panel_sb(variation: String, pad_x: float, pad_y: float) -> StyleBox:
@@ -190,11 +190,26 @@ func _make_compact_panel_sb(variation: String, pad_x: float, pad_y: float) -> St
 	if base_sb == null:
 		return null
 	var dup_sb: StyleBox = base_sb.duplicate()
-	dup_sb.content_margin_left = pad_x
-	dup_sb.content_margin_right = pad_x
-	dup_sb.content_margin_top = pad_y
-	dup_sb.content_margin_bottom = pad_y
+	dup_sb.content_margin_left = maxf(pad_x, 11.0)
+	dup_sb.content_margin_right = maxf(pad_x - 2.0, 8.5)
+	dup_sb.content_margin_top = maxf(pad_y, 6.5)
+	dup_sb.content_margin_bottom = maxf(pad_y, 6.5)
 	return dup_sb
+
+
+func _make_inset_detail_sb() -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.890, 0.845, 0.745, 0.72)
+	sb.border_color = Color(0.490, 0.410, 0.340, 0.55)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(2)
+	sb.corner_detail = 1
+	sb.anti_aliasing = false
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 6.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
+	return sb
 
 
 func _apply_btn_styles(btn: Button) -> void:
@@ -351,30 +366,34 @@ func _build_ui() -> void:
 	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	det_vb.add_child(_detail_scroll)
 
+	var det_body_margin: MarginContainer = MarginContainer.new()
+	det_body_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	det_body_margin.add_theme_constant_override(&"margin_right", 3)
+	_detail_scroll.add_child(det_body_margin)
+
 	var det_body_vb: VBoxContainer = VBoxContainer.new()
 	det_body_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	det_body_vb.add_theme_constant_override(&"separation", 3)
-	_detail_scroll.add_child(det_body_vb)
+	det_body_margin.add_child(det_body_vb)
+
+	var inset_sb: StyleBoxFlat = _make_inset_detail_sb()
 
 	var eff_box: PanelContainer = PanelContainer.new()
-	eff_box.theme_type_variation = &"ParchmentPanel"
-	if _card_style_normal != null:
-		eff_box.add_theme_stylebox_override(&"panel", _card_style_normal)
+	eff_box.add_theme_stylebox_override(&"panel", inset_sb)
 	det_body_vb.add_child(eff_box)
 
 	_detail_effects = Label.new()
 	_detail_effects.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail_effects.max_lines_visible = 5
 	_detail_effects.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_detail_effects.add_theme_font_size_override(&"font_size", 8)
 	_detail_effects.add_theme_color_override(&"font_color", COL_INK)
-	_detail_effects.add_theme_constant_override(&"line_spacing", 1)
+	_detail_effects.add_theme_constant_override(&"line_spacing", 0)
 	eff_box.add_child(_detail_effects)
 
 	_detail_lore_box = PanelContainer.new()
 	_detail_lore_box.name = "CulinaryLoreBox"
-	_detail_lore_box.theme_type_variation = &"ParchmentPanel"
-	if _card_style_normal != null:
-		_detail_lore_box.add_theme_stylebox_override(&"panel", _card_style_normal)
+	_detail_lore_box.add_theme_stylebox_override(&"panel", inset_sb)
 	det_body_vb.add_child(_detail_lore_box)
 
 	var lore_vb: VBoxContainer = VBoxContainer.new()
@@ -384,6 +403,7 @@ func _build_ui() -> void:
 	_detail_origin = Label.new()
 	_detail_origin.name = "MealOriginLabel"
 	_detail_origin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_origin.add_theme_font_size_override(&"font_size", 8)
 	_detail_origin.add_theme_constant_override(&"line_spacing", 0)
 	_detail_origin.add_theme_color_override(&"font_color", COL_GOLD_INK)
 	lore_vb.add_child(_detail_origin)
@@ -391,14 +411,13 @@ func _build_ui() -> void:
 	_detail_flavor_note = Label.new()
 	_detail_flavor_note.name = "MealFlavorNote"
 	_detail_flavor_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail_flavor_note.add_theme_constant_override(&"line_spacing", 1)
+	_detail_flavor_note.add_theme_font_size_override(&"font_size", 8)
+	_detail_flavor_note.add_theme_constant_override(&"line_spacing", 0)
 	_detail_flavor_note.add_theme_color_override(&"font_color", COL_MUTED)
 	lore_vb.add_child(_detail_flavor_note)
 
 	var ing_box: PanelContainer = PanelContainer.new()
-	ing_box.theme_type_variation = &"ParchmentPanel"
-	if _card_style_normal != null:
-		ing_box.add_theme_stylebox_override(&"panel", _card_style_normal)
+	ing_box.add_theme_stylebox_override(&"panel", inset_sb)
 	det_body_vb.add_child(ing_box)
 
 	_detail_ingredients_box = VBoxContainer.new()

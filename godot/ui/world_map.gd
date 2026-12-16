@@ -80,6 +80,7 @@ func _ready() -> void:
 
 	_apply_compact_button_styles()
 	_configure_info_footer()
+	_configure_gamepad_focus()
 
 	_poi_btn.pressed.connect(_on_poi_toggle_pressed)
 	_npc_btn.pressed.connect(_on_npc_toggle_pressed)
@@ -158,30 +159,51 @@ func _apply_compact_button_styles() -> void:
 
 func _configure_info_footer() -> void:
 	if _footer_paper != null:
-		_footer_paper.offset_top = -62.0
+		_footer_paper.offset_top = -67.0
 	if _legend_row != null:
-		_legend_row.offset_top = -59.0
-		_legend_row.offset_bottom = -47.0
+		_legend_row.offset_top = -64.0
+		_legend_row.offset_bottom = -52.0
 	if _footer_box != null:
-		_footer_box.offset_top = -45.0
+		_footer_box.offset_top = -50.0
 		_footer_box.offset_bottom = -2.0
 	if _info_card != null:
-		_info_card.custom_minimum_size.y = 42.0
+		_info_card.custom_minimum_size.y = 46.0
 		var base_sb: StyleBox = _info_card.get_theme_stylebox(&"panel", &"ParchmentPanel")
 		if base_sb != null:
 			var dup_sb: StyleBox = base_sb.duplicate() as StyleBox
-			dup_sb.content_margin_left = 10.0
-			dup_sb.content_margin_right = 10.0
+			dup_sb.content_margin_left = 12.0
+			dup_sb.content_margin_right = 9.0
 			dup_sb.content_margin_top = 6.0
-			dup_sb.content_margin_bottom = 5.0
+			dup_sb.content_margin_bottom = 6.0
 			_info_card.add_theme_stylebox_override(&"panel", dup_sb)
 	if info_label != null:
 		info_label.add_theme_font_size_override(&"font_size", 8)
 		info_label.add_theme_constant_override(&"line_spacing", 0)
 		info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info_label.max_lines_visible = 3
-		info_label.clip_text = false
+		info_label.clip_text = true
 		info_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+
+func _configure_gamepad_focus() -> void:
+	for btn: BaseButton in [_poi_btn, _npc_btn, _pin_btn, focus_btn, fit_btn, zoom_out_btn, zoom_in_btn, map_button, teleport_btn, close_btn]:
+		if btn != null:
+			btn.focus_mode = Control.FOCUS_ALL
+
+
+func _ensure_active_focus() -> void:
+	if not is_visible_in_tree():
+		return
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		var cur_f: Control = vp.gui_get_focus_owner()
+		if cur_f != null and is_ancestor_of(cur_f) and cur_f.is_visible_in_tree() and cur_f.focus_mode == Control.FOCUS_ALL:
+			if not (cur_f is BaseButton and (cur_f as BaseButton).disabled):
+				return
+	for cand: BaseButton in [teleport_btn, map_button, zoom_in_btn, zoom_out_btn, close_btn]:
+		if cand != null and cand.is_visible_in_tree() and not cand.disabled and cand.focus_mode == Control.FOCUS_ALL:
+			cand.grab_focus()
+			return
 
 
 func _apply_toggle_tint(btn: Button, is_on: bool) -> void:
@@ -230,6 +252,8 @@ func _teleport_block_reason(gs: GameStateStore) -> String:
 		return "Teleport terkunci selama Prolog"
 	if gs != null and gs.story_stage == 7:
 		return "Teleport terkunci saat serbuan malam desa"
+	if gs != null and gs.story_stage == 8 and not bool(gs.flags.get("mila_buried", false)):
+		return "Makamkan Mila terlebih dahulu di bawah pohon timur laut desa sebelum bepergian."
 	if _is_arena_trial_active():
 		return "Teleport terkunci saat ronde Gelanggang aktif"
 	return ""
@@ -312,6 +336,7 @@ func _open() -> void:
 	_refresh_player_name_labels()
 	_refresh_explore_summary()
 	_refresh_footer()
+	_ensure_active_focus()
 	_play_open_tween()
 
 
@@ -752,12 +777,14 @@ func _refresh_footer() -> void:
 			info_label.text = "%s\n%s" % [lm_head, _compact_note(lm_desc, 175)]
 			info_label.tooltip_text = "%s\n%s" % [lm_head, lm_desc]
 		teleport_btn.disabled = true
+		_ensure_active_focus()
 		return
 	var entry: Dictionary = _lookup_entry(_selected_id)
 	if entry.is_empty():
 		teleport_btn.disabled = true
 		info_label.text = ContinentGeography.sanitize_text(tr("ui_worldmap_hint"))
 		info_label.tooltip_text = info_label.text
+		_ensure_active_focus()
 		return
 	var path: String = str(entry.get("path", ""))
 	var name_str: String = WorldMapCanvas.canonical_region_name(_selected_id, str(entry.get("name", str(_selected_id))))
@@ -804,6 +831,7 @@ func _refresh_footer() -> void:
 		info_label.text = "\n".join(npc_lines)
 		info_label.tooltip_text = "\n".join(npc_full)
 		teleport_btn.disabled = is_cur or not is_vis or not block_reason.is_empty()
+		_ensure_active_focus()
 		return
 	if not svc.is_empty():
 		parts.append(svc)
@@ -832,16 +860,20 @@ func _refresh_footer() -> void:
 	info_label.text = "\n".join(display_lines)
 	info_label.tooltip_text = "\n".join(full_lines)
 	teleport_btn.disabled = is_cur or not is_vis or not block_reason.is_empty()
+	_ensure_active_focus()
 
 
 func _on_teleport() -> void:
-	if not _teleport_block_reason(GameStateStore.ref).is_empty():
+	var gs: GameStateStore = GameStateStore.ref
+	if not _teleport_block_reason(gs).is_empty():
 		return
 	var entry: Dictionary = _lookup_entry(_selected_id)
 	if entry.is_empty() or SceneService.ref == null:
 		return
 	var target_path: String = str(entry.get("path", ""))
 	if target_path.is_empty():
+		return
+	if gs == null or not gs.visited_maps.has(target_path) or gs.current_map == target_path:
 		return
 	_close()
 	SceneService.ref.change_map(target_path, &"default", true)

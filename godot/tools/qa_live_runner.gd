@@ -46,6 +46,8 @@ func _start_qa() -> void:
 			await _run_6_interiors_economy_ui_deep()
 		7:
 			await _run_7_bridges_weather_night_stress()
+		8:
+			await _run_8_full_ui_visual_audit()
 		_:
 			await _run_1_boot_prolog_village_ui()
 	_release_all_inputs()
@@ -1679,3 +1681,229 @@ func _run_7_bridges_weather_night_stress() -> void:
 		gs.equip_weapon(&"iron_sword")
 	await _wait_seconds(0.25)
 	await _shot("r7_after_stress_test_clean", true)
+
+
+# ============================================================================
+# RUN 8 (UI Polish & QA-SW1..SW4 Audit): Tangkap SEMUA 25 layar UI & verifikasi
+#         QA-SW1 (BuWulan linahome), QA-SW2 (ibu_kota_shop), QA-SW3 (NoticeBoard
+#         & QuestOffer), QA-SW4 (HorseCart YSort) untuk inspeksi estetika UI.
+# ============================================================================
+func _run_8_full_ui_visual_audit() -> void:
+	await _wait_map_ready(8.0)
+	var gs: GameStateStore = GameStateStore.ref
+	if gs != null:
+		gs.story_stage = 6
+		gs.world_hour = 10.5
+		gs.level = 10
+		gs.max_hp = 200
+		gs.hp = 165
+		gs.max_mp = 90
+		gs.mp = 75
+		gs.gold = 2400
+		gs.flask_charges = 3
+		gs.add_item(&"potion", 4)
+		gs.add_item(&"ether", 3)
+		gs.add_item(&"ore", 8)
+		gs.add_item(&"wood", 6)
+		gs.add_item(&"herb", 5)
+		gs.add_item(&"wheat_sack", 4)
+		gs.add_item(&"wild_berry", 4)
+		gs.add_item(&"honey", 3)
+		for w_id: StringName in [&"iron_sword", &"crystal_sword", &"knight_greatsword", &"hunter_bow", &"academy_staff"]:
+			if not gs.owned_weapons.has(w_id):
+				gs.owned_weapons.append(w_id)
+		gs.equip_weapon(&"iron_sword")
+		for s_id: StringName in SkillDatabase.all_ids():
+			gs.learn_skill(s_id, 0)
+		EventsBus.ref.player_stats_changed.emit()
+		EventsBus.ref.inventory_changed.emit()
+
+	# 1. Verifikasi QA-SW1: BuWulan di Rumah Lina (tidak boleh menembus dinding utara / HUD!)
+	if await _open_interior("res://maps/interiors/linahome.tscn"):
+		await _wait_seconds(0.45)
+		await _shot("u01_sw1_linahome_buwulan", false)
+
+	# 2. Masuk Desa Lumina -> Verifikasi QA-SW4 (HorseCart + NPC), HUD QuickBar & QuestCard terbuka
+	await _teleport_benua_region(&"village")
+	await _dismiss_any_dialogue(6)
+	var sm: Node = _main.get_node_or_null("UILayer/StoryManager")
+	if sm != null:
+		var ft: Node = sm.get(&"_feature_tooltip") as Node
+		if ft != null and ft.has_method(&"hide_tooltip"):
+			ft.call(&"hide_tooltip")
+	await _wait_seconds(0.35)
+	var hud: Node = _main.get_node_or_null("UILayer/HUD")
+	if hud != null:
+		var qb: Control = hud.get_node_or_null("QuickBar") as Control
+		if qb != null:
+			qb.visible = true
+		var qc: Control = hud.get_node_or_null("QuestCard") as Control
+		if qc != null:
+			qc.visible = true
+		await _wait_seconds(0.25)
+		await _shot("u02_hud_quickbar_questcard_cart", true)
+		if qb != null:
+			qb.visible = false
+		if qc != null:
+			qc.visible = false
+
+	# 3. Title Screen & Hero Select (tampilkan sebentar untuk audit estetika)
+	var title: TitleScreen = _main.get_node_or_null("UILayer/TitleScreen") as TitleScreen
+	if title != null:
+		title.visible = true
+		await _wait_seconds(0.35)
+		await _shot("u03_title_screen", true)
+		if title.new_game_btn != null:
+			title.new_game_btn.emit_signal(&"pressed")
+			await _wait_seconds(0.35)
+			await _shot("u04_hero_select", true)
+		title.visible = false
+		await _wait_seconds(0.20)
+
+	# 4. InventoryMenu (Tas & Perlengkapan)
+	await _tap_action(&"inventory", 0.08)
+	await _wait_seconds(0.40)
+	await _shot("u05_inventory_menu", true)
+	await _tap_action(&"inventory", 0.08)
+	await _wait_seconds(0.20)
+
+	# 5. JournalMenu (Cerita, Misi, Bestiarium, Jurus, Tempa)
+	await _tap_action(&"journal", 0.08)
+	await _wait_seconds(0.35)
+	var jrn: Node = _main.get_node_or_null("UILayer/JournalMenu")
+	if jrn != null:
+		if jrn.has_method(&"_switch_tab"):
+			jrn.call(&"_switch_tab", "story")
+			await _wait_seconds(0.25)
+			await _shot("u06_journal_story", true)
+			jrn.call(&"_switch_tab", "quests")
+			await _wait_seconds(0.25)
+			await _shot("u07_journal_quests", true)
+			jrn.call(&"_switch_tab", "bestiary")
+			await _wait_seconds(0.25)
+			await _shot("u08_journal_bestiary", true)
+		if jrn.has_method(&"open_skills_menu"):
+			jrn.call(&"open_skills_menu")
+			await _wait_seconds(0.25)
+			await _shot("u09_journal_skills", true)
+		if jrn.has_method(&"open_forge_menu"):
+			jrn.call(&"open_forge_menu")
+			await _wait_seconds(0.25)
+			await _shot("u10_journal_forge", true)
+	await _tap_action(&"pause", 0.08)
+	await _wait_seconds(0.20)
+
+	# 6. WorldMapMenu & PauseMenu
+	await _tap_action(&"world_map", 0.08)
+	await _wait_seconds(0.45)
+	await _shot("u11_world_map", true)
+	await _tap_action(&"world_map", 0.08)
+	await _wait_seconds(0.20)
+
+	await _tap_action(&"pause", 0.08)
+	await _wait_seconds(0.35)
+	await _shot("u12_pause_menu", true)
+	await _tap_action(&"pause", 0.08)
+	await _wait_seconds(0.20)
+
+	# 7. Verifikasi QA-SW2: ShopMenu (ibu_kota_shop, city_auction, & tab Jual)
+	var s_m: ShopMenu = _main.get_node_or_null("UILayer/ShopMenu") as ShopMenu
+	EventsBus.ref.shop_requested.emit(&"ibu_kota_shop", "Bursa Ibu Kota Kerajaan", [] as Array[StringName])
+	await _wait_seconds(0.35)
+	await _shot("u13_sw2_shop_ibu_kota", true)
+	if s_m != null and s_m.tab_sell != null:
+		s_m.tab_sell.emit_signal(&"pressed")
+		await _wait_seconds(0.25)
+		await _shot("u14_shop_sell", true)
+	await _tap_action(&"pause", 0.08)
+	await _wait_seconds(0.20)
+
+	EventsBus.ref.shop_requested.emit(&"city_auction", "Balai Lelang Kota Lumina", [] as Array[StringName])
+	await _wait_seconds(0.35)
+	await _shot("u15_shop_city_auction", true)
+	await _tap_action(&"pause", 0.08)
+	await _wait_seconds(0.20)
+
+	# 8. CookingMenu & CaravanModal
+	EventsBus.ref.cooking_requested.emit("cooking_title")
+	await _wait_seconds(0.35)
+	await _shot("u16_cooking_menu", true)
+	var c_m: Node = _main.get_node_or_null("UILayer/CookingMenu")
+	if c_m != null and c_m.has_method(&"close_modal"):
+		c_m.call(&"close_modal")
+	await _wait_seconds(0.20)
+
+	EventsBus.ref.caravan_requested.emit(&"village", "Supir Kafilah")
+	await _wait_seconds(0.35)
+	await _shot("u17_caravan_modal", true)
+	await _tap_action(&"pause", 0.08)
+	await _wait_seconds(0.20)
+
+	# 9. Verifikasi QA-SW3: QuestOfferModal (3 Mode: Offer, NoticeBoard/Rumor Lain, ArenaBoard)
+	var qom: Node = _main.get_node_or_null("UILayer/QuestOfferModal")
+	EventsBus.ref.quest_offer_requested.emit(&"q_forest_bandits", "Tetua Bram")
+	await _wait_seconds(0.35)
+	await _shot("u18_sw3_quest_offer", true)
+	if qom != null and qom.has_method(&"close_modal"):
+		qom.call(&"close_modal")
+	await _wait_seconds(0.20)
+
+	EventsBus.ref.notice_board_requested.emit(&"village_board", "Papan Pengumuman Desa", PackedStringArray(["Kafilah gandum Desa Pertanian segera tiba.", "Waspadai bandit di selatan Hutan Lumina."]))
+	await _wait_seconds(0.35)
+	await _shot("u19_sw3_notice_board", true)
+	if qom != null and qom.has_method(&"close_modal"):
+		qom.call(&"close_modal")
+	await _wait_seconds(0.20)
+
+	EventsBus.ref.arena_board_requested.emit()
+	await _wait_seconds(0.35)
+	await _shot("u20_arena_board", true)
+	if qom != null and qom.has_method(&"close_modal"):
+		qom.call(&"close_modal")
+	await _wait_seconds(0.20)
+
+	# 10. ComboStyleDrawer, ActivityMenu, Wardrobe, DialogueBox, & TouchControls
+	var drawer: Node = hud.get(&"_style_drawer") as Node if hud != null else null
+	if drawer != null and drawer.has_method(&"open_drawer"):
+		drawer.call(&"open_drawer")
+		await _wait_seconds(0.35)
+		await _shot("u21_combo_style_drawer", true)
+		drawer.call(&"close_drawer")
+		await _wait_seconds(0.20)
+
+	var act_m: Node = hud.get(&"_activity_menu") as Node if hud != null else null
+	if act_m != null and act_m.has_method(&"open"):
+		act_m.call(&"open")
+		await _wait_seconds(0.35)
+		await _shot("u22_activity_menu", true)
+		if act_m is CanvasItem:
+			(act_m as CanvasItem).visible = false
+		await _wait_seconds(0.20)
+
+	var wrd_script: Script = ResourceLoader.load("res://ui/wardrobe.gd") as Script
+	if wrd_script != null:
+		var wrd: Control = wrd_script.new() as Control
+		var ui_layer: Node = _main.get_node_or_null("UILayer")
+		if wrd != null and ui_layer != null:
+			ui_layer.add_child(wrd)
+			wrd.call(&"open")
+			await _wait_seconds(0.35)
+			await _shot("u23_wardrobe", true)
+			wrd.call(&"close")
+			wrd.queue_free()
+			await _wait_frames(3)
+
+	var dlg: DialogueData = DialogueData.new()
+	dlg.id = &"qa_ui_dlg"
+	dlg.speaker_key = "Mila"
+	dlg.line_keys = PackedStringArray(["Kakak hebat sekali! Setelah semua desa kembali tenang, kita makan roti hangat di alun-alun Desa Lumina bareng Ibu Lina ya!"])
+	EventsBus.ref.dialogue_requested.emit(dlg)
+	await _wait_seconds(0.45)
+	await _shot("u24_dialogue_box", true)
+	DialogueBox.close_chain()
+	await _wait_seconds(0.20)
+
+	EventsBus.ref.touch_controls_toggled.emit(true)
+	await _wait_seconds(0.30)
+	await _shot("u25_touch_controls_hud", true)
+	EventsBus.ref.touch_controls_toggled.emit(false)

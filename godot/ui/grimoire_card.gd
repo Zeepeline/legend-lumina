@@ -36,12 +36,12 @@ var _sb_card: StorybookStyleBox = null
 
 func _init() -> void:
 	_pad_sb = StyleBoxEmpty.new()
-	_pad_sb.content_margin_left = 8.5
-	_pad_sb.content_margin_right = 8.5
-	_pad_sb.content_margin_top = 6.0
-	_pad_sb.content_margin_bottom = 6.0
+	_pad_sb.content_margin_left = 11.0
+	_pad_sb.content_margin_right = 9.0
+	_pad_sb.content_margin_top = 7.0
+	_pad_sb.content_margin_bottom = 7.0
 	add_theme_stylebox_override(&"panel", _pad_sb)
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sb_card = StorybookStyleBox.create(&"card", ink_seed, Color(-1.0, 0.0, 0.0, 1.0), true)
 	_sync_card_style()
 
@@ -63,10 +63,10 @@ func _sync_card_style() -> void:
 func set_card_padding(pad_x: float, pad_y: float) -> void:
 	if _pad_sb == null:
 		return
-	_pad_sb.content_margin_left = pad_x
-	_pad_sb.content_margin_right = pad_x
-	_pad_sb.content_margin_top = pad_y
-	_pad_sb.content_margin_bottom = pad_y
+	_pad_sb.content_margin_left = maxf(pad_x, 11.0)
+	_pad_sb.content_margin_right = maxf(pad_x, 8.5)
+	_pad_sb.content_margin_top = maxf(pad_y, 6.5)
+	_pad_sb.content_margin_bottom = maxf(pad_y, 6.5)
 
 
 func set_highlighted(on: bool) -> void:
