@@ -2,27 +2,39 @@ class_name EnemyBase
 extends CharacterBody2D
 
 const PROJECTILE_SCENE: PackedScene = preload("res://systems/combat/projectile.tscn")
-const PLAYER_RIG_SCENE: PackedScene = preload("res://systems/player/player_rig.tscn")
+const PLAYER_RIG_SCENE_PATH: String = "res://systems/player/player_rig.tscn"
 const PIXEL_KIT_RIG_SCENE: PackedScene = preload("res://systems/player/pixel_kit_rig.tscn")
 const COMBAT_SHADER: Shader = preload("res://systems/combat/combat_sprite.gdshader")
-const ENEMY_BASE_SCENE_PATH: String = "res://systems/enemies/enemy_base.tscn"
-const SHROOM_PACK_SIZE: int = 4
-const SHROOM_PACK_OFFSETS: Array[Vector2] = [
-	Vector2(-15.0, -9.0),
-	Vector2(15.0, -9.0),
-	Vector2(-14.0, 11.0),
-	Vector2(14.0, 11.0),
-]
-const SHROOM_PACK_TURN_GAP_MS: int = 260
-static var _pack_states: Dictionary = {}
-static var _next_pack_seq: int = 1
+const NpcIdleDb = preload("res://core/npc_idle_database.gd")
+const HitReaction = preload("res://systems/combat/enemy_hit_reaction.gd")
+const BanditHurtPose = preload("res://systems/combat/bandit_hurt_pose.gd")
+var _hurt_pose: Sprite2D = null
+const PackBrain = preload("res://systems/enemies/pack_brain.gd")
+const EMBER_BRAIN_PATH: String = "res://systems/enemies/ember_brain.gd"
+const BANDIT_BRAIN_PATH: String = "res://systems/enemies/bandit_brain.gd"
+const BANDIT_POSE_PATH: String = "res://systems/enemies/bandit_pose.gd"
+const BANDIT_IDS: Array[StringName] = [&"slaver", &"bandit_archer", &"slaver_captain", &"bandit_brute"]
+const HEAVY_POISE_IDS: Array[StringName] = [&"golem", &"golemi", &"golemk", &"samurai", &"slaver_captain", &"kryos", &"bandit_brute"]
+const WILDFIRE_PATH: String = "res://systems/world/wildfire.gd"
+static var _legacy_rig_scene: PackedScene = null
 const PIXEL_KIT_FEET_Y: float = -28.0
 const PIXEL_KIT_COMBO: Array[String] = ["jab", "cross", "uppercut", "chop"]
 const PIXEL_KIT_WEAPON_COMBO: Array[String] = ["chop", "cross", "jab"]
 const PIXEL_KIT_SKIN_UPGRADES: Dictionary = {
 	"slaver": "bandit_melee_v7",
 	"bandit_archer": "bandit_archer_v7",
+	"bandit_brute": "brawler_hulking_v7",
 }
+## Daftar skin musuh humanoid yang memakai Rig V2 Modular.
+const V2_ENEMY_SKINS: PackedStringArray = [
+	"bandit_melee_v7",
+	"bandit_archer_v7",
+	"bandit2_v7",
+	"brawler_hulking_v7",
+	"brute_knight_v7",
+	"ronin_boss_v7",
+	"morgath_boss_v7",
+]
 
 @export var data: EnemyData
 
@@ -36,6 +48,12 @@ const PIXEL_KIT_SKIN_UPGRADES: Dictionary = {
 
 var hp: int = 50
 var max_hp: int = 50
+var poise: float = 0.0
+var max_poise: float = 45.0
+var stagger_broken_timer: float = 0.0
+var _poise_regen_delay: float = 0.0
+var _poise_bar_bg: ColorRect = null
+var _poise_bar_fill: ColorRect = null
 var phase2: bool = false
 var is_punishable: bool = false
 var home_pos: Vector2 = Vector2.ZERO
@@ -44,12 +62,28 @@ var pending_knockback: Vector2 = Vector2.ZERO
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _rig: Node2D = null
 var _pixel_rig: PixelKitRig = null
+var _v2_idle_profile: Dictionary = {}
+var _v2_idle_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _v2_idle_clip: String = ""
+var _v2_idle_is_loop: bool = false
+var _v2_idle_timer: float = 0.0
+var _v2_idle_next_timer: float = 0.0
+var _v2_idle_last_clip: String = ""
+var _v2_idle_initialized: bool = false
 var _rig_combo_step: int = 0
 var _rig_windup_act: String = ""
 var _rig_windup_peak: int = -1
 var _combat_mat: ShaderMaterial = null
 var _flash_tween: Tween = null
 var _recoil_tween: Tween = null
+var _recoil_target: Node2D = null
+var _recoil_rest: Vector2 = Vector2.ZERO
+var _recoil_rest_scale: Vector2 = Vector2.ONE
+var _recoil_rest_rot: float = 0.0
+var _recoil_offset: Vector2 = Vector2.ZERO
+var _recoil_bounce_y: float = 0.0
+var _recoil_scale_mult: Vector2 = Vector2.ONE
+var _stagger_guard: float = 0.0
 var _hp_trail_fill: ColorRect = null
 var _hp_trail_tween: Tween = null
 var _combat_fx: EnemyCombatFx = null
@@ -70,15 +104,82 @@ var _status_tick_accum: Dictionary = {}
 var _status_vfx: EnemyStatusVfx = null
 var _ai_culled: bool = false
 var _ai_cull_timer: float = 0.0
-var pack_id: StringName = &""
-var pack_slot: int = 0
+## Otak bersama kawanan; null = mob soliter dengan AI biasa.
+var pack_brain: PackBrain = null
 var is_pack_minion: bool = false
-var _pack_spawned: bool = false
+## Batas jumlah kawanan dari pemunculnya (0 = pakai data.pack_size).
+var pack_limit: int = 0
+## Arah serang yang dipilih kawanan untuk Windup berikutnya (nol = ke pemain).
+var strike_aim: Vector2 = Vector2.ZERO
+## Serangan pilihan otak kawanan; kosong = pola bawaan. Kunci: windup, active, recover, lunge,
+## ranged, pattern, power, push, fake, rig, peak.
+var strike: Dictionary = {}
+## Cara bandit mengakhiri pertarungan: &"" = berlutut, &"flee" = langsung kabur.
+var yield_mode: StringName = &""
+var yield_hold: Callable = Callable()
+var _pose: Sprite2D = null
 var _steer_dir: Vector2 = Vector2.ZERO
 var _orbit_sign: float = 1.0
+var _dialogue_frozen: bool = false
+var _last_safe_land_pos: Vector2 = Vector2.ZERO
+var _has_safe_land_pos: bool = false
+var _water_check_acc: float = 0.0
+
+
+static func is_dialogue_blocking() -> bool:
+	return DialogueBox.ref != null and is_instance_valid(DialogueBox.ref) and DialogueBox.ref.visible
+
+
+func _update_dialogue_freeze() -> bool:
+	var should_freeze: bool = is_dialogue_blocking()
+	if should_freeze != _dialogue_frozen:
+		_dialogue_frozen = should_freeze
+		if should_freeze:
+			velocity = Vector2.ZERO
+			set_attack_hitbox(false)
+			clear_active_telegraph()
+			if state_machine != null:
+				state_machine.process_mode = PROCESS_MODE_DISABLED
+		else:
+			if state_machine != null:
+				state_machine.process_mode = PROCESS_MODE_DISABLED if _ai_culled else PROCESS_MODE_INHERIT
+	return should_freeze
+
+
+func _enforce_dry_land(delta: float) -> void:
+	if data == null or data.ai_type == "fly" or hp <= 0:
+		return
+	_water_check_acc += delta
+	if _water_check_acc < 0.10:
+		return
+	_water_check_acc = 0.0
+	var foot_pt: Vector2 = global_position + Vector2(0.0, -4.0)
+	if not PlayerWaterNav.is_point_in_water(self, foot_pt):
+		_last_safe_land_pos = global_position
+		_has_safe_land_pos = true
+	elif _has_safe_land_pos:
+		global_position = _last_safe_land_pos
+		velocity = Vector2.ZERO
 
 
 func _physics_process(delta: float) -> void:
+	if _update_dialogue_freeze():
+		velocity = Vector2.ZERO
+		return
+	_enforce_dry_land(delta)
+	_stagger_guard = maxf(0.0, _stagger_guard - delta)
+	if state_machine == null or not state_machine.is_in(&"Dead"):
+		if stagger_broken_timer > 0.0:
+			stagger_broken_timer = maxf(0.0, stagger_broken_timer - delta)
+			if stagger_broken_timer <= 0.0:
+				poise = 0.0
+				set_punishable(false)
+			_update_poise_bar()
+		elif poise > 0.0:
+			_poise_regen_delay = maxf(0.0, _poise_regen_delay - delta)
+			if _poise_regen_delay <= 0.0:
+				poise = maxf(0.0, poise - 10.0 * delta)
+				_update_poise_bar()
 	if not active_statuses.is_empty() and state_machine != null and not state_machine.is_in(&"Dead"):
 		tick_statuses(delta)
 	_ai_cull_timer -= delta
@@ -87,6 +188,8 @@ func _physics_process(delta: float) -> void:
 		_update_distance_culling()
 	if _ai_culled:
 		return
+	if pack_brain != null:
+		pack_brain.tick(delta)
 	if _rig != null and _rig.has_method(&"tick_external_vfx"):
 		_rig.call(&"tick_external_vfx", delta, velocity.length() > 14.0, false)
 
@@ -111,7 +214,7 @@ func _set_ai_culled(culled: bool) -> void:
 	_ai_culled = culled
 	if culled:
 		velocity = Vector2.ZERO
-	var mode: ProcessMode = PROCESS_MODE_DISABLED if culled else PROCESS_MODE_INHERIT
+	var mode: ProcessMode = PROCESS_MODE_DISABLED if (culled or _dialogue_frozen) else PROCESS_MODE_INHERIT
 	if state_machine != null:
 		state_machine.process_mode = mode
 	if _rig != null:
@@ -124,6 +227,7 @@ func _set_ai_culled(culled: bool) -> void:
 
 func _ready() -> void:
 	rng.randomize()
+	_v2_idle_rng.randomize()
 	_orbit_sign = 1.0 if rng.randf() < 0.5 else -1.0
 	add_to_group(&"enemies")
 	home_pos = global_position
@@ -135,14 +239,18 @@ func _ready() -> void:
 			return
 	_setup_hp_trail()
 	_setup_from_data()
+	_setup_poise_bar()
 	_update_hp_bar()
-	if data != null and data.id == &"shroom" and not data.is_boss and not is_pack_minion:
-		call_deferred(&"_spawn_shroom_pack_if_needed")
+	_update_poise_bar()
+	if not is_pack_minion and (pack_size() > 1 or (data != null and (data.id == &"ember_slime" or data.id in BANDIT_IDS))):
+		call_deferred(&"_gather_pack")
 
 
 func _exit_tree() -> void:
+	_reset_hit_recoil()
 	CombatDirector.release_all(self)
-	_unregister_from_pack()
+	if pack_brain != null:
+		pack_brain.remove(self, false)
 	clear_active_telegraph()
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
@@ -162,10 +270,99 @@ func _setup_hp_trail() -> void:
 	hp_bar_bg.move_child(_hp_trail_fill, 0)
 
 
+func _setup_poise_bar() -> void:
+	if hp_bar_bg == null or _poise_bar_bg != null:
+		return
+	_poise_bar_bg = ColorRect.new()
+	_poise_bar_bg.name = "PoiseBarBg"
+	_poise_bar_bg.offset_left = hp_bar_bg.offset_left
+	_poise_bar_bg.offset_right = hp_bar_bg.offset_right
+	_poise_bar_bg.offset_top = hp_bar_bg.offset_bottom + 1.0
+	_poise_bar_bg.offset_bottom = hp_bar_bg.offset_bottom + 3.0
+	_poise_bar_bg.color = Color("#1a1418")
+	_poise_bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_poise_bar_bg.visible = false
+	add_child(_poise_bar_bg)
+	_poise_bar_fill = ColorRect.new()
+	_poise_bar_fill.name = "PoiseBarFill"
+	_poise_bar_fill.position = Vector2(1.0, 0.0)
+	_poise_bar_fill.size = Vector2(0.0, 2.0)
+	_poise_bar_fill.color = Color("#f2c641")
+	_poise_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_poise_bar_bg.add_child(_poise_bar_fill)
+
+
+func is_stagger_broken() -> bool:
+	return stagger_broken_timer > 0.0
+
+
+func _update_poise_bar() -> void:
+	if _poise_bar_bg == null or _poise_bar_fill == null:
+		return
+	if hp <= 0 or (poise <= 0.01 and stagger_broken_timer <= 0.0):
+		_poise_bar_bg.visible = false
+		return
+	_poise_bar_bg.visible = true
+	if hp_bar_bg != null:
+		_poise_bar_bg.offset_left = hp_bar_bg.offset_left
+		_poise_bar_bg.offset_right = hp_bar_bg.offset_right
+		_poise_bar_bg.offset_top = hp_bar_bg.offset_bottom + 1.0
+		_poise_bar_bg.offset_bottom = hp_bar_bg.offset_bottom + 3.0
+	var ratio: float = clampf(stagger_broken_timer / 2.2, 0.0, 1.0) if stagger_broken_timer > 0.0 else clampf(poise / maxf(1.0, max_poise), 0.0, 1.0)
+	_poise_bar_fill.size.x = 22.0 * ratio
+	if stagger_broken_timer > 0.0:
+		var blink: bool = int(Time.get_ticks_msec() / 90) % 2 == 0
+		_poise_bar_fill.color = Color(1.0, 0.36, 0.16, 1.0) if blink else Color(1.0, 0.72, 0.22, 1.0)
+	else:
+		_poise_bar_fill.color = Color("#f2c641")
+
+
+func apply_poise_damage(amount: float, hit_dir: Vector2 = Vector2.ZERO) -> bool:
+	if amount <= 0.0 or hp <= 0 or stagger_broken_timer > 0.0:
+		return false
+	poise = minf(max_poise, poise + amount)
+	_poise_regen_delay = 2.8
+	_update_poise_bar()
+	if poise >= max_poise:
+		poise = max_poise
+		stagger_broken_timer = 2.2
+		set_punishable(true)
+		set_attack_hitbox(false)
+		clear_active_telegraph()
+		set_telegraph_glow(false)
+		if get_parent() != null:
+			EnemyCombatFx.spawn_stagger_break_fx(get_parent(), global_position + Vector2(0.0, -10.0))
+			DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -24.0), "GOYAH!", Color(1.0, 0.88, 0.30))
+		HitStop.apply(get_tree(), 0.095, 0.04)
+		var pl_stagger: Player = find_player() as Player
+		if pl_stagger != null and is_instance_valid(pl_stagger) and pl_stagger.has_method(&"punch_camera"):
+			var kick_dir: Vector2 = hit_dir.normalized() if hit_dir.length_squared() > 0.01 else (global_position - pl_stagger.global_position).normalized()
+			if kick_dir.length_squared() < 0.01:
+				kick_dir = -facing
+			pl_stagger.call(&"punch_camera", kick_dir, 4.4, 12.0)
+		if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+			AudioService.ref.play_sfx_id(&"stagger_break")
+		_update_poise_bar()
+		return true
+	return false
+
+
+func _v2_large_body_bar_lift(pkr: PixelKitRig, sc: float) -> float:
+	if pkr == null or not pkr.use_v2_visual:
+		return 0.0
+	match pkr.get_build_id():
+		"hulking":
+			return 11.0 * sc
+		"heavy":
+			return 6.0 * sc
+		_:
+			return 0.0
+
+
 func get_body_visual_height() -> float:
 	var sc: float = data.sprite_scale if data != null else 1.0
 	if _pixel_rig != null and is_instance_valid(_pixel_rig):
-		return _pixel_rig.get_visual_height() * sc
+		return _pixel_rig.get_visual_height() * sc + _v2_large_body_bar_lift(_pixel_rig, sc)
 	if _rig != null and is_instance_valid(_rig):
 		return 38.0 * sc
 	if data != null and data.id == &"golem":
@@ -214,11 +411,15 @@ func clear_active_telegraph() -> void:
 	if _active_telegraph != null and is_instance_valid(_active_telegraph):
 		_active_telegraph.cancel()
 	_active_telegraph = null
+	if pack_brain != null:
+		pack_brain.telegraph_over(self)
 
 
 func spawn_attack_telegraph(duration: float, is_chain: bool = false) -> void:
 	clear_active_telegraph()
 	if data == null or get_parent() == null:
+		return
+	if not strike.is_empty() and pack_brain != null and pack_brain.telegraph(self, duration):
 		return
 	if data.is_boss and not is_chain:
 		spawn_boss_telegraph(duration)
@@ -238,7 +439,7 @@ func spawn_attack_telegraph(duration: float, is_chain: bool = false) -> void:
 func supports_chain_attack() -> bool:
 	if data == null:
 		return false
-	if GameStateStore.ref != null and GameStateStore.ref.relaxed_mode:
+	if not strike.is_empty() or (GameStateStore.ref != null and GameStateStore.ref.relaxed_mode):
 		return false
 	if data.is_boss and phase2:
 		return true
@@ -249,6 +450,9 @@ func supports_chain_attack() -> bool:
 
 func prepare_attack_pattern() -> void:
 	if data == null:
+		return
+	if not strike.is_empty():
+		_ember_pattern = strike.get("pattern", _ember_pattern)
 		return
 	if data.id == &"ember_slime":
 		const PATTERNS: Array[StringName] = [&"shoot", &"tackle", &"shoot", &"burst"]
@@ -270,6 +474,8 @@ func prepare_attack_pattern() -> void:
 
 
 func uses_ranged_attack() -> bool:
+	if strike.has("ranged"):
+		return strike["ranged"]
 	if data == null or data.ai_type != "ranged":
 		return false
 	if data.id == &"ember_slime":
@@ -280,6 +486,8 @@ func uses_ranged_attack() -> bool:
 
 
 func get_attack_phase_duration() -> float:
+	if strike.has("active"):
+		return strike["active"]
 	if data != null and data.id == &"golem":
 		match _golem_pattern:
 			&"slam":
@@ -402,6 +610,15 @@ func _setup_from_data() -> void:
 		return
 	max_hp = data.max_hp
 	hp = max_hp
+	if data.is_boss:
+		max_poise = 120.0
+	elif data.id in HEAVY_POISE_IDS:
+		max_poise = 75.0
+	else:
+		max_poise = 45.0
+	poise = 0.0
+	stagger_broken_timer = 0.0
+	_poise_regen_delay = 0.0
 	if data.ai_type == "fly":
 		collision_mask = 0
 	if body_shape != null and body_shape.shape is CircleShape2D:
@@ -449,12 +666,29 @@ func _setup_rig(skin_name: String, weapon_name: String, sc: float) -> void:
 		_rig.queue_free()
 	_rig = null
 	_pixel_rig = null
+	_v2_idle_profile.clear()
+	_v2_idle_clip = ""
+	_v2_idle_is_loop = false
+	_v2_idle_timer = 0.0
+	_v2_idle_next_timer = 0.0
+	_v2_idle_last_clip = ""
+	_v2_idle_initialized = false
 	var resolved_skin: String = str(PIXEL_KIT_SKIN_UPGRADES.get(skin_name, skin_name))
+	var use_v2_enemy: bool = V2_ENEMY_SKINS.has(resolved_skin)
 	var meta_path: String = "res://assets/rig/%s/anim_meta.json" % resolved_skin
-	if FileAccess.file_exists(meta_path):
+	if FileAccess.file_exists(meta_path) or use_v2_enemy:
 		var pkr: PixelKitRig = PIXEL_KIT_RIG_SCENE.instantiate() as PixelKitRig
 		if pkr != null:
 			pkr.skin = resolved_skin
+			if use_v2_enemy:
+				pkr.use_v2_visual = true
+				# Terapkan senjata V2 sebelum add_child() agar _ready() langsung memakai tampilan final.
+				if resolved_skin == "morgath_boss_v7":
+					pkr.weapon_id = "archstaff"
+				elif resolved_skin == "bandit2_v7":
+					pkr.weapon_id = ""
+				elif not weapon_name.is_empty():
+					pkr.weapon_id = weapon_name
 			pkr.scale = Vector2(sc, sc)
 			pkr.position = Vector2(0.0, PIXEL_KIT_FEET_Y * sc)
 			pkr.modulate = base_tint()
@@ -462,24 +696,48 @@ func _setup_rig(skin_name: String, weapon_name: String, sc: float) -> void:
 			_pixel_rig = pkr
 			_rig = pkr
 			var vh: float = pkr.get_visual_height() * sc
+			var bar_lift: float = _v2_large_body_bar_lift(pkr, sc)
 			if hp_bar_bg != null:
-				hp_bar_bg.offset_top = -(vh + 10.0)
-				hp_bar_bg.offset_bottom = -(vh + 6.0)
+				hp_bar_bg.offset_top = -(vh + 10.0 + bar_lift)
+				hp_bar_bg.offset_bottom = -(vh + 6.0 + bar_lift)
+			if _poise_bar_bg != null and hp_bar_bg != null:
+				_poise_bar_bg.offset_left = hp_bar_bg.offset_left
+				_poise_bar_bg.offset_right = hp_bar_bg.offset_right
+				_poise_bar_bg.offset_top = hp_bar_bg.offset_bottom + 1.0
+				_poise_bar_bg.offset_bottom = hp_bar_bg.offset_bottom + 3.0
 			var shadow: Node2D = get_node_or_null(^"Shadow") as Node2D
 			if shadow != null:
-				match pkr.get_build_id():
-					"hulking":
-						shadow.scale = Vector2(1.58, 1.26) * sc
-					"heavy":
-						shadow.scale = Vector2(1.48, 1.22) * sc
-					"stout":
-						shadow.scale = Vector2(1.26, 1.16) * sc
-					"petite":
-						shadow.scale = Vector2(0.84, 0.90) * sc
-					_:
-						shadow.scale = Vector2(sc, sc)
+				var build_id: String = pkr.get_build_id()
+				if pkr.use_v2_visual:
+					match build_id:
+						"hulking":
+							shadow.scale = Vector2(1.48, 1.24) * sc
+						"heavy":
+							shadow.scale = Vector2(1.36, 1.18) * sc
+						"stout":
+							shadow.scale = Vector2(1.26, 1.16) * sc
+						"petite":
+							shadow.scale = Vector2(0.84, 0.90) * sc
+						_:
+							shadow.scale = Vector2(sc, sc)
+				else:
+					match build_id:
+						"hulking":
+							shadow.scale = Vector2(1.58, 1.26) * sc
+						"heavy":
+							shadow.scale = Vector2(1.48, 1.22) * sc
+						"stout":
+							shadow.scale = Vector2(1.26, 1.16) * sc
+						"petite":
+							shadow.scale = Vector2(0.84, 0.90) * sc
+						_:
+							shadow.scale = Vector2(sc, sc)
 			return
-	var inst: Node2D = PLAYER_RIG_SCENE.instantiate() as Node2D
+	if _legacy_rig_scene == null:
+		_legacy_rig_scene = ResourceLoader.load(PLAYER_RIG_SCENE_PATH) as PackedScene
+		if _legacy_rig_scene == null:
+			return
+	var inst: Node2D = _legacy_rig_scene.instantiate() as Node2D
 	if inst == null:
 		return
 	inst.set(&"controlled", false)
@@ -545,15 +803,32 @@ func _build_sprite_frames(tex: Texture2D, fsize: Vector2i) -> SpriteFrames:
 		var fps: float = spec[2]
 		var loop: bool = spec[3]
 		var frames_count: int = spec[4]
-		sf.add_animation(anim_name)
-		sf.set_animation_speed(anim_name, fps)
-		sf.set_animation_loop(anim_name, loop)
-		for col: int in frames_count:
-			var at: AtlasTexture = AtlasTexture.new()
-			at.atlas = tex
-			at.region = Rect2(col * fsize.x, row * fsize.y, fsize.x, fsize.y)
-			sf.add_frame(anim_name, at)
+		var direction_count: int = 5 if data != null and data.directional_sheet else 1
+		for direction: int in direction_count:
+			var direction_name: StringName = StringName("%s_%d" % [anim_name, direction]) if direction_count == 5 else anim_name
+			sf.add_animation(direction_name)
+			sf.set_animation_speed(direction_name, fps)
+			sf.set_animation_loop(direction_name, loop)
+			for col: int in frames_count:
+				var at: AtlasTexture = AtlasTexture.new()
+				at.atlas = tex
+				at.region = Rect2(col * fsize.x, (row + direction * 6) * fsize.y, fsize.x, fsize.y)
+				sf.add_frame(direction_name, at)
 	return sf
+
+
+func _directional_index() -> int:
+	var ax: float = absf(facing.x)
+	var ay: float = absf(facing.y)
+	if ay > ax * 2.414:
+		return 0 if facing.y >= 0.0 else 4
+	if ax > ay * 2.414:
+		return 2
+	return 1 if facing.y >= 0.0 else 3
+
+
+func _directional_name(base_name: StringName) -> StringName:
+	return StringName("%s_%d" % [base_name, _directional_index()])
 
 
 func _rig_windup_peak_frame(act_name: String) -> int:
@@ -570,15 +845,117 @@ func _rig_windup_peak_frame(act_name: String) -> int:
 			return 3
 
 
+func has_v2_idle_personality() -> bool:
+	return _pixel_rig != null and is_instance_valid(_pixel_rig) and _pixel_rig.use_v2_visual
+
+
+func is_playing_v2_idle_clip() -> bool:
+	return not _v2_idle_clip.is_empty()
+
+
+func _sample_v2_idle_interval() -> float:
+	var raw_interval: Variant = _v2_idle_profile.get("interval", null)
+	if raw_interval is Array:
+		var arr: Array = raw_interval as Array
+		if arr.size() >= 2:
+			var lo: float = maxf(0.5, float(arr[0]))
+			var hi: float = maxf(lo, float(arr[1]))
+			return _v2_idle_rng.randf_range(lo, hi)
+	elif raw_interval is Vector2:
+		var vec: Vector2 = raw_interval as Vector2
+		var lo_v: float = maxf(0.5, vec.x)
+		var hi_v: float = maxf(lo_v, vec.y)
+		return _v2_idle_rng.randf_range(lo_v, hi_v)
+	elif raw_interval is float or raw_interval is int:
+		var base_t: float = maxf(0.8, float(raw_interval))
+		return _v2_idle_rng.randf_range(base_t * 0.75, base_t * 1.25)
+	if _v2_idle_profile.has("interval_min") or _v2_idle_profile.has("interval_max"):
+		var lo_k: float = maxf(0.5, float(_v2_idle_profile.get("interval_min", 2.8)))
+		var hi_k: float = maxf(lo_k, float(_v2_idle_profile.get("interval_max", 6.0)))
+		return _v2_idle_rng.randf_range(lo_k, hi_k)
+	return _v2_idle_rng.randf_range(2.8, 6.0)
+
+
+func cancel_v2_idle_personality() -> void:
+	if not _v2_idle_clip.is_empty():
+		_v2_idle_clip = ""
+		if _pixel_rig != null and is_instance_valid(_pixel_rig) and _pixel_rig.use_v2_visual:
+			_pixel_rig.v2_work_tool = ""
+	_v2_idle_is_loop = false
+	_v2_idle_timer = 0.0
+	if _v2_idle_initialized:
+		_v2_idle_next_timer = _sample_v2_idle_interval()
+	else:
+		_v2_idle_next_timer = 0.0
+
+
+func tick_v2_idle_personality(delta: float) -> void:
+	if _pixel_rig == null or not is_instance_valid(_pixel_rig) or not _pixel_rig.use_v2_visual:
+		return
+	var is_dead: bool = hp <= 0 or (state_machine != null and state_machine.is_in(&"Dead"))
+	var is_staggered: bool = is_stagger_broken() or (state_machine != null and state_machine.is_in(&"Hurt"))
+	if is_dead or is_staggered or is_kneeling():
+		return
+	if not _v2_idle_initialized:
+		_v2_idle_initialized = true
+		var eid: StringName = data.id if data != null else &""
+		_v2_idle_profile = NpcIdleDb.profile_for_enemy(eid, _pixel_rig.skin)
+		_v2_idle_next_timer = _v2_idle_rng.randf_range(1.8, 5.2)
+	if _v2_idle_profile.is_empty():
+		return
+	if not _v2_idle_clip.is_empty():
+		_v2_idle_timer -= delta
+		var one_shot_done: bool = (
+			not _v2_idle_is_loop
+			and _pixel_rig.has_method(&"is_v2_action_finished")
+			and bool(_pixel_rig.call(&"is_v2_action_finished"))
+		)
+		if _v2_idle_timer <= 0.0 or one_shot_done:
+			_v2_idle_clip = ""
+			_v2_idle_is_loop = false
+			_v2_idle_timer = 0.0
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig.play("idle")
+			_v2_idle_next_timer = _sample_v2_idle_interval()
+		return
+	_v2_idle_next_timer -= delta
+	if _v2_idle_next_timer > 0.0:
+		return
+	var hour: float = GameStateStore.ref.world_hour if GameStateStore.ref != null else 10.0
+	var pick: Dictionary = NpcIdleDb.pick_next_idle_clip(_v2_idle_profile, _v2_idle_rng, hour, _v2_idle_last_clip)
+	var next_clip: String = str(pick.get("clip", ""))
+	if next_clip.is_empty() or next_clip == "idle" or not _pixel_rig.has_action(next_clip):
+		_v2_idle_next_timer = _sample_v2_idle_interval()
+		return
+	_v2_idle_clip = next_clip
+	_v2_idle_last_clip = next_clip
+	_v2_idle_is_loop = bool(pick.get("is_loop", false))
+	_v2_idle_timer = maxf(0.4, float(pick.get("duration", 2.2)))
+	_pixel_rig.v2_work_tool = str(pick.get("work_tool", ""))
+	_pixel_rig.playback_speed = 1.0
+	_pixel_rig.play(_v2_idle_clip)
+
+
 func play_anim(anim_name: StringName) -> void:
+	if anim_name != &"idle":
+		cancel_v2_idle_personality()
+	if anim_name not in [&"hurt", &"move", &"idle"]:
+		stop_hit_pose()
 	if _pixel_rig != null and is_instance_valid(_pixel_rig):
 		_pixel_rig.face_vec(facing)
-		var has_melee_wpn: bool = data != null and data.ai_type != "ranged" and not data.rig_weapon.is_empty()
+		var has_v2_wpn: bool = _pixel_rig.use_v2_visual and _pixel_rig.get_v2_visual() != null and _pixel_rig.get_v2_visual().weapon_style != "none"
+		var has_melee_wpn: bool = data != null and data.ai_type != "ranged" and (not data.rig_weapon.is_empty() or has_v2_wpn)
 		match anim_name:
 			&"wind":
 				_pixel_rig.playback_speed = 1.10 if phase2 else 1.0
-				if data != null and data.ai_type == "ranged":
-					if _pixel_rig.has_action("bow_shoot"):
+				if data != null and data.ai_type == "ranged" and not strike.has("rig"):
+					var prefer_staff: bool = data.rig_weapon.contains("staff") or _pixel_rig.weapon_id.contains("staff")
+					if prefer_staff and _pixel_rig.has_action("staff_cast"):
+						_rig_windup_act = "staff_cast"
+						_rig_windup_peak = 7
+						_pixel_rig.play_until("staff_cast", 7)
+					elif _pixel_rig.has_action("bow_shoot"):
 						_rig_windup_act = "bow_shoot"
 						_rig_windup_peak = 7
 						_pixel_rig.play_until("bow_shoot", 7)
@@ -593,7 +970,9 @@ func play_anim(anim_name: StringName) -> void:
 				else:
 					var combo_arr: Array[String] = PIXEL_KIT_WEAPON_COMBO if has_melee_wpn else PIXEL_KIT_COMBO
 					var next_act: String = combo_arr[_rig_combo_step % combo_arr.size()]
-					var wind_f: int = _rig_windup_peak_frame(next_act)
+					if strike.has("rig") and _pixel_rig.has_action(strike["rig"]):
+						next_act = strike["rig"]
+					var wind_f: int = strike.get("peak", _rig_windup_peak_frame(next_act))
 					_rig_windup_act = next_act
 					_rig_windup_peak = wind_f
 					_pixel_rig.play_until(next_act, wind_f)
@@ -602,9 +981,12 @@ func play_anim(anim_name: StringName) -> void:
 				var prev_wind_peak: int = _rig_windup_peak
 				_rig_windup_act = ""
 				_rig_windup_peak = -1
-				if data != null and data.ai_type == "ranged":
+				if data != null and data.ai_type == "ranged" and not strike.has("rig"):
 					_pixel_rig.playback_speed = 1.15 if phase2 else 1.0
-					if _pixel_rig.has_action("bow_shoot"):
+					var prefer_staff_atk: bool = data.rig_weapon.contains("staff") or _pixel_rig.weapon_id.contains("staff")
+					if prefer_staff_atk and _pixel_rig.has_action("staff_cast"):
+						_pixel_rig.play_from_frame("staff_cast", 8)
+					elif _pixel_rig.has_action("bow_shoot"):
 						_pixel_rig.play_from_frame("bow_shoot", 8)
 					elif _pixel_rig.has_action("staff_cast"):
 						_pixel_rig.play_from_frame("staff_cast", 8)
@@ -614,7 +996,10 @@ func play_anim(anim_name: StringName) -> void:
 					var combo_arr: Array[String] = PIXEL_KIT_WEAPON_COMBO if has_melee_wpn else PIXEL_KIT_COMBO
 					var step_idx: int = _rig_combo_step % combo_arr.size()
 					var atk_act: String = combo_arr[step_idx]
-					_rig_combo_step = (_rig_combo_step + 1) % combo_arr.size()
+					if strike.has("rig") and _pixel_rig.has_action(strike["rig"]):
+						atk_act = strike["rig"]
+					else:
+						_rig_combo_step = (_rig_combo_step + 1) % combo_arr.size()
 					_pixel_rig.playback_speed = 1.15 if phase2 else 1.0
 					if prev_wind_act == atk_act and prev_wind_peak >= 0:
 						# Lanjutkan mulus tepat dari puncak ancang-ancang tanpa balik ke frame 0!
@@ -628,18 +1013,27 @@ func play_anim(anim_name: StringName) -> void:
 				_rig_windup_act = ""
 				_rig_windup_peak = -1
 				_pixel_rig.playback_speed = 1.0
-				_pixel_rig.play("idle")
-				var sc_cur: float = data.sprite_scale if data != null else 1.0
-				var base_pos: Vector2 = Vector2(0.0, PIXEL_KIT_FEET_Y * sc_cur)
-				_pixel_rig.position = base_pos - facing.normalized() * 2.5
-				if get_tree() != null:
-					var tw_h: Tween = _pixel_rig.create_tween()
-					tw_h.tween_property(_pixel_rig, "position", base_pos, 0.14)
+				_pixel_rig.restart("hurt" if _pixel_rig.has_action("hurt") else "idle")
 			&"move":
 				_rig_windup_act = ""
 				_rig_windup_peak = -1
 				_pixel_rig.playback_speed = 1.15 if phase2 else 1.0
 				_pixel_rig.play("run" if phase2 else "walk")
+			&"run":
+				_rig_windup_act = ""
+				_rig_windup_peak = -1
+				_pixel_rig.playback_speed = 1.0
+				_pixel_rig.play("run" if _pixel_rig.has_action("run") else "walk")
+			&"idle":
+				_rig_windup_act = ""
+				_rig_windup_peak = -1
+				_pixel_rig.playback_speed = 1.0
+				var in_idle_state: bool = state_machine == null or state_machine.is_in(&"Idle")
+				if _pixel_rig.use_v2_visual and not _v2_idle_clip.is_empty() and in_idle_state:
+					return
+				if not _v2_idle_clip.is_empty() and not in_idle_state:
+					cancel_v2_idle_personality()
+				_pixel_rig.play("idle")
 			_:
 				_rig_windup_act = ""
 				_rig_windup_peak = -1
@@ -705,6 +1099,10 @@ func play_anim(anim_name: StringName) -> void:
 				return
 			if _golem_asleep:
 				resolved_anim = &"dormant"
+	if data != null and data.directional_sheet:
+		var sprite_direction: int = _directional_index()
+		resolved_anim = StringName("%s_%d" % [resolved_anim, sprite_direction])
+		sprite.flip_h = facing.x > 0.0 and sprite_direction > 0 and sprite_direction < 4
 	if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(resolved_anim):
 		if sprite.animation != resolved_anim or not sprite.is_playing():
 			sprite.play(resolved_anim)
@@ -718,6 +1116,15 @@ func face_toward(dir: Vector2) -> void:
 		_pixel_rig.face_vec(facing)
 	elif _rig != null and is_instance_valid(_rig) and _rig.has_method(&"face"):
 		_rig.call(&"face", facing)
+	elif data != null and data.directional_sheet:
+		var sprite_direction: int = _directional_index()
+		sprite.flip_h = facing.x > 0.0 and sprite_direction > 0 and sprite_direction < 4
+		var current_anim: String = String(sprite.animation)
+		var suffix_at: int = current_anim.rfind("_")
+		if suffix_at > 0 and sprite.sprite_frames != null:
+			var next_anim: StringName = _directional_name(StringName(current_anim.substr(0, suffix_at)))
+			if sprite.sprite_frames.has_animation(next_anim) and sprite.animation != next_anim:
+				sprite.play(next_anim)
 	elif absf(facing.x) > 0.05:
 		sprite.flip_h = facing.x < 0.0
 
@@ -745,6 +1152,8 @@ func base_tint() -> Color:
 		c = data.sprite_tint * Color(1.18, 0.78, 0.78) if phase2 else data.sprite_tint
 	if not active_statuses.is_empty():
 		c = c * StatusEffects.dominant_tint(active_statuses)
+	if pack_brain != null:
+		c = c * pack_brain.tint(self)
 	return c
 
 
@@ -782,7 +1191,7 @@ func _sync_status_vfx() -> void:
 	var badge_y: float = -34.0
 	var sc: float = data.sprite_scale if data != null else 1.0
 	if _pixel_rig != null and is_instance_valid(_pixel_rig):
-		body_h = _pixel_rig.get_visual_height() * sc
+		body_h = get_body_visual_height()
 	elif _rig != null and is_instance_valid(_rig):
 		body_h = 38.0 * sc
 	elif data != null and data.id == &"golem":
@@ -824,6 +1233,10 @@ func tick_statuses(delta: float) -> Array[Dictionary]:
 					DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -8.0), str(tdmg), sp["color"] as Color)
 				ticks.append({"id": sid, "damage": tdmg})
 				if hp <= 0 and state_machine != null and not state_machine.is_in(&"Dead"):
+					poise = 0.0
+					stagger_broken_timer = 0.0
+					_poise_regen_delay = 0.0
+					_update_poise_bar()
 					active_statuses.clear()
 					_status_tick_accum.clear()
 					_sync_status_vfx()
@@ -849,6 +1262,9 @@ func set_attack_hitbox(enabled: bool) -> void:
 		return
 	hitbox.damage = effective_attack()
 	hitbox.knockback = 175.0 if data.id == &"golem" else 135.0
+	if not strike.is_empty():
+		hitbox.damage = maxi(1, roundi(float(hitbox.damage) * float(strike.get("power", 1.0))))
+		hitbox.knockback = strike.get("push", hitbox.knockback)
 	var atk_st: Dictionary = StatusEffects.enemy_attack_status(data.id)
 	hitbox.status_effect = atk_st.get("id", &"") as StringName if not atk_st.is_empty() else &""
 	hitbox.status_duration = float(atk_st.get("duration", 0.0)) if not atk_st.is_empty() else 0.0
@@ -861,6 +1277,8 @@ func set_attack_hitbox(enabled: bool) -> void:
 
 func fire_ranged_projectile() -> void:
 	if data == null or get_parent() == null:
+		return
+	if not strike.is_empty() and pack_brain != null and pack_brain.release(self):
 		return
 	var base_dir: Vector2 = facing.normalized()
 	if base_dir.length_squared() < 0.01:
@@ -1168,34 +1586,268 @@ func _update_hp_bar() -> void:
 			_hp_trail_fill.size.x = target_w
 
 
+static func _script_has_method(scr: Script, method_name: StringName) -> bool:
+	if scr == null:
+		return false
+	if scr.has_method(method_name):
+		return true
+	for m: Dictionary in scr.get_script_method_list():
+		if StringName(m.get("name", "")) == method_name:
+			return true
+	return false
+
+
+static func _fallback_poise_damage(hb: Hitbox, resolved_wtype: String) -> float:
+	var wkey: String = resolved_wtype if not resolved_wtype.is_empty() else hb.weapon_type.strip_edges().to_lower()
+	var base: float = 16.0
+	match wkey:
+		"hammer":
+			base = 34.0
+		"axe":
+			base = 26.0
+		"spear":
+			base = 20.0
+		"sword":
+			base = 18.0
+		"bow":
+			base = 14.0
+		"staff":
+			base = 12.0
+		_:
+			base = 16.0
+	if hb.is_heavy():
+		base *= 1.45
+	return base
+
+
+static func _fallback_check_elemental_reaction(statuses: Dictionary, elem_id: StringName, incoming_status: StringName) -> Dictionary:
+	if statuses.is_empty():
+		return {}
+	var trig: StringName = elem_id if elem_id != &"" else incoming_status
+	if trig == &"":
+		return {}
+	var is_fire: bool = trig in [&"fire", &"burn", &"ember"] or incoming_status == &"burn"
+	var is_ice: bool = trig in [&"ice", &"freeze", &"frost", &"nova"] or incoming_status == &"freeze"
+	var is_poison: bool = trig in [&"poison", &"venom"] or incoming_status == &"poison"
+	var is_holy: bool = trig in [&"holy", &"lumina", &"light"]
+	if is_fire and float(statuses.get(&"freeze", 0.0)) > 0.0:
+		return {
+			"id": &"shatter_steam",
+			"consume_status": &"freeze",
+			"label": "UAP PECAH!",
+			"color": Color(0.68, 0.94, 1.0, 1.0),
+		}
+	if is_ice and float(statuses.get(&"burn", 0.0)) > 0.0:
+		return {
+			"id": &"shatter_steam",
+			"consume_status": &"burn",
+			"label": "UAP PECAH!",
+			"color": Color(0.68, 0.94, 1.0, 1.0),
+		}
+	if is_fire and float(statuses.get(&"poison", 0.0)) > 0.0:
+		return {
+			"id": &"toxin_ignite",
+			"consume_status": &"poison",
+			"label": "RACUN MELEDAK!",
+			"color": Color(0.76, 1.0, 0.28, 1.0),
+			"aoe_radius": 64.0,
+		}
+	if is_poison and float(statuses.get(&"burn", 0.0)) > 0.0:
+		return {
+			"id": &"toxin_ignite",
+			"consume_status": &"burn",
+			"label": "RACUN MELEDAK!",
+			"color": Color(0.76, 1.0, 0.28, 1.0),
+			"aoe_radius": 64.0,
+		}
+	if is_holy:
+		for sid: StringName in [&"poison", &"burn", &"freeze"]:
+			if float(statuses.get(sid, 0.0)) > 0.0:
+				return {
+					"id": &"lumina_purify",
+					"consume_status": sid,
+					"label": "PENYUCIAN!",
+					"color": Color(1.0, 0.94, 0.48, 1.0),
+					"mp_restore": 8,
+				}
+	return {}
+
+
+func _try_trigger_elemental_reaction(base_dmg: int, incoming_elem: StringName, incoming_status: StringName) -> void:
+	if active_statuses.is_empty():
+		return
+	if incoming_elem == &"" and incoming_status == &"":
+		return
+	var react: Dictionary = {}
+	var status_scr: Script = StatusEffects
+	if _script_has_method(status_scr, &"check_elemental_reaction"):
+		var res: Variant = status_scr.call(&"check_elemental_reaction", active_statuses, incoming_elem, incoming_status)
+		if res is Dictionary:
+			react = res as Dictionary
+	else:
+		react = _fallback_check_elemental_reaction(active_statuses, incoming_elem, incoming_status)
+	if react.is_empty():
+		return
+	var react_id: StringName = StringName(react.get("id", &""))
+	var consume_st: StringName = StringName(react.get("consume_status", &""))
+	if consume_st != &"":
+		active_statuses.erase(consume_st)
+		_status_tick_accum.erase(consume_st)
+		_apply_visual_tint(base_tint())
+		_sync_status_vfx()
+	var react_dmg: int = maxi(8, roundi(float(base_dmg) * 0.55) + 10)
+	var math_scr: Script = CombatMath
+	if _script_has_method(math_scr, &"elemental_reaction_damage"):
+		react_dmg = int(math_scr.call(&"elemental_reaction_damage", base_dmg, react_id))
+	hp = maxi(0, hp - react_dmg)
+	var react_label: String = str(react.get("label", "REAKSI!"))
+	var react_col: Color = react.get("color", Color(1.0, 0.90, 0.45, 1.0)) as Color
+	if get_parent() != null:
+		EnemyCombatFx.spawn_elemental_reaction_fx(get_parent(), global_position + Vector2(0.0, -10.0), react_id, react_col)
+		DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -28.0), "%s +%d" % [react_label, react_dmg], react_col)
+	if react_id == &"toxin_ignite" and get_tree() != null:
+		var splash_rad: float = float(react.get("aoe_radius", 64.0))
+		var splash_dmg: int = maxi(1, roundi(float(react_dmg) * 0.65))
+		for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+			if not (node is EnemyBase) or node == self:
+				continue
+			var other: EnemyBase = node as EnemyBase
+			if other.hp <= 0:
+				continue
+			if global_position.distance_to(other.global_position) <= splash_rad:
+				var s_dir: Vector2 = (other.global_position - global_position).normalized()
+				if s_dir.length_squared() < 0.01:
+					s_dir = Vector2.RIGHT
+				other.apply_direct_damage(splash_dmg, false, s_dir * 65.0, "", &"burn", Callable(), 0, false, &"", false)
+	var mp_restore: int = int(react.get("mp_restore", 0))
+	if mp_restore > 0 and GameStateStore.ref != null:
+		GameStateStore.ref.mp = mini(GameStateStore.ref.total_max_mp(), GameStateStore.ref.mp + mp_restore)
+		if EventsBus.ref != null:
+			EventsBus.ref.player_stats_changed.emit()
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_sfx_id(&"elemental_react")
+
+
 func _on_hurtbox_hurt(incoming: Hitbox) -> void:
 	if state_machine.is_in(&"Dead"):
 		return
 	var def_val: int = data.defense if data != null else 0
 	var dmg: int = maxi(1, incoming.damage - int(float(def_val) * 0.5))
 	var push_dir: Vector2 = (global_position - incoming.global_position).normalized()
+	if incoming.push_direction.length_squared() > 0.01:
+		push_dir = incoming.push_direction.normalized()
 	if push_dir.length_squared() < 0.01:
 		push_dir = -facing
 	var pl: Player = incoming.source as Player
-	var w_type: String = incoming.weapon_type
+	var fallback_wtype: String = ""
 	var elem_id: StringName = incoming.element_id
 	if elem_id == &"" and incoming.status_effect != &"":
 		elem_id = incoming.status_effect
-	if w_type.is_empty() and pl != null and incoming == pl.melee_hitbox:
+	if incoming.weapon_type.strip_edges().is_empty() and pl != null and incoming == pl.melee_hitbox:
 		var wpn: WeaponData = pl.current_weapon()
 		var eq_empty: bool = GameStateStore.ref != null and GameStateStore.ref.equipped_weapon_id == &""
-		w_type = "unarmed" if eq_empty else wpn.weapon_type
+		fallback_wtype = "unarmed" if eq_empty else wpn.weapon_type
 		if elem_id == &"" and not eq_empty and wpn.id == &"crystal_sword":
 			elem_id = &"holy"
-	apply_direct_damage(dmg, incoming.is_crit, push_dir * incoming.knockback, w_type, elem_id)
-	if hp > 0 and incoming.status_effect != &"":
-		apply_status(incoming.status_effect, incoming.status_duration)
+	var hit_ctx: Dictionary = incoming.build_hit_context(fallback_wtype)
+	var w_type: String = str(hit_ctx.get("weapon_type", ""))
+	var stage: int = int(hit_ctx.get("combo_stage", incoming.combo_stage))
+	var hit_is_heavy: bool = bool(hit_ctx.get("is_heavy", false))
+	var prev_hp: int = hp
+	apply_direct_damage(
+		dmg,
+		incoming.is_crit,
+		push_dir * incoming.knockback,
+		w_type,
+		elem_id,
+		incoming.contact_vfx,
+		stage,
+		hit_is_heavy,
+		incoming.status_effect,
+		true
+	)
+	if hp == prev_hp and prev_hp > 0:
+		return
+	if hp > 0:
+		var p_dmg: float = float(incoming.call(&"resolved_poise_damage")) if incoming.has_method(&"resolved_poise_damage") else _fallback_poise_damage(incoming, w_type)
+		var did_stagger_break: bool = apply_poise_damage(p_dmg, push_dir)
+		if did_stagger_break and state_machine != null and not state_machine.is_in(&"Dead"):
+			_stagger_guard = 0.0
+			CombatDirector.release_token(self)
+			pending_knockback = push_dir * minf(incoming.knockback * 0.65, 95.0)
+			state_machine.transition_to(&"Hurt", {
+				"duration": minf(stagger_broken_timer, 0.95),
+				"combo_stage": stage,
+				"weapon_type": w_type,
+				"hit_dir": push_dir,
+				"is_heavy": true,
+			})
+		if incoming.status_effect != &"":
+			apply_status(incoming.status_effect, incoming.status_duration)
+	if incoming.source != null and incoming.source.has_method(&"register_combat_hit"):
+		incoming.source.call(&"register_combat_hit")
 	if pl != null:
-		var heavy: bool = incoming.is_crit or pl.combo_step >= 3
-		HitStop.apply(get_tree(), 0.07 if heavy else 0.045)
-		pl.shake_camera(2.0 if heavy else 1.2, 0.08)
+		var hs_weapon: String = w_type if not w_type.is_empty() else "sword"
+		var fb_scale: float = float(incoming.call(&"get_hit_feedback_scale")) if incoming.has_method(&"get_hit_feedback_scale") else 1.0
+		if fb_scale >= 0.99:
+			HitStop.apply_for_weapon(get_tree(), hs_weapon, hit_is_heavy, incoming.is_crit)
+		var shake_pair: Vector2 = _camera_shake_for_weapon(hs_weapon, hit_is_heavy, stage)
+		if fb_scale >= 0.99:
+			pl.shake_camera(shake_pair.x, shake_pair.y)
+		elif fb_scale > 0.0:
+			pl.shake_camera(shake_pair.x * fb_scale, shake_pair.y * 0.65)
+		if pl.has_method(&"punch_camera"):
+			var punch_amt: float = _camera_punch_for_weapon(hs_weapon, hit_is_heavy, incoming.is_crit, stage)
+			if fb_scale < 0.99:
+				punch_amt *= fb_scale
+			if punch_amt > 0.25:
+				pl.call(&"punch_camera", push_dir, punch_amt)
 		if incoming == pl.melee_hitbox:
 			pl.grant_melee_mp_on_hit(incoming.is_crit, global_position + Vector2(0.0, -10.0))
+
+
+func _camera_shake_for_weapon(weapon_type: String, is_heavy: bool, stage: int) -> Vector2:
+	match weapon_type:
+		"unarmed":
+			return Vector2(1.45 if is_heavy else (1.05 if stage == 2 else 0.70), 0.065)
+		"bow":
+			return Vector2(2.6, 0.11) if is_heavy else Vector2(1.4, 0.06)
+		"staff":
+			return Vector2(2.9, 0.12) if is_heavy else Vector2(1.6, 0.07)
+		"sword":
+			return Vector2(1.85 if is_heavy else (1.30 if stage == 2 else 0.90), 0.08)
+		"spear":
+			return Vector2(1.95 if is_heavy else (1.35 if stage == 2 else 0.95), 0.08)
+		"axe":
+			return Vector2(2.45 if is_heavy else (1.75 if stage == 2 else 1.25), 0.10)
+		"hammer":
+			return Vector2(3.05 if is_heavy else (2.25 if stage == 2 else 1.70), 0.12 if is_heavy else 0.10)
+		_:
+			return Vector2(2.0 if is_heavy else (1.4 if stage == 2 else 0.8), 0.08)
+
+
+func _camera_punch_for_weapon(weapon_type: String, is_heavy: bool, is_crit_hit: bool, stage: int) -> float:
+	var base: float = 2.0
+	match weapon_type:
+		"unarmed":
+			base = 2.4 if is_heavy else (1.9 if stage == 2 else 1.6)
+		"bow":
+			base = 2.7 if is_heavy else 1.7
+		"staff":
+			base = 2.9 if is_heavy else 1.8
+		"sword":
+			base = 2.8 if is_heavy else (2.2 if stage == 2 else 1.8)
+		"spear":
+			base = 3.0 if is_heavy else (2.3 if stage == 2 else 1.9)
+		"axe":
+			base = 3.5 if is_heavy else (2.8 if stage == 2 else 2.4)
+		"hammer":
+			base = 3.9 if is_heavy else (3.2 if stage == 2 else 2.7)
+		_:
+			base = 2.6 if is_heavy else (2.1 if stage == 2 else 1.7)
+	if is_crit_hit:
+		base += 0.35
+	return clampf(base, 1.6, 4.0)
 
 
 func apply_direct_damage(
@@ -1203,21 +1855,36 @@ func apply_direct_damage(
 	is_crit_hit: bool,
 	knockback_vec: Vector2,
 	weapon_type: String = "",
-	element_id: StringName = &""
+	element_id: StringName = &"",
+	contact_fx: Callable = Callable(),
+	combo_stage: int = 0,
+	is_heavy_hit: bool = false,
+	incoming_status: StringName = &"",
+	allow_reaction: bool = true
 ) -> void:
 	if state_machine.is_in(&"Dead"):
+		return
+	if pack_brain != null and pack_brain.evades(self, knockback_vec):
 		return
 	if _golem_asleep or _golem_waking_t > 0.0:
 		_golem_asleep = false
 		_golem_waking_t = 0.0
 	var effective_dmg: int = maxi(1, dmg)
-	var was_punish: bool = is_punishable
-	if was_punish:
+	var was_stagger_exec: bool = stagger_broken_timer > 0.0
+	var was_punish: bool = is_punishable and not was_stagger_exec
+	if was_stagger_exec:
+		effective_dmg = maxi(effective_dmg + 1, roundi(float(effective_dmg) * 1.5))
+	elif was_punish:
 		effective_dmg = maxi(effective_dmg + 1, roundi(float(effective_dmg) * 1.25))
 		set_punishable(false)
+	if pack_brain != null:
+		effective_dmg = pack_brain.incoming(self, effective_dmg)
 	hp = maxi(0, hp - effective_dmg)
+	if allow_reaction:
+		_try_trigger_elemental_reaction(effective_dmg, element_id, incoming_status)
 	_update_hp_bar()
 
+	var hit_dir: Vector2 = knockback_vec.normalized() if knockback_vec.length_squared() > 0.01 else -facing
 	if data != null and data.is_boss:
 		if not phase2 and hp > 0 and hp <= int(float(max_hp) * 0.5):
 			phase2 = true
@@ -1228,34 +1895,51 @@ func apply_direct_damage(
 			var pl_boss: Player = find_player() as Player
 			if pl_boss != null and is_instance_valid(pl_boss) and pl_boss.global_position.distance_to(global_position) <= 260.0:
 				pl_boss.shake_camera(2.8, 0.16)
+				if pl_boss.has_method(&"punch_camera"):
+					pl_boss.call(&"punch_camera", hit_dir, 4.4, 12.0)
 			if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 				AudioService.ref.play_sfx_id(&"boss_roar")
 			if EventsBus.ref != null:
 				EventsBus.ref.notification_requested.emit(tr("msg_boss_phase2") % tr(data.name_key))
 		notify_boss_hp(hp > 0)
 
-	var hit_dir: Vector2 = knockback_vec.normalized() if knockback_vec.length_squared() > 0.01 else -facing
-	var show_crit: bool = is_crit_hit or was_punish
+	var show_crit: bool = is_crit_hit or was_punish or was_stagger_exec
+	var w_class: String = Hitbox.normalize_weapon_type(weapon_type) if not weapon_type.strip_edges().is_empty() else ""
+	var is_heavy: bool = is_heavy_hit or show_crit or combo_stage >= 3
 	var imp_y: float = -32.0 if (data != null and data.id == &"golem") else -10.0
-	SlashVfx.spawn_impact(get_parent(), global_position + Vector2(0.0, imp_y), show_crit, hit_dir, weapon_type, element_id)
-	_flash_white()
-	_play_hit_recoil_post_motion(hit_dir, show_crit)
+	var imp_pos: Vector2 = global_position + Vector2(0.0, imp_y)
+	if contact_fx.is_valid():
+		contact_fx.call(get_parent(), imp_pos)
+	else:
+		SlashVfx.spawn_impact(get_parent(), imp_pos, show_crit, hit_dir, w_class, element_id)
+	var eid_vfx: StringName = data.id if data != null else &""
+	EnvImpactVfx.spawn_hit_reaction(get_parent(), imp_pos, hit_dir, eid_vfx, is_heavy)
+	if not w_class.is_empty():
+		EnvImpactVfx.spawn_weapon_hit_burst(get_parent(), imp_pos, hit_dir, w_class, is_heavy)
+	_flash_white(is_heavy)
+	var boss: bool = data != null and data.is_boss
+	var weighty: bool = data != null and data.id in [&"golem", &"golemi", &"golemk", &"mimic"]
+	var reaction: Dictionary = HitReaction.profile(combo_stage, show_crit, weighty, boss)
 	if was_punish:
 		var punish_y: float = (hp_bar_bg.offset_top + 10.0) if (hp_bar_bg != null and hp_bar_bg.visible) else -28.0
 		DamageNumber.spawn_styled(get_parent(), global_position + Vector2(0.0, punish_y), "BALAS! %d" % effective_dmg, &"crit")
-	elif is_crit_hit:
+	elif is_crit_hit or was_stagger_exec:
 		DamageNumber.spawn_styled(get_parent(), global_position, str(effective_dmg), &"crit")
 	else:
 		DamageNumber.spawn(get_parent(), global_position, str(effective_dmg), Color.WHITE)
 	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"crit" if show_crit else &"hit")
 
-	pending_knockback = knockback_vec
-	CombatDirector.release_token(self)
-	release_pack_turn()
 	if hp <= 0:
+		poise = 0.0
+		stagger_broken_timer = 0.0
+		_poise_regen_delay = 0.0
+		_update_poise_bar()
+		stop_hit_pose()
+		reset_hit_reaction_visuals()
 		CombatDirector.release_all(self)
-		_unregister_from_pack()
+		if pack_brain != null:
+			pack_brain.remove(self, true)
 		clear_active_telegraph()
 		set_punishable(false)
 		active_statuses.clear()
@@ -1264,8 +1948,59 @@ func apply_direct_damage(
 		_sync_combat_fx()
 		state_machine.transition_to(&"Dead")
 	else:
+		if pack_brain != null:
+			pack_brain.end_open(self)
+			pack_brain.on_hit(self, effective_dmg)
 		propagate_group_alert()
-		state_machine.transition_to(&"Hurt")
+		var protected_attack: bool = state_machine.is_in(&"Windup") or state_machine.is_in(&"Attack")
+		var interrupt: bool = HitReaction.can_interrupt(combo_stage, weighty, boss, protected_attack, was_punish, _stagger_guard > 0.0)
+		var recoil_strength: float = float(reaction["recoil"])
+		if interrupt:
+			var impulse_mult: float = 1.0
+			var dur_bonus: float = 0.0
+			if not boss:
+				match w_class:
+					"hammer":
+						impulse_mult = 1.22
+						dur_bonus = 0.045
+					"axe":
+						impulse_mult = 1.12
+						dur_bonus = 0.02
+					"spear":
+						impulse_mult = 1.06
+					"unarmed":
+						impulse_mult = 0.90
+			var hurt_dur: float = float(reaction["duration"]) + dur_bonus
+			pending_knockback = knockback_vec * float(reaction["impulse"]) * impulse_mult
+			_stagger_guard = hurt_dur + float(reaction["guard"])
+			CombatDirector.release_token(self)
+			if (combo_stage >= 3 or w_class == "hammer") and knockback_vec.length_squared() > 0.01:
+				SlashVfx.spawn_boss_dash_dust(get_parent(), global_position, hit_dir, false)
+			state_machine.transition_to(&"Hurt", {
+				"duration": hurt_dur,
+				"combo_stage": combo_stage,
+				"weapon_type": w_class,
+				"hit_dir": hit_dir,
+				"is_heavy": is_heavy,
+			})
+		var super_armor_only: bool = boss or not interrupt
+		_play_hit_recoil_post_motion(hit_dir, recoil_strength, w_class, is_heavy, super_armor_only)
+
+
+func start_hit_pose(stage: int) -> void:
+	set_pose(&"")
+	if not is_instance_valid(_pixel_rig) or _pixel_rig.use_v2_visual or _pixel_rig.skin != "bandit_melee_v7":
+		return
+	if not is_instance_valid(_hurt_pose):
+		_hurt_pose = BanditHurtPose.new()
+		_hurt_pose.name = "HitReactionPose"
+		_pixel_rig.add_child(_hurt_pose)
+	_hurt_pose.call("start", _pixel_rig, clampi(stage, 1, 3))
+
+
+func stop_hit_pose() -> void:
+	if is_instance_valid(_hurt_pose):
+		_hurt_pose.call("stop")
 
 
 func _ensure_combat_material() -> ShaderMaterial:
@@ -1291,13 +2026,17 @@ func set_telegraph_glow(active: bool) -> void:
 
 static func death_vfx_archetype(enemy_id: StringName) -> StringName:
 	match enemy_id:
-		&"shroom", &"plant", &"squeen":
+		&"cloud_pudding":
+			return &"cloud"
+		&"water_drop":
+			return &"water"
+		&"shroom", &"plant", &"squeen", &"moss_ball":
 			return &"slime"
 		&"skel":
 			return &"bone"
 		&"ghost", &"witch":
 			return &"spirit"
-		&"golem", &"golemk", &"mimic":
+		&"golem", &"golemk", &"mimic", &"living_pebble":
 			return &"stone"
 		&"golemi":
 			return &"ice_stone"
@@ -1310,6 +2049,9 @@ static func death_vfx_archetype(enemy_id: StringName) -> StringName:
 
 
 func play_death_dissolve(duration: float = 0.38) -> Tween:
+	reset_hit_reaction_visuals()
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
 	var mat: ShaderMaterial = _ensure_combat_material()
 	var is_ember: bool = data != null and data.id == &"ember_slime"
 	var is_golem_dead: bool = data != null and data.id == &"golem"
@@ -1344,7 +2086,7 @@ func _spawn_current_death_vfx() -> void:
 		SlashVfx.spawn_water_shroom_vfx(get_parent(), position, &"impact", facing)
 
 
-## --- Gerombolan 4 Jamur Air & Koordinasi Serangan Bergantian ---
+## --- Kawanan mob kecil ---
 
 func trigger_shroom_water_vfx(phase: StringName) -> void:
 	if data == null or data.id != &"shroom" or get_parent() == null:
@@ -1353,198 +2095,66 @@ func trigger_shroom_water_vfx(phase: StringName) -> void:
 	SlashVfx.spawn_water_shroom_vfx(get_parent(), position, phase, d)
 
 
-func _spawn_shroom_pack_if_needed() -> void:
-	if _pack_spawned or is_pack_minion or not is_inside_tree():
+func pack_size() -> int:
+	if data == null or data.is_boss:
+		return 1
+	if data.id == &"ember_slime": # bertiga hanya di medan terbuka; yang ditaruh di peta tetap seekor
+		return clampi(pack_limit, 1, 3)
+	return mini(data.pack_size, pack_limit) if pack_limit > 0 else data.pack_size
+
+
+func _gather_pack() -> void:
+	if pack_brain != null or not is_inside_tree() or hp <= 0:
 		return
-	if data == null or data.id != &"shroom" or data.is_boss:
+	if data.id == &"ember_slime":
+		# Tanpa medan api (desa, interior, arena uji) slime memakai pola lamanya, seekor saja.
+		var field: Node2D = (ResourceLoader.load(WILDFIRE_PATH) as GDScript).call(&"find_for", self) as Node2D
+		if field != null and int(field.call(&"kind_at", global_position)) != 0:
+			PackBrain.gather(self, pack_size(), (ResourceLoader.load(EMBER_BRAIN_PATH) as GDScript).new(field) as RefCounted)
 		return
-	var parent: Node = get_parent()
-	if parent == null:
+	if data.id in BANDIT_IDS:
+		(ResourceLoader.load(BANDIT_BRAIN_PATH) as GDScript).call(&"muster", self)
 		return
-	_pack_spawned = true
-
-	var pid: StringName = StringName("shroom_pack_%d" % _next_pack_seq)
-	_next_pack_seq += 1
-	pack_id = pid
-	pack_slot = 0
-
-	var base_pos: Vector2 = position
-	position = base_pos + SHROOM_PACK_OFFSETS[0]
-	home_pos = global_position
-
-	var members: Array[EnemyBase] = [self]
-	var scene_res: PackedScene = ResourceLoader.load(ENEMY_BASE_SCENE_PATH) as PackedScene
-	if scene_res != null:
-		for i: int in range(1, SHROOM_PACK_SIZE):
-			var sib: EnemyBase = scene_res.instantiate() as EnemyBase
-			if sib == null:
-				continue
-			sib.name = "%s_Pack%d" % [name, i]
-			sib.data = data
-			sib.is_pack_minion = true
-			sib.pack_id = pid
-			sib.pack_slot = i
-			sib.position = base_pos + SHROOM_PACK_OFFSETS[i]
-			parent.add_child(sib)
-			sib.home_pos = sib.global_position
-			members.append(sib)
-
-	_pack_states[pid] = {
-		"members": members,
-		"turn_idx": 0,
-		"active": null,
-		"next_ready_ms": 0,
-	}
+	pack_brain = PackBrain.gather(self, pack_size()) as PackBrain
 
 
-func _prune_pack_members(st: Dictionary) -> Array[EnemyBase]:
-	var raw_members: Array = st.get("members", [])
-	var alive: Array[EnemyBase] = []
-	for m: Variant in raw_members:
-		var eb: EnemyBase = m as EnemyBase
-		if eb == null or not is_instance_valid(eb) or not eb.is_inside_tree():
-			continue
-		if eb.hp <= 0 or (eb.state_machine != null and eb.state_machine.is_in(&"Dead")):
-			continue
-		alive.append(eb)
-	st["members"] = alive
-	var active_eb: EnemyBase = st.get("active", null) as EnemyBase
-	if active_eb != null and (not is_instance_valid(active_eb) or not alive.has(active_eb)):
-		st["active"] = null
-	if alive.is_empty():
-		_pack_states.erase(pack_id)
-	else:
-		st["turn_idx"] = int(st.get("turn_idx", 0)) % alive.size()
-	return alive
+## --- Pose dan akhir pertarungan bandit ---
+
+func _ensure_pose() -> Sprite2D:
+	var script: GDScript = ResourceLoader.load(BANDIT_POSE_PATH) as GDScript
+	if not is_instance_valid(_pose) and is_instance_valid(_pixel_rig) and script.call(&"has_atlas", _pixel_rig):
+		_pose = script.new() as Sprite2D
+		_pose.name = "BanditPose"
+		_pose.call(&"setup", self, _pixel_rig)
+		_pixel_rig.add_child(_pose)
+	return _pose
 
 
-func _unregister_from_pack() -> void:
-	if String(pack_id).is_empty() or not _pack_states.has(pack_id):
+func set_pose(mode: StringName) -> void:
+	if mode == &"" and not is_instance_valid(_pose):
 		return
-	var st: Dictionary = _pack_states[pack_id]
-	var was_active: bool = (st.get("active", null) == self)
-	var raw_members: Array = st.get("members", [])
-	raw_members.erase(self)
-	st["members"] = raw_members
-	if was_active:
-		st["active"] = null
-		st["next_ready_ms"] = Time.get_ticks_msec() + SHROOM_PACK_TURN_GAP_MS
-	_prune_pack_members(st)
+	if mode != &"":
+		stop_hit_pose()
+	if _ensure_pose() != null:
+		_pose.call(&"set_mode", mode)
 
 
-func has_pack_coordination() -> bool:
-	return not String(pack_id).is_empty() and _pack_states.has(pack_id)
+func is_kneeling() -> bool:
+	return is_instance_valid(_pose) and bool(_pose.call(&"is_kneeling"))
 
 
-func get_pack_members() -> Array[EnemyBase]:
-	if not has_pack_coordination():
-		return []
-	var st: Dictionary = _pack_states[pack_id]
-	return _prune_pack_members(st)
-
-
-func alert_pack_members() -> void:
-	if not has_pack_coordination():
-		return
-	var alive: Array[EnemyBase] = get_pack_members()
-	for eb: EnemyBase in alive:
-		if eb == self or eb.state_machine == null:
-			continue
-		if eb.state_machine.is_in(&"Idle") or eb.state_machine.is_in(&"Patrol"):
-			eb.state_machine.transition_to(&"Chase")
-
-
-func can_start_pack_attack() -> bool:
-	if not has_pack_coordination():
-		return true
-	var st: Dictionary = _pack_states[pack_id]
-	var alive: Array[EnemyBase] = _prune_pack_members(st)
-	if alive.is_empty():
-		return true
-	var active_eb: EnemyBase = st.get("active", null) as EnemyBase
-	if active_eb != null and active_eb != self:
+## Bandit tidak mati: ia berlutut atau kabur, lalu pergi. false = pakai larut biasa.
+func begin_yield() -> bool:
+	if data == null or data.id not in BANDIT_IDS or has_meta(&"ch1b_raid_slaver") or _ensure_pose() == null:
 		return false
-	if Time.get_ticks_msec() < int(st.get("next_ready_ms", 0)):
-		return false
-	var idx: int = int(st.get("turn_idx", 0)) % alive.size()
-	if alive[idx] == self:
-		return true
-	# Jika pemegang giliran saat ini jauh dari pemain, geser giliran agar gerombolan tidak macet
-	var pl: Node2D = find_player()
-	if pl != null and is_instance_valid(pl) and data != null:
-		var holder: EnemyBase = alive[idx]
-		var max_wait_dist: float = data.attack_range * 1.75
-		if holder.global_position.distance_to(pl.global_position) > max_wait_dist:
-			var self_idx: int = alive.find(self)
-			if self_idx >= 0:
-				st["turn_idx"] = self_idx
-				return true
-	return false
-
-
-func claim_pack_turn() -> bool:
-	if not has_pack_coordination():
-		return true
-	var st: Dictionary = _pack_states[pack_id]
-	var alive: Array[EnemyBase] = _prune_pack_members(st)
-	if alive.is_empty():
-		return true
-	var active_eb: EnemyBase = st.get("active", null) as EnemyBase
-	if active_eb != null and active_eb != self:
-		return false
-	st["active"] = self
-	var self_idx: int = alive.find(self)
-	if self_idx >= 0:
-		st["turn_idx"] = self_idx
-	alert_pack_members()
+	stop_hit_pose()
+	_pose.call(&"finish", &"flee" if yield_mode == &"flee" else &"kneel", yield_hold)
 	return true
 
 
-func release_pack_turn() -> void:
-	if not has_pack_coordination():
-		return
-	var st: Dictionary = _pack_states[pack_id]
-	if st.get("active", null) != self:
-		return
-	st["active"] = null
-	var alive: Array[EnemyBase] = _prune_pack_members(st)
-	if not alive.is_empty():
-		var cur_idx: int = alive.find(self)
-		var next_idx: int = (cur_idx + 1) % alive.size() if cur_idx >= 0 else (int(st.get("turn_idx", 0)) + 1) % alive.size()
-		st["turn_idx"] = next_idx
-		st["next_ready_ms"] = Time.get_ticks_msec() + SHROOM_PACK_TURN_GAP_MS
-
-
-func get_pack_wait_velocity(player_pos: Vector2) -> Vector2:
-	var spd: float = effective_speed()
-	if spd <= 0.0:
-		return Vector2.ZERO
-	var from_player: Vector2 = global_position - player_pos
-	var dist: float = from_player.length()
-	var radial: Vector2 = from_player / maxf(dist, 0.01)
-	var ideal_dist: float = (data.attack_range * 1.15) if data != null else 54.0
-	var vel: Vector2 = Vector2.ZERO
-	if dist < ideal_dist - 8.0:
-		vel += radial * spd * 0.65
-	elif dist > ideal_dist + 10.0:
-		vel -= radial * spd * 0.75
-	# Mengitari perlahan sesuai slot gerombolan sambil menunggu giliran seruduk
-	var orbit_sign: float = 1.0 if (pack_slot % 2 == 0) else -1.0
-	var tangent: Vector2 = Vector2(-radial.y, radial.x) * orbit_sign
-	vel += tangent * spd * 0.42
-	# Pisahkan sedikit antar-jamur dalam gerombolan agar tidak menumpuk di 1 piksel
-	var sep: Vector2 = Vector2.ZERO
-	for eb: EnemyBase in get_pack_members():
-		if eb == self:
-			continue
-		var diff: Vector2 = global_position - eb.global_position
-		var d_sib: float = diff.length()
-		if d_sib > 0.01 and d_sib < 24.0:
-			sep += (diff / d_sib) * ((24.0 - d_sib) / 24.0) * spd * 1.15
-	vel += sep
-	if vel.length() > spd * 0.85:
-		vel = vel.normalized() * spd * 0.85
-	return vel
+func get_pack_members() -> Array[EnemyBase]:
+	var none: Array[EnemyBase] = []
+	return pack_brain.living() if pack_brain != null else none
 
 
 func _set_shader_flash(v: float) -> void:
@@ -1587,7 +2197,8 @@ func get_alert_radius() -> float:
 
 
 func propagate_group_alert() -> void:
-	alert_pack_members()
+	if pack_brain != null:
+		pack_brain.alert(self)
 	CombatDirector.propagate_alert(self, get_alert_radius())
 
 
@@ -1625,44 +2236,192 @@ func steer_direction(
 	return _steer_dir
 
 
-func _flash_white() -> void:
+## 2-frame white flash kontras tinggi tepat di frame kontak (solid 1.0 lalu padam tegas).
+func _flash_white(is_heavy: bool = false) -> void:
 	if get_tree() == null:
 		return
 	var mat: ShaderMaterial = _ensure_combat_material()
+	mat.set_shader_parameter(&"flash_color", Color(1.0, 0.99, 0.92, 1.0) if is_heavy else Color(1.0, 1.0, 1.0, 1.0))
 	mat.set_shader_parameter(&"flash_amount", 1.0)
 	if _rig != null and _pixel_rig == null and is_instance_valid(_rig) and _rig.has_method(&"flash_white"):
 		_rig.call(&"flash_white", _rig)
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
+	# Tahan putih murni 2 frame (60fps = ~0.034 dtk; heavy ~0.044 dtk), lalu turun tajam tanpa lembek.
+	var hold_sec: float = 0.044 if is_heavy else 0.034
 	_flash_tween = create_tween()
-	_flash_tween.tween_interval(0.055)
-	_flash_tween.tween_method(_set_shader_flash, 1.0, 0.0, 0.06)
+	_flash_tween.tween_interval(hold_sec)
+	_flash_tween.tween_method(_set_shader_flash, 1.0, 0.0, 0.024)
 
 
-## Post-motion benturan terarah (squash-stretch searah vektor tebasan + pantulan pegas ala Dimraeth).
-func _play_hit_recoil_post_motion(hit_dir: Vector2, is_heavy: bool) -> void:
-	if get_tree() == null or sprite == null or not is_instance_valid(sprite):
-		return
+## Reset bersih transform visual reaksi kena (posisi, skala, rotasi) agar tidak pernah nyangkut miring.
+func reset_hit_reaction_visuals() -> void:
 	if _recoil_tween != null and _recoil_tween.is_valid():
 		_recoil_tween.kill()
-	var base_sc: Vector2 = sprite.scale
-	var mag_x: float = absf(base_sc.x) if absf(base_sc.x) > 0.01 else 1.0
-	var mag_y: float = absf(base_sc.y) if absf(base_sc.y) > 0.01 else 1.0
-	var sx_sign: float = -1.0 if base_sc.x < 0.0 else 1.0
-	var sy_sign: float = -1.0 if base_sc.y < 0.0 else 1.0
-	var horiz: bool = absf(hit_dir.x) >= absf(hit_dir.y)
-	var sq_a: float = 0.78 if is_heavy else 0.84
-	var st_a: float = 1.24 if is_heavy else 1.16
-	var squash_v: Vector2 = Vector2(
-		sx_sign * mag_x * (sq_a if horiz else st_a),
-		sy_sign * mag_y * (st_a if horiz else sq_a)
+	_recoil_tween = null
+	if is_instance_valid(_recoil_target):
+		_recoil_target.position = _recoil_rest
+		_recoil_target.scale = _recoil_rest_scale
+		_recoil_target.rotation = _recoil_rest_rot
+	_recoil_target = null
+	_recoil_offset = Vector2.ZERO
+	_recoil_bounce_y = 0.0
+	_recoil_scale_mult = Vector2.ONE
+
+
+func _reset_hit_recoil() -> void:
+	reset_hit_reaction_visuals()
+
+
+func _apply_hit_reaction_transform() -> void:
+	if not is_instance_valid(_recoil_target):
+		return
+	var foot_comp_y: float = 0.0
+	if _recoil_target == _pixel_rig:
+		foot_comp_y = (1.0 - _recoil_scale_mult.y) * 14.0 * absf(_recoil_rest_scale.y)
+	var total_off: Vector2 = _recoil_offset + Vector2(0.0, -_recoil_bounce_y + foot_comp_y)
+	_recoil_target.position = _recoil_rest + total_off.round()
+	_recoil_target.scale = Vector2(
+		_recoil_rest_scale.x * _recoil_scale_mult.x,
+		_recoil_rest_scale.y * _recoil_scale_mult.y
 	)
-	var rebound_v: Vector2 = Vector2(
-		sx_sign * mag_x * (1.10 if horiz else 0.92),
-		sy_sign * mag_y * (0.92 if horiz else 1.10)
-	)
-	var rest_v: Vector2 = Vector2(sx_sign * mag_x, sy_sign * mag_y)
-	sprite.scale = squash_v
+
+
+func _set_hit_recoil(offset: Vector2) -> void:
+	_recoil_offset = offset
+	_apply_hit_reaction_transform()
+
+
+func _set_hit_scale_mult(mult: Vector2) -> void:
+	_recoil_scale_mult = mult
+	_apply_hit_reaction_transform()
+
+
+func _set_hit_bounce_y(lift_px: float) -> void:
+	_recoil_bounce_y = lift_px
+	_apply_hit_reaction_transform()
+
+
+func _play_hit_recoil_post_motion(
+	hit_dir: Vector2,
+	strength: float,
+	weapon_type: String = "",
+	is_heavy: bool = false,
+	super_armor_only: bool = false
+) -> void:
+	if get_tree() == null:
+		return
+	reset_hit_reaction_visuals()
+	_recoil_target = _pixel_rig if is_instance_valid(_pixel_rig) else (_rig if is_instance_valid(_rig) else sprite)
+	if not is_instance_valid(_recoil_target):
+		return
+	_recoil_rest = _recoil_target.position
+	_recoil_rest_scale = _recoil_target.scale
+	_recoil_rest_rot = _recoil_target.rotation
+
+	var dir_n: Vector2 = hit_dir.normalized() if hit_dir.length_squared() > 0.001 else Vector2.RIGHT
+	var w_class: String = Hitbox.normalize_weapon_type(weapon_type) if not weapon_type.strip_edges().is_empty() else "sword"
+	var tilt_sign: float = 1.0 if dir_n.x > 0.1 else (-1.0 if dir_n.x < -0.1 else (1.0 if facing.x < 0.0 else -1.0))
+
+	# Profil squash & stretch, micro-tilt, mini-bounce vertikal, dan bobot recoil per kelas senjata.
+	var squash_peak: Vector2 = Vector2(1.12, 0.90)
+	var rebound_scale: Vector2 = Vector2(0.95, 1.05)
+	var tilt_peak: float = 0.11 * tilt_sign
+	var bounce_h: float = 0.0
+	var recoil_mult: float = 1.0
+	var t1: float = 0.065
+	var t2: float = 0.075
+
+	match w_class:
+		"unarmed":
+			squash_peak = Vector2(0.82, 1.18) if is_heavy else Vector2(0.88, 1.13)
+			rebound_scale = Vector2(1.06, 0.95)
+			tilt_peak = (0.13 if is_heavy else 0.085) * tilt_sign
+			bounce_h = 3.5 if is_heavy else 0.0
+			recoil_mult = 0.92
+			t1 = 0.052
+			t2 = 0.058
+		"sword":
+			squash_peak = Vector2(1.18, 0.85) if is_heavy else Vector2(1.12, 0.90)
+			rebound_scale = Vector2(0.94, 1.06)
+			tilt_peak = (0.16 if is_heavy else 0.105) * tilt_sign
+			bounce_h = 4.0 if is_heavy else 0.0
+			recoil_mult = 1.0
+			t1 = 0.062
+			t2 = 0.070
+		"spear":
+			var horiz_thrust: bool = absf(dir_n.x) >= absf(dir_n.y)
+			if horiz_thrust:
+				squash_peak = Vector2(1.24, 0.82) if is_heavy else Vector2(1.17, 0.86)
+				rebound_scale = Vector2(0.93, 1.06)
+			else:
+				squash_peak = Vector2(0.82, 1.22) if is_heavy else Vector2(0.87, 1.15)
+				rebound_scale = Vector2(1.06, 0.94)
+			tilt_peak = (0.12 if is_heavy else 0.08) * tilt_sign
+			bounce_h = 3.5 if is_heavy else 0.0
+			recoil_mult = 1.18
+			t1 = 0.058
+			t2 = 0.064
+		"axe":
+			squash_peak = Vector2(1.28, 0.76) if is_heavy else Vector2(1.21, 0.82)
+			rebound_scale = Vector2(0.92, 1.09)
+			tilt_peak = (0.20 if is_heavy else 0.145) * tilt_sign
+			bounce_h = 5.5 if is_heavy else 2.5
+			recoil_mult = 1.28
+			t1 = 0.075
+			t2 = 0.085
+		"hammer":
+			squash_peak = Vector2(1.36, 0.68) if is_heavy else Vector2(1.28, 0.74)
+			rebound_scale = Vector2(0.86, 1.16)
+			tilt_peak = (0.19 if is_heavy else 0.135) * tilt_sign
+			bounce_h = 8.5 if is_heavy else 5.5
+			recoil_mult = 1.32
+			t1 = 0.088
+			t2 = 0.095
+
+	# Bos / super armor: hanya micro-squash visual + sentakan minim tanpa mematahkan postur/pola bos.
+	if super_armor_only:
+		squash_peak = Vector2.ONE.lerp(squash_peak, 0.34)
+		rebound_scale = Vector2.ONE.lerp(rebound_scale, 0.30)
+		tilt_peak = clampf(tilt_peak * 0.22, -0.035, 0.035)
+		bounce_h = 0.0
+		recoil_mult = minf(recoil_mult, 0.65)
+		t1 = minf(t1, 0.055)
+		t2 = minf(t2, 0.060)
+
+	var offset: Vector2 = dir_n * (strength * recoil_mult)
+	if super_armor_only and offset.length() > 1.5:
+		offset = offset.normalized() * 1.5
+	var mid_offset: Vector2 = offset * 0.25 if bounce_h > 0.1 else -offset * 0.25
+
+	# Terapkan pose benturan instan di frame kontak
+	_recoil_offset = offset
+	_recoil_scale_mult = squash_peak
+	_recoil_bounce_y = 0.0
+	_recoil_target.rotation = _recoil_rest_rot + tilt_peak
+	_apply_hit_reaction_transform()
+
 	_recoil_tween = create_tween()
-	_recoil_tween.tween_property(sprite, ^"scale", rebound_v, 0.075).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_recoil_tween.tween_property(sprite, ^"scale", rest_v, 0.085).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_recoil_tween.set_parallel(true)
+	_recoil_tween.tween_method(_set_hit_recoil, offset, mid_offset, t1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_recoil_tween.tween_method(_set_hit_scale_mult, squash_peak, rebound_scale, t1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_recoil_tween.tween_property(_recoil_target, "rotation", _recoil_rest_rot - tilt_peak * 0.22, t1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if bounce_h > 0.1:
+		_recoil_tween.tween_method(_set_hit_bounce_y, 0.0, bounce_h, t1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	_recoil_tween.chain()
+	if bounce_h > 0.1:
+		var land_squash: Vector2 = Vector2(1.09, 0.92)
+		_recoil_tween.tween_method(_set_hit_recoil, mid_offset, Vector2.ZERO, t2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_recoil_tween.tween_method(_set_hit_bounce_y, bounce_h, 0.0, t2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_recoil_tween.tween_method(_set_hit_scale_mult, rebound_scale, land_squash, t2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_recoil_tween.tween_property(_recoil_target, "rotation", _recoil_rest_rot, t2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_recoil_tween.chain()
+		_recoil_tween.tween_method(_set_hit_scale_mult, land_squash, Vector2.ONE, 0.048).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	else:
+		_recoil_tween.tween_method(_set_hit_recoil, mid_offset, Vector2.ZERO, t2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_recoil_tween.tween_method(_set_hit_scale_mult, rebound_scale, Vector2.ONE, t2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_recoil_tween.tween_property(_recoil_target, "rotation", _recoil_rest_rot, t2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+	_recoil_tween.chain()
+	_recoil_tween.tween_callback(reset_hit_reaction_visuals)

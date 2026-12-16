@@ -3,7 +3,8 @@ extends Control
 ## Buku resep & dapur memasak hangat 2-kolom bergaya kayu-perkamen Fields of Mistria + Eastward.
 ## Terbuka saat berinteraksi dengan perapian Rumah Arka, api unggun perjalanan, atau Dapur Herbal Klinik.
 
-const SEAL_CLOSE_TEX: Texture2D = preload("res://assets/art/ui/seal_close.png")
+const SEAL_CLOSE_TEX: Texture2D = preload("res://assets/art/ui/ivory_hud/ivory_btn_close.png")
+const TWEEN_DUR: float = 0.14
 const MEAL_ICONS: Dictionary = {
 	&"camp_tea": preload("res://assets/art/ui/ic_meal_camp_tea.png"),
 	&"honey_fish": preload("res://assets/art/ui/ic_meal_honey_fish.png"),
@@ -40,7 +41,11 @@ var _detail_card: PanelContainer = null
 var _detail_icon: TextureRect = null
 var _detail_name: Label = null
 var _detail_buff_name: Label = null
+var _detail_scroll: ScrollContainer = null
 var _detail_effects: Label = null
+var _detail_lore_box: PanelContainer = null
+var _detail_origin: Label = null
+var _detail_flavor_note: Label = null
 var _detail_ingredients_box: VBoxContainer = null
 var _detail_overwrite_label: Label = null
 var _detail_cook_btn: Button = null
@@ -174,9 +179,9 @@ func _cache_compact_styles() -> void:
 			dup_sb.content_margin_top = 3.0 if st == "pressed" else 2.0
 			dup_sb.content_margin_bottom = 1.0 if st == "pressed" else 2.0
 			_compact_btn_styles[st] = dup_sb
-	_card_style_normal = _make_compact_panel_sb("ParchmentPanel", 4.0, 3.0)
-	_card_style_sel = _make_compact_panel_sb("SlotPanel", 4.0, 3.0)
-	_banner_style = _make_compact_panel_sb("ParchmentPanel", 5.0, 3.0)
+	_card_style_normal = _make_compact_panel_sb("ParchmentPanel", 10.0, 5.0)
+	_card_style_sel = _make_compact_panel_sb("SlotPanel", 10.0, 5.0)
+	_banner_style = _make_compact_panel_sb("ParchmentPanel", 10.0, 5.0)
 
 
 func _make_compact_panel_sb(variation: String, pad_x: float, pad_y: float) -> StyleBox:
@@ -291,7 +296,7 @@ func _build_ui() -> void:
 	d_card.set_card_padding(6.0, 4.0)
 	_detail_card = d_card
 	_detail_card.name = "DetailCard"
-	_detail_card.custom_minimum_size = Vector2(176.0, 0.0)
+	_detail_card.custom_minimum_size = Vector2(190.0, 0.0)
 	_detail_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_hb.add_child(_detail_card)
 
@@ -338,11 +343,23 @@ func _build_ui() -> void:
 	det_div.dot_seed = 73
 	det_vb.add_child(det_div)
 
+	_detail_scroll = ScrollContainer.new()
+	_detail_scroll.name = "DetailScroll"
+	_detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	det_vb.add_child(_detail_scroll)
+
+	var det_body_vb: VBoxContainer = VBoxContainer.new()
+	det_body_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	det_body_vb.add_theme_constant_override(&"separation", 3)
+	_detail_scroll.add_child(det_body_vb)
+
 	var eff_box: PanelContainer = PanelContainer.new()
 	eff_box.theme_type_variation = &"ParchmentPanel"
 	if _card_style_normal != null:
 		eff_box.add_theme_stylebox_override(&"panel", _card_style_normal)
-	det_vb.add_child(eff_box)
+	det_body_vb.add_child(eff_box)
 
 	_detail_effects = Label.new()
 	_detail_effects.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -352,12 +369,36 @@ func _build_ui() -> void:
 	_detail_effects.add_theme_constant_override(&"line_spacing", 1)
 	eff_box.add_child(_detail_effects)
 
+	_detail_lore_box = PanelContainer.new()
+	_detail_lore_box.name = "CulinaryLoreBox"
+	_detail_lore_box.theme_type_variation = &"ParchmentPanel"
+	if _card_style_normal != null:
+		_detail_lore_box.add_theme_stylebox_override(&"panel", _card_style_normal)
+	det_body_vb.add_child(_detail_lore_box)
+
+	var lore_vb: VBoxContainer = VBoxContainer.new()
+	lore_vb.add_theme_constant_override(&"separation", 1)
+	_detail_lore_box.add_child(lore_vb)
+
+	_detail_origin = Label.new()
+	_detail_origin.name = "MealOriginLabel"
+	_detail_origin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_origin.add_theme_constant_override(&"line_spacing", 0)
+	_detail_origin.add_theme_color_override(&"font_color", COL_GOLD_INK)
+	lore_vb.add_child(_detail_origin)
+
+	_detail_flavor_note = Label.new()
+	_detail_flavor_note.name = "MealFlavorNote"
+	_detail_flavor_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_flavor_note.add_theme_constant_override(&"line_spacing", 1)
+	_detail_flavor_note.add_theme_color_override(&"font_color", COL_MUTED)
+	lore_vb.add_child(_detail_flavor_note)
+
 	var ing_box: PanelContainer = PanelContainer.new()
 	ing_box.theme_type_variation = &"ParchmentPanel"
-	ing_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if _card_style_normal != null:
 		ing_box.add_theme_stylebox_override(&"panel", _card_style_normal)
-	det_vb.add_child(ing_box)
+	det_body_vb.add_child(ing_box)
 
 	_detail_ingredients_box = VBoxContainer.new()
 	_detail_ingredients_box.add_theme_constant_override(&"separation", 2)
@@ -375,7 +416,7 @@ func _build_ui() -> void:
 
 	_detail_cook_btn = Button.new()
 	_detail_cook_btn.custom_minimum_size = Vector2(0.0, 21.0)
-	_detail_cook_btn.focus_mode = Control.FOCUS_NONE
+	_detail_cook_btn.focus_mode = Control.FOCUS_ALL
 	_detail_cook_btn.text = tr("ui_cook_action")
 	_detail_cook_btn.clip_text = true
 	_detail_cook_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -419,13 +460,14 @@ func _build_ui() -> void:
 	seal_btn.name = "CloseBtn"
 	seal_btn.position = Vector2(418.0, 5.0)
 	seal_btn.size = Vector2(20.0, 20.0)
-	seal_btn.focus_mode = Control.FOCUS_NONE
+	seal_btn.focus_mode = Control.FOCUS_ALL
 	seal_btn.texture_normal = SEAL_CLOSE_TEX
 	seal_btn.stretch_mode = TextureButton.STRETCH_KEEP_CENTERED
 	seal_btn.tooltip_text = tr("ui_close")
 	seal_btn.pressed.connect(_close)
 	_root_panel.add_child(seal_btn)
 	_close_btn = seal_btn
+	_setup_close_button_feedback()
 	GrimoireOrnaments.attach_panel_vines(_root_panel, _panel, true)
 
 
@@ -473,13 +515,21 @@ func _can_open_modal() -> bool:
 		var ts: CanvasItem = ui_layer.get_node_or_null(^"TitleScreen") as CanvasItem
 		if ts != null and ts.visible:
 			return false
+		var sm: Node = ui_layer.get_node_or_null(^"StoryManager")
+		if sm != null:
+			var cm: CanvasItem = sm.get(&"_choice_modal") as CanvasItem
+			if cm != null and cm.visible:
+				return false
 	return true
 
 
 func _on_cooking_requested(station_title_key: String) -> void:
 	if not _can_open_modal():
 		return
-	_title_label.text = tr(station_title_key) if not station_title_key.is_empty() else tr("ui_cook_campfire_title")
+	var title_txt: String = tr(station_title_key) if not station_title_key.is_empty() else ""
+	if title_txt.is_empty() or (title_txt == station_title_key and not station_title_key.contains(" ")):
+		title_txt = tr("ui_cook_campfire_title")
+	_title_label.text = title_txt
 	_selected_idx = 0
 	visible = true
 	if get_tree() != null:
@@ -487,42 +537,86 @@ func _on_cooking_requested(station_title_key: String) -> void:
 	if AudioService.ref != null:
 		AudioService.ref.play_ui_id(&"ui_click")
 	_rebuild()
-	if DisplayServer.get_name() != "headless" and is_inside_tree():
-		_play_open_tween()
+	_refresh_close_btn_visual()
+	_focus_primary_control()
+	_play_open_tween()
 
 
 func _play_open_tween() -> void:
 	if _open_tween != null and _open_tween.is_valid():
 		_open_tween.kill()
+		_open_tween = null
 	if _root_panel == null:
 		return
-	var sz: Vector2 = _root_panel.size if _root_panel.size.x > 0.0 else _root_panel.custom_minimum_size
+	var sz: Vector2 = _root_panel.size if (_root_panel.size.x > 0.0 and _root_panel.size.y > 0.0) else _root_panel.custom_minimum_size
 	_root_panel.pivot_offset = sz * 0.5
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		_root_panel.scale = Vector2.ONE
+		_root_panel.modulate.a = 1.0
+		return
 	_root_panel.scale = Vector2(0.95, 0.95)
 	_root_panel.modulate.a = 0.0
 	_open_tween = create_tween()
 	_open_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_open_tween.set_parallel(true)
-	_open_tween.tween_property(_root_panel, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_open_tween.tween_property(_root_panel, "modulate:a", 1.0, 0.12)
+	_open_tween.tween_property(_root_panel, "scale", Vector2.ONE, TWEEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_open_tween.tween_property(_root_panel, "modulate:a", 1.0, TWEEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _close() -> void:
-	if not visible:
-		return
-	if AudioService.ref != null:
-		AudioService.ref.play_ui_id(&"ui_click")
 	if _open_tween != null and _open_tween.is_valid():
 		_open_tween.kill()
 		_open_tween = null
 	if _root_panel != null:
 		_root_panel.scale = Vector2.ONE
 		_root_panel.modulate = Color.WHITE
+	_refresh_close_btn_visual()
+	if not visible:
+		return
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
 	_list_layout_ready = false
 	_pending_scroll = false
 	visible = false
 	if get_tree() != null:
 		get_tree().paused = false
+
+
+func _setup_close_button_feedback() -> void:
+	if _close_btn == null:
+		return
+	_close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_close_btn.mouse_entered.connect(_refresh_close_btn_visual)
+	_close_btn.mouse_exited.connect(_refresh_close_btn_visual)
+	_close_btn.focus_entered.connect(_refresh_close_btn_visual)
+	_close_btn.focus_exited.connect(_refresh_close_btn_visual)
+	_close_btn.button_down.connect(_refresh_close_btn_visual)
+	_close_btn.button_up.connect(_refresh_close_btn_visual)
+	_refresh_close_btn_visual()
+
+
+func _refresh_close_btn_visual() -> void:
+	if _close_btn == null:
+		return
+	var sz: Vector2 = _close_btn.size if (_close_btn.size.x > 0.0 and _close_btn.size.y > 0.0) else Vector2(20.0, 20.0)
+	_close_btn.pivot_offset = sz * 0.5
+	if _close_btn.button_pressed:
+		_close_btn.modulate = Color(0.86, 0.82, 0.78, 1.0)
+		_close_btn.scale = Vector2(0.92, 0.92)
+	elif _close_btn.is_hovered() or _close_btn.has_focus():
+		_close_btn.modulate = Color(1.14, 1.10, 1.04, 1.0)
+		_close_btn.scale = Vector2(1.06, 1.06)
+	else:
+		_close_btn.modulate = Color.WHITE
+		_close_btn.scale = Vector2.ONE
+
+
+func _focus_primary_control() -> void:
+	if _detail_cook_btn != null and not _detail_cook_btn.disabled and _detail_cook_btn.focus_mode != Control.FOCUS_NONE:
+		_detail_cook_btn.grab_focus()
+		return
+	if _close_btn != null and _close_btn.focus_mode != Control.FOCUS_NONE:
+		_close_btn.grab_focus()
 
 
 func _rebuild() -> void:
@@ -687,6 +781,19 @@ func _select_meal(idx: int, play_sfx: bool = false) -> void:
 	_detail_buff_name.text = "%s%s" % [tr(str(meal.get("buff_name_key", ""))), reg_tag]
 	_detail_effects.text = format_meal_effects(meal, has_kitchen)
 
+	var origin_txt: String = CookingDatabase.origin_for(meal)
+	var flavor_txt: String = CookingDatabase.flavor_note_for(meal)
+	if _detail_origin != null:
+		_detail_origin.visible = not origin_txt.is_empty()
+		_detail_origin.text = "Asal: %s" % origin_txt
+	if _detail_flavor_note != null:
+		_detail_flavor_note.visible = not flavor_txt.is_empty()
+		_detail_flavor_note.text = flavor_txt
+	if _detail_lore_box != null:
+		_detail_lore_box.visible = (not origin_txt.is_empty()) or (not flavor_txt.is_empty())
+	if _detail_scroll != null:
+		_detail_scroll.scroll_vertical = 0
+
 	for ch: Node in _detail_ingredients_box.get_children():
 		_detail_ingredients_box.remove_child(ch)
 		ch.queue_free()
@@ -824,6 +931,9 @@ func _cook_meal(meal_id: StringName) -> void:
 	if meal.is_empty() or not CookingDatabase.consume_ingredients(gs.inventory, meal):
 		return
 	gs.apply_meal_buff(meal_id)
+	var player: Player = SceneService.ref.get_current_player() as Player if SceneService.ref != null else null
+	if player != null:
+		player.activities.start(player, "kerja2_masak", false, 1.3)
 	if AudioService.ref != null:
 		AudioService.ref.play_sfx_id(&"cook_sizzle")
 	if EventsBus.ref != null:

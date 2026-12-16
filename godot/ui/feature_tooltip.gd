@@ -2,9 +2,9 @@ class_name FeatureTooltip
 extends Control
 ## Tooltip aksi interaktif non-blocking di HUD: menampilkan instruksi singkat fitur saat pemain harus melakukannya langsung.
 
-const PANEL_WIDTH: float = 216.0
-const PANEL_TOP_Y: float = 30.0
-const PANEL_ANCHOR_X: float = 0.525
+const PANEL_WIDTH: float = 206.0
+const PANEL_TOP_Y: float = 6.0
+const PANEL_ANCHOR_X: float = 0.50
 const REDRAW_STEP: float = 1.0 / 15.0
 const FULL_MENU_NAMES: Array[StringName] = [
 	&"InventoryMenu",
@@ -13,7 +13,13 @@ const FULL_MENU_NAMES: Array[StringName] = [
 	&"WorldMapMenu",
 	&"ShopMenu",
 	&"CookingMenu",
+	&"QuestOfferModal",
+	&"CaravanModal",
+	&"DialogueBox",
+	&"TitleScreen",
 	&"QuestCard",
+	&"ComboStyleDrawer",
+	&"QuickBar",
 ]
 
 const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
@@ -23,6 +29,11 @@ const COL_RETICLE_OUTLINE: Color = Color(0.137, 0.110, 0.102, 0.92)
 
 const IC_SCROLL: Texture2D = preload("res://assets/art/ui/ic_scroll.png")
 const IC_HOLY: Texture2D = preload("res://assets/art/ui/ic_holy.png")
+const LessonDialog = preload("res://ui/tutorial_dialog.gd")
+const Lessons = preload("res://ui/tutorial_lessons.gd")
+var _lesson_dialog: Control = null
+var _current_lesson: StringName = &""
+var _help_button: Button = null
 
 
 class PixelTargetBracket extends Control:
@@ -118,10 +129,21 @@ func _ready() -> void:
 	visible = false
 	set_process(false)
 	_build_ui()
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.name = "TutorialLayer"
+	layer.layer = 18
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	_lesson_dialog = LessonDialog.new()
+	layer.add_child(_lesson_dialog)
+	_lesson_dialog.connect(&"closed", _refresh_lesson_reminder)
 	call_deferred(&"_bind_menu_visibility_watchers")
 
 
 func _exit_tree() -> void:
+	_current_lesson = &""
+	if is_instance_valid(_lesson_dialog):
+		_lesson_dialog.call("close_lesson")
 	if _show_tween != null and _show_tween.is_valid():
 		_show_tween.kill()
 	_show_tween = null
@@ -144,8 +166,11 @@ func _process(delta: float) -> void:
 			(br as PixelTargetBracket).set_bracket_alpha(alpha)
 
 
-func show_action(title_text: String, body_text: String, target_paths: Array = []) -> void:
+func show_action(title_text: String, body_text: String, target_paths: Array = [], lesson_id: StringName = &"") -> void:
 	_action_seq += 1
+	_current_lesson = &""
+	if is_lesson_open():
+		_lesson_dialog.call("close_lesson")
 	_active = true
 	_pulse_t = 0.0
 	_redraw_accum = 0.0
@@ -157,6 +182,10 @@ func show_action(title_text: String, body_text: String, target_paths: Array = []
 
 	_title_lbl.text = title_text
 	_body_lbl.text = body_text
+	_current_lesson = lesson_id
+	_help_button.visible = not Lessons.lesson(lesson_id).is_empty()
+	if _help_button.visible:
+		_title_lbl.text = "%d. %s" % [int(Lessons.lesson(lesson_id)["number"]), tr("tutorial_" + String(lesson_id) + "_title")]
 	_status_lbl.text = "Lakukan"
 	_status_lbl.add_theme_color_override(&"font_color", format_status_color(false))
 	_status_lbl.modulate = Color(1.0, 1.0, 1.0, 1.0)
@@ -182,17 +211,70 @@ func show_action(title_text: String, body_text: String, target_paths: Array = []
 		_panel.offset_top = PANEL_TOP_Y
 		_panel.offset_bottom = PANEL_TOP_Y
 		_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	if _help_button.visible:
+		_reopen_lesson()
+
+
+func _reopen_lesson() -> void:
+	if _lesson_dialog != null and _current_lesson != &"":
+		_panel.visible = false
+		_highlight_layer.visible = false
+		_lesson_dialog.call("open_lesson", _current_lesson)
+
+
+func is_lesson_open() -> bool:
+	return is_instance_valid(_lesson_dialog) and _lesson_dialog.visible
+
+
+func wait_for_lesson_close() -> void:
+	if is_lesson_open():
+		await Signal(_lesson_dialog, &"closed")
+
+
+func explain_lesson(lesson_id: StringName) -> void:
+	if _lesson_dialog == null or Lessons.lesson(lesson_id).is_empty():
+		return
+	hide_tooltip()
+	visible = true
+	_panel.visible = false
+	_highlight_layer.visible = false
+	_lesson_dialog.call("open_lesson", lesson_id)
+	await Signal(_lesson_dialog, &"closed")
+	hide_tooltip()
+
+
+func _refresh_lesson_reminder() -> void:
+	if _current_lesson == &"" or _lesson_dialog == null:
+		return
+	if not is_lesson_open():
+		_sync_menu_occlusion()
+	var input_device: String = str(_lesson_dialog.get("device"))
+	var action: String = {&"move": "move", &"interact": "interact", &"roll": "roll", &"attack": "attack", &"map": "world_map"}.get(_current_lesson, "")
+	if action.is_empty():
+		return
+	var binding: String = Lessons.binding(action, input_device)
+	if _current_lesson == &"interact":
+		var count: int = 0
+		if GameStateStore.ref != null:
+			count = int(bool(GameStateStore.ref.flags.get("prolog_berry", false))) + int(bool(GameStateStore.ref.flags.get("prolog_branch", false)))
+		_body_lbl.text = tr("tutorial_interact_objective") % [binding, count]
+	else:
+		_body_lbl.text = tr("tutorial_" + String(_current_lesson) + "_objective") % binding
 
 
 func update_action(body_text: String) -> void:
 	if _body_lbl != null:
 		_body_lbl.text = body_text
+		_refresh_lesson_reminder()
 
 
 func complete_action(done_text: String = "SELESAI!") -> void:
 	if not _active:
 		return
 	var seq: int = _action_seq
+	await wait_for_lesson_close()
+	if seq != _action_seq or not _active:
+		return
 	_status_lbl.text = done_text
 	_status_lbl.add_theme_color_override(&"font_color", format_status_color(true))
 	_status_lbl.modulate = Color(1.0, 1.0, 1.0, 1.0)
@@ -209,6 +291,11 @@ func complete_action(done_text: String = "SELESAI!") -> void:
 
 
 func hide_tooltip() -> void:
+	_action_seq += 1
+	_active = false
+	_current_lesson = &""
+	if is_instance_valid(_lesson_dialog):
+		_lesson_dialog.call("close_lesson")
 	if _show_tween != null and _show_tween.is_valid():
 		_show_tween.kill()
 	_show_tween = null
@@ -241,10 +328,10 @@ func _build_ui() -> void:
 	add_child(_panel)
 
 	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override(&"margin_left", 1)
-	margin.add_theme_constant_override(&"margin_right", 1)
-	margin.add_theme_constant_override(&"margin_top", 0)
-	margin.add_theme_constant_override(&"margin_bottom", 0)
+	margin.add_theme_constant_override(&"margin_left", 4)
+	margin.add_theme_constant_override(&"margin_right", 4)
+	margin.add_theme_constant_override(&"margin_top", 2)
+	margin.add_theme_constant_override(&"margin_bottom", 3)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(margin)
 
@@ -296,6 +383,31 @@ func _build_ui() -> void:
 	_status_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_status_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(_status_lbl)
+	_help_button = Button.new()
+	_help_button.name = "ReopenTutorial"
+	_help_button.text = "?"
+	_help_button.focus_mode = Control.FOCUS_NONE
+	_help_button.custom_minimum_size = Vector2(16, 16)
+	_help_button.add_theme_font_size_override(&"font_size", 8)
+	_help_button.tooltip_text = tr("tutorial_reopen")
+	_help_button.visible = false
+	_help_button.pressed.connect(_reopen_lesson)
+	header.add_child(_help_button)
+
+	var dismiss_btn: Button = Button.new()
+	dismiss_btn.name = "DismissTooltip"
+	dismiss_btn.text = "X"
+	dismiss_btn.focus_mode = Control.FOCUS_NONE
+	dismiss_btn.custom_minimum_size = Vector2(15, 15)
+	dismiss_btn.tooltip_text = tr("ui_close")
+	dismiss_btn.add_theme_font_size_override(&"font_size", 8)
+	dismiss_btn.add_theme_color_override(&"font_color", Color(0.95, 0.90, 0.80, 0.92))
+	dismiss_btn.add_theme_color_override(&"font_hover_color", Color(1.0, 0.72, 0.65, 1.0))
+	dismiss_btn.add_theme_stylebox_override(&"normal", StyleBoxEmpty.new())
+	dismiss_btn.add_theme_stylebox_override(&"hover", StyleBoxEmpty.new())
+	dismiss_btn.add_theme_stylebox_override(&"pressed", StyleBoxEmpty.new())
+	dismiss_btn.pressed.connect(hide_tooltip)
+	header.add_child(dismiss_btn)
 
 	_body_lbl = Label.new()
 	_body_lbl.name = "BodyLabel"
@@ -362,6 +474,12 @@ func _unbind_menu_visibility_watchers() -> void:
 
 
 func _sync_menu_occlusion() -> void:
+	if not _active or is_lesson_open():
+		if _panel != null:
+			_panel.visible = false
+		if _highlight_layer != null:
+			_highlight_layer.visible = false
+		return
 	var any_menu_open: bool = false
 	for m: CanvasItem in _watched_menus:
 		if is_instance_valid(m) and m.visible:

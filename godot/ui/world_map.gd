@@ -6,7 +6,11 @@ const COL_TOGGLE_ON: Color = Color(0.137, 0.110, 0.102, 1.0)
 const COL_TOGGLE_OFF: Color = Color(0.475, 0.430, 0.405, 1.0)
 const COL_TOGGLE_ON_HOVER: Color = Color(0.125, 0.245, 0.275, 1.0)
 const COL_TOGGLE_OFF_HOVER: Color = Color(0.285, 0.255, 0.240, 1.0)
+const MODAL_OPEN_DUR: float = 0.14
+const MODAL_OPEN_SCALE: Vector2 = Vector2(0.95, 0.95)
+const BACKDROP_COLOR: Color = Color(0.08, 0.06, 0.11, 0.56)
 
+@onready var backdrop: ColorRect = get_node_or_null("Backdrop") as ColorRect
 @onready var panel: PanelContainer = %Panel
 @onready var title_plate: PanelContainer = %TitlePlate
 @onready var title_label: Label = %TitleLabel
@@ -19,13 +23,19 @@ const COL_TOGGLE_OFF_HOVER: Color = Color(0.285, 0.255, 0.240, 1.0)
 @onready var zoom_out_btn: Button = %ZoomOutBtn
 @onready var zoom_in_btn: Button = %ZoomInBtn
 @onready var close_btn: BaseButton = %CloseBtn
+@onready var map_button: Button = %MapButton
 @onready var map_canvas: WorldMapCanvas = $Center/Panel/Margin/VBox/MapCanvas
 @onready var _legend_player_lbl: Label = $Center/Panel/Margin/VBox/LegendRow/ItemArka/Lbl
+@onready var _footer_paper: Control = get_node_or_null("Center/Panel/Margin/VBox/FooterPaper") as Control
+@onready var _legend_row: Control = get_node_or_null("Center/Panel/Margin/VBox/LegendRow") as Control
+@onready var _footer_box: Control = get_node_or_null("Center/Panel/Margin/VBox/Footer") as Control
+@onready var _info_card: PanelContainer = get_node_or_null("%InfoCard") as PanelContainer
 @onready var info_label: Label = %InfoLabel
 @onready var teleport_btn: Button = %TeleportBtn
 
 var _selected_id: StringName = &"village"
 var _selected_npc: Dictionary = {}
+var _selected_landmark: Dictionary = {}
 var _open_tween: Tween = null
 var _view_adjusted: bool = false
 
@@ -56,15 +66,20 @@ static func format_explore_summary(visited: int, total: int, is_touch: bool) -> 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
+	if backdrop != null:
+		backdrop.color = BACKDROP_COLOR
 
 	title_label.text = tr("ui_worldmap_title")
 	_refresh_player_name_labels()
 	fit_btn.text = "Penuh"
 	close_btn.tooltip_text = tr("ui_close")
+	map_button.text = tr("ui_map")
+	map_button.tooltip_text = tr("ui_close")
+	map_button.pressed.connect(_close)
 	teleport_btn.text = tr("ui_teleport")
 
 	_apply_compact_button_styles()
-	GrimoireOrnaments.attach_panel_vines(self, panel, true)
+	_configure_info_footer()
 
 	_poi_btn.pressed.connect(_on_poi_toggle_pressed)
 	_npc_btn.pressed.connect(_on_npc_toggle_pressed)
@@ -77,6 +92,7 @@ func _ready() -> void:
 	teleport_btn.pressed.connect(_on_teleport)
 	map_canvas.region_selected.connect(_on_region_selected)
 	map_canvas.npc_selected.connect(_on_npc_selected)
+	map_canvas.landmark_selected.connect(_on_landmark_selected)
 	map_canvas.pin_changed.connect(_refresh_footer)
 
 	_sync_pin_btn()
@@ -97,10 +113,12 @@ func _exit_tree() -> void:
 	_disconnect_if_connected(zoom_out_btn.pressed, _on_zoom_out_pressed)
 	_disconnect_if_connected(zoom_in_btn.pressed, _on_zoom_in_pressed)
 	_disconnect_if_connected(close_btn.pressed, _close)
+	_disconnect_if_connected(map_button.pressed, _close)
 	_disconnect_if_connected(teleport_btn.pressed, _on_teleport)
 	if map_canvas != null and is_instance_valid(map_canvas):
 		_disconnect_if_connected(map_canvas.region_selected, _on_region_selected)
 		_disconnect_if_connected(map_canvas.npc_selected, _on_npc_selected)
+		_disconnect_if_connected(map_canvas.landmark_selected, _on_landmark_selected)
 		_disconnect_if_connected(map_canvas.pin_changed, _refresh_footer)
 
 
@@ -132,10 +150,38 @@ func _apply_style_dict(btn: Button, styles: Dictionary) -> void:
 
 func _apply_compact_button_styles() -> void:
 	var toolbar_styles: Dictionary = _make_compact_button_styles(3.0, 2.0)
-	for btn: Button in [_poi_btn, _npc_btn, _pin_btn, focus_btn, fit_btn, zoom_out_btn, zoom_in_btn]:
+	for btn: Button in [_poi_btn, _npc_btn, _pin_btn, focus_btn, fit_btn, zoom_out_btn, zoom_in_btn, map_button]:
 		_apply_style_dict(btn, toolbar_styles)
 	var tp_styles: Dictionary = _make_compact_button_styles(5.0, 3.0, &"PrimaryButton")
 	_apply_style_dict(teleport_btn, tp_styles)
+
+
+func _configure_info_footer() -> void:
+	if _footer_paper != null:
+		_footer_paper.offset_top = -62.0
+	if _legend_row != null:
+		_legend_row.offset_top = -59.0
+		_legend_row.offset_bottom = -47.0
+	if _footer_box != null:
+		_footer_box.offset_top = -45.0
+		_footer_box.offset_bottom = -2.0
+	if _info_card != null:
+		_info_card.custom_minimum_size.y = 42.0
+		var base_sb: StyleBox = _info_card.get_theme_stylebox(&"panel", &"ParchmentPanel")
+		if base_sb != null:
+			var dup_sb: StyleBox = base_sb.duplicate() as StyleBox
+			dup_sb.content_margin_left = 10.0
+			dup_sb.content_margin_right = 10.0
+			dup_sb.content_margin_top = 4.0
+			dup_sb.content_margin_bottom = 4.0
+			_info_card.add_theme_stylebox_override(&"panel", dup_sb)
+	if info_label != null:
+		info_label.add_theme_font_size_override(&"font_size", 8)
+		info_label.add_theme_constant_override(&"line_spacing", 0)
+		info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_label.max_lines_visible = 3
+		info_label.clip_text = false
+		info_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 
 func _apply_toggle_tint(btn: Button, is_on: bool) -> void:
@@ -196,10 +242,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		var dlg_open: bool = DialogueBox.ref != null and DialogueBox.ref.is_open()
 		var story_blocked: bool = StoryManager.ref != null and (StoryManager.ref.is_modal_open() or StoryManager.ref.is_in_cutscene())
+		var other_menu_open: bool = false
+		var ui_layer: Node = get_parent()
+		if ui_layer != null:
+			for other_name: StringName in [&"PauseMenu", &"InventoryMenu", &"JournalMenu", &"ShopMenu", &"CookingMenu", &"CaravanModal"]:
+				var other: CanvasItem = ui_layer.get_node_or_null(NodePath(other_name)) as CanvasItem
+				if other != null and other.visible:
+					other_menu_open = true
+					break
 		if visible:
 			get_viewport().set_input_as_handled()
 			_close()
-		elif not get_tree().paused and not dlg_open and not story_blocked:
+		elif not get_tree().paused and not dlg_open and not story_blocked and not other_menu_open:
 			get_viewport().set_input_as_handled()
 			_open()
 		return
@@ -237,7 +291,7 @@ func _open() -> void:
 		cur_id = WorldLayout.id_from_path(GameStateStore.ref.current_map)
 		if not WorldLayout.is_benua_id(cur_id):
 			var found_special: bool = false
-			for m: Dictionary in WorldLayout.SPECIAL_MARKERS:
+			for m: Dictionary in WorldMapCanvas.get_all_special_markers():
 				if (m["id"] as StringName) == cur_id:
 					found_special = true
 					break
@@ -245,6 +299,7 @@ func _open() -> void:
 				cur_id = &"village"
 	_selected_id = cur_id
 	_selected_npc = {}
+	_selected_landmark = {}
 	_view_adjusted = false
 	map_canvas.set_selected_id(_selected_id)
 	map_canvas.fit_continent()
@@ -255,8 +310,7 @@ func _open() -> void:
 	_refresh_player_name_labels()
 	_refresh_explore_summary()
 	_refresh_footer()
-	if DisplayServer.get_name() != "headless" and is_inside_tree():
-		_play_open_tween()
+	_play_open_tween()
 
 
 func _deferred_fit_continent() -> void:
@@ -267,25 +321,44 @@ func _deferred_fit_continent() -> void:
 func _play_open_tween() -> void:
 	if _open_tween != null and _open_tween.is_valid():
 		_open_tween.kill()
+		_open_tween = null
 	if panel != null:
-		var p_sz: Vector2 = panel.size if panel.size.x > 0.0 else panel.custom_minimum_size
+		var p_sz: Vector2 = panel.size
+		if p_sz.x <= 0.0 or p_sz.y <= 0.0:
+			p_sz = panel.custom_minimum_size if (panel.custom_minimum_size.x > 0.0 and panel.custom_minimum_size.y > 0.0) else size
 		panel.pivot_offset = p_sz * 0.5
-		panel.scale = Vector2(0.95, 0.95)
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		if panel != null:
+			panel.scale = Vector2.ONE
+			panel.modulate.a = 1.0
+		if title_plate != null:
+			title_plate.modulate.a = 1.0
+		if close_btn != null:
+			close_btn.modulate.a = 1.0
+		if backdrop != null:
+			backdrop.modulate.a = 1.0
+		return
+	if panel != null:
+		panel.scale = MODAL_OPEN_SCALE
 		panel.modulate.a = 0.0
 	if title_plate != null:
 		title_plate.modulate.a = 0.0
 	if close_btn != null:
 		close_btn.modulate.a = 0.0
+	if backdrop != null:
+		backdrop.modulate.a = 0.0
 	_open_tween = create_tween()
 	_open_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_open_tween.set_parallel(true)
 	if panel != null:
-		_open_tween.tween_property(panel, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_open_tween.tween_property(panel, "modulate:a", 1.0, 0.12)
+		_open_tween.tween_property(panel, "scale", Vector2.ONE, MODAL_OPEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_open_tween.tween_property(panel, "modulate:a", 1.0, MODAL_OPEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if title_plate != null:
-		_open_tween.tween_property(title_plate, "modulate:a", 1.0, 0.12)
+		_open_tween.tween_property(title_plate, "modulate:a", 1.0, MODAL_OPEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if close_btn != null:
-		_open_tween.tween_property(close_btn, "modulate:a", 1.0, 0.12)
+		_open_tween.tween_property(close_btn, "modulate:a", 1.0, MODAL_OPEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if backdrop != null:
+		_open_tween.tween_property(backdrop, "modulate:a", 1.0, MODAL_OPEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _close() -> void:
@@ -303,6 +376,8 @@ func _close() -> void:
 		title_plate.modulate = Color.WHITE
 	if close_btn != null:
 		close_btn.modulate = Color.WHITE
+	if backdrop != null:
+		backdrop.modulate = Color.WHITE
 	visible = false
 	var tree: SceneTree = get_tree()
 	if tree != null:
@@ -418,6 +493,7 @@ func _on_region_selected(rid: StringName) -> void:
 		AudioService.ref.play_ui_id(&"ui_click")
 	_selected_id = rid
 	_selected_npc = {}
+	_selected_landmark = {}
 	_refresh_footer()
 
 
@@ -425,7 +501,16 @@ func _on_npc_selected(info: Dictionary) -> void:
 	if AudioService.ref != null:
 		AudioService.ref.play_ui_id(&"ui_click")
 	_selected_npc = info
+	_selected_landmark = {}
 	_selected_id = info.get("region_id", &"village") as StringName
+	_refresh_footer()
+
+
+func _on_landmark_selected(info: Dictionary) -> void:
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
+	_selected_landmark = info
+	_selected_npc = {}
 	_refresh_footer()
 
 
@@ -433,10 +518,85 @@ func _lookup_entry(rid: StringName) -> Dictionary:
 	var reg: Dictionary = WorldLayout.get_region(rid)
 	if not reg.is_empty():
 		return reg
-	for m: Dictionary in WorldLayout.SPECIAL_MARKERS:
+	for m: Dictionary in WorldMapCanvas.get_all_special_markers():
 		if (m["id"] as StringName) == rid:
 			return m
 	return {}
+
+
+static func _sanitize_ui_text(raw: String) -> String:
+	return ContinentGeography.sanitize_text(raw).replace("\u2014", "-")
+
+
+static func _compact_note(raw: String, max_chars: int) -> String:
+	var clean: String = _sanitize_ui_text(raw).strip_edges()
+	if clean.length() <= max_chars:
+		return clean
+	var cut: int = maxi(1, max_chars - 3)
+	var slice: String = clean.substr(0, cut)
+	var sp_idx: int = slice.rfind(" ")
+	if sp_idx >= int(float(cut) * 0.55):
+		slice = slice.substr(0, sp_idx)
+	return slice.strip_edges() + "..."
+
+
+static func _has_region_trade_bulletin(rid: StringName, gs: GameStateStore) -> bool:
+	if gs == null or gs.flags.is_empty() or rid == &"":
+		return false
+	for flag_key: String in CaravanTradeDatabase.BRANCH_BULLETIN_ORDER:
+		if not bool(gs.flags.get(flag_key, false)):
+			continue
+		var raw_entry: Variant = CaravanTradeDatabase.BRANCH_TRADE_BULLETINS.get(flag_key, {})
+		if not (raw_entry is Dictionary):
+			continue
+		var regions_v: Variant = (raw_entry as Dictionary).get("regions", {})
+		if regions_v is Dictionary and (regions_v as Dictionary).has(rid):
+			return true
+	return false
+
+
+static func branch_news_for_region(rid: StringName, gs: GameStateStore) -> String:
+	if gs == null or gs.flags.is_empty():
+		return ""
+	if DistrictLifeDatabase.DISTRICT_PROFILES.has(rid):
+		var dist_note: String = _sanitize_ui_text(DistrictLifeDatabase.branch_district_note(rid, gs)).strip_edges()
+		if not dist_note.is_empty():
+			return dist_note
+	if _has_region_trade_bulletin(rid, gs):
+		var trade_note: String = _sanitize_ui_text(CaravanTradeDatabase.branch_trade_bulletin(rid, gs)).strip_edges()
+		if not trade_note.is_empty():
+			return trade_note
+	return ""
+
+
+func _build_region_note_lines(rid: StringName, gs: GameStateStore) -> Dictionary:
+	var short_lines: Array[String] = []
+	var full_lines: Array[String] = []
+	var pillar_raw: String = _sanitize_ui_text(RegionCodexDatabase.pillar_note_for(rid)).strip_edges()
+	if not pillar_raw.is_empty():
+		short_lines.append("Pilar: %s" % _compact_note(pillar_raw, 92))
+		full_lines.append("Pilar: %s" % pillar_raw)
+	var cur_hour: float = gs.world_hour if gs != null else 9.0
+	var cur_rain: float = WeatherOverlay.ref.rain_intensity if WeatherOverlay.ref != null else 0.0
+	var daily_raw: String = _sanitize_ui_text(
+		LivedInPropsRig.describe_region_daily_life(rid, cur_hour, cur_rain)
+	).strip_edges()
+	if not daily_raw.is_empty():
+		short_lines.append("Suasana: %s" % _compact_note(daily_raw, 90))
+		full_lines.append("Suasana: %s" % daily_raw)
+	var branch_raw: String = branch_news_for_region(rid, gs)
+	if not branch_raw.is_empty():
+		full_lines.append("Kabar: %s" % branch_raw)
+		if DistrictLifeDatabase.DISTRICT_PROFILES.has(rid) and _has_region_trade_bulletin(rid, gs):
+			var trade_extra: String = _sanitize_ui_text(CaravanTradeDatabase.branch_trade_bulletin(rid, gs)).strip_edges()
+			if not trade_extra.is_empty() and trade_extra != branch_raw:
+				full_lines.append("Kabar Dagang: %s" % trade_extra)
+		var short_kabar: String = "Kabar: %s" % _compact_note(branch_raw, 90)
+		if short_lines.size() < 2:
+			short_lines.append(short_kabar)
+		else:
+			short_lines[1] = short_kabar
+	return {"short": short_lines, "full": full_lines}
 
 
 func _refresh_footer() -> void:
@@ -444,24 +604,37 @@ func _refresh_footer() -> void:
 	_sync_npc_btn()
 	_sync_poi_btn()
 	_refresh_explore_summary()
+	var gs: GameStateStore = GameStateStore.ref
+	if not _selected_landmark.is_empty():
+		var lm_name: String = ContinentGeography.sanitize_text(str(_selected_landmark.get("name", ""))).strip_edges()
+		var lm_desc: String = ContinentGeography.sanitize_text(str(_selected_landmark.get("description", ""))).strip_edges()
+		var lm_head: String = "%s - Landmark Benua" % lm_name
+		if lm_desc.is_empty():
+			info_label.text = lm_head
+			info_label.tooltip_text = lm_head
+		else:
+			info_label.text = "%s\n%s" % [lm_head, _compact_note(lm_desc, 175)]
+			info_label.tooltip_text = "%s\n%s" % [lm_head, lm_desc]
+		teleport_btn.disabled = true
+		return
 	var entry: Dictionary = _lookup_entry(_selected_id)
 	if entry.is_empty():
 		teleport_btn.disabled = true
-		info_label.text = tr("ui_worldmap_hint")
+		info_label.text = ContinentGeography.sanitize_text(tr("ui_worldmap_hint"))
+		info_label.tooltip_text = info_label.text
 		return
-	var gs: GameStateStore = GameStateStore.ref
 	var path: String = str(entry.get("path", ""))
-	var name_str: String = str(entry.get("name", str(_selected_id)))
+	var name_str: String = WorldMapCanvas.canonical_region_name(_selected_id, str(entry.get("name", str(_selected_id))))
 	var is_cur: bool = gs != null and gs.current_map == path
 	var is_vis: bool = gs != null and gs.visited_maps.has(path)
 	var status: String = tr("ui_current_loc") if is_cur else (tr("ui_visited") if is_vis else tr("ui_unvisited"))
-	var parts: PackedStringArray = PackedStringArray(["%s — %s" % [name_str, status]])
-	var svc: String = WorldLayout.services_for(_selected_id)
+	var parts: PackedStringArray = PackedStringArray(["%s - %s" % [name_str, status]])
+	var svc: String = ContinentGeography.sanitize_text(WorldLayout.services_for(_selected_id))
 	var quest_tag: String = ""
 	if gs != null:
 		if StoryDatabase.is_story_active(gs.story_stage) and StoryDatabase.target_region_for(gs.story_stage, gs.flags) == _selected_id:
 			var st_cur: Dictionary = StoryDatabase.get_stage_for(gs.story_stage, gs.flags)
-			quest_tag = "* Cerita: %s" % str(st_cur.get("stage_title", ""))
+			quest_tag = "* Cerita: %s" % ContinentGeography.sanitize_text(str(st_cur.get("stage_title", "")))
 		else:
 			var snap: Dictionary = gs.quest_snapshot()
 			var aq: Dictionary = QuestDatabase.active_quest_for(snap, gs.claimed_quests, gs.story_stage, gs.accepted_quests)
@@ -474,18 +647,26 @@ func _refresh_footer() -> void:
 					quest_tag = "* Misi Siap Klaim!"
 				elif QuestDatabase.target_regions_for_quest(aq["id"] as StringName, snap).has(_selected_id):
 					if active_accepted_cnt > 1:
-						quest_tag = "* Misi (%d aktif): %s" % [active_accepted_cnt, tr(String(aq["name_key"]))]
+						quest_tag = "* Misi (%d aktif): %s" % [active_accepted_cnt, ContinentGeography.sanitize_text(tr(String(aq["name_key"])))]
 					else:
-						quest_tag = "* Misi: %s" % tr(String(aq["name_key"]))
+						quest_tag = "* Misi: %s" % ContinentGeography.sanitize_text(tr(String(aq["name_key"])))
 	var block_reason: String = _teleport_block_reason(gs)
 	if not _selected_npc.is_empty():
-		var n_nm: String = str(_selected_npc.get("name", ""))
-		var n_reg: String = str(_selected_npc.get("region_name", name_str))
-		var n_act: String = str(_selected_npc.get("activity", ""))
-		var npc_txt: String = tr("ui_map_npc_footer") % [n_nm, n_reg, n_act]
+		var n_nm: String = ContinentGeography.sanitize_text(str(_selected_npc.get("name", "")))
+		var n_reg: String = ContinentGeography.sanitize_text(str(_selected_npc.get("region_name", name_str)))
+		var n_act: String = ContinentGeography.sanitize_text(str(_selected_npc.get("activity", "")))
+		var npc_txt: String = ContinentGeography.sanitize_text(tr("ui_map_npc_footer") % [n_nm, n_reg, n_act])
 		if not block_reason.is_empty():
 			npc_txt += " | %s" % block_reason
-		info_label.text = npc_txt
+		var npc_lines: PackedStringArray = PackedStringArray([npc_txt])
+		var npc_full: PackedStringArray = PackedStringArray([npc_txt])
+		var npc_notes: Dictionary = _build_region_note_lines(_selected_id, gs)
+		for ln: String in (npc_notes["short"] as Array[String]):
+			npc_lines.append(ln)
+		for fln: String in (npc_notes["full"] as Array[String]):
+			npc_full.append(fln)
+		info_label.text = "\n".join(npc_lines)
+		info_label.tooltip_text = "\n".join(npc_full)
 		teleport_btn.disabled = is_cur or not is_vis or not block_reason.is_empty()
 		return
 	if not svc.is_empty():
@@ -504,7 +685,16 @@ func _refresh_footer() -> void:
 		parts.append(quest_tag)
 	if not block_reason.is_empty():
 		parts.append(block_reason)
-	info_label.text = " | ".join(parts)
+	var header_line: String = ContinentGeography.sanitize_text(" | ".join(parts))
+	var display_lines: PackedStringArray = PackedStringArray([header_line])
+	var full_lines: PackedStringArray = PackedStringArray([header_line])
+	var reg_notes: Dictionary = _build_region_note_lines(_selected_id, gs)
+	for ln: String in (reg_notes["short"] as Array[String]):
+		display_lines.append(ln)
+	for fln: String in (reg_notes["full"] as Array[String]):
+		full_lines.append(fln)
+	info_label.text = "\n".join(display_lines)
+	info_label.tooltip_text = "\n".join(full_lines)
 	teleport_btn.disabled = is_cur or not is_vis or not block_reason.is_empty()
 
 

@@ -74,30 +74,44 @@ static func spawn_styled(
 			&"crit":
 				col = Color(1.0, 0.90, 0.28, 1.0)
 			&"heal":
-				col = Color(0.42, 0.98, 0.56, 1.0)
+				col = Color(0.68, 1.0, 0.72, 1.0)
 			&"mp":
-				col = Color(0.48, 0.88, 1.0, 1.0)
+				col = Color(0.62, 0.94, 1.0, 1.0)
 			&"player_hit":
-				col = Color(1.0, 0.36, 0.34, 1.0)
+				col = Color(1.0, 0.42, 0.38, 1.0)
 			&"level_up":
-				col = Color(1.0, 0.96, 0.52, 1.0)
+				col = Color(1.0, 0.96, 0.56, 1.0)
 			_:
 				col = Color.WHITE
+	else:
+		# Pastikan teks melayang (termasuk jurus/charge) selalu terbaca kontras di atas rumput terang.
+		var lum: float = col.r * 0.299 + col.g * 0.587 + col.b * 0.114
+		if lum < 0.72:
+			col = col.lightened(clampf((0.78 - lum) * 1.15, 0.22, 0.55))
 	popup._accent_color = col
 	popup._star_span_x = maxf(16.0, float(text_val.length()) * 3.6 + 6.0)
+
+	var outline_col: Color = Color(0.06, 0.03, 0.05, 0.96)
+	var min_w: float = maxf(72.0, float(text_val.length()) * 7.5 + 16.0)
+	var half_w: float = floorf(min_w * 0.5)
+	for off: Vector2 in [Vector2(-1.0, 0.0), Vector2(1.0, 0.0), Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(1.0, 1.0)]:
+		var olbl: Label = Label.new()
+		olbl.text = text_val
+		olbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		olbl.position = Vector2(-half_w, -8.0) + off
+		olbl.custom_minimum_size = Vector2(min_w, 16.0)
+		olbl.add_theme_font_size_override(&"font_size", 10)
+		olbl.add_theme_color_override(&"font_color", outline_col)
+		popup.add_child(olbl)
 
 	var lbl: Label = Label.new()
 	lbl.name = "NumLabel"
 	lbl.text = text_val
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.position = Vector2(-36.0, -8.0)
-	lbl.custom_minimum_size = Vector2(72.0, 16.0)
+	lbl.position = Vector2(-half_w, -8.0)
+	lbl.custom_minimum_size = Vector2(min_w, 16.0)
 	lbl.add_theme_font_size_override(&"font_size", 10)
 	lbl.add_theme_color_override(&"font_color", col)
-	lbl.add_theme_color_override(&"font_shadow_color", Color(0.024, 0.004, 0.02, 1.0))
-	lbl.add_theme_constant_override(&"shadow_offset_x", 1)
-	lbl.add_theme_constant_override(&"shadow_offset_y", 1)
-	lbl.add_theme_constant_override(&"shadow_outline_size", 1)
 	popup.add_child(lbl)
 	parent.add_child(popup)
 	popup.queue_redraw()
@@ -107,6 +121,7 @@ static func spawn_styled(
 	var fade_delay: float = 0.36 if style == &"level_up" else (0.26 if style == &"crit" else 0.18)
 
 	var tw: Tween = popup.create_tween().set_parallel(true)
+	tw.set_ignore_time_scale(true)
 	tw.tween_property(popup, "position:y", popup.position.y - rise_px, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(popup, "modulate:a", 0.0, dur - fade_delay).set_delay(fade_delay)
 
@@ -119,10 +134,14 @@ static func spawn_styled(
 	elif style == &"player_hit":
 		var base_x: float = popup.position.x
 		var shake_tw: Tween = popup.create_tween()
+		shake_tw.set_ignore_time_scale(true)
 		shake_tw.tween_property(popup, "position:x", base_x - 2.5, 0.03)
 		shake_tw.tween_property(popup, "position:x", base_x + 2.5, 0.04)
 		shake_tw.tween_property(popup, "position:x", base_x - 1.5, 0.03)
 		shake_tw.tween_property(popup, "position:x", base_x, 0.03)
+	else:
+		popup.scale = Vector2(1.12, 1.12)
+		tw.tween_property(popup, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	tw.chain().tween_callback(popup.queue_free)
 	return popup

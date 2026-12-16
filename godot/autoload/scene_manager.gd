@@ -5,6 +5,7 @@ static var ref: SceneService = null
 
 const PLAYER_SCENE_PATH: String = "res://systems/player/player.tscn"
 const TRANSITION_SHADER: Shader = preload("res://systems/world/map_transition.gdshader")
+const MAP_TERRAIN_CACHE: Script = preload("res://ui/map_terrain_cache.gd")
 
 var _player_scene: PackedScene = null
 
@@ -17,6 +18,7 @@ var _benua_world: BenuaWorld = null
 var _busy: bool = false
 var _transition_mode: int = 0
 var _transition_progress: float = 0.0
+var _last_outdoor_map_position: Vector2 = Vector2.INF
 
 
 func _enter_tree() -> void:
@@ -74,9 +76,53 @@ func get_benua_world() -> BenuaWorld:
 	return null
 
 
+## Satu acuan atlas untuk pemain benua, scene lokal/F6, dan pintu interior.
+func get_player_map_position() -> Vector2:
+	var gs: GameStateStore = GameStateStore.ref
+	var rid: StringName = WorldLayout.id_from_path(gs.current_map) if gs != null else &""
+	var player: Node2D = get_current_player()
+	if player != null and is_instance_valid(player):
+		if get_benua_world() != null and get_current_map() == get_benua_world():
+			return player.global_position
+		if WorldLayout.is_benua_id(rid):
+			var map_node: Node2D = get_current_map() as Node2D
+			var local_pos: Vector2 = map_node.to_local(player.global_position) if map_node != null else player.position
+			return Vector2(WorldLayout.get_rect(rid).position) + local_pos
+	if gs != null and gs.is_indoor:
+		var current: Node = get_current_map()
+		if current != null:
+			for child: Node in current.get_children():
+				if not child is Portal:
+					continue
+				var exit: Portal = child as Portal
+				var exterior: StringName = WorldLayout.id_from_path(exit.target_map)
+				if WorldLayout.is_benua_id(exterior):
+					var rect: Rect2i = WorldLayout.get_rect(exterior)
+					if _last_outdoor_map_position.is_finite() and Rect2(rect).has_point(_last_outdoor_map_position):
+						return _last_outdoor_map_position
+					return Vector2(rect.position) + MAP_TERRAIN_CACHE.spawn_local(exterior, exit.target_spawn_id)
+		if _last_outdoor_map_position.is_finite():
+			return _last_outdoor_map_position
+	for marker: Dictionary in WorldLayout.SPECIAL_MARKERS:
+		if marker["id"] == rid:
+			return marker["world_pos"] as Vector2
+	var gateway: StringName = WorldLayout.gateway_region(rid)
+	if gateway != rid:
+		return Vector2(WorldLayout.get_rect(gateway).position) + MAP_TERRAIN_CACHE.spawn_local(gateway, StringName("from_" + String(rid)))
+	var fallback: StringName = rid if WorldLayout.is_benua_id(rid) else &"village"
+	return Vector2(WorldLayout.get_rect(fallback).position) + (WorldLayout.get_region(fallback)["spawn_default"] as Vector2)
+
+
 func change_map(path: String, spawn_id: StringName = &"default", use_fade: bool = true) -> void:
 	if _busy or _world_root == null:
 		return
+	var hit_stop_cls: Script = HitStop
+	if hit_stop_cls.has_method(&"cancel"):
+		hit_stop_cls.call(&"cancel")
+	if DialogueBox.ref != null and DialogueBox.ref.visible:
+		DialogueBox.close_chain()
+	if GameStateStore.ref != null and not GameStateStore.ref.is_indoor:
+		_last_outdoor_map_position = get_player_map_position()
 	_busy = true
 	var tree: SceneTree = get_tree()
 	tree.paused = true
@@ -137,12 +183,14 @@ func change_map(path: String, spawn_id: StringName = &"default", use_fade: bool 
 		_busy = false
 		return
 
+	# Baca tujuan selagi fade-out berjalan, agar disk/dekompresi tidak baru
+	# dimulai setelah layar tertutup. Scene tetap dipasang pada thread utama.
 	if use_fade:
+		ResourceLoader.load_threaded_request(path)
 		await _fade_to(1.0, 0.2)
 
 	var loaded: Resource = null
 	if use_fade:
-		ResourceLoader.load_threaded_request(path)
 		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			await tree.process_frame
 		loaded = ResourceLoader.load_threaded_get(path)

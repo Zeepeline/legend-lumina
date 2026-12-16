@@ -5,6 +5,8 @@ extends Node2D
 ## - Lampu meja banker hijau zamrud, buku log terbuka + pena bulu, & jam pasir sihir cyan di meja baca
 ## - Partikel debu emas melayang di dalam sinar jendela
 ## - 4 titik baca interaktif (3 rak buku rumpun ilmu + 1 buku log peminjaman meja) dengan log peminjam terakhir
+## Isi baca: ArchiveLibraryDatabase.build_pages() lewat ReadableProp (3 rak x 4 jilid = 12 buku,
+## berputar tiap baca ulang) + build_loan_desk_pages() untuk meja pinjam harian.
 
 const BANNER_SPECS: Array[Dictionary] = [
 	{"pos": Vector2(46.0, 20.0), "cloth": Color(0.56, 0.16, 0.22, 1.0), "trim": Color(0.92, 0.76, 0.34, 1.0), "symbol": "history"},
@@ -107,14 +109,18 @@ func _spawn_archive_interactables() -> void:
 		var node_name: String = str(spec["name"])
 		if get_node_or_null(node_name) != null:
 			continue
+		var arch_id: StringName = spec["id"] as StringName
+		if not ArchiveLibraryDatabase.is_archive_id(arch_id):
+			print_verbose("ArchiveInteriorRig: id arsip tidak dikenal %s" % String(arch_id))
+			continue
 		var rp: ReadableProp = ReadableProp.new()
 		rp.name = node_name
 		rp.position = spec["pos"] as Vector2
 		rp.configure(
-			spec["id"] as StringName,
+			arch_id,
 			str(spec["title"]),
 			false,
-			PackedStringArray(["Membuka catatan Arsip Akademi Lumina..."]),
+			PackedStringArray([intro_line_for(arch_id)]),
 			"prompt_read_sign"
 		)
 		var cs: CollisionShape2D = CollisionShape2D.new()
@@ -123,6 +129,25 @@ func _spawn_archive_interactables() -> void:
 		cs.shape = sh
 		rp.add_child(cs)
 		add_child(rp)
+
+
+## Baris cadangan ReadableProp (wajib tidak kosong); halaman sebenarnya selalu dibangun
+## ArchiveLibraryDatabase saat dibaca.
+static func intro_line_for(arch_id: StringName) -> String:
+	if arch_id == &"archive_loan_desk":
+		return "Buku log peminjaman Arsip Akademi terbuka di halaman hari ini."
+	var shelf: Dictionary = ArchiveLibraryDatabase.SHELVES.get(arch_id, {}) as Dictionary
+	var books: Array = shelf.get("books", []) as Array
+	return "%s - %d jilid tersusun rapi di rak ini." % [str(shelf.get("discipline", "Arsip Akademi")), books.size()]
+
+
+## Jumlah total jilid di 3 rak rumpun ilmu (harus 12) untuk verifikasi katalog.
+static func count_catalog_books() -> int:
+	var total: int = 0
+	for spec: Dictionary in INTERACT_SPECS:
+		var shelf: Dictionary = ArchiveLibraryDatabase.SHELVES.get(spec["id"] as StringName, {}) as Dictionary
+		total += (shelf.get("books", []) as Array).size()
+	return total
 
 
 func _process(delta: float) -> void:
@@ -181,15 +206,13 @@ func _draw_wall_banners(canvas: CanvasItem) -> void:
 
 
 func _draw_desk_and_motes(canvas: CanvasItem) -> void:
-	# 1) Label pita warna kecil di tepi atas 3 rak buku agar rumpun ilmu terbaca sekilas
+	# 1) Label pita warna kecil di tepi atas 2 rak buku utara agar rumpun ilmu terbaca sekilas
 	canvas.draw_rect(Rect2(76.0, 40.0, 12.0, 3.0), Color(0.18, 0.36, 0.70, 0.95))
 	canvas.draw_rect(Rect2(78.0, 41.0, 8.0, 1.0), Color(0.96, 0.84, 0.40, 0.95))
 	canvas.draw_rect(Rect2(232.0, 40.0, 12.0, 3.0), Color(0.18, 0.50, 0.30, 0.95))
 	canvas.draw_rect(Rect2(234.0, 41.0, 8.0, 1.0), Color(0.94, 0.84, 0.42, 0.95))
-	canvas.draw_rect(Rect2(62.0, 113.0, 12.0, 3.0), Color(0.58, 0.18, 0.24, 0.95))
-	canvas.draw_rect(Rect2(64.0, 114.0, 8.0, 1.0), Color(0.94, 0.82, 0.40, 0.95))
 
-	# 2) Set meja baca tengah Arsip (ArsipTable di 160, 140 — permukaan meja sekitar y = 123..131)
+	# 2) Set meja baca tengah Arsip (ArsipTable di 160, 140 - permukaan meja sekitar y = 123..131)
 	# a. Lampu meja banker hijau zamrud dengan outline gelap 1 px (kiri meja)
 	var bx: float = 148.0
 	var by: float = 126.0

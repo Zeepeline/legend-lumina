@@ -23,7 +23,7 @@ const UI_BTN_HOVER_TEX: Texture2D = preload("res://assets/art/ui/wood_button_hov
 const UI_IC_SCROLL: Texture2D = preload("res://assets/art/ui/ic_scroll.png")
 const UI_IC_HOLY: Texture2D = preload("res://assets/art/ui/ic_holy.png")
 const MC_PIXEL_SKIN: String = "hero_arka_v7"
-const UI_HERO_MC2: Texture2D = preload("res://assets/rig/hero_arka_v7/sheet.png")
+const UI_HERO_MC2: Texture2D = preload("res://assets/art/hero/arka_idle_ref64.png")
 const UI_HERO_SLAVE: Texture2D = UI_HERO_MC2
 const COL_MODAL_DIM: Color = Color(0.024, 0.004, 0.02, 0.56)
 const COL_MODAL_INK: Color = Color(0.329, 0.098, 0.125, 1.0)
@@ -32,6 +32,9 @@ const COL_MODAL_SEL: Color = Color(0.84, 0.65, 0.28, 0.45)
 const COL_MODAL_FOCUS_GOLD: Color = Color(1.0, 0.90, 0.52, 1.0)
 const COL_BAR_WARM: Color = Color(0.024, 0.004, 0.02, 1.0)
 const NAME_MAX_LEN: int = 16
+
+## Pembicara yang punya outfit V2 sendiri (nama node di outfits.json), dipakai bila orangnya tidak ada di peta.
+const CUTSCENE_SPEAKER_NPCS: Dictionary = {"Tetua Bram": "TetuaBram", "Bu Rina": "BuRina"}
 
 const CUTSCENE_SPEAKER_SKINS: Dictionary = {
 	"Tetua Bram": "elder_bram_v7",
@@ -72,11 +75,6 @@ const RIVER_PROLOG_SPRING_POS: Vector2 = Vector2(142.0, 596.0)
 ## tutorial runs (the player starts unarmed at 35 HP; a forest archer used to kill them here).
 const PROLOG_SAFE_RADIUS: float = 460.0
 const PROLOG_SAFE_CHECK_INTERVAL: float = 0.5
-const VILLAGE_WOOD_SPOTS: Array[Vector2] = [
-	Vector2(258.0, 340.0),
-	Vector2(760.0, 510.0),
-	Vector2(612.0, 898.0),
-]
 const VILLAGE_SHACK_POS: Vector2 = Vector2(324.0, 916.0)
 const VILLAGE_MILA_POS: Vector2 = Vector2(536.0, 680.0)
 const VILLAGE_REST_POS: Vector2 = Vector2(323.0, 932.0)
@@ -92,14 +90,10 @@ const VILLAGE_INN_DOOR_POS: Vector2 = Vector2(701.0, 417.0)
 const VILLAGE_TAVERN_WOODPILE_POS: Vector2 = Vector2(822.0, 404.0)
 const VILLAGE_SOUTH_GATE_POS: Vector2 = Vector2(512.0, 968.0)
 const INN_BU_RINA_POS: Vector2 = Vector2(66.0, 54.0)
-const FOREST_LOGGER_POS: Vector2 = Vector2(342.0, 152.0)
 const FOREST_LOG_CART_POS: Vector2 = Vector2(380.0, 156.0)
 const FOREST_CHOP_BLOCK_POS: Vector2 = Vector2(314.0, 160.0)
-const VILLAGE_FARM_SPOTS: Array[Vector2] = [
-	Vector2(592.0, 680.0),
-	Vector2(632.0, 712.0),
-	Vector2(672.0, 680.0),
-]
+## Tengah lahan pinjaman Pak Darto (empat petak HomeFarm) di barat desa.
+const VILLAGE_HOME_FARM_POS: Vector2 = Vector2(104.0, 690.0)
 const VILLAGE_HUNT_SPAWN_POS: Vector2 = Vector2(530.0, 910.0)
 const VILLAGE_MILA_GRAVE_POS: Vector2 = Vector2(846.0, 148.0)
 const FOREST_TRACK_SPOTS: Array[Vector2] = [
@@ -149,6 +143,10 @@ var _feature_tooltip: FeatureTooltip = null
 var _bar_top: ColorRect = null
 var _bar_bottom: ColorRect = null
 var _in_cutscene: bool = false
+var _cam_pan_active: bool = false
+var _cam_pan_tween: Tween = null
+var _cam_base_zoom: Vector2 = Vector2.ZERO
+var _cam_zoom_active: bool = false
 var _hud_was_visible: bool = true
 var _touch_was_visible: bool = false
 var _spring_node: Area2D = null
@@ -159,8 +157,6 @@ var _waypoint_pos: Vector2 = Vector2.ZERO
 var _has_waypoint: bool = false
 var _waypoint_arrow: Polygon2D = null
 var _prolog_nodes: Array[Node] = []
-var _wood_nodes: Array[Area2D] = []
-var _farm_nodes: Array[Area2D] = []
 var _practice_node: Area2D = null
 var _patrol_nodes: Array[Area2D] = []
 var _tex_patrol_boot: Texture2D = null
@@ -176,6 +172,8 @@ var _mila_node: Node2D = null
 var _rest_node: Area2D = null
 var _permanent_grave_node: Node2D = null
 var _stage_nodes: Array[Node] = []
+var _week: VillageWeek = null
+var _logging: LoggingDay = null
 
 
 func _enter_tree() -> void:
@@ -188,8 +186,6 @@ func _exit_tree() -> void:
 			EventsBus.ref.map_changed.disconnect(_on_map_changed)
 		if EventsBus.ref.enemy_defeated.is_connected(_on_enemy_defeated):
 			EventsBus.ref.enemy_defeated.disconnect(_on_enemy_defeated)
-		if EventsBus.ref.inventory_changed.is_connected(_on_inventory_changed):
-			EventsBus.ref.inventory_changed.disconnect(_on_inventory_changed)
 	if _river_wash_node != null and is_instance_valid(_river_wash_node):
 		_river_wash_node.queue_free()
 	_river_wash_node = null
@@ -202,6 +198,10 @@ func _exit_tree() -> void:
 	if _choice_tween != null and _choice_tween.is_valid():
 		_choice_tween.kill()
 	_choice_tween = null
+	if _cam_pan_tween != null and _cam_pan_tween.is_valid():
+		_cam_pan_tween.kill()
+	_cam_pan_tween = null
+	_cam_pan_active = false
 	if ref == self:
 		ref = null
 
@@ -221,10 +221,15 @@ func _ready() -> void:
 	_build_choice_modal()
 	_feature_tooltip = FeatureTooltip.new()
 	add_child(_feature_tooltip)
+	_week = VillageWeek.new(self)
+	add_child(_week)
+	_logging = LoggingDay.new(self)
+	add_child(_logging)
 	if EventsBus.ref != null:
 		EventsBus.ref.map_changed.connect(_on_map_changed)
 		EventsBus.ref.enemy_defeated.connect(_on_enemy_defeated)
-		EventsBus.ref.inventory_changed.connect(_on_inventory_changed)
+		EventsBus.ref.inventory_changed.connect(_logging.on_inventory_changed)
+		EventsBus.ref.farm_bed_changed.connect(_on_farm_bed_changed)
 
 
 func _process(delta: float) -> void:
@@ -259,17 +264,6 @@ func _process(delta: float) -> void:
 	var pl: Node2D = SceneService.ref.get_current_player()
 	if pl == null or not is_instance_valid(pl):
 		return
-	if GameStateStore.ref != null and GameStateStore.ref.story_stage == 4 and not _wood_nodes.is_empty():
-		var nearest_pos: Vector2 = _waypoint_pos
-		var best_d2: float = INF
-		for wn: Area2D in _wood_nodes:
-			if is_instance_valid(wn) and not wn.is_queued_for_deletion():
-				var d2: float = pl.global_position.distance_squared_to(wn.global_position)
-				if d2 < best_d2:
-					best_d2 = d2
-					nearest_pos = wn.global_position
-		if best_d2 < INF:
-			_waypoint_pos = nearest_pos
 	if _waypoint_arrow == null or not is_instance_valid(_waypoint_arrow):
 		_waypoint_arrow = Polygon2D.new()
 		_waypoint_arrow.color = Color(0.08, 0.04, 0.02, 0.96)
@@ -315,10 +309,6 @@ func _cleanup_stage_nodes(keep_prolog: bool = false) -> void:
 		if is_instance_valid(pn):
 			pn.queue_free()
 	_prolog_nodes.clear()
-	for wn: Area2D in _wood_nodes:
-		if is_instance_valid(wn):
-			wn.queue_free()
-	_wood_nodes.clear()
 	if _practice_node != null and is_instance_valid(_practice_node):
 		_practice_node.queue_free()
 	_practice_node = null
@@ -351,6 +341,8 @@ func _cleanup_stage_nodes(keep_prolog: bool = false) -> void:
 	if _tavern_woodpile_node != null and is_instance_valid(_tavern_woodpile_node):
 		_tavern_woodpile_node.queue_free()
 	_tavern_woodpile_node = null
+	_week.clear()
+	_logging.clear()
 
 
 func _active_region_id(gs: GameStateStore) -> StringName:
@@ -364,7 +356,7 @@ func _active_region_id(gs: GameStateStore) -> StringName:
 
 
 func is_modal_open() -> bool:
-	return (_name_modal != null and _name_modal.visible) or (_choice_modal != null and _choice_modal.visible)
+	return (_name_modal != null and _name_modal.visible) or (_choice_modal != null and _choice_modal.visible) or (_feature_tooltip != null and _feature_tooltip.is_lesson_open())
 
 
 func is_in_cutscene() -> bool:
@@ -426,7 +418,7 @@ func start_prolog() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	gs.set_story_stage(0)
 	gs.flags["prolog_started"] = true
-	gs.visited_maps = ["res://maps/river.tscn"]
+	gs.visited_maps = ["res://maps/village.tscn"]
 	gs.skin_id = &"mc2_slave"
 	gs.equipped_weapon_id = &""
 	gs.owned_weapons = []
@@ -438,45 +430,45 @@ func start_prolog() -> void:
 		EventsBus.ref.time_of_day_changed.emit(gs.world_hour)
 		EventsBus.ref.player_stats_changed.emit()
 
-	await SceneService.ref.change_map("res://maps/river.tscn", &"default", not headless_fast_mode)
+	await SceneService.ref.change_map("res://maps/village.tscn", &"default", not headless_fast_mode)
+	var pl_spawn: Node2D = SceneService.ref.get_current_player()
+	if pl_spawn != null and is_instance_valid(pl_spawn):
+		pl_spawn.global_position = PrologueArrival.ARRIVAL_SPAWN_WORLD
+		var benua_spawn: BenuaWorld = SceneService.ref.get_benua_world()
+		if benua_spawn != null:
+			benua_spawn.reset_active_region()
+			benua_spawn.update_streaming_at(PrologueArrival.ARRIVAL_SPAWN_WORLD, 1)
+			if benua_spawn.get_continent_terrain() != null:
+				benua_spawn.get_continent_terrain().warm_up(PrologueArrival.ARRIVAL_SPAWN_WORLD)
 	_spawn_prolog_riverbank_props()
-	_spawn_prolog_survival_items(false)
+	_spawn_prolog_survival_items(true)
 	_spawn_reflection_spring()
 
-	await begin_cutscene()
+	# Prolog 2 Menit Action-First: < 5 detik langsung pegang kontrol, tanpa tembok teks!
 	_pose_player("die", Vector2.RIGHT)
-	await _pan_camera(Vector2(0.0, -44.0), 0.01)
-	await _pan_camera(Vector2.ZERO, 0.9)
-
-	await play_narration([
-		"...Dingin.",
-		"Cuma suara arus sungai dan angin daun yang terdengar pelan.",
-		"Baju basah kuyup, sobek di bahu. Di pergelangan tangan ada bekas luka bakar samar yang mulai mengering.",
-		"...Aku hanyut dari mana? Dan... siapa namaku?",
-	], "")
-
+	if not headless_fast_mode and is_inside_tree():
+		await get_tree().create_timer(0.35).timeout
 	_pose_player("hurt", Vector2.DOWN)
 	if not headless_fast_mode and is_inside_tree():
-		await get_tree().create_timer(0.28).timeout
+		await get_tree().create_timer(0.24).timeout
 	_pose_player("idle", Vector2.DOWN)
-	if _spring_node != null and is_instance_valid(_spring_node):
-		var pl_ref: Node2D = SceneService.ref.get_current_player()
-		if pl_ref != null and is_instance_valid(pl_ref):
-			await _pan_camera((_spring_node.position - pl_ref.position) * 0.65, 0.55)
 
-	await play_narration([
-		"Air di tepian sana bening sekali. Coba basuh muka dulu pelan-pelan... biar kepala nggak berputar terus.",
-	], "")
-	await end_cutscene()
-
-	gs.set_story_stage(1)
+	if gs.player_name.strip_edges().is_empty():
+		gs.player_name = "Arka"
+	gs.flags["prolog_step"] = 1
+	gs.flags["prolog_berry"] = false
+	gs.flags["prolog_branch"] = false
+	gs.flags["prolog_gate_saved"] = false
+	gs.set_story_stage(2)
 	_prolog_running = false
 	if SaveService.ref != null and not SaveService.ref.auto_save_suppressed and not headless_fast_mode:
 		SaveService.ref.save_slot(SaveService.ref.active_slot)
-	var act_hint: String = "Tombol Aksi" if gs.is_touch_enabled() else "[E]"
-	var spring_wp: Vector2 = _spring_node.global_position if (_spring_node != null and is_instance_valid(_spring_node)) else region_to_parent_pos(&"river", RIVER_PROLOG_SPRING_POS)
-	_point_waypoint_to_world(spring_wp, "Cuci Muka di Tepi Sungai", "Dekati tepi sungai mana saja & tekan %s" % act_hint)
+	var pl_wake: Node2D = SceneService.ref.get_current_player()
+	if pl_wake != null and is_instance_valid(pl_wake):
+		await show_speech_bubble(pl_wake, "…dingin. Ada kepingan kuningan kusam nyangkut di sakuku... Nanti saja. Ambil ranting itu dulu.", 4.2)
 	_busy = false
+	if not headless_fast_mode:
+		call_deferred(&"_run_prolog_move_step")
 
 
 func _current_region_id() -> StringName:
@@ -513,23 +505,21 @@ func _on_map_changed(map_path: String, spawn_id: StringName) -> void:
 	elif (rid == &"river" or rid == &"forest") and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) == 2:
 		call_deferred(&"_respawn_prolog_bandit_if_missing")
 	elif rid == &"river" and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) == 3:
-		call_deferred(&"_guide_to_portal", "ToForest", &"forest", "Menuju Hutan Lumina", "Ikuti panah emas ke barat menuju hutan")
+		_clear_waypoint()
 	elif rid == &"forest" and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) == 3:
-		call_deferred(&"_guide_to_portal", "ToVillage", &"village", "Menuju Desa Lumina", "Ikuti panah emas ke utara menuju desa")
+		_clear_waypoint()
 	elif rid == &"village" and gs.story_stage == 2 and not _busy and int(gs.flags.get("prolog_step", 0)) >= 3:
 		call_deferred(&"_play_village_arrival")
-	elif rid == &"village" and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) < 3:
-		# Reached the village before finishing the riverbank tutorial: point back instead of
-		# playing the arrival cutscene (which would mark the prologue as done).
-		_point_waypoint_to_world(region_to_parent_pos(&"river", RIVER_PROLOG_SPRING_POS), "Kembali ke Tepi Sungai", "Selesaikan dulu urusan di tepi sungai sebelum masuk desa")
+	elif rid == &"village" and gs.story_stage == 1 and not _busy:
+		call_deferred(&"_resume_prolog_at_south_bank", 0)
+	elif rid == &"village" and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) < 3 and not _busy:
+		call_deferred(&"_resume_prolog_at_south_bank", int(gs.flags.get("prolog_step", 0)))
 	elif rid == &"village" and gs.story_stage == 3:
-		call_deferred(&"_resume_ch1a_eat_stage", false)
+		_logging.resume_meal.call_deferred(false)
 	elif map_path.ends_with("inn.tscn") and gs.story_stage == 3:
-		call_deferred(&"_resume_ch1a_eat_stage", true)
-	elif rid == &"village" and gs.story_stage == 4:
-		call_deferred(&"_resume_ch1a_wood_stage")
-	elif rid == &"forest" and gs.story_stage == 4:
-		call_deferred(&"_resume_ch1a_forest_logging_stage")
+		_logging.resume_meal.call_deferred(true)
+	elif (rid == &"village" or rid == &"forest") and gs.story_stage == 4:
+		_logging.resume_wood.call_deferred()
 	elif rid == &"village" and gs.story_stage == 5:
 		call_deferred(&"_resume_ch1a_mila_stage")
 	elif rid == &"village" and gs.story_stage == 6:
@@ -553,9 +543,10 @@ func _on_map_changed(map_path: String, spawn_id: StringName) -> void:
 	# Zona penebangan tepi utara hutan & tumpukan kayu bakar Tavern tetap muncul secara persisten.
 	if rid == &"forest":
 		call_deferred(&"_spawn_forest_logging_camp")
-	elif rid == &"village" and (bool(gs.flags.get("ch1a_wood_cart_done", false)) or gs.story_stage >= 5):
+	elif rid == &"village" and (bool(gs.flags.get("ch1a_wood_home", false)) or gs.story_stage >= 5):
 		call_deferred(&"_spawn_village_tavern_woodpile")
 	if rid == &"village":
+		_week.refresh_village.call_deferred()
 		call_deferred(&"_spawn_village_south_gate_landmark")
 
 
@@ -571,13 +562,39 @@ func _resume_interrupted_prolog() -> void:
 		start_prolog()
 
 
+func is_prolog_tutorial_active() -> bool:
+	return _is_prolog_tutorial_active()
+
+
+func _resume_prolog_at_south_bank(step: int) -> void:
+	if _busy or SceneService.ref == null or GameStateStore.ref == null:
+		return
+	var pl: Node2D = SceneService.ref.get_current_player()
+	if pl != null and is_instance_valid(pl):
+		if pl.global_position.distance_to(PrologueArrival.ARRIVAL_SPAWN_WORLD) > 360.0:
+			pl.global_position = PrologueArrival.ARRIVAL_SPAWN_WORLD
+		var bw: BenuaWorld = SceneService.ref.get_benua_world()
+		if bw != null:
+			bw.reset_active_region()
+			bw.update_streaming_at(pl.global_position, 1)
+			if bw.get_continent_terrain() != null:
+				bw.get_continent_terrain().warm_up(pl.global_position)
+	_spawn_prolog_riverbank_props()
+	if GameStateStore.ref.story_stage == 1:
+		_resume_prolog_river_wash()
+	elif step <= 1:
+		_spawn_prolog_survival_items(true)
+	elif step == 2:
+		_respawn_prolog_bandit_if_missing()
+
+
 func _is_prolog_tutorial_active() -> bool:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
 		return false
 	if _prolog_running or gs.story_stage == 1:
 		return true
-	return gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) < 3
+	return gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) <= 3
 
 
 func _update_prolog_safe_zone() -> void:
@@ -635,9 +652,8 @@ func _spawn_reflection_spring() -> void:
 
 	var spring: Interactable = Interactable.new()
 	spring.name = "ReflectionSpring"
-	var use_fixed_bank: bool = SceneService.ref.get_benua_world() != null or (SceneService.ref.get_current_map() != null and GameStateStore.ref != null and WorldLayout.id_from_path(GameStateStore.ref.current_map) == &"river")
-	if use_fixed_bank:
-		spring.position = region_to_parent_pos(&"river", RIVER_PROLOG_SPRING_POS)
+	if SceneService.ref.get_benua_world() != null:
+		spring.position = PrologueArrival.SPRING_WORLD_POS
 	else:
 		spring.position = pl.position + Vector2(40.0, -14.0)
 	spring.collision_layer = 64
@@ -655,11 +671,8 @@ func _spawn_reflection_spring() -> void:
 	pool_spr.texture = _make_spring_texture()
 	pool_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	pool_spr.z_index = -3
-	if use_fixed_bank:
-		pool_spr.position = Vector2(0.0, -26.0)
 	spring.add_child(pool_spr)
-	var beacon_y: float = -40.0 if use_fixed_bank else -18.0
-	_add_bobbing_beacon(spring, Vector2(0.0, beacon_y), Color(0.65, 0.96, 1.0, 0.95))
+	_add_bobbing_beacon(spring, Vector2(0.0, -18.0), Color(0.65, 0.96, 1.0, 0.95))
 
 	spring.interacted.connect(_on_spring_interacted)
 	parent_node.add_child(spring)
@@ -691,6 +704,10 @@ func _find_ground_terrain_at(world_pos: Vector2) -> TileMapLayer:
 
 
 func _is_world_pos_water(world_pos: Vector2) -> bool:
+	if WorldLayout.region_at(world_pos) == &"" and SceneService.ref != null:
+		var bw: BenuaWorld = SceneService.ref.get_benua_world()
+		if bw != null and bw.get_continent_terrain() != null:
+			return bw.get_continent_terrain().water_at(world_pos)
 	var terrain: TileMapLayer = _find_ground_terrain_at(world_pos)
 	if terrain == null:
 		return false
@@ -708,6 +725,25 @@ static func _is_pos_on_bridge(rid: StringName, local_pos: Vector2) -> bool:
 
 
 func _find_nearest_water_world_pos(world_pos: Vector2, max_dist: float) -> Dictionary:
+	if WorldLayout.region_at(world_pos) == &"" and SceneService.ref != null:
+		var bw: BenuaWorld = SceneService.ref.get_benua_world()
+		if bw != null and bw.get_continent_terrain() != null:
+			var ct: ContinentTerrain = bw.get_continent_terrain()
+			var tile_r: int = maxi(1, int(ceilf(max_dist / 16.0)))
+			var best_d2_c: float = max_dist * max_dist + 1.0
+			var best_p_c: Vector2 = Vector2.ZERO
+			var base_tile: Vector2i = Vector2i(floori(world_pos.x / 16.0), floori(world_pos.y / 16.0))
+			for dy: int in range(-tile_r, tile_r + 1):
+				for dx: int in range(-tile_r, tile_r + 1):
+					var cand: Vector2 = Vector2((base_tile.x + dx) * 16 + 8, (base_tile.y + dy) * 16 + 8)
+					if ct.water_at(cand):
+						var d2: float = world_pos.distance_squared_to(cand)
+						if d2 < best_d2_c:
+							best_d2_c = d2
+							best_p_c = cand
+			if best_d2_c <= max_dist * max_dist:
+				return {"pos": best_p_c, "dist": sqrt(best_d2_c)}
+			return {}
 	var terrain: TileMapLayer = _find_ground_terrain_at(world_pos)
 	if terrain == null:
 		return {}
@@ -808,6 +844,27 @@ func _on_spring_interacted(_actor: Node) -> void:
 	if _busy or GameStateStore.ref == null:
 		return
 	var gs: GameStateStore = GameStateStore.ref
+	# Prolog 2 Menit Action-First langsung masuk stage 2 agar pemain pegang kontrol < 5 detik:
+	# jadikan mata air tepi sungai sebagai refleksi opsional 1-klik non-blocking pada stage 2.
+	if gs.story_stage == 2:
+		if bool(gs.flags.get("prolog_washed", false)):
+			return
+		gs.flags["prolog_washed"] = true
+		if _spring_node != null and is_instance_valid(_spring_node):
+			_spring_node.monitorable = false
+		if _river_wash_node != null and is_instance_valid(_river_wash_node):
+			_river_wash_node.monitorable = false
+			_river_wash_node.visible = false
+		if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+			AudioService.ref.play_sfx_id(&"swim_splash")
+		gs.hp = mini(gs.total_max_hp(), gs.hp + 15)
+		gs.stamina = gs.max_stamina
+		if EventsBus.ref != null:
+			EventsBus.ref.player_stats_changed.emit()
+		var pl_wash: Node2D = SceneService.ref.get_current_player() if SceneService.ref != null else null
+		if pl_wash != null and is_instance_valid(pl_wash) and not headless_fast_mode:
+			show_speech_bubble(pl_wash, "Airnya dingin... lumpur luntur sedikit, kepala terasa lebih ringan.", 3.2)
+		return
 	if gs.story_stage != 1:
 		return
 	_busy = true
@@ -821,11 +878,12 @@ func _on_spring_interacted(_actor: Node) -> void:
 		_river_wash_node.visible = false
 	if _feature_tooltip != null:
 		_feature_tooltip.hide_tooltip()
+	if AudioService.ref != null:
+		AudioService.ref.play_sfx_id(&"swim_splash")
 	await play_narration([
-		"*BYUR...*",
-		"Air sungai yang sejuk menyapu lumpur dari wajahmu. Langit di pantulan air tampak tenang.",
-		"...Hei.",
-		"Di sela gemericik air, samar-samar terdengar suara hangat memanggil sebuah nama...",
+		"Airnya dingin. Begitu lumpur luntur, kepalaku sedikit lebih ringan.",
+		"Di saku baju lusuhku cuma ada kepingan lencana kuningan kusam. Retak di pinggirnya, tapi entah kenapa nggak mau kulepas.",
+		"...Tunggu. Seperti ada yang memanggil namaku barusan.",
 	], "")
 
 	var chosen_name: String = await prompt_player_name()
@@ -840,10 +898,8 @@ func _on_spring_interacted(_actor: Node) -> void:
 		EventsBus.ref.player_stats_changed.emit()
 
 	await play_narration([
-		"...%s." % chosen_name,
-		"Iya. Itu namaku.",
-		"Ingatanku masih kabur, perut juga keroncongan... pelan-pelan aja dulu.",
-		"Di sekitar semak tepi sungai ada buah beri liar sama ranting kokoh. Lumayan buat isi tenaga dan pegangan jalan.",
+		"...%s. Iya, itu namaku." % chosen_name,
+		"Sisanya masih kosong. Ya udah, cari makan dulu - perutku udah perih.",
 	], chosen_name)
 
 	if _spring_node != null and is_instance_valid(_spring_node):
@@ -875,7 +931,7 @@ func _spawn_prolog_survival_items(show_beacons: bool = true) -> void:
 		if existing_berry == null:
 			var berry: Interactable = Interactable.new()
 			berry.name = "PrologBerry"
-			berry.position = _find_safe_dry_pos(pl.position, Vector2(36.0, 28.0))
+			berry.position = _find_safe_dry_pos(pl.position, Vector2(38.0, -32.0))
 			berry.collision_layer = 64
 			berry.collision_mask = 0
 			berry.prompt_key = "Petik Buah Liar [E]"
@@ -902,7 +958,7 @@ func _spawn_prolog_survival_items(show_beacons: bool = true) -> void:
 		if existing_branch == null:
 			var branch: Interactable = Interactable.new()
 			branch.name = "PrologBranch"
-			branch.position = _find_safe_dry_pos(pl.position, Vector2(-38.0, 26.0))
+			branch.position = _find_safe_dry_pos(pl.position, Vector2(-38.0, -28.0))
 			branch.collision_layer = 64
 			branch.collision_mask = 0
 			branch.prompt_key = "Ambil Dahan Kayu [E]"
@@ -977,7 +1033,8 @@ func _run_prolog_move_step() -> void:
 		return
 	var start_pos: Vector2 = pl.position
 	var move_hint: String = "Joystick kiri" if gs.is_touch_enabled() else "[WASD / Panah]"
-	_feature_tooltip.show_action("1. Gerakkan Tubuh", "Jalan di tepi sungai untuk melenturkan kaki %s" % move_hint, ["StatsPanel"])
+	_feature_tooltip.show_action("1. Gerakkan Tubuh", "Jalan di tepi sungai untuk melenturkan kaki %s" % move_hint, ["StatsPanel"], &"move")
+	await _feature_tooltip.wait_for_lesson_close()
 	while is_inside_tree() and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) == 1:
 		pl = SceneService.ref.get_current_player()
 		if pl == null or not is_instance_valid(pl):
@@ -990,8 +1047,13 @@ func _run_prolog_move_step() -> void:
 	gs.flags["prolog_moved"] = true
 	await _feature_tooltip.complete_action("Selesai!")
 	_spawn_prolog_survival_items()
-	var act_hint: String = "Tombol Aksi" if gs.is_touch_enabled() else "[E]"
-	_feature_tooltip.show_action("2. Bertahan Hidup", "Petik Buah Liar & ambil Dahan Kayu %s (0/2)" % act_hint, ["StatsPanel"])
+	var got_b: bool = bool(gs.flags.get("prolog_berry", false))
+	var got_w: bool = bool(gs.flags.get("prolog_branch", false))
+	var done_cnt: int = (1 if got_b else 0) + (1 if got_w else 0)
+	if done_cnt < 2:
+		var act_hint: String = "Tombol Aksi" if gs.is_touch_enabled() else "[E]"
+		var lesson_id: StringName = &"interact" if done_cnt == 0 else &""
+		_feature_tooltip.show_action("2. Bertahan Hidup", "Petik Buah Liar & ambil Dahan Kayu %s (%d/2)" % [act_hint, done_cnt], ["StatsPanel"], lesson_id)
 
 
 func _start_prolog_bag_and_combat() -> void:
@@ -1000,13 +1062,8 @@ func _start_prolog_bag_and_combat() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if _feature_tooltip != null and not headless_fast_mode:
 		await _feature_tooltip.complete_action("Selesai!")
-		# Tidak lagi memblokir alur dengan paksa buka-tutup Tas (Pedang Kayu sudah otomatis terpasang):
-		# cukup tampilkan info singkat non-blocking lalu lanjut mulus ke latihan tempur.
-		if EventsBus.ref != null:
-			var bag_hint: String = "Menu -> Tas" if gs.is_touch_enabled() else "Tas [I]"
-			EventsBus.ref.notification_requested.emit("Pedang Kayu siap dipakai! Cek bekalmu di %s kapan saja." % bag_hint)
-		if is_inside_tree():
-			await get_tree().create_timer(0.65).timeout
+		# Jelaskan bekal sebelum musuh aktif; menutup panduan tidak memaksa membuka Tas.
+		await _feature_tooltip.explain_lesson(&"inventory")
 		if not is_inside_tree() or gs.story_stage != 2:
 			return
 	call_deferred(&"_start_prolog_combat_tutorial")
@@ -1061,25 +1118,34 @@ func _start_prolog_combat_tutorial() -> void:
 			pl.get_parent().add_child(spawned_en, true)
 			_prolog_nodes.append(spawned_en)
 
-	await play_narration([
-		"*SREK... PLOP!*",
-	], "")
-	await play_narration([
-		"Whoa—! Slime liar meloncat dari semak!",
-		"Pegang ranting kuat-kuat... coba guling menghindar dulu, lalu pukul balik!",
-	], gs.player_name)
+	if AudioService.ref != null:
+		AudioService.ref.play_sfx_id(&"bush_cut")
+	if pl != null and is_instance_valid(pl):
+		await actor_emote(pl, &"alert", 0.9, 0.12)
+		await show_speech_bubble(pl, "Awas - slime!", 2.0, &"alert")
+	recorded_dialogues.append({
+		"speaker": gs.player_name,
+		"lines": ["Awas - slime!"],
+		"has_portrait": true,
+	})
 
 	if spawned_en != null and is_instance_valid(spawned_en):
 		spawned_en.process_mode = Node.PROCESS_MODE_INHERIT
 
 	_busy = false
 	if _feature_tooltip != null and not headless_fast_mode:
-		var roll_hint: String = "Tombol Guling" if gs.is_touch_enabled() else "[Shift / K]"
-		_feature_tooltip.show_action("4. Menghindar!", "Tekan %s untuk dash menghindar (cek Stamina hijau)" % roll_hint, ["StatsPanel"])
+		var roll_hint: String = "Tombol Guling" if gs.is_touch_enabled() else "[K / X]"
+		_feature_tooltip.show_action("4. Menghindar!", "Tekan %s untuk dash menghindar (cek Stamina hijau)" % roll_hint, ["StatsPanel"], &"roll")
+		await _feature_tooltip.wait_for_lesson_close()
+		var ready_for_new_roll: bool = false
 		while is_inside_tree() and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) == 2:
 			pl = SceneService.ref.get_current_player()
-			if pl != null and is_instance_valid(pl) and float(pl.get("roll_cooldown")) > 0.0:
-				break
+			if pl != null and is_instance_valid(pl):
+				var cooldown: float = float(pl.get("roll_cooldown"))
+				if cooldown <= 0.0:
+					ready_for_new_roll = true
+				elif ready_for_new_roll:
+					break
 			await get_tree().process_frame
 		if not is_inside_tree() or gs.story_stage != 2:
 			return
@@ -1087,7 +1153,7 @@ func _start_prolog_combat_tutorial() -> void:
 			await _feature_tooltip.complete_action("Selesai!")
 		if is_inside_tree() and gs.story_stage == 2 and int(gs.flags.get("prolog_step", 0)) == 2:
 			var atk_hint: String = "Tombol Serang" if gs.is_touch_enabled() else "[Klik Kiri / J]"
-			_feature_tooltip.show_action("5. Serang Balik!", "Tekan %s untuk mengalahkan Slime liar" % atk_hint, [])
+			_feature_tooltip.show_action("5. Serang Balik!", "Tekan %s untuk mengalahkan Slime liar" % atk_hint, [], &"attack")
 
 
 func _respawn_prolog_bandit_if_missing() -> void:
@@ -1197,7 +1263,7 @@ func _on_enemy_defeated(enemy_id: StringName, _exp_gain: int, _gold_gain: int) -
 		if h_left <= 0:
 			call_deferred(&"_on_ch1a_day3_hunt_cleared")
 		elif EventsBus.ref != null:
-			EventsBus.ref.notification_requested.emit("Berburu Hari 3: Jamur Air (%d/4) — tersisa %d" % [4 - h_left, h_left])
+			EventsBus.ref.notification_requested.emit("Berburu: Jamur Air (%d/4) - tersisa %d" % [4 - h_left, h_left])
 	elif gs.story_stage == 7 and enemy_id == &"slaver" and (cur_rid == &"village" or _consume_defeated_ch1b_slaver_in_stage_nodes()):
 		var left: int = int(gs.flags.get("ch1b_slavers_left", 0)) - 1
 		gs.flags["ch1b_slavers_left"] = maxi(0, left)
@@ -1224,29 +1290,18 @@ func _finish_prolog_combat_tutorial() -> void:
 	gs.flags["prolog_step"] = 3
 	if _feature_tooltip != null and not headless_fast_mode:
 		await _feature_tooltip.complete_action("Menang!")
-	await play_narration([
-		"Hah... untung ranting tadi cukup kuat.",
-		"Tarik napas dulu... di balik pepohonan barat ada asap perapian yang mengepul tenang.",
-		"Pasti ada permukiman di sana. Nggak perlu buru-buru ladenin semua monster—ikutin jalur santai ke utara menuju Desa Lumina.",
-	], gs.player_name)
+	var pl_done: Node2D = SceneService.ref.get_current_player() if SceneService.ref != null else null
+	if pl_done != null and is_instance_valid(pl_done):
+		await show_speech_bubble(pl_done, "Fiuh... di depan ada asap perapian. Kayaknya desa.", 3.2)
+	recorded_dialogues.append({
+		"speaker": gs.player_name,
+		"lines": ["Fiuh... di depan ada asap perapian. Kayaknya desa."],
+		"has_portrait": true,
+	})
+	_clear_waypoint()
+	if _feature_tooltip != null:
+		_feature_tooltip.hide_tooltip()
 	_busy = false
-	if _feature_tooltip != null and not headless_fast_mode and _active_region_id(gs) == &"river":
-		var map_hint: String = "Menu -> Peta / Jurnal" if gs.is_touch_enabled() else "Peta [M] atau Jurnal [L]"
-		_feature_tooltip.show_action("6. Arah Perjalanan", "Buka %s untuk melihat tujuan ke Desa Lumina" % map_hint, ["ClockRow/MenuToggle", "TopRightCapsule"])
-		var wmap: Control = get_tree().root.find_child("WorldMapMenu", true, false) as Control
-		var jrn: Control = get_tree().root.find_child("JournalMenu", true, false) as Control
-		var opened_map_or_jrn: bool = false
-		while is_inside_tree() and gs.story_stage == 2 and _active_region_id(gs) == &"river":
-			if (wmap != null and wmap.visible) or (jrn != null and jrn.visible):
-				opened_map_or_jrn = true
-				break
-			await get_tree().process_frame
-		if not is_inside_tree() or gs.story_stage != 2 or _active_region_id(gs) != &"river":
-			return
-		if opened_map_or_jrn:
-			await _feature_tooltip.complete_action("Selesai!")
-	if is_inside_tree() and gs.story_stage == 2 and _active_region_id(gs) == &"river":
-		_guide_to_portal("ToForest", &"forest", "Menuju Hutan Lumina", "Ikuti panah emas ke barat menuju hutan")
 
 
 func _play_village_arrival() -> void:
@@ -1259,26 +1314,14 @@ func _play_village_arrival() -> void:
 	_clear_waypoint()
 	if _feature_tooltip != null:
 		_feature_tooltip.hide_tooltip()
-	await begin_cutscene()
 	var pl_ref: Node2D = SceneService.ref.get_current_player() if SceneService.ref != null else null
 	if pl_ref != null and is_instance_valid(pl_ref):
-		await _move_player_to(pl_ref.position + Vector2(0.0, -22.0), 0.7)
-	await _pan_camera(Vector2(0.0, -34.0), 0.85)
-	await play_narration([
-		"Desa Lumina. Bau kayu bakar dan aroma sup hangat mengepul dari arah rumah makan di timur alun-alun.",
-		"Beberapa warga sempat melirik pengelana berbaju compang-camping—tapi suara perutmu jauh lebih nyaring.",
-	], "")
-	await play_narration([
-		"*KRUYUK...*",
-		"Buah beri tadi mana cukup... perutku udah nggak bisa diajak kompromi.",
-		"Cari kedai atau penginapan dulu deh buat beli makan.",
-	], gs.player_name)
-	await end_cutscene()
+		await show_speech_bubble(pl_ref, "Bau sup hangat dari arah alun-alun... istirahat dulu deh.", 3.2, &"food")
 	gs.flags["ch1a_ate_food"] = false
 	gs.set_story_stage(3)
-	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_INN_DOOR_POS), "Cari Rumah Makan", "Masuk ke Kedai & Penginapan Daun Emas di timur alun-alun")
+	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_INN_DOOR_POS), "Kedai Bu Rina", "Masuk ke Kedai Daun Emas di timur alun-alun")
 	if EventsBus.ref != null:
-		EventsBus.ref.notification_requested.emit("Prolog selesai! Perut keroncongan — masuk ke Kedai & Penginapan Daun Emas untuk cari makan. Cek Jurnal [L] / Peta [M].")
+		EventsBus.ref.notification_requested.emit("Selamat datang di Desa Lumina! Mampir ke Kedai Bu Rina di timur alun-alun.")
 	_busy = false
 
 
@@ -1297,25 +1340,12 @@ func try_handle_npc_interaction(npc_name_key: String, _npc: Node) -> bool:
 		call_deferred(&"_play_sandbox_prolog_offer")
 		return true
 
-	# Bu Rina (Kedai/Penginapan Daun Emas): Bab 1A awal masuk desa (stage 3, pesan makan dulu sebelum Tetua Bram)
-	if npc_name_key == "npc_inn_name" and stage == 3 and not bool(gs.flags.get("ch1a_ate_food", false)):
-		call_deferred(&"_play_ch1a_find_food")
+	# Bab 1A Hari 1: kedai, menebang kayu, dan gubuk (stage 3-4)
+	if _logging.handle_npc(npc_name_key):
 		return true
 
-	# Tetua Bram: Bab 1A (3, 4, Hari 3 di stage 6), Bab 1D (11), Bab 4 (16)
+	# Tetua Bram: Bab 1D (11), Bab 4 (16)
 	if npc_name_key == "npc_elder_name":
-		if stage == 3:
-			if not bool(gs.flags.get("ch1a_ate_food", false)):
-				call_deferred(&"_play_ch1a_bram_eat_first")
-				return true
-			call_deferred(&"_play_ch1a_bram_intro")
-			return true
-		if stage == 4:
-			call_deferred(&"_play_ch1a_bram_wood_check")
-			return true
-		if stage == 6 and int(gs.flags.get("ch1a_day", 0)) >= 3 and int(gs.flags.get("ch1a_hunt_state", 0)) >= 2 and not bool(gs.flags.get("ch1a_day3_bram_done", false)):
-			call_deferred(&"_play_ch1a_day3_bram_welcome")
-			return true
 		if stage == 11:
 			call_deferred(&"_play_ch1d_bram_report")
 			return true
@@ -1323,19 +1353,13 @@ func try_handle_npc_interaction(npc_name_key: String, _npc: Node) -> bool:
 			call_deferred(&"_play_ch4_bram_confrontation")
 			return true
 
-	# Penduduk Desa Penebang (Tepi Utara Hutan Lumina): Bab 1A Hari 1 (stage 4, bantu tebang pohon & setor gerobak)
-	if npc_name_key == "npc_lumberjack_name" and stage == 4:
-		call_deferred(&"_play_ch1a_logger_interaction")
-		return true
-
 	# Pak Darto: Bab 1A Hari 2 (stage 5, ch1a_day == 2, bertani di ladang barat desa)
 	if npc_name_key == "npc_farmer_name" and stage == 5 and int(gs.flags.get("ch1a_day", 0)) == 2 and int(gs.flags.get("ch1a_farm_state", 0)) == 0:
 		call_deferred(&"_play_ch1a_day2_farmer_briefing")
 		return true
 
-	# Penjaga Desa & Pemburu Raka: Bab 1A Hari 3 (stage 6, ch1a_day >= 3, berburu di pinggir selatan desa)
-	if npc_name_key == "npc_guard_name" and stage == 6 and int(gs.flags.get("ch1a_day", 0)) >= 3 and int(gs.flags.get("ch1a_hunt_state", 0)) == 0:
-		call_deferred(&"_play_ch1a_day3_hunt_briefing")
+	# Bab 1A Hari 3-7 & hari bebas (stage 6)
+	if _week.handle_npc(npc_name_key):
 		return true
 
 	# Penjaga Desa (kompatibilitas save lama Hari 2)
@@ -1388,7 +1412,7 @@ func _play_sandbox_prolog_offer() -> void:
 	_busy = true
 	await play_narration([
 		"Arus Sungai Senja lagi deras. Kadang ada aja pengelana yang kebawa arus sampai nyangkut di tepi batu sini.",
-		"Mau mulai kisahnya dari awal—pas terdampar di tepi sungai?",
+		"Mau mulai kisahnya dari awal - pas terdampar di tepi sungai?",
 	], "Pak Teguh")
 	var pick: String = await prompt_story_choice("Mulai Cerita Utama?", [
 		{"id": "start", "label": "Mulai dari Prolog (Terdampar di Sungai)"},
@@ -1402,152 +1426,6 @@ func _play_sandbox_prolog_offer() -> void:
 # ==============================================================================
 # BAB 1A (STAGE 3 -> 6): KEHIDUPAN MEMBUMI DI DESA LUMINA
 # ==============================================================================
-
-func _resume_ch1a_eat_stage(is_inside_inn: bool) -> void:
-	var gs: GameStateStore = GameStateStore.ref
-	if gs == null or gs.story_stage != 3:
-		return
-	var ate: bool = bool(gs.flags.get("ch1a_ate_food", false))
-	if not ate:
-		if is_inside_inn:
-			_point_waypoint_to_world(INN_BU_RINA_POS, "Pesan Makan", "Dekati konter Bu Rina & tekan [E]")
-			_spawn_inn_counter_affordance()
-		else:
-			_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_INN_DOOR_POS), "Cari Rumah Makan", "Masuk ke Kedai & Penginapan Daun Emas di timur alun-alun")
-	elif not is_inside_inn:
-		var bram_pos: Vector2 = _find_npc_world_pos("npc_elder_name", &"village", Vector2(486.0, 145.0))
-		_point_waypoint_to_world(bram_pos, "Temui Tetua Bram", "Temui Tetua Bram di alun-alun utara Desa Lumina")
-
-
-func _play_ch1a_bram_eat_first() -> void:
-	if _busy or GameStateStore.ref == null:
-		return
-	_busy = true
-	await play_narration([
-		"Whoa... muka pucat gitu, Nak. Kamu belum makan dari tadi?",
-		"Mampir dulu ke Kedai Daun Emas di timur alun-alun buat isi perut, baru balik ke sini buat bicara.",
-	], "Tetua Bram")
-	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_INN_DOOR_POS), "Cari Rumah Makan", "Masuk ke Kedai & Penginapan Daun Emas di timur alun-alun")
-	_busy = false
-
-
-func _play_ch1a_find_food() -> void:
-	if _busy or GameStateStore.ref == null:
-		return
-	_busy = true
-	var gs: GameStateStore = GameStateStore.ref
-	_clear_waypoint()
-	if _feature_tooltip != null:
-		_feature_tooltip.hide_tooltip()
-	await begin_cutscene()
-	await play_narration([
-		"Permisi, Bu... aku mau pesan semangkuk sup hangat sama roti. Cuma punya receh segini, cukup nggak?",
-	], gs.player_name)
-	await play_narration([
-		"Hoo, pengelana baru? Tenang, seporsi sup sayur di Kedai Daun Emas ramah kantong kok. Sini, duduk sebentar!",
-	], "Bu Rina")
-	await play_narration([
-		"*SRUP... NYAM!*",
-		"Sup sayur hangat dan roti gandum segar. Badan yang dingin sejak dari sungai akhirnya mulai hangat lagi.",
-	], "")
-	var meal_cost: int = mini(gs.gold, 2)
-	if meal_cost > 0:
-		gs.gold -= meal_cost
-	gs.hp = gs.total_max_hp()
-	gs.stamina = gs.max_stamina
-	gs.flags["ch1a_ate_food"] = true
-	if AudioService.ref != null:
-		AudioService.ref.play_sfx_id(&"heal")
-	if EventsBus.ref != null:
-		EventsBus.ref.player_stats_changed.emit()
-		EventsBus.ref.quest_updated.emit()
-	await play_narration([
-		"Fuh... enak banget, Bu. Makasih.",
-	], gs.player_name)
-	await play_narration([
-		"Sama-sama! Kalau kamu masih butuh tempat berteduh atau cari kerjaan di desa, keluar dari kedai lalu temui Tetua Bram di alun-alun utara ya.",
-		"Beliau yang ngurus pendatang baru—kelihatan tegas, tapi sebenarnya baik kok.",
-	], "Bu Rina")
-	await end_cutscene()
-	if EventsBus.ref != null:
-		EventsBus.ref.notification_requested.emit("Perut terisi penuh! Keluar dari kedai dan temui Tetua Bram di alun-alun utara Desa Lumina.")
-	_busy = false
-
-
-func _play_ch1a_bram_intro() -> void:
-	if _busy or GameStateStore.ref == null:
-		return
-	_busy = true
-	var gs: GameStateStore = GameStateStore.ref
-	await begin_cutscene()
-	await _pan_camera(Vector2(0.0, -16.0), 0.45)
-	await play_narration([
-		"Berhenti sebentar, Nak.",
-		"Wajah asing, baju sobek, plus bekas luka di pergelangan... kamu habis kena arus sungai?",
-		"Belakangan gerombolan bandit makin sering berkeliaran, jadi warga agak waspada sama orang luar. Tapi mengusir pengelana yang baru selamat? Bukan caraku.",
-	], "Tetua Bram")
-
-	# Sorot langsung Gubuk Kosong (HouseArka) dengan kamera + bingkai emas + label agar pemain langsung tahu letaknya!
-	_show_house_highlight(VILLAGE_SHACK_POS, "Gubuk Kosong")
-	await _pan_camera_to_world(region_to_parent_pos(&"village", VILLAGE_SHACK_POS + Vector2(0.0, -52.0)), 0.72)
-	await play_narration([
-		"Lihat gubuk kosong di pinggir desa? Kamu boleh berteduh di sana.",
-		"Tapi di sini nggak ada yang gratis.",
-	], "Tetua Bram")
-	_clear_house_highlight()
-
-	# Spawn 3 ikat kayu bakar + pinjamkan Kapak Tebang agar pemain bisa menebang pohon betulan!
-	if not gs.owned_weapons.has(&"wood_axe"):
-		gs.owned_weapons.append(&"wood_axe")
-	gs.equipped_weapon_id = &"wood_axe"
-	gs.flags["ch1a_day"] = 1
-	gs.flags["ch1a_mila_meetings"] = 0
-	gs.flags["ch1a_patrol_state"] = 0
-	gs.flags["ch1a_farm_state"] = 0
-	gs.flags["ch1a_farm_done"] = []
-	gs.flags["ch1a_hunt_state"] = 0
-	gs.flags["ch1a_hunt_left"] = 0
-	gs.flags["ch1a_practice_done"] = false
-	gs.flags["ch1a_patrol_found"] = []
-	gs.flags["ch1a_day3_bram_done"] = false
-	gs.flags["ch1a_wood_count"] = 0
-	gs.flags["ch1a_wood_baseline"] = gs.get_item_count(&"wood")
-	gs.flags["ch1a_wood_foreshadow"] = false
-	gs.flags["ch1a_wood_taken"] = []
-	gs.flags["ch1a_logger_met"] = false
-	gs.flags["ch1a_wood_delivered"] = 0
-	gs.flags["ch1a_wood_cart_done"] = false
-	if EventsBus.ref != null:
-		EventsBus.ref.inventory_changed.emit()
-		EventsBus.ref.player_stats_changed.emit()
-	_spawn_ch1a_firewood()
-	_show_spot_highlight(VILLAGE_SOUTH_GATE_POS, "Tepi Hutan Utara")
-	await _pan_camera_to_world(region_to_parent_pos(&"village", VILLAGE_SOUTH_GATE_POS), 0.72)
-	await play_narration([
-		"Nih, pakai Kapak Tebang ini. Keluar lewat gerbang selatan menuju tepi utara Hutan Lumina—di sana banyak pohon rimbun.",
-		"Ada warga desa yang lagi kewalahan menebang kayu buat stok tungku kedai sama tambal atap gubukmu. Bantu dia tebang 3 kayu lalu susun ke gerobaknya sebelum gelap.",
-	], "Tetua Bram")
-	_clear_house_highlight()
-
-	await end_cutscene()
-	gs.set_story_stage(4)
-	_update_ch1a_wood_guidance()
-	if EventsBus.ref != null:
-		EventsBus.ref.notification_requested.emit("Bab 1A (Hari 1): Turun lewat gerbang selatan ke tepi utara Hutan Lumina & bantu menebang pohon (0/3)")
-	_busy = false
-
-
-func _resume_ch1a_wood_stage() -> void:
-	_spawn_ch1a_firewood()
-	if GameStateStore.ref != null and bool(GameStateStore.ref.flags.get("ch1a_wood_cart_done", false)):
-		_spawn_village_tavern_woodpile()
-	_update_ch1a_wood_guidance()
-
-
-func _resume_ch1a_forest_logging_stage() -> void:
-	_spawn_forest_logging_camp()
-	_update_ch1a_wood_guidance()
-
 
 func _resume_ch1a_mila_stage() -> void:
 	var gs: GameStateStore = GameStateStore.ref
@@ -1571,8 +1449,10 @@ func _resume_ch1a_mila_stage() -> void:
 		var farmer_pos: Vector2 = _find_npc_world_pos("npc_farmer_name", &"village", VILLAGE_FARMER_POS)
 		_point_waypoint_to_world(farmer_pos, "Bantu Pak Darto Bertani", "Pagi Hari ke-2! Temui Pak Darto di ladang desa")
 	elif fstate == 1:
-		_spawn_ch1a_farm_plots()
-		_update_ch1a_farm_guidance()
+		if HomeFarmDatabase.growing_beds(gs).size() >= HomeFarmDatabase.bed_count():
+			call_deferred(&"_play_ch1a_day2_farmer_complete")
+		else:
+			_update_ch1a_farm_guidance()
 	else:
 		if mila_n < 2:
 			_spawn_ch1a_mila()
@@ -1583,195 +1463,18 @@ func _resume_ch1a_mila_stage() -> void:
 
 
 func _resume_ch1a_rest_stage() -> void:
-	var gs: GameStateStore = GameStateStore.ref
-	if gs == null or gs.story_stage != 6:
-		return
-	var day: int = int(gs.flags.get("ch1a_day", 0))
-	if day >= 3:
-		var hstate: int = int(gs.flags.get("ch1a_hunt_state", 0))
-		if hstate == 0:
-			var guard_pos: Vector2 = _find_npc_world_pos("npc_guard_name", &"village", VILLAGE_GUARD_POS)
-			_point_waypoint_to_world(guard_pos, "Berburu Hari ke-3", "Temui Penjaga Desa & Raka di gerbang selatan")
-			return
-		if hstate == 1:
-			var h_left: int = int(gs.flags.get("ch1a_hunt_left", 0))
-			if h_left > 0:
-				_spawn_ch1a_day3_hunt_pack()
-				_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_HUNT_SPAWN_POS), "Buru Gerombolan Jamur", "Kalahkan gerombolan Jamur Air di selatan desa (%d tersisa)" % h_left)
-			else:
-				_spawn_ch1a_day3_clue()
-				_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_PATROL_SPOTS[0]), "Periksa Jejak Asing", "Periksa jejak sepatu bot & obor hitam di selatan desa [E]")
-			return
-		if not bool(gs.flags.get("ch1a_day3_bram_done", false)):
-			var bram_pos: Vector2 = _find_npc_world_pos("npc_elder_name", &"village", Vector2(486.0, 145.0))
-			_point_waypoint_to_world(bram_pos, "Temui Tetua Bram", "Kembali ke Tetua Bram di alun-alun utara")
-			return
-		var mila_n: int = int(gs.flags.get("ch1a_mila_meetings", 0))
-		if mila_n < 3:
-			_spawn_ch1a_mila()
-			_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_MILA_POS), "Temui Mila", "Bagikan kabar baik ke Mila di alun-alun")
-			return
-	_spawn_ch1b_rest_spot("Istirahat Malam Hari 3 [E]")
-	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_REST_POS), "Istirahat Malam Hari 3", "Hampiri lentera di depan gubukmu untuk bermalam")
+	_week.resume()
 
 
-func _update_ch1a_wood_guidance() -> void:
-	var gs: GameStateStore = GameStateStore.ref
-	if gs == null or gs.story_stage != 4:
-		return
-	var cart_done: bool = bool(gs.flags.get("ch1a_wood_cart_done", false))
-	var delivered: int = int(gs.flags.get("ch1a_wood_delivered", 0))
-	var total: int = _ch1a_total_wood(gs)
-	var act_hint: String = "Tombol Aksi" if gs.is_touch_enabled() else "[E]"
-	if cart_done or total >= 3:
-		var bram_pos: Vector2 = _find_npc_world_pos("npc_elder_name", &"village", Vector2(512.0, 220.0))
-		if cart_done:
-			_point_waypoint_to_world(bram_pos, "Kembali ke Tetua Bram", "Gerobak kayu penuh (3/3)! Kembali ke Tetua Bram di utara desa")
-		else:
-			_point_waypoint_to_world(bram_pos, "Kembali ke Tetua Bram", "Kayu bakar lengkap (3/3)! Bawa balik ke Tetua Bram")
-		return
-	var cur_rid: StringName = _current_region_id()
-	if cur_rid == &"forest":
-		if not bool(gs.flags.get("ch1a_logger_met", false)):
-			var logger_pos: Vector2 = _find_npc_world_pos("npc_lumberjack_name", &"forest", FOREST_LOGGER_POS)
-			_point_waypoint_to_world(logger_pos, "Temui Penduduk Desa", "Hampiri warga penebang di rumpun pohon kiri atas %s" % act_hint)
-			return
-		var in_bag: int = maxi(0, gs.get_item_count(&"wood") - int(gs.flags.get("ch1a_wood_baseline", 0)))
-		if in_bag > 0 or delivered > 0:
-			_point_waypoint_to_world(
-				region_to_parent_pos(&"forest", FOREST_LOG_CART_POS),
-				"Setor Kayu ke Gerobak",
-				"Tebang pohon sekitar sini lalu taruh kayu ke gerobak %s (%d/3)" % [act_hint, delivered],
-			)
-		else:
-			_point_waypoint_to_world(
-				region_to_parent_pos(&"forest", FOREST_LOG_CART_POS),
-				"Tebang Pohon & Setor Kayu",
-				"Ayun Kapak Tebang ke pohon sekitar sini, lalu setor ke gerobak (%d/3)" % delivered,
-			)
-		return
-	# Di Desa Lumina: arahkan ke gerbang selatan menuju zona penebangan tepi utara Hutan Lumina.
-	_point_waypoint_to_world(
-		region_to_parent_pos(&"village", VILLAGE_SOUTH_GATE_POS),
-		"Ke Tepi Hutan Utara",
-		"Turun lewat gerbang selatan untuk bantu menebang pohon (%d/3)" % maxi(delivered, total),
-	)
-
-
-func _spawn_ch1a_firewood() -> void:
-	if SceneService.ref == null or GameStateStore.ref == null:
-		return
-	var pl: Node2D = SceneService.ref.get_current_player()
-	if pl == null or not is_instance_valid(pl):
-		return
-	var parent_node: Node = pl.get_parent()
-	if parent_node == null:
-		return
-	for wn: Area2D in _wood_nodes:
-		if is_instance_valid(wn):
-			wn.queue_free()
-	_wood_nodes.clear()
-	if _practice_node != null and is_instance_valid(_practice_node):
-		_practice_node.queue_free()
-	_practice_node = null
-	for ptn: Area2D in _patrol_nodes:
-		if is_instance_valid(ptn):
-			ptn.queue_free()
-	_patrol_nodes.clear()
-
-	var taken: Array = GameStateStore.ref.flags.get("ch1a_wood_taken", []) as Array
-	for i: int in VILLAGE_WOOD_SPOTS.size():
-		if taken.has(i):
-			continue
-		var bundle: Interactable = Interactable.new()
-		bundle.name = "FirewoodBundle_%d" % i
-		bundle.position = region_to_parent_pos(&"village", VILLAGE_WOOD_SPOTS[i])
-		bundle.collision_layer = 64
-		bundle.collision_mask = 0
-		bundle.prompt_key = "Ambil Kayu Bakar [E]"
-
-		var cs: CollisionShape2D = CollisionShape2D.new()
-		var sh: CircleShape2D = CircleShape2D.new()
-		sh.radius = 24.0
-		cs.shape = sh
-		bundle.add_child(cs)
-
-		_add_ground_highlight_ring(bundle, 13.0, Color(1.0, 0.88, 0.36, 0.92))
-
-		if _tex_firewood_bundle == null:
-			_tex_firewood_bundle = _make_firewood_bundle_texture()
-		var wood_spr: Sprite2D = Sprite2D.new()
-		wood_spr.name = "Sprite2D"
-		wood_spr.texture = _tex_firewood_bundle
-		wood_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		wood_spr.offset = Vector2(0.0, -5.0)
-		bundle.add_child(wood_spr)
-		_add_bobbing_beacon(bundle, Vector2(0.0, -19.0), Color(1.0, 0.88, 0.36, 0.98))
-
-		var idx: int = i
-		bundle.interacted.connect(func(_actor: Node) -> void: _on_wood_collected(idx, bundle))
-		parent_node.add_child(bundle)
-		_wood_nodes.append(bundle)
-
-
-func _ch1a_total_wood(gs: GameStateStore) -> int:
-	if bool(gs.flags.get("ch1a_wood_cart_done", false)):
-		return 3
-	var delivered: int = int(gs.flags.get("ch1a_wood_delivered", 0))
-	var base_w: int = int(gs.flags.get("ch1a_wood_baseline", 0))
-	var chopped: int = maxi(0, gs.get_item_count(&"wood") - base_w)
-	var picked: int = (gs.flags.get("ch1a_wood_taken", []) as Array).size()
-	return delivered + chopped + picked
-
-
-func _on_inventory_changed() -> void:
-	if _busy or GameStateStore.ref == null:
-		return
-	var gs: GameStateStore = GameStateStore.ref
-	if gs.story_stage != 4:
-		return
-	var prev: int = int(gs.flags.get("ch1a_wood_count", 0))
-	var total: int = _ch1a_total_wood(gs)
-	if total <= prev:
-		return
-	gs.flags["ch1a_wood_count"] = total
-	_update_ch1a_wood_guidance()
-	if total >= 2 and not bool(gs.flags.get("ch1a_wood_foreshadow", false)):
-		gs.flags["ch1a_wood_foreshadow"] = true
-		call_deferred(&"_play_ch1a_day1_wood_foreshadow")
-	if EventsBus.ref != null:
-		if _current_region_id() == &"forest" and not bool(gs.flags.get("ch1a_wood_cart_done", false)):
-			var deliv: int = int(gs.flags.get("ch1a_wood_delivered", 0))
-			EventsBus.ref.notification_requested.emit("Kayu didapat (%d/3)! Taruh ke gerobak kayu di samping Penduduk Desa [E]." % mini(3, total))
-			if _log_cart_node != null and is_instance_valid(_log_cart_node):
-				(_log_cart_node as Interactable).prompt_key = "Setor Kayu ke Gerobak (%d/3) [E]" % deliv
-		elif total >= 3:
-			EventsBus.ref.notification_requested.emit("Kayu bakar lengkap (3/3)! Bawa balik ke Tetua Bram.")
-		else:
-			EventsBus.ref.notification_requested.emit("Kayu bakar terkumpul (%d/3)" % total)
-
-
-func _play_ch1a_day1_wood_foreshadow() -> void:
-	if _busy or GameStateStore.ref == null:
-		return
-	_busy = true
-	var gs: GameStateStore = GameStateStore.ref
-	if _current_region_id() == &"forest":
-		await play_narration([
-			"*KRAK!* — Tunggu...",
-			"Batang pohon di sebelah sini sudah ada bekas bacokan dalam banget.",
-		], gs.player_name)
-		await play_narration([
-			"Lho? Itu bukan bekas kapak warga... terlalu kasar, kayak tebasan golok berat.",
-			"Dan burung hutan mendadak diam semua. Cepat beresin sampai gerobak penuh yuk, jangan kelamaan di pinggir rimba.",
-		], "Penduduk Desa")
+## Lanjutan perburuan jamur yang belum selesai saat desa dimuat ulang.
+func _resume_ch1a_hunt() -> void:
+	var h_left: int = int(GameStateStore.ref.flags.get("ch1a_hunt_left", 0))
+	if h_left > 0:
+		_spawn_ch1a_day3_hunt_pack()
+		_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_HUNT_SPAWN_POS), "Buru Gerombolan Jamur", "Kalahkan gerombolan Jamur Air di selatan desa (%d tersisa)" % h_left)
 	else:
-		await play_narration([
-			"*KRAK!* — Tunggu...",
-			"Bekas tebasan di batang pohon ini... terlalu dalam buat kapak warga.",
-			"Dan kenapa burung hutan mendadak diam semua?",
-		], gs.player_name)
-	_busy = false
+		_spawn_ch1a_day3_clue()
+		_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_PATROL_SPOTS[0]), "Periksa Jejak Asing", "Periksa jejak sepatu bot & obor hitam di selatan desa [E]")
 
 
 func _spawn_forest_logging_camp() -> void:
@@ -1835,10 +1538,11 @@ func _spawn_forest_logging_camp() -> void:
 		_add_ground_highlight_ring(cart, 18.0, Color(1.0, 0.88, 0.36, 0.90))
 		_add_bobbing_beacon(cart, Vector2(0.0, -24.0), Color(1.0, 0.88, 0.36, 0.98))
 
-	cart.interacted.connect(func(_actor: Node) -> void: _on_log_cart_interacted())
+	cart.interacted.connect(func(_actor: Node) -> void: _logging.deposit())
 	parent_node.add_child(cart)
 	_log_cart_node = cart
 	_refresh_log_cart_visual()
+	_logging.spawn_logger()
 
 
 func _refresh_log_cart_visual() -> void:
@@ -1890,191 +1594,6 @@ func _spawn_village_tavern_woodpile() -> void:
 		pile.add_child(s)
 	parent_node.add_child(pile)
 	_tavern_woodpile_node = pile
-
-
-func _play_ch1a_logger_interaction() -> void:
-	if _busy or GameStateStore.ref == null:
-		return
-	var gs: GameStateStore = GameStateStore.ref
-	if bool(gs.flags.get("ch1a_wood_cart_done", false)):
-		_busy = true
-		await play_narration([
-			"Gerobak sudah penuh! Kayunya sebentar lagi kubawa ke tungku kedai sama buat tambal gubuk kosong.",
-			"Sana temui Tetua Bram di alun-alun utara desa—aku sudah titip kabar kamu rajin kerja!",
-		], "Penduduk Desa")
-		_busy = false
-		return
-	var delivered: int = int(gs.flags.get("ch1a_wood_delivered", 0))
-	var available_bag: int = gs.get_item_count(&"wood")
-	if bool(gs.flags.get("ch1a_logger_met", false)) and available_bag > 0 and delivered < 3:
-		_on_log_cart_interacted()
-		return
-	_busy = true
-	if not gs.owned_weapons.has(&"wood_axe"):
-		gs.owned_weapons.append(&"wood_axe")
-	gs.equipped_weapon_id = &"wood_axe"
-	if not bool(gs.flags.get("ch1a_logger_met", false)):
-		gs.flags["ch1a_logger_met"] = true
-		await begin_cutscene()
-		await play_narration([
-			"Oh, kamu pendatang dari kedai tadi? Pas banget—pohon di tepi hutan sini lagi rimbun, tapi tenagaku sendirian kewalahan.",
-			"Pakai Kapak Tebangmu, ayun ke batang pohon di sekitar sini sampai tumbang jadi tunggul, lalu pungut kayunya.",
-			"Kalau sudah dapat, taruh ke gerobak di sebelahku ya! Cukup 3 kayu buat stok tungku kedai sama tambal papan gubuk.",
-		], "Penduduk Desa")
-		await end_cutscene()
-		if EventsBus.ref != null:
-			EventsBus.ref.player_stats_changed.emit()
-			EventsBus.ref.quest_updated.emit()
-			EventsBus.ref.notification_requested.emit("Tebang pohon di sekitar sini pakai Kapak Tebang, lalu setor 3 kayu ke gerobak [E]!")
-		_update_ch1a_wood_guidance()
-	else:
-		await play_narration([
-			"Gerobak baru terisi %d/3 kayu. Tebang pohon di sekitar sini pakai Kapak Tebang, pungut kayunya, lalu taruh ke gerobak sebelahku ya!" % delivered,
-		], "Penduduk Desa")
-	_busy = false
-
-
-func _on_log_cart_interacted() -> void:
-	if _busy or GameStateStore.ref == null:
-		return
-	var gs: GameStateStore = GameStateStore.ref
-	if gs.story_stage != 4 or bool(gs.flags.get("ch1a_wood_cart_done", false)):
-		_busy = true
-		await play_narration([
-			"Gerobak kayu penuh tersusun rapi — siap diangkut ke tungku Kedai Daun Emas. Pohon di tepi hutan sini juga akan tumbuh kembali dalam beberapa hari.",
-		], "")
-		_busy = false
-		return
-
-	var delivered: int = int(gs.flags.get("ch1a_wood_delivered", 0))
-	var need: int = maxi(0, 3 - delivered)
-	var bag_wood: int = gs.get_item_count(&"wood")
-	if bag_wood <= 0:
-		if EventsBus.ref != null:
-			EventsBus.ref.notification_requested.emit("Belum ada kayu di tas! Tebang pohon di sekitar sini pakai Kapak Tebang lalu pungut kayunya (%d/3)." % delivered)
-		return
-
-	var take: int = mini(need, bag_wood)
-	gs.remove_item(&"wood", take)
-	delivered += take
-	gs.flags["ch1a_wood_delivered"] = delivered
-	gs.flags["ch1a_wood_count"] = maxi(int(gs.flags.get("ch1a_wood_count", 0)), delivered)
-	if AudioService.ref != null:
-		AudioService.ref.play_sfx_id(&"pickup")
-	_refresh_log_cart_visual()
-
-	if delivered < 3:
-		if EventsBus.ref != null:
-			EventsBus.ref.notification_requested.emit("Kayu disusun ke gerobak (%d/3)! Tebang pohon lagi untuk sisanya." % delivered)
-			EventsBus.ref.quest_updated.emit()
-		_update_ch1a_wood_guidance()
-		return
-
-	# Gerobak penuh 3/3 -> selesai membantu NPC menebang pohon!
-	gs.flags["ch1a_wood_cart_done"] = true
-	gs.flags["ch1a_wood_count"] = 3
-	_refresh_log_cart_visual()
-	_busy = true
-	await begin_cutscene()
-	await play_narration([
-		"*DUK! DUK!* — Tiga ikat gelondongan tersusun penuh di atas gerobak kayu.",
-	], "")
-	await play_narration([
-		"Mantap! Gerobaknya penuh—ringan banget dibantu kamu, %s!" % gs.player_name,
-		"Nih upah kerja jujurmu (+12 Emas). Kapak Tebangnya bawa saja—pohon di tepi hutan sini bakal tumbuh lagi beberapa hari ke depan kalau kamu butuh kayu buat kerajinan atau dijual.",
-		"Kayu ini kubawa ke tungku Kedai Daun Emas sama buat tambal gubuk kosong. Sana kembali ke desa dan temui Tetua Bram—aku sudah titip pesan kamu mau kerja keras!",
-	], "Penduduk Desa")
-	gs.grant_rewards(15, 12)
-	if AudioService.ref != null:
-		AudioService.ref.play_sfx_id(&"level_up")
-	await end_cutscene()
-	if EventsBus.ref != null:
-		EventsBus.ref.player_stats_changed.emit()
-		EventsBus.ref.quest_updated.emit()
-		EventsBus.ref.notification_requested.emit("Gerobak kayu penuh (3/3)! +12 Emas & +15 EXP. Kembali ke Tetua Bram di Desa Lumina.")
-	_update_ch1a_wood_guidance()
-	_busy = false
-
-
-func _on_wood_collected(idx: int, node: Area2D) -> void:
-	if _busy or GameStateStore.ref == null:
-		return
-	var gs: GameStateStore = GameStateStore.ref
-	var taken: Array = gs.flags.get("ch1a_wood_taken", []) as Array
-	if taken.has(idx):
-		return
-	taken.append(idx)
-	gs.flags["ch1a_wood_taken"] = taken
-	var count: int = _ch1a_total_wood(gs)
-	gs.flags["ch1a_wood_count"] = count
-	if AudioService.ref != null:
-		AudioService.ref.play_sfx_id(&"pickup")
-	_wood_nodes.erase(node)
-	if is_instance_valid(node):
-		node.queue_free()
-	_update_ch1a_wood_guidance()
-	if count >= 2 and not bool(gs.flags.get("ch1a_wood_foreshadow", false)):
-		gs.flags["ch1a_wood_foreshadow"] = true
-		call_deferred(&"_play_ch1a_day1_wood_foreshadow")
-	if EventsBus.ref != null:
-		if count >= 3:
-			EventsBus.ref.notification_requested.emit("Kayu bakar lengkap (3/3)! Bawa balik ke Tetua Bram.")
-		else:
-			EventsBus.ref.notification_requested.emit("Kayu bakar terkumpul (%d/3)" % count)
-
-
-func _play_ch1a_bram_wood_check() -> void:
-	if _busy or GameStateStore.ref == null:
-		return
-	_busy = true
-	var gs: GameStateStore = GameStateStore.ref
-	var count: int = _ch1a_total_wood(gs)
-	var cart_done: bool = bool(gs.flags.get("ch1a_wood_cart_done", false))
-	gs.flags["ch1a_wood_count"] = count
-	if not cart_done and count < 3:
-		await play_narration([
-			"Baru %d kayu? Turun lewat gerbang selatan ke tepi utara Hutan Lumina, bantu warga menebang sampai 3 kayu lalu susun ke gerobaknya dulu." % count,
-		], "Tetua Bram")
-		_update_ch1a_wood_guidance()
-		_busy = false
-		return
-
-	_clear_waypoint()
-	if _feature_tooltip != null:
-		_feature_tooltip.hide_tooltip()
-	await begin_cutscene()
-	if cart_done:
-		await play_narration([
-			"Hmm... warga penebang tadi sudah lapor. Gerobak penuh buat tungku kedai, sisanya dipakai tambal papan gubuk kosong. Tanganmu biasa kerja keras, %s." % gs.player_name,
-			"Malam ini gubuk itu boleh kamu tempati. Nih—ganti bajumu. Baju basah dan lusuh itu bikin warga makin waswas.",
-		], "Tetua Bram")
-	else:
-		await play_narration([
-			"Hmm... cepat juga. Tanganmu biasa kerja keras, %s." % gs.player_name,
-			"Malam ini gubuk itu milikmu. Nih—ganti bajumu. Baju sobek itu bikin warga makin waswas.",
-		], "Tetua Bram")
-	_spawn_village_tavern_woodpile()
-
-	gs.skin_id = &"mc2"
-	gs.flags["ch1a_day"] = 1
-	gs.flags["ch1a_mila_meetings"] = 0
-	gs.flags["ch1a_patrol_state"] = 0
-	gs.set_story_stage(5)
-	if AudioService.ref != null:
-		AudioService.ref.play_sfx_id(&"level_up")
-	if EventsBus.ref != null:
-		EventsBus.ref.skin_changed.emit(gs.skin_id)
-		EventsBus.ref.notification_requested.emit("Baju bersih dipakai! Ada anak kecil mengintip dari alun-alun desa.")
-	_spawn_ch1a_mila()
-	await _pan_camera_to_world(region_to_parent_pos(&"village", VILLAGE_MILA_POS), 0.65)
-	await play_narration([
-		"Jangan keluyuran malam-malam. Istirahat dulu—besok kita lihat kamu bisa bantu apa lagi.",
-	], "Tetua Bram")
-	await end_cutscene()
-	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_MILA_POS), "Temui Mila", "Anak kecil tampak mengintip malu-malu di alun-alun")
-	if EventsBus.ref != null:
-		EventsBus.ref.quest_updated.emit()
-	_busy = false
 
 
 func _spawn_ch1a_mila() -> void:
@@ -2158,9 +1677,9 @@ func _on_mila_interacted(_actor: Node) -> void:
 		await begin_cutscene()
 		await play_narration([
 			"E-eh... halo!",
-			"Kakak yang angkat kayu bakar sendirian tadi, kan?!",
+			"Kakak yang dorong gerobak kayu ke kedai tadi, kan?!",
 			"Kata orang dewasa nggak boleh deket-deket... tapi mata Kakak nggak jahat kok.",
-			"Nih! Roti hangat dari dapur penginapan. Namaku Mila—aku kabur dulu ya sebelum dicari Ibu Lina!",
+			"Nih! Roti hangat dari dapur penginapan. Namaku Mila - aku kabur dulu ya sebelum dicari Ibu Lina!",
 		], "Mila")
 		_spawn_ch1b_rest_spot("Istirahat Malam Hari 1 [E]")
 		_show_house_highlight(VILLAGE_SHACK_POS, "Gubukmu")
@@ -2199,7 +1718,7 @@ func _on_mila_interacted(_actor: Node) -> void:
 			_feature_tooltip.hide_tooltip()
 		await begin_cutscene()
 		await play_narration([
-			"Kak %s! Tadi aku lihat Kakak latihan di gerbang—KEREN BANGET!" % gs.player_name,
+			"Kak %s! Tadi aku lihat Kakak nyangkul di lahan Pak Darto - KEREN BANGET!" % gs.player_name,
 			"Oh iya, rumput liar depan gubuk Kakak udah kucabutin tadi siang. Biar rapi!",
 		], "Mila")
 		await play_narration([
@@ -2207,7 +1726,7 @@ func _on_mila_interacted(_actor: Node) -> void:
 		], gs.player_name)
 		await play_narration([
 			"Nggak! Lihat pita merah di rambutku?",
-			"Ini peninggalan ibuku. Kata Ibu, merah itu warna berani—jangan takut cuma gara-gara omongan orang!",
+			"Ini hadiah dari ibuku. Kata Ibu, merah itu warna berani - jangan takut cuma gara-gara omongan orang!",
 			"Besok ajarin aku mancing di sungai ya, Kak! Janji?",
 		], "Mila")
 		_spawn_ch1b_rest_spot("Istirahat Malam Hari 2 [E]")
@@ -2229,45 +1748,9 @@ func _on_mila_interacted(_actor: Node) -> void:
 		_busy = false
 		return
 
-	# Pertemuan #3 (Hari 3 sore, stage 6 pasca Bram menerima): Puncak kehangatan sebelum badai
-	if gs.story_stage == 6 and day >= 3 and bool(gs.flags.get("ch1a_day3_bram_done", false)) and mila_n < 3:
-		_busy = true
-		_clear_waypoint()
-		if _feature_tooltip != null:
-			_feature_tooltip.hide_tooltip()
-		await begin_cutscene()
-		await play_narration([
-			"KAK %s!! Tetua Bram beneran bolehin Kakak tinggal di sini?!" % gs.player_name.to_upper(),
-			"Nih, roti paling gede hari ini! Buat ngerayain!",
-			"Hehe... akhirnya aku punya kakak di desa!",
-		], "Mila")
-		_spawn_ch1b_rest_spot("Istirahat Malam Hari 3 [E]")
-		_show_house_highlight(VILLAGE_SHACK_POS, "Gubukmu")
-		await _pan_camera_to_world(region_to_parent_pos(&"village", VILLAGE_SHACK_POS + Vector2(0.0, -40.0)), 0.65)
-		await play_narration([
-			"Eh, langitnya gelap banget... kayaknya mau badai.",
-			"Istirahat di sana ya, Kak. Besok pagi jangan lupa—janji kita ke sungai!",
-		], "Mila")
-		_clear_house_highlight()
-		if _mila_node != null and is_instance_valid(_mila_node):
-			_mila_node.visible = false
-			if _mila_node.get_parent() != null:
-				_mila_node.get_parent().remove_child(_mila_node)
-			_mila_node.queue_free()
-			_mila_node = null
-		await end_cutscene()
-		gs.add_item(&"bread_mila", 1)
-		gs.hp = gs.total_max_hp()
-		gs.stamina = gs.max_stamina
-		gs.flags["ch1a_mila_meetings"] = 3
-		if AudioService.ref != null:
-			AudioService.ref.play_sfx_id(&"heal")
-		if EventsBus.ref != null:
-			EventsBus.ref.player_stats_changed.emit()
-			EventsBus.ref.quest_updated.emit()
-			EventsBus.ref.notification_requested.emit("Roti Hangat diterima! Hampiri lentera di depan gubukmu [E] saat siap bermalam.")
-		_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_REST_POS), "Istirahat Malam Hari 3", "Hampiri lentera di depan gubukmu untuk bermalam")
-		_busy = false
+	# Obrolan sore Hari 3-6
+	if gs.story_stage == 6:
+		_week.play_mila()
 
 
 func _spawn_ch1b_rest_spot(prompt_text: String = "Istirahat Malam Hari 3 [E]") -> void:
@@ -2320,7 +1803,11 @@ func _on_ch1b_rest_interacted(_actor: Node) -> void:
 		return
 	if gs.story_stage != 6:
 		return
-	call_deferred(&"_play_ch1b_storm_raid")
+	# Serbuan malam hanya terjadi setelah pemain memilih ikut berburu di hari bebas.
+	if day > VillageWeekDatabase.LAST_DAY and int(gs.flags.get("ch1a_hunt_state", 0)) >= 2:
+		call_deferred(&"_play_ch1b_storm_raid")
+	else:
+		call_deferred(&"_play_ch1a_calm_night_rest", day)
 
 
 func _play_ch1a_calm_night_rest(day_finished: int) -> void:
@@ -2349,7 +1836,7 @@ func _play_ch1a_calm_night_rest(day_finished: int) -> void:
 
 	if day_finished == 1:
 		await play_narration([
-			"*KRIEK...* Papan atap berderit pelan diterpa angin malam.",
+			"Papan atap berderit pelan diterpa angin malam.",
 			"Hangat. Tenang. Cuma suara jangkrik yang menemani sampai matahari pagi naik.",
 		], "")
 		gs.set_world_day(gs.world_day + 1)
@@ -2363,19 +1850,21 @@ func _play_ch1a_calm_night_rest(day_finished: int) -> void:
 		gs.flags["ch1a_practice_done"] = false
 		gs.flags["ch1a_patrol_found"] = []
 	else:
-		await play_narration([
-			"Malam kedua berlalu sunyi. Bahu yang tegang mulai kendur.",
-			"Pagi hari ketiga—tatapan curiga warga mulai berubah jadi anggukan kecil.",
-		], "")
+		if day_finished == 2:
+			await play_narration([
+				"Malam kedua berlalu sunyi. Bahu yang tegang mulai kendur.",
+				"Pagi hari ketiga - tatapan curiga warga mulai berubah jadi anggukan kecil.",
+			], "")
+			gs.flags["ch1a_hunt_state"] = 0
+			gs.flags["ch1a_hunt_left"] = 0
+			gs.flags["ch1a_day3_bram_done"] = false
+		else:
+			await play_narration(_week.night_lines(day_finished), "")
 		gs.set_world_day(gs.world_day + 1)
-		gs.world_hour = 8.0
+		gs.world_hour = 7.5
 		gs.hp = gs.total_max_hp()
 		gs.stamina = gs.max_stamina
-		gs.flags["ch1a_day"] = 3
-		gs.flags["ch1a_hunt_state"] = 0
-		gs.flags["ch1a_hunt_left"] = 0
-		gs.flags["ch1a_day3_bram_done"] = false
-		gs.set_story_stage(6)
+		_week.start_day(day_finished + 1)
 
 	if WeatherOverlay.ref != null:
 		WeatherOverlay.ref.set_weather(&"clear", false)
@@ -2400,10 +1889,7 @@ func _play_ch1a_calm_night_rest(day_finished: int) -> void:
 		if EventsBus.ref != null:
 			EventsBus.ref.notification_requested.emit("Hari ke-2! Temui Pak Darto di ladang desa untuk bantu bertani.")
 	else:
-		var guard_pos: Vector2 = _find_npc_world_pos("npc_guard_name", &"village", VILLAGE_GUARD_POS)
-		_point_waypoint_to_world(guard_pos, "Berburu Hari ke-3", "Pagi Hari ke-3! Temui Penjaga Desa & Raka di gerbang selatan")
-		if EventsBus.ref != null:
-			EventsBus.ref.notification_requested.emit("Hari ke-3! Temui Penjaga Desa & Raka di gerbang selatan untuk berburu di pinggir hutan.")
+		_week.announce_day()
 	if SaveService.ref != null and not SaveService.ref.auto_save_suppressed and not headless_fast_mode:
 		SaveService.ref.save_slot(SaveService.ref.active_slot)
 	_busy = false
@@ -2420,7 +1906,7 @@ func _play_ch1a_day2_guard_briefing() -> void:
 	await begin_cutscene()
 	await play_narration([
 		"Hei. Anak baru.",
-		"Denger baik-baik—aku masih belum percaya penuh sama kamu.",
+		"Denger baik-baik - aku masih belum percaya penuh sama kamu.",
 		"Tapi dua malam ini ada langkah asing di batas selatan. Ikut cek bareng aku.",
 		"Sebelum itu, tunjukin dulu cara pegang senjatamu. Jangan sampai malah jadi beban.",
 	], "Penjaga Desa")
@@ -2504,11 +1990,11 @@ func _on_ch1a_practice_interacted(_actor: Node) -> void:
 		await tw.finished
 	_pose_player("idle", Vector2.LEFT)
 	await play_narration([
-		"*SWASH!* — Tangan bergerak lebih dulu dari pikiran. Kuda-kuda langsung terkunci rapi.",
+		"Tangan bergerak lebih dulu dari pikiran. Kuda-kuda langsung terkunci rapi.",
 	], "")
 	await play_narration([
 		"...Hmph. Refleks kayak gitu bukan orang biasa, %s." % gs.player_name,
-		"Bantu cek 2 titik mencurigakan di batas selatan—barat dan timur gerbang. Nemu apa pun, langsung lapor.",
+		"Bantu cek 2 titik mencurigakan di batas selatan - barat dan timur gerbang. Nemu apa pun, langsung lapor.",
 	], "Penjaga Desa")
 
 	gs.flags["ch1a_practice_done"] = true
@@ -2525,7 +2011,7 @@ func _on_ch1a_practice_interacted(_actor: Node) -> void:
 	_update_ch1a_patrol_guidance()
 	if EventsBus.ref != null:
 		EventsBus.ref.quest_updated.emit()
-		EventsBus.ref.notification_requested.emit("Latihan selesai! Periksa 2 tanda mencurigakan di batas selatan desa (0/2).")
+		EventsBus.ref.notification_requested.emit("Latihan selesai! Periksa 2 jejak mencurigakan di batas selatan desa (0/2).")
 	_busy = false
 
 
@@ -2555,7 +2041,7 @@ func _spawn_ch1a_patrol_clues() -> void:
 			"name": "Ch1APatrolTrackTorch",
 			"prompt": "Periksa Puntung Obor Asing [E]",
 			"lines": [
-				"Puntung obor berbau ter hitam yang baru padam semalam — jenis obor perjalanan jauh, bukan buatan warga sini.",
+				"Puntung obor berbau ter hitam yang baru padam semalam - jenis obor perjalanan jauh, bukan buatan warga sini.",
 				"Seseorang beneran diam-diam memantau Desa Lumina dari gelap...",
 			],
 		},
@@ -2607,7 +2093,7 @@ func _update_ch1a_patrol_guidance() -> void:
 	for i: int in VILLAGE_PATROL_SPOTS.size():
 		if not found.has(i):
 			var wp: Vector2 = region_to_parent_pos(&"village", VILLAGE_PATROL_SPOTS[i])
-			_point_waypoint_to_world(wp, "Ronda Pinggir Desa", "Periksa tanda mencurigakan di batas selatan (%d/2)" % found.size())
+			_point_waypoint_to_world(wp, "Ronda Pinggir Desa", "Periksa jejak mencurigakan di batas selatan (%d/2)" % found.size())
 			return
 	_clear_waypoint()
 
@@ -2645,18 +2131,18 @@ func _play_ch1a_day2_raka_debrief() -> void:
 	_clear_waypoint()
 	await begin_cutscene()
 	await play_narration([
-		"Dari arah hutan, Pemburu Raka muncul—matanya langsung menyapu catatan jejak di tanganmu.",
+		"Dari arah hutan, Pemburu Raka muncul - matanya langsung menyapu catatan jejak di tanganmu.",
 	], "")
 	await play_narration([
 		"Sepatu bot berat... dan obor ter hitam? Sial.",
-		"Pagi tadi aku nemu jejak yang sama di tepi sungai. Ini bukan pemburu lokal—komplotan luar.",
+		"Pagi tadi aku nemu jejak yang sama di tepi sungai. Ini bukan pemburu lokal - komplotan luar.",
 	], "Pemburu Raka")
 	await play_narration([
-		"Tunggu—jangan-jangan komplotan bandit yang sama yang kemarin mencegat anak ini di sungai?!",
+		"Tunggu - jangan-jangan anak ini mata-mata mereka? Dia muncul dari sungai pas jejak-jejak ini mulai ada!",
 	], "Penjaga Desa")
 	await play_narration([
 		"Tenang. Dia hampir mati hanyut sendirian, jelas bukan mata-mata.",
-		"Yang penting mulai malam ini—jaga gerbang diperketat.",
+		"Yang penting mulai malam ini - jaga gerbang diperketat.",
 	], "Pemburu Raka")
 	await play_narration([
 		"Hmph... ya sudah. Lumayan juga bantuanmu tadi, %s." % gs.player_name,
@@ -2679,7 +2165,7 @@ func _play_ch1a_day2_raka_debrief() -> void:
 		EventsBus.ref.notification_requested.emit("Ronda selesai (+15 Emas, +1 Ramuan, +20 EXP)! Mila menunggumu di alun-alun.")
 		if levels_gained > 0:
 			EventsBus.ref.notification_requested.emit(tr("msg_level_up") % gs.level)
-	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_MILA_POS), "Temui Mila", "Sore hari ke-2 — Mila menunggumu di alun-alun")
+	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_MILA_POS), "Temui Mila", "Sore hari ke-2 - Mila menunggumu di alun-alun")
 	_busy = false
 
 
@@ -2697,103 +2183,60 @@ func _play_ch1a_day2_farmer_briefing() -> void:
 		_feature_tooltip.hide_tooltip()
 	await begin_cutscene()
 	await play_narration([
-		"Oh... anak baru yang kemarin nebang kayu buat atap gubuk, ya?",
-		"Denger ya—punggungku lagi kumat, sementara anakku masih ikut kafilah ke kota. Ladang ini butuh sayur segar buat makan malam desa.",
-		"Bantu aku garap & siram 3 petak tanah di ladang ini. Nanti kubagi hasil panennya!",
+		"Oh... anak baru yang kemarin bantu nebang kayu buat tungku kedai Bu Rina, ya?",
+		"Denger ya - punggungku lagi kumat, sementara anakku masih ikut kafilah ke kota. Gandum ini aja udah bikin kewalahan.",
+		"Di barat desa ada lahan kosong punyaku, udah lama nganggur. Pakai aja, kupinjamkan buat kamu.",
+		"Cabut rumputnya, cangkul, tanam benih, terus siram. Ada 4 petak - wortel sama kol. Hasil panennya buat kamu!",
 	], "Pak Darto")
 
 	gs.flags["ch1a_farm_state"] = 1
 	gs.flags["ch1a_farm_done"] = []
-	_spawn_ch1a_farm_plots()
-	_show_spot_highlight(VILLAGE_FARM_SPOTS[0], "Petak Ladang")
-	await _pan_camera_to_world(region_to_parent_pos(&"village", VILLAGE_FARM_SPOTS[0]), 0.65)
+	_show_spot_highlight(VILLAGE_HOME_FARM_POS, "Lahan Pinjaman")
+	await _pan_camera_to_world(region_to_parent_pos(&"village", VILLAGE_HOME_FARM_POS), 0.65)
 	_clear_house_highlight()
 	await end_cutscene()
 
 	_update_ch1a_farm_guidance()
 	if EventsBus.ref != null:
 		EventsBus.ref.quest_updated.emit()
-		EventsBus.ref.notification_requested.emit("Hari ke-2 (Bertani): Garap & siram 3 petak ladang Pak Darto [E] (0/3)")
+		EventsBus.ref.notification_requested.emit("Hari ke-2 (Bertani): Garap 4 petak lahan di barat desa sampai disiram (0/4)")
 	_busy = false
 
 
-func _spawn_ch1a_farm_plots() -> void:
-	if SceneService.ref == null or GameStateStore.ref == null:
-		return
-	var pl: Node2D = SceneService.ref.get_current_player()
-	if pl == null or not is_instance_valid(pl) or pl.get_parent() == null:
-		return
-	var parent_node: Node = pl.get_parent()
-	for fn: Area2D in _farm_nodes:
-		if is_instance_valid(fn):
-			fn.queue_free()
-	_farm_nodes.clear()
-
-	var done_arr: Array = GameStateStore.ref.flags.get("ch1a_farm_done", []) as Array
-	for i: int in VILLAGE_FARM_SPOTS.size():
-		if done_arr.has(i):
-			continue
-		var plot: Interactable = Interactable.new()
-		plot.name = "Ch1AFarmPlot_%d" % i
-		plot.position = region_to_parent_pos(&"village", VILLAGE_FARM_SPOTS[i])
-		plot.collision_layer = 64
-		plot.collision_mask = 0
-		plot.prompt_key = "Garap & Siram Ladang [E]"
-
-		var cs: CollisionShape2D = CollisionShape2D.new()
-		var sh: CircleShape2D = CircleShape2D.new()
-		sh.radius = 24.0
-		cs.shape = sh
-		plot.add_child(cs)
-
-		_add_ground_highlight_ring(plot, 13.0, Color(0.54, 0.92, 0.42, 0.92))
-		_add_bobbing_beacon(plot, Vector2(0.0, -20.0), Color(0.54, 0.92, 0.42, 0.98))
-
-		var idx: int = i
-		plot.interacted.connect(func(_a: Node) -> void: _on_ch1a_farm_plot_interacted(idx, plot))
-		parent_node.add_child(plot)
-		_farm_nodes.append(plot)
+func _is_ch1a_farm_quest_active() -> bool:
+	var gs: GameStateStore = GameStateStore.ref
+	return gs != null and gs.story_stage == 5 and int(gs.flags.get("ch1a_day", 0)) == 2 and int(gs.flags.get("ch1a_farm_state", 0)) == 1
 
 
 func _update_ch1a_farm_guidance() -> void:
-	var gs: GameStateStore = GameStateStore.ref
-	if gs == null or gs.story_stage != 5:
+	if not _is_ch1a_farm_quest_active():
 		return
-	var done_arr: Array = gs.flags.get("ch1a_farm_done", []) as Array
-	for i: int in VILLAGE_FARM_SPOTS.size():
-		if not done_arr.has(i):
+	var gs: GameStateStore = GameStateStore.ref
+	var done: Array[int] = HomeFarmDatabase.growing_beds(gs)
+	for i: int in HomeFarmDatabase.bed_count():
+		if not done.has(i):
 			_point_waypoint_to_world(
-				region_to_parent_pos(&"village", VILLAGE_FARM_SPOTS[i]),
-				"Bertani (%d/3)" % done_arr.size(),
-				"Garap & siram petak ladang Pak Darto [E]"
+				region_to_parent_pos(&"village", HomeFarmDatabase.BED_CENTERS[i]),
+				"Bertani (%d/%d)" % [done.size(), HomeFarmDatabase.bed_count()],
+				"Cabut rumput, cangkul, tanam, lalu siram petak ini"
 			)
 			return
 	_clear_waypoint()
 
 
-func _on_ch1a_farm_plot_interacted(idx: int, node: Area2D) -> void:
-	if _busy or GameStateStore.ref == null:
+func _on_farm_bed_changed(_bed_idx: int, action: StringName) -> void:
+	_week.on_farm_changed(action)
+	if not _is_ch1a_farm_quest_active():
 		return
 	var gs: GameStateStore = GameStateStore.ref
-	var done_arr: Array = gs.flags.get("ch1a_farm_done", []) as Array
-	if done_arr.has(idx):
+	var done: Array[int] = HomeFarmDatabase.growing_beds(gs)
+	gs.flags["ch1a_farm_done"] = done
+	if action != &"water":
 		return
-	_busy = true
-	_pose_player("chop", Vector2.DOWN)
-	if AudioService.ref != null:
-		AudioService.ref.play_sfx_id(&"pickup")
-	if is_instance_valid(node) and node.get_parent() != null:
-		SlashVfx.spawn_water_shroom_vfx(node.get_parent(), node.position, &"step", Vector2.DOWN)
-	done_arr.append(idx)
-	gs.flags["ch1a_farm_done"] = done_arr
-	_farm_nodes.erase(node)
-	if is_instance_valid(node):
-		node.queue_free()
 	if EventsBus.ref != null:
 		EventsBus.ref.quest_updated.emit()
-		EventsBus.ref.notification_requested.emit("Petak ladang selesai (%d/3)" % done_arr.size())
-	_busy = false
-	if done_arr.size() >= VILLAGE_FARM_SPOTS.size():
+		EventsBus.ref.notification_requested.emit("Petak ladang selesai (%d/%d)" % [done.size(), HomeFarmDatabase.bed_count()])
+	if done.size() >= HomeFarmDatabase.bed_count():
 		call_deferred(&"_play_ch1a_day2_farmer_complete")
 	else:
 		_update_ch1a_farm_guidance()
@@ -2807,13 +2250,19 @@ func _play_ch1a_day2_farmer_complete() -> void:
 	_clear_waypoint()
 	await begin_cutscene()
 	await play_narration([
-		"Tunggu... pagar kayu di ujung ladang ini patah bersih.",
-		"Bukan bekas serudukan babi hutan.",
+		"Pak Darto datang menengok, satu tangan memegangi pinggangnya.",
+	], "")
+	await play_narration([
+		"Rapi juga hasilnya! Empat hari lagi udah bisa dipanen.",
+		"Ngomong-ngomong... tadi pagi pagar kayu di ladang gandumku patah bersih. Bukan bekas serudukan babi hutan.",
+	], "Pak Darto")
+	await play_narration([
+		"Patah bersih? Kayak sengaja ditebas...",
 	], gs.player_name)
 	await play_narration([
-		"Nah, itu juga yang bikin aku merinding, %s. Semalam kambingku nggak mau berhenti mengembik!" % gs.player_name,
-		"Tapi makasih banyak udah bantu ladangku. Hasil panen ini bakal kuserahin ke dapur desa buat makan malam.",
-		"Nih, upah kerja kerasmu. Besok pagi coba temui Penjaga Desa & Raka di gerbang selatan—katanya butuh tenaga buat berburu lauk.",
+		"Nah, itu yang bikin aku merinding, %s. Semalam kambingku nggak mau berhenti mengembik!" % gs.player_name,
+		"Sudahlah. Lahan itu sekarang tanggunganmu ya. Habis panen boleh ditanam lagi, terserah kamu.",
+		"Nih, upah kerja kerasmu. Besok pagi Penduduk Desa mau mampir ke gubukmu, katanya bawa sisa kayu tebangan.",
 	], "Pak Darto")
 
 	var levels_gained: int = gs.grant_rewards(20, 15)
@@ -2833,12 +2282,12 @@ func _play_ch1a_day2_farmer_complete() -> void:
 		EventsBus.ref.notification_requested.emit("Bertani selesai (+15 Emas, +1 Ramuan, +20 EXP)! Mila menunggumu di alun-alun.")
 		if levels_gained > 0:
 			EventsBus.ref.notification_requested.emit(tr("msg_level_up") % gs.level)
-	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_MILA_POS), "Temui Mila", "Sore hari ke-2 — Mila menunggumu di alun-alun")
+	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_MILA_POS), "Temui Mila", "Sore hari ke-2 - Mila menunggumu di alun-alun")
 	_busy = false
 
 
 # ==============================================================================
-# BAB 1A HARI 3: BERBURU DI PINGGIR HUTAN (JAMUR AIR + FORESHADOWING #3)
+# SESUDAH BAB 1A: BERBURU DI PINGGIR HUTAN, PINTU MASUK KE BAB 1B (hanya bila pemain memilihnya)
 # ==============================================================================
 
 func _play_ch1a_day3_hunt_briefing() -> void:
@@ -2851,11 +2300,11 @@ func _play_ch1a_day3_hunt_briefing() -> void:
 		_feature_tooltip.hide_tooltip()
 	await begin_cutscene()
 	await play_narration([
-		"Pagi, %s! Kata Pak Darto sayur buat makan malam udah beres. Sekarang giliran bahan lauk!" % gs.player_name,
-		"Gerombolan Jamur Air lagi ribut di pinggir selatan gerbang. Raka baru aja ngusir separuhnya—sisanya giliran kamu!",
+		"Nah, ini dia orangnya! Sup panenmu masih jadi omongan, %s. Sekarang giliran bahan lauk!" % gs.player_name,
+		"Gerombolan Jamur Air lagi ribut di pinggir selatan gerbang. Raka baru aja ngusir separuhnya - sisanya giliran kamu!",
 	], "Penjaga Desa")
 	await play_narration([
-		"Hati-hati—jamur biru itu muncul bergerombol berempat dan nyeruduk gantian. Guling menghindar pas mereka merunduk!",
+		"Hati-hati - jamur biru itu muncul bergerombol berempat dan nyeruduk gantian. Guling menghindar pas mereka merunduk!",
 	], "Pemburu Raka")
 
 	gs.flags["ch1a_hunt_state"] = 1
@@ -2867,7 +2316,7 @@ func _play_ch1a_day3_hunt_briefing() -> void:
 	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_HUNT_SPAWN_POS), "Buru Gerombolan Jamur", "Kalahkan 4 Jamur Air di pinggir selatan desa")
 	if EventsBus.ref != null:
 		EventsBus.ref.quest_updated.emit()
-		EventsBus.ref.notification_requested.emit("Hari ke-3 (Berburu): Kalahkan gerombolan Jamur Air di pinggir selatan desa!")
+		EventsBus.ref.notification_requested.emit("Berburu: Kalahkan gerombolan Jamur Air di pinggir selatan desa!")
 	_busy = false
 
 
@@ -2962,11 +2411,11 @@ func _play_ch1a_day3_hunt_debrief(clue_node: Area2D) -> void:
 	await begin_cutscene()
 	await play_narration([
 		"Jejak sepatu bot berat... dan obor ter hitam yang masih bau minyak!",
-		"Tebasan di pohon kemarin, pagar ladang Pak Darto... semua nyambung sekarang.",
+		"Pagar ladang Pak Darto yang patah bersih, jejak di tepi hutan... semua nyambung sekarang.",
 	], gs.player_name)
 	await play_narration([
 		"Sepatu bot berat sama obor ter hitam? Sial... ini komplotan luar. Mereka udah di pinggir desa!",
-		"Mulai malam ini aku sama Penjaga bakal perketat gerbang. Kamu balik dulu ke alun-alun utara—Tetua Bram mau bicara sama kamu, %s." % gs.player_name,
+		"Mulai malam ini aku sama Penjaga bakal perketat gerbang. Kamu pulang dan istirahat dulu, %s." % gs.player_name,
 	], "Pemburu Raka")
 	await end_cutscene()
 
@@ -2979,45 +2428,11 @@ func _play_ch1a_day3_hunt_debrief(clue_node: Area2D) -> void:
 		EventsBus.ref.player_stats_changed.emit()
 		EventsBus.ref.inventory_changed.emit()
 		EventsBus.ref.quest_updated.emit()
-		EventsBus.ref.notification_requested.emit("Berburu selesai (+20 Emas, +1 Ramuan, +30 EXP)! Temui Tetua Bram di alun-alun utara.")
+		EventsBus.ref.notification_requested.emit("Berburu selesai (+20 Emas, +1 Ramuan, +30 EXP)! Pulang ke gubuk kalau sudah siap istirahat.")
 		if levels_gained > 0:
 			EventsBus.ref.notification_requested.emit(tr("msg_level_up") % gs.level)
-	var bram_pos: Vector2 = _find_npc_world_pos("npc_elder_name", &"village", Vector2(486.0, 145.0))
-	_point_waypoint_to_world(bram_pos, "Temui Tetua Bram", "Tetua Bram menunggumu di alun-alun utara")
 	_busy = false
-
-
-func _play_ch1a_day3_bram_welcome() -> void:
-	if _busy or GameStateStore.ref == null:
-		return
-	_busy = true
-	var gs: GameStateStore = GameStateStore.ref
-	_clear_waypoint()
-	if _feature_tooltip != null:
-		_feature_tooltip.hide_tooltip()
-	await begin_cutscene()
-	await play_narration([
-		"Sore, %s. Pak Darto, Raka, sama Penjaga udah cerita semua soal kerjamu tiga hari ini." % gs.player_name,
-		"Menebang kayu, garap ladang, sampai turun berburu di selatan... kamu buktiin lewat tindakan sendiri.",
-		"Mulai hari ini, gubuk itu rumahmu. Tinggal saja selama yang kamu mau.",
-	], "Tetua Bram")
-
-	gs.flags["ch1a_day3_bram_done"] = true
-	_spawn_ch1a_mila()
-	await _pan_camera_to_world(region_to_parent_pos(&"village", VILLAGE_MILA_POS), 0.65)
-	await play_narration([
-		"Oh—si Mila dari tadi gelisah nungguin kamu di alun-alun. Samperin gih.",
-		"Langit mulai gelap... jangan kemalaman di luar.",
-	], "Tetua Bram")
-	await end_cutscene()
-
-	if AudioService.ref != null:
-		AudioService.ref.play_sfx_id(&"heal")
-	if EventsBus.ref != null:
-		EventsBus.ref.quest_updated.emit()
-		EventsBus.ref.notification_requested.emit("Warga mulai menerimamu! Temui Mila di alun-alun desa.")
-	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_MILA_POS), "Temui Mila", "Bagikan kabar baik ke Mila di alun-alun")
-	_busy = false
+	_week.resume()
 
 
 # ==============================================================================
@@ -3045,24 +2460,34 @@ func _play_ch1b_storm_raid() -> void:
 	if AudioService.ref != null:
 		AudioService.ref.play_bgm_id(&"battle")
 
+	await begin_cutscene()
 	await play_narration([
-		"*DUARRR!!* — Hujan badai menghantam atap gubuk.",
+		"Hujan badai menghantam atap gubuk. Petir menyambar beruntun.",
 		"Tunggu. Itu bukan petir... itu suara teriakan dari gerbang selatan!",
 	], "")
 
 	await play_narration([
 		"BAKAR LUMBUNGNYA!!",
-		"Sikat hasil panen—sandera beberapa warga buat tebusan! Yang ngalangin, TEBAS!!",
+		"Sikat hasil panen - sandera beberapa warga buat tebusan! Yang ngalangin, TEBAS!!",
 	], "Bandit Penjarah")
 
 	await play_narration([
-		"KAK %s!! TOLONG—!!" % gs.player_name.to_upper(),
-		"Rumah-rumah... kebakar semua—!",
+		"Semua yang bisa pegang tombak, ikut aku tahan gerbang timur sama lumbung! Yang lain, bawa ember - padamkan api!",
+		"%s! Alun-alun nggak ada yang jaga - tahan mereka di sana sampai kami balik!" % gs.player_name,
+	], "Penjaga Desa")
+
+	await play_narration([
+		"Warga berlarian membawa tombak, garu, dan obor ke sisi timur dan utara. Kamu berlari sendirian menembus hujan ke arah alun-alun.",
+	], "")
+
+	await play_narration([
+		"KAK %s!! TOLONG...!!" % gs.player_name.to_upper(),
+		"Rumah-rumah... kebakar semua...!",
 	], "Mila")
 
 	await play_narration([
-		"Mila berlari menerobos hujan. Baru satu langkah tanganmu terulur—",
-		"*SRING!!*",
+		"Mila berlari menerobos hujan. Baru satu langkah tanganmu terulur...",
+		"Kilatan golok membelah tirai hujan.",
 		"Bayangan gelap menyambar dari samping. Tubuh kecil Mila ambruk di lumpur.",
 	], "")
 
@@ -3078,8 +2503,9 @@ func _play_ch1b_storm_raid() -> void:
 
 	await play_narration([
 		"...Cukup.",
-		"Kali ini... aku nggak bakal lari lagi.",
+		"Aku nggak akan lari. Nggak dari mereka.",
 	], gs.player_name)
+	await end_cutscene()
 
 	if _mila_node != null and is_instance_valid(_mila_node):
 		_mila_node.queue_free()
@@ -3130,14 +2556,16 @@ func _play_ch1b_aftermath() -> void:
 		EventsBus.ref.player_stats_changed.emit()
 		EventsBus.ref.inventory_changed.emit()
 
+	await begin_cutscene()
 	await play_narration([
-		"Penyerang terakhir tumbang. Sisanya kabur ke Hutan Lumina sambil menyeret beberapa warga yang disandera.",
-		"*KLANG...* — Dengan tangan gemetar, kau genggam pedang besi milik penyerang itu.",
+		"Penyerang terakhir di alun-alun tumbang. Di gerbang timur, Penjaga Desa dan warga berhasil mempertahankan lumbung - tapi sisa gerombolan kabur ke Hutan Lumina sambil menyeret beberapa warga yang disandera.",
+		"Pedang besi milik penyerang itu tergeletak di lumpur. Dengan tangan gemetar, kamu memungutnya.",
 	], "")
 	await play_narration([
 		"Fajar naik... baunya cuma asap sama tanah basah.",
-		"Sebelum aku ngejar mereka ke hutan—Mila harus dimakamin dengan layak. Di bawah pohon timur laut.",
+		"Sebelum aku ngejar mereka ke hutan - Mila harus dimakamin dengan layak. Di bawah pohon timur laut.",
 	], gs.player_name)
+	await end_cutscene()
 
 	_spawn_ch1c_mila_grave()
 	if EventsBus.ref != null:
@@ -3245,16 +2673,16 @@ func _on_permanent_mila_grave_interacted(_actor: Node) -> void:
 	var desc_line: String = ""
 	var quote_line: String = ""
 	if gs.story_stage <= 10:
-		desc_line = "Bunga liar segar di kaki nisan kayu Mila. Pita merah di pergelanganmu terasa hangat."
+		desc_line = "Bunga liar segar di kaki nisan kayu Mila. Pita merah di pergelanganmu berkibar pelan ditiup angin."
 		quote_line = "Tunggu sebentar lagi, Mila... aku bakal bawa warga pulang."
 	elif gs.story_stage <= 13:
-		desc_line = "Kelopak bunga baru di makam Mila. Warga yang ditawan sudah kembali dengan selamat."
+		desc_line = "Kelopak bunga baru di makam Mila. Warga yang sempat disandera sudah kembali dengan selamat."
 		quote_line = "Desa udah aman, Mila. Sekarang giliran aku bongkar siapa dalang penjarahan kristal itu."
 	elif gs.story_stage <= 17:
-		desc_line = "Angin menggoyang dedaunan di atas nisan. Kau rapikan pita merah di tanganmu."
-		quote_line = "Ternyata tanda di tanganku nyimpan rahasia panjang... tapi apa pun jawabannya, Desa Lumina tetap rumahku."
+		desc_line = "Angin menggoyang dedaunan di atas nisan. Kamu merapikan pita merah di pergelangan tanganmu."
+		quote_line = "Kepingan lencana di sakuku ternyata nyimpan cerita panjang... tapi apa pun jawabannya, Desa Lumina tetap rumahku. Pitamu juga tetap ngingetin aku buat berani, Mila."
 	else:
-		desc_line = "Sinar matahari jatuh hangat di atas nisan Mila—persis senyum kecilnya dulu."
+		desc_line = "Sinar matahari jatuh hangat di atas nisan Mila - persis senyum kecilnya dulu."
 		quote_line = "Semua catatan Arsip sudah terbuka, Mila. Jalur timur menungguku... dan janjiku ikut bersama langkahku."
 	await play_narration([desc_line], "")
 	await play_narration([quote_line], gs.player_name)
@@ -3275,7 +2703,7 @@ func _on_mila_grave_interacted(spot: Node) -> void:
 	await begin_cutscene()
 	await play_narration([
 		"Tanah basah digali dengan tangan sendiri. Nisan kayu sederhana berdiri di bawah pohon yang sunyi.",
-		"Pita merah milik Mila kau ikat erat di pergelangan—menutup bekas luka lama dengan janji pelindung.",
+		"Pita merah milik Mila kamu ikat erat di pergelangan tangan - warna berani peninggalan ibunya, kini jadi janjimu untuk tidak gentar.",
 	], "")
 	await play_narration([
 		"Istirahat yang tenang, Mila.",
@@ -3285,11 +2713,16 @@ func _on_mila_grave_interacted(spot: Node) -> void:
 
 	gs.flags["mila_buried"] = true
 	gs.flags["ch1d_tracks_found"] = []
+	if gs.get_item_count(&"mila_ribbon") <= 0 and gs.equipped_charm != &"mila_ribbon":
+		gs.add_item(&"mila_ribbon", 1)
+		if gs.equipped_charm == &"":
+			gs.equip_charm(&"mila_ribbon")
 	_clear_waypoint()
 	gs.set_story_stage(9)
 	if is_instance_valid(spot):
 		spot.queue_free()
 	_spawn_permanent_mila_grave()
+	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_SOUTH_GATE_POS), "Ke Hutan Lumina", "Keluar lewat gerbang selatan untuk melacak jejak Bandit Penjarah")
 	if AudioService.ref != null:
 		AudioService.ref.play_sfx_id(&"heal")
 	if EventsBus.ref != null:
@@ -3307,10 +2740,11 @@ func _play_ch1d_raka_briefing() -> void:
 	_busy = true
 	var gs: GameStateStore = GameStateStore.ref
 	await play_narration([
-		"Bram nyuruh aku nahan kamu, %s. Baru tiga hari di desa, ngejar komplotan bersenjata sendirian... itu gila." % gs.player_name,
-		"Tapi aku lihat kamu nggak lari semalam. Dan aku lihat pita merah di tanganmu itu.",
-		"...Percuma nahan kamu.",
-		"Tanah masih becek—jejak roda gerobak sama sobekan kain warga kelihatan jelas. Ikuti ke barat, masuk Hutan Dalam.",
+		"Bram nyuruh aku nahan kamu, %s. Baru beberapa hari di desa, mau ngejar komplotan bersenjata... itu gila." % gs.player_name,
+		"Tapi aku lihat kamu nggak lari semalam. Dan aku lihat pita merah Mila di tanganmu itu.",
+		"...Percuma nahan kamu. Jadi aku ikut.",
+		"Tanah masih becek - jejak roda gerobak sama sobekan kain warga pasti masih kelihatan. Periksa dua-duanya di Hutan Lumina.",
+		"Mereka pasti pasang pengintai di jalur luar Hutan Dalam. Aku putar lewat sana dan pancing mereka menjauh - kamu masuk lewat jalur gerobak ke markasnya.",
 	], "Pemburu Raka")
 	gs.flags["ch1d_raka_met"] = true
 	if EventsBus.ref != null:
@@ -3333,7 +2767,7 @@ func _spawn_ch1d_forest_tracks() -> void:
 			"prompt": "Periksa Jejak Roda Gerobak [E]",
 			"color": Color(0.45, 0.32, 0.22, 0.92),
 			"lines": [
-				"Alur roda gerobak dalam banget—masih baru dari semalam.",
+				"Alur roda gerobak dalam banget - masih baru dari semalam.",
 				"Belok ke barat daya... langsung ke Hutan Dalam.",
 			],
 		},
@@ -3343,7 +2777,7 @@ func _spawn_ch1d_forest_tracks() -> void:
 			"color": Color(0.84, 0.78, 0.62, 0.96),
 			"lines": [
 				"Sobekan baju warga nyangkut di duri semak.",
-				"Ada obor padam di bawahnya. Benar—mereka diseret masuk Hutan Dalam!",
+				"Ada obor padam di bawahnya. Benar - mereka diseret masuk Hutan Dalam!",
 			],
 		},
 	]
@@ -3389,8 +2823,8 @@ func _point_next_ch1d_track() -> void:
 	for i: int in FOREST_TRACK_SPOTS.size():
 		if not found.has(i):
 			var target_wp: Vector2 = region_to_parent_pos(&"forest", FOREST_TRACK_SPOTS[i])
-			var rem_lbl: String = "Periksa jejak pemburu di Hutan Lumina (%d/2)" % found.size()
-			_point_waypoint_to_world(target_wp, "Lacak Jejak Pemburu", rem_lbl)
+			var rem_lbl: String = "Periksa jejak bandit di Hutan Lumina (%d/2)" % found.size()
+			_point_waypoint_to_world(target_wp, "Lacak Jejak Bandit", rem_lbl)
 			return
 	_clear_waypoint()
 
@@ -3435,8 +2869,9 @@ func _play_ch1d_sambo_hint() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	await play_narration([
 		"Ngejar gerombolan penyandera? Markas Kapten Bandit ada di lembah barat daya.",
-		"Awas—badannya gede, ayunannya berat. Jaga staminamu.",
+		"Awas - badannya gede, ayunannya berat. Jaga staminamu.",
 		"Di utara juga ada Reruntuhan Aurel, tapi utamakan warga dulu!",
+		"Aku ikut sampai dekat tenda sandera. Begitu kaptennya sibuk sama kamu, aku bongkar gemboknya dan bawa warga keluar.",
 	], "Sambo")
 	gs.flags["ch1d_sambo_met"] = true
 	if EventsBus.ref != null:
@@ -3481,7 +2916,7 @@ func _on_ch1d_captain_defeated() -> void:
 		"Pikir aku tumbang terus pesanan mereka berhenti?! Orang-orang di luar rimba selalu minta serpihan kristal lebih banyak...!",
 	], "Kapten Bandit")
 	await play_narration([
-		"*BRUK!* — Sang kapten roboh. Dari arah tenda utama, suara teriakan warga memanggil!",
+		"Sang kapten roboh. Dari kejauhan terdengar siulan panjang Raka - pengintai luar sudah terpancing menjauh. Dari arah tenda utama, suara warga memanggil!",
 	], "")
 	_spawn_ch1d_contract_spot()
 	if EventsBus.ref != null:
@@ -3535,13 +2970,18 @@ func _on_ch1d_contract_taken(spot: Node) -> void:
 	_busy = true
 	await begin_cutscene()
 	await play_narration([
-		"*KLEK!* — Gembok tenda terbuka. Warga desa yang disandera menangis lega lalu bergegas pulang lewat jalur aman.",
-		"Di meja tenda: Surat Kontrak Upeti bersegel lilin. Pesanan jarahan... dan penambangan paksa serpihan kristal dari tambang tua.",
-		"Begitu jarimu menyentuh serpihan kristal di sebelahnya—",
-		"*ZING!* — Cahaya biru pucat berkedip tajam dari balik pita merah di tanganmu, lalu padam.",
+		"Sambo sudah lebih dulu membongkar gembok tenda. Warga desa yang disandera menangis lega, lalu dituntun Sambo pulang lewat jalur yang sudah dikosongkan Raka.",
+		"Di meja tenda: Surat Kontrak Upeti bersegel lilin hitam. Pesanan jarahan... dan pencongkelan serpihan kristal dari tambang-tambang tua, dibayar makelar dari kota.",
+		"Segel lilinnya sobek separuh. Di baliknya tersisa ukiran lambang tua yang hampir pudar.",
 	], "")
 	await play_narration([
-		"...Apa barusan?! Tanganku... nyala?",
+		"...Tunggu. Lambang ini...",
+	], gs.player_name)
+	await play_narration([
+		"Kamu merogoh saku dan mengeluarkan kepingan lencana kuningan kusam yang terbawa sejak hanyut. Ukirannya sama persis dengan sisa segel itu.",
+	], "")
+	await play_narration([
+		"Benda yang kubawa dari sungai... ada hubungannya sama komplotan ini?",
 		"Tetua Bram harus lihat surat ini.",
 	], gs.player_name)
 	await end_cutscene()
@@ -3574,20 +3014,21 @@ func _play_ch1d_bram_report() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	await begin_cutscene()
 	await play_narration([
-		"Semua warga sudah pulang selamat, %s." % gs.player_name,
-		"Kemarin aku meragukanmu... aku salah besar. Mulai hari ini, seluruh Desa Lumina percaya penuh padamu.",
+		"Semua warga sudah pulang selamat, %s. Raka dan Sambo sudah cerita semuanya." % gs.player_name,
+		"Kemarin aku ragu melepasmu... Terima kasih sudah membawa mereka pulang. Kalian bertiga.",
 	], "Tetua Bram")
 	await play_narration([
-		"Ada hal lain, Tetua. Surat Kontrak Upeti ini—mereka dibayar buat njarah serpihan kristal.",
-		"Dan pas aku sentuh serpihannya... tanda di pergelanganku panas. Berkedip terang.",
+		"Ada hal lain, Tetua. Surat Kontrak Upeti ini - mereka dibayar makelar kota buat njarah serpihan kristal.",
+		"Dan lihat sisa segelnya. Ukirannya sama dengan kepingan lencana kuningan yang kubawa waktu hanyut.",
 	], gs.player_name)
 	await play_narration([
-		"Wajah Tetua Bram mendadak pucat pasi.",
+		"Kamu meletakkan kepingan lencana itu di samping segel. Wajah Tetua Bram mendadak pucat pasi; tangannya yang keriput gemetar sesaat.",
 	], "")
 	await play_narration([
+		"Lambang itu... sudah lama sekali aku tidak melihatnya.",
 		"Penjarahan kristal... jadi itu sebabnya cahaya desa makin redup. Gua Batu dan Rawa Senja juga makin kacau.",
-		"Aku nggak akan memaksamu lagi, %s. Tapi kalau kau mau cari tahu dalangnya—dan arti tanda di tanganmu—jalur mereka ke timur, lewat Padang Angin menuju Gua Batu." % gs.player_name,
-		"Apa pun yang kau hadapi, Desa Lumina ada di belakangmu.",
+		"Aku tidak akan memaksamu, %s. Tapi kalau kamu mau cari tahu dalangnya - dan asal kepingan itu - jalur mereka ke timur, lewat Padang Angin menuju Gua Batu." % gs.player_name,
+		"Simpan kepingan itu baik-baik, jangan sembarangan ditunjukkan. Apa pun yang kamu hadapi, Desa Lumina ada di belakangmu.",
 	], "Tetua Bram")
 	await end_cutscene()
 
@@ -3679,8 +3120,9 @@ func _on_ch2_cave_stele_read(stele: Node) -> void:
 	_busy = true
 	await play_narration([
 		"\"Urat kristal adalah paku segel Penjaga Cahaya. Bila dicongkel... yang tertidur di bawah akar akan menggema.\"",
-		"Bekas pahatan baru di dinding gua—ada yang serakah menambang segel ini sampai sang golem mengamuk.",
-		"Tanda di tanganku kembali panas. Berikutnya... Rawa Senja di tenggara.",
+		"Bekas pahatan baru di dinding gua - ada yang serakah mencongkel segel ini sampai sang golem mengamuk. Golem itu cuma menjalankan tugas jaganya.",
+		"Dan lambang di pojok prasasti ini... sama persis dengan kepingan lencana di sakuku. Ordo Penjaga Cahaya?",
+		"Kabut di tenggara makin pekat. Berikutnya... Rawa Senja.",
 	], gs.player_name)
 
 	gs.flags["ch2_cave_stele_read"] = true
@@ -3710,7 +3152,8 @@ func _play_ch2_sura_intro() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	await play_narration([
 		"Debu kristal Gua Batu menempel di langkahmu, %s." % gs.player_name,
-		"Kabut beracun di selatan itu ulah Morgath—bekas murid buangan Akademi Cahaya. Dia terobsesi pada bisikan dari bawah rawa.",
+		"Kabut beracun di selatan itu ulah Morgath - bekas murid Akademi Cahaya yang dulu diusir Rektor Seno dan Tetua Bram karena sihir terlarang. Dia terobsesi pada bisikan dari bawah rawa.",
+		"Dengar baik-baik: kabutnya paling tipis saat dia merapal. Tutup hidungmu dengan kain basah, dan serang saat itu.",
 		"Hentikan dia, sebelum racunnya membunuh seluruh hilir Sungai Senja!",
 	], "Pertapa Sura")
 	gs.flags["ch2_sura_met"] = true
@@ -3728,12 +3171,15 @@ func _play_ch2_morgath_aftermath() -> void:
 	_busy = true
 	await begin_cutscene()
 	await play_narration([
-		"Mustahil... cahaya di tanganmu itu—?!",
+		"Lambang itu... kepingan Ordo?! Dari mana kamu dapat itu...?!",
 		"Kalian tak mengerti! Dia di bawah akar menjanjikan cahaya abadi! Suaranya memanggil dari tiap kristal yang retak... sampai ke puncak es utara!!",
 	], "Morgath")
 	await play_narration([
-		"Kabut racun terurai. Mata Pertapa Sura terbelalak menatap pendar cahaya di tanganmu.",
-		"Tanda itu... tak mungkin salah. Enam belas tahun lalu aku melihatnya pada seorang Penjaga Cahaya—Selene.",
+		"Kabut racun terurai. Morgath jatuh berlutut, terus mengigau soal suara dari bawah akar. Pertapa Sura menatap lekat kepingan lencana kuningan yang menyembul dari sakumu.",
+	], "")
+	await play_narration([
+		"Kepingan itu... tak mungkin salah. Enam belas tahun lalu aku melihatnya tergantung di dada seorang Penjaga Cahaya - Selene.",
+		"Morgath biar kuurus di sini. Racunnya harus dikeluarkan dulu dari kepalanya.",
 		"Jika bisikan itu menjalar ke utara, naga purba Puncak Beku pasti terusik. Cepat ke Puncak Beku lewat Padang Angin, %s!" % gs.player_name,
 	], "Pertapa Sura")
 	await end_cutscene()
@@ -3763,7 +3209,8 @@ func _play_ch3_nila_intro() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	await play_narration([
 		"Angin Puncak Beku menggila, %s! Naga Es Kryos terbangun dari tidur panjangnya!" % gs.player_name,
-		"Anehnya dia tak menyerang desa—dia meraung seperti kesakitan oleh sesuatu di bawah es.",
+		"Anehnya dia tak menyerang desa - dia meraung seperti kesakitan oleh sesuatu di bawah es.",
+		"Aku antar kamu sampai celah es dan jaga jalur turun biar pendaki lain nggak terjebak badai.",
 		"Tenangkan Kryos di puncak, lalu cek relief kuno di dekat sarangnya!",
 	], "Penjaga Nila")
 	gs.flags["ch3_nila_met"] = true
@@ -3785,8 +3232,8 @@ func _on_ch3_kryos_defeated() -> void:
 		return
 	_busy = true
 	await play_narration([
-		"*WUUUSH...* — Kryos mengembuskan napas es terakhir lalu menunduk. Mata ungunya kembali biru tenang.",
-		"\"...Bisikan dari bawah akar membangunkanku... Kau membawa cahaya sang Penjaga yang dulu menenangkanku...\"",
+		"Kryos mengembuskan napas es terakhir lalu menunduk. Mata ungunya kembali biru tenang.",
+		"\"...Getaran dari bawah akar membangunkanku... Lambang di sakumu itu... milik sang Penjaga yang dulu menenangkanku...\"",
 		"Badai salju mereda, menyingkap Relief Obor Kuno di dinding batu puncak.",
 	], "")
 	_spawn_ch3_snow_relief()
@@ -3841,9 +3288,10 @@ func _on_ch3_snow_relief_read(stele: Node) -> void:
 		return
 	_busy = true
 	await play_narration([
-		"Relief wanita berjubah di samping paku kristal... dan di telapak tangannya—lambang yang PERSIS sama dengan tanganku!",
+		"Relief wanita berjubah di samping paku kristal... di tangannya tergenggam lencana Ordo - bentuknya PERSIS sama dengan kepingan kuningan di sakuku!",
+		"Apa ini... Selene, yang disebut Pertapa Sura?",
 		"Golem Purba, Morgath, Kryos... semua cuma korban dari satu bisikan di bawah akar.",
-		"Pedang nggak akan menjawab ini. Aku harus ke Kuil Penjaga Cahaya di Danau Cermin—cari tahu apa yang terjadi 16 tahun lalu.",
+		"Pedang nggak akan menjawab ini. Aku harus ke Kuil Penjaga Cahaya di Danau Cermin - cari tahu apa yang terjadi 16 tahun lalu.",
 	], gs.player_name)
 
 	gs.flags["ch3_snow_relief_read"] = true
@@ -3855,7 +3303,7 @@ func _on_ch3_snow_relief_read(stele: Node) -> void:
 	if AudioService.ref != null:
 		AudioService.ref.play_sfx_id(&"level_up")
 	if EventsBus.ref != null:
-		EventsBus.ref.notification_requested.emit("Bab 4 (Investigasi): Pergi ke Danau Cermin — temui Pendeta Elian di Kuil & Nenek Ratih.")
+		EventsBus.ref.notification_requested.emit("Bab 4 (Investigasi): Pergi ke Danau Cermin - temui Pendeta Elian di Kuil & Nenek Ratih.")
 	_busy = false
 
 
@@ -3869,12 +3317,13 @@ func _play_ch4_temple_clue() -> void:
 	_busy = true
 	var gs: GameStateStore = GameStateStore.ref
 	await play_narration([
-		"*DENGUNG!!* — Altar kristal berdenyut kuat. Pita merah Mila sedikit melonggar—lambang cahaya di pergelanganmu berpendar terang!",
+		"Pendeta Elian menuntunmu ke altar batu Kuil. Di tengahnya ada lekukan kecil - bentuknya pas seperti cetakan kepingan lencanamu.",
+		"Kamu menekan kepingan kuningan itu ke lekukan. Terdengar bunyi kunci batu bergeser, lalu kristal tua di sekeliling altar menyala biru pucat dan berdengung pelan.",
 	], "")
 	await play_narration([
 		"Demi Cahaya Lumina...!",
-		"Itu Segel Pewaris Ordo Penjaga Cahaya! Tak bisa dipalsukan—kunci untuk menguatkan atau membuka paku segel.",
-		"Pemilik terakhirnya adalah Selene, enam belas tahun lalu. Temui Nenek Ratih di tepi danau... lalu bicaralah dengan Tetua Bram!",
+		"Altar ini hanya menanggapi kunci resmi Ordo Penjaga Cahaya. Kepingan itu bukan perhiasan biasa - itu lencana pemegang kunci, alat untuk merawat paku segel.",
+		"Pemegang terakhirnya adalah Selene, enam belas tahun lalu. Temui Nenek Ratih di tepi danau... lalu bicaralah dengan Tetua Bram!",
 	], "Pendeta Elian")
 	gs.flags["ch4_clue_temple"] = true
 	if AudioService.ref != null:
@@ -3890,7 +3339,7 @@ func _play_ch4_ratih_clue() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	await play_narration([
 		"Enam belas tahun lalu? Mana mungkin aku lupa malam itu, %s..." % gs.player_name,
-		"Langit Desa Lumina terang biru-emas seperti siang. Danau Cermin bergetar tanpa angin—Selene menahan sesuatu di bawah pohon besar desa.",
+		"Langit Desa Lumina terang biru-emas seperti siang. Bumi bergetar, Danau Cermin beriak tanpa angin - Selene menahan sesuatu di bawah pohon besar desa.",
 		"Paginya dia lenyap. Hanya Tetua Bram yang bicara lama dengannya malam itu.",
 	], "Nenek Ratih")
 	gs.flags["ch4_clue_ratih"] = true
@@ -3920,8 +3369,13 @@ func _play_ch4_bram_confrontation() -> void:
 	await begin_cutscene()
 	await play_narration([
 		"Wajahmu tegang sekali, %s... ada apa?" % gs.player_name,
-		"*TAK!* — Tongkat kayu Tetua Bram bergetar hebat begitu melihat lambang cahaya di balik pita merahmu.",
-		"Tidak... tidak mungkin. Tanda itu tertutup bekas luka bakar waktu kau datang...!",
+	], "Tetua Bram")
+	await play_narration([
+		"Kamu meletakkan kepingan lencana kuningan di atas meja. Tongkat kayu Tetua Bram nyaris terlepas dari genggamannya.",
+	], "")
+	await play_narration([
+		"Jadi Elian sudah mencocokkannya ke altar Kuil...",
+		"Sejak kamu menaruh kepingan itu di samping surat kontrak, aku tahu hari ini akan datang.",
 	], "Tetua Bram")
 
 	var choice_id: String = await prompt_story_choice("Bagaimana sikapmu menghadapi Tetua Bram?", [
@@ -3932,20 +3386,21 @@ func _play_ch4_bram_confrontation() -> void:
 
 	if choice_id == "confront":
 		await play_narration([
-			"...Kau benar, %s. Maafkan orang tua pengecut ini." % gs.player_name,
-			"Aku bersumpah pada Selene—jangan sampai makhluk di bawah akar tahu. Kupikir makin sedikit yang tahu, desa akan tetap aman.",
+			"...Kamu benar, %s. Maafkan orang tua pengecut ini." % gs.player_name,
+			"Aku bersumpah pada Selene - jangan sampai makhluk di bawah akar tahu. Kupikir makin sedikit yang tahu, desa akan tetap aman.",
 		], "Tetua Bram")
 	else:
 		await play_narration([
 			"Terima kasih masih mau bicara tenang padaku, %s..." % gs.player_name,
-			"Beban ini terlalu lama kutanggung sendiri. Kau bukan orang asing lagi—kau berhak tahu semuanya.",
+			"Beban ini terlalu lama kutanggung sendiri. Kamu bukan orang asing lagi - kamu berhak tahu semuanya.",
 		], "Tetua Bram")
 
 	await play_narration([
-		"Enam belas tahun lalu segel desa melemah. Selene—Penjaga Cahaya terakhir... ibumu—menyegel ulang 'Yang Tertidur di Bawah Akar', lalu menghilang.",
-		"Ia menitipkan bayinya agar dijauhkan dari desa. Tapi jalur selatan kacau, rombongan itu hilang... Aku tak pernah menyangka anak yang hanyut dari Sungai Senja adalah dirimu.",
-		"Dulu aku mengajar di Akademi Cahaya, Kota Lumina—tempat aku mengusir Morgath.",
-		"Susuri Jalan Raya Lama ke utara, temui Arsiparis di Arsip Akademi. Jejak terakhir Selene tersimpan di sana.",
+		"Enam belas tahun lalu segel di bawah Desa Lumina retak. Selene - Penjaga Cahaya terakhir - menyegel ulang 'Yang Tertidur di Bawah Akar' dengan sisa tenaganya.",
+		"Sebelum pergi, ia menitipkan seorang anak kecil beserta kepingan lencana itu. Pesannya: bawa jauh ke selatan, jauhkan dari orang-orang yang memburu kunci Ordo.",
+		"Tapi rombongan pengantarnya terpisah diterjang badai di jalur selatan. Jejak anak itu hilang... Aku tak pernah menyangka anak itu akan kembali, hanyut tanpa ingatan, dan berdiri di depanku sekarang.",
+		"Dulu aku mengajar di Akademi Cahaya di Kota Lumina, bersama Rektor Seno. Kami berdua yang mengusir Morgath karena sihir terlarangnya.",
+		"Susuri Jalan Raya Lama ke utara, temui Arsiparis di Arsip Akademi. Seno menyimpan catatan Ordo di sana - jejak terakhir Selene juga.",
 	], "Tetua Bram")
 	await end_cutscene()
 
@@ -3968,8 +3423,9 @@ func _play_ch5_gate_welcome() -> void:
 	_busy = true
 	var gs: GameStateStore = GameStateStore.ref
 	await play_narration([
-		"Selamat datang di Gerbang Kota Lumina, %s! Dari Desa Lumina?" % gs.player_name,
-		"Kami lagi sibuk memburu penyelundup kristal di Jalan Raya. Kalau cari Arsip Akademi, lurus ke utara lewat Distrik Pasar!",
+		"Selamat datang di Gerbang Kota Lumina, %s. Dari Desa Lumina, ya? Jalanan lagi nggak aman." % gs.player_name,
+		"Pasukanku sibuk mencegat penyelundup serpihan kristal di Jalan Raya Lama. Kalau ketemu monster gelisah di luar tembok, lapor ke Balai Pemburu Tapak Senja di sebelah sana - Ketua Baskara yang pegang kontraknya.",
+		"Mau ke Arsip Akademi? Lurus ke utara lewat Distrik Pasar. Hati-hati di sana - Serikat Dagang Saudagar Prawira punya mata di mana-mana.",
 	], "Kapten Bratasena")
 	gs.flags["ch5_gate_met"] = true
 	if EventsBus.ref != null:
@@ -3984,18 +3440,21 @@ func _play_ch5_archive_reveal() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	var bram_choice: String = str(gs.flags.get("ch4_bram_choice", ""))
 	var choice_react: String = (
-		"Bram mengirim pesan soal betapa tegas kau mendesaknya. Kejujuran keras memang perlu—mari kubuka tiga gulungan tersegel ini."
+		"Bram mengirim surat soal betapa tegas kamu mendesaknya. Kejujuran keras memang perlu - mari kubuka tiga gulungan tersegel ini."
 		if bram_choice == "confront"
-		else "Bram menitip salam hormat atas kesabaranmu mendengarkannya. Sebagai balasan kepercayaan itu—mari kubuka tiga gulungan tersegel ini."
+		else "Bram menitip salam hormat atas kesabaranmu mendengarkannya. Sebagai balasan kepercayaan itu - mari kubuka tiga gulungan tersegel ini."
 	)
 	await begin_cutscene()
 	await play_narration([
-		"Utusan Tetua Bram... dan tanda Penjaga Cahaya itu nyata.",
+		"Utusan Tetua Bram... dan kepingan lencana Ordo itu asli. Rektor Seno menitipkan izin bacanya lewat Kinanti, asisten arsip kami. Itu jarang sekali terjadi.",
 		choice_react,
-		"Gulungan pertama: seribu tahun lalu Kerajaan Aurel tumbang dalam Perang Akar. Ordo menanam kristal Lumina sebagai paku segel di seluruh benua.",
-		"Gulungan kedua: serpihan kristal tambang timur kini dijual Serikat Dagang hingga ke luar benua. Tiap serpihan yang dicabut... melemahkan seluruh segel.",
-		"Gulungan ketiga: Morgath cuma terpancing bisikan dari segel yang retak. Dan jejak terakhir Selene? Mengarah ke jalur tambang timur—memutus rantai penjarahan itu.",
-		"Semua salinan sudah kumasukkan ke jurnalmu, %s. Bersiaplah... babak baru Benua Lumina dimulai dari timur." % gs.player_name,
+		"Gulungan pertama: seribu tahun lalu Kerajaan Aurel runtuh dalam Perang Akar. Ordo Penjaga Cahaya menanam kristal Lumina sebagai paku segel di seluruh benua, lalu para penyintas mendirikan Kota Lumina.",
+		"Gulungan kedua: catatan Rektor Seno dan Tetua Bram soal pengusiran Morgath. Tiap kali kristal dicongkel, bisikan dari bawah akar makin keras - dan Morgath termakan bisikan itu.",
+		"Gulungan ketiga bukan sejarah lama. Kinanti mencocokkan temuanmu dengan buku gerbang Kapten Bratasena: serpihan kristal mengalir dari pinggiran Desa Lumina, Desa Ternak, sampai dermaga Desa Pesisir lewat jalan tikus.",
+		"Semuanya ditampung jaringan Serikat Dagang Saudagar Prawira di Pasar Kota, lalu dikapalkan ke timur. Balai Pemburu Tapak Senja di Gerbang Kota juga mencatat monster makin gelisah di jalur yang sama.",
+		"Laporan itu sudah berkali-kali dikirim ke Ibu Kota Kerajaan... tapi Istana memilih diam.",
+		"Dan jejak terakhir Selene? Mengarah ke jalur tambang dan pelabuhan timur.",
+		"Semua salinan sudah kumasukkan ke jurnalmu, %s. Kalau butuh bantuan membaca peta tambang, cari Kinanti di Distrik Akademi. Babak baru dimulai dari timur." % gs.player_name,
 	], "Arsiparis Akademi")
 	await end_cutscene()
 
@@ -4032,12 +3491,18 @@ func _resolve_cutscene_portrait(speaker: String) -> Dictionary:
 			if not (node is NpcActor):
 				continue
 			var npc: NpcActor = node as NpcActor
+			var own_speaker: Variant = CUTSCENE_SPEAKER_NPCS.find_key(String(npc.name))
+			if own_speaker != null and str(own_speaker) != speaker:
+				continue # Bu Rina berlabel "Penduduk Desa" juga; jangan pinjamkan wajahnya ke penebang.
 			var disp: String = tr(npc.npc_name_key) if not npc.npc_name_key.is_empty() else String(npc.name)
 			if disp == speaker or String(npc.name) == speaker:
 				return {
 					"sheet": npc.call("_get_portrait_sheet") as Texture2D,
 					"rect": npc.call("_get_portrait_rect") as Rect2,
 				}
+	var v2_tex: Texture2D = V2Portrait.for_npc(str(CUTSCENE_SPEAKER_NPCS.get(speaker, "")))
+	if v2_tex != null:
+		return {"sheet": v2_tex, "rect": Rect2(Vector2.ZERO, v2_tex.get_size())}
 	var skin_id: String = str(CUTSCENE_SPEAKER_SKINS.get(speaker, ""))
 	if not skin_id.is_empty():
 		var sheet_path: String = "res://assets/rig/%s/sheet.png" % skin_id
@@ -4049,20 +3514,31 @@ func _resolve_cutscene_portrait(speaker: String) -> Dictionary:
 	return {"sheet": null, "rect": Rect2()}
 
 
+func begin_dialogue_chain() -> void:
+	DialogueBox.keep_open_chain = true
+	DialogueBox.skip_chain_requested = false
+
+
+func end_dialogue_chain() -> void:
+	DialogueBox.close_chain()
+
+
 func play_narration(lines: Array[String], speaker: String = "") -> void:
 	if EventsBus.ref == null or lines.is_empty():
 		return
 	var p_info: Dictionary = _resolve_cutscene_portrait(speaker)
 	var p_sheet: Texture2D = p_info.get("sheet", null) as Texture2D
 	var p_rect: Rect2 = p_info.get("rect", Rect2()) as Rect2
-	DialogueBox.pending_sheet = p_sheet
-	DialogueBox.pending_portrait_rect = p_rect
-	DialogueBox.pending_activity = ""
 	recorded_dialogues.append({
 		"speaker": speaker,
 		"lines": lines.duplicate(),
 		"has_portrait": p_sheet != null,
 	})
+	if DialogueBox.keep_open_chain and DialogueBox.skip_chain_requested:
+		return
+	DialogueBox.pending_sheet = p_sheet
+	DialogueBox.pending_portrait_rect = p_rect
+	DialogueBox.pending_activity = ""
 	var dlg: DialogueData = DialogueData.new()
 	dlg.speaker_key = speaker
 	dlg.line_keys = PackedStringArray(lines)
@@ -4071,10 +3547,114 @@ func play_narration(lines: Array[String], speaker: String = "") -> void:
 		EventsBus.ref.dialogue_finished.emit(dlg.id)
 		return
 	await EventsBus.ref.dialogue_finished
-	if _in_cutscene and SceneService.ref != null:
+	if _in_cutscene and SceneService.ref != null and not SceneService.ref.is_busy():
 		var pl: Player = SceneService.ref.get_current_player() as Player
-		if pl != null and is_instance_valid(pl):
-			pl.state_machine.transition_to(&"Locked")
+		if pl != null and is_instance_valid(pl) and pl.state_machine != null:
+			var cur_st: State = pl.state_machine.current
+			if cur_st == null or cur_st.name != &"Locked":
+				pl.state_machine.transition_to(&"Locked", {"keep_anim": true})
+
+
+## Menampilkan gelembung bicara di atas kepala Arka/NPC tanpa mengunci layar dengan kotak dialog penuh.
+func show_speech_bubble(target: Node2D, text: String, duration: float = 2.4, emote: StringName = &"", wait_time: float = 0.0) -> void:
+	if target == null or not is_instance_valid(target) or text.strip_edges().is_empty():
+		return
+	if not headless_fast_mode and DisplayServer.get_name() != "headless":
+		var bubble: NpcChatBubble = target.get_node_or_null("StorySpeechBubble") as NpcChatBubble
+		if bubble == null:
+			bubble = NpcChatBubble.new()
+			bubble.name = "StorySpeechBubble"
+			target.add_child(bubble)
+		bubble.position = Vector2(0.0, -34.0)
+		bubble.z_index = 50
+		bubble.show_message(text, emote, duration)
+	if wait_time > 0.0 and not headless_fast_mode and is_inside_tree():
+		await get_tree().create_timer(wait_time).timeout
+
+
+## Memunculkan ikon emosi pop-up (!, ?, heart, tea, dll.) di atas kepala karakter sebelum dialog.
+func actor_emote(target: Node2D, emote: StringName, duration: float = 1.1, wait_time: float = 0.22) -> void:
+	if target == null or not is_instance_valid(target) or emote == &"":
+		return
+	if DialogueBox.keep_open_chain and DialogueBox.skip_chain_requested:
+		return
+	if not headless_fast_mode and DisplayServer.get_name() != "headless":
+		var bubble: NpcChatBubble = target.get_node_or_null("StorySpeechBubble") as NpcChatBubble
+		if bubble == null:
+			bubble = NpcChatBubble.new()
+			bubble.name = "StorySpeechBubble"
+			target.add_child(bubble)
+		bubble.position = Vector2(0.0, -34.0)
+		bubble.show_emote_only(emote, duration)
+	if wait_time > 0.0 and not headless_fast_mode and is_inside_tree():
+		await get_tree().create_timer(wait_time).timeout
+
+
+## Loncat kecil ekspresif (ala Eastward / Chrono Trigger) saat kaget, senang, atau menyapa.
+func actor_hop(target: Node2D, height: float = 5.0, dur: float = 0.20) -> void:
+	if target == null or not is_instance_valid(target) or headless_fast_mode or DisplayServer.get_name() == "headless":
+		return
+	if DialogueBox.keep_open_chain and DialogueBox.skip_chain_requested:
+		return
+	var start_y: float = target.position.y
+	var tw: Tween = target.create_tween()
+	tw.tween_property(target, "position:y", start_y - height, dur * 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(target, "position:y", start_y, dur * 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+
+
+## Zoom-in kamera halus untuk momen obrolan intim/penting; dikembalikan otomatis di end_cutscene/camera_reset_zoom.
+func camera_focus_zoom(mult: float = 1.10, dur: float = 0.32) -> void:
+	if headless_fast_mode or DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return
+	var cam: Camera2D = get_viewport().get_camera_2d()
+	if cam == null:
+		return
+	if not _cam_zoom_active:
+		_cam_base_zoom = cam.zoom
+		_cam_zoom_active = true
+	var target_z: Vector2 = _cam_base_zoom * mult
+	var tw: Tween = create_tween()
+	tw.tween_property(cam, "zoom", target_z, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await tw.finished
+
+
+func camera_reset_zoom(dur: float = 0.26) -> void:
+	if not _cam_zoom_active:
+		return
+	_cam_zoom_active = false
+	if headless_fast_mode or DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return
+	var cam: Camera2D = get_viewport().get_camera_2d()
+	if cam == null:
+		return
+	var tw: Tween = create_tween()
+	tw.tween_property(cam, "zoom", _cam_base_zoom, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await tw.finished
+
+
+## Mencari node NPC di peta aktif berdasarkan `npc_name_key`.
+func find_npc_node(npc_key: String) -> Node2D:
+	if not is_inside_tree():
+		return null
+	for n: Node in get_tree().get_nodes_in_group(&"npcs"):
+		if is_instance_valid(n) and String(n.get("npc_name_key")) == npc_key and n is Node2D:
+			return n as Node2D
+	return null
+
+
+## Memutar hadap pemain ke arah NPC tertentu agar obrolan terasa saling menyapa.
+func face_player_toward_npc(npc_key: String) -> void:
+	if SceneService.ref == null:
+		return
+	var pl: Player = SceneService.ref.get_current_player() as Player
+	if pl == null or not is_instance_valid(pl):
+		return
+	var npc_node: Node2D = find_npc_node(npc_key)
+	if npc_node != null:
+		var delta_v: Vector2 = npc_node.global_position - pl.global_position
+		if delta_v.length_squared() > 1.0:
+			pl.update_facing(delta_v.normalized())
 
 
 func _build_cutscene_bars() -> void:
@@ -4110,7 +3690,12 @@ func _build_cutscene_bars() -> void:
 func begin_cutscene() -> void:
 	if _in_cutscene or not is_inside_tree():
 		return
+	HitStop.cancel()
 	_in_cutscene = true
+	if SceneService.ref != null:
+		var pl_pre: Player = SceneService.ref.get_current_player() as Player
+		if pl_pre != null and is_instance_valid(pl_pre):
+			pl_pre.clear_camera_impulse(true)
 	if headless_fast_mode:
 		return
 	var hud: Control = get_tree().root.find_child("HUD", true, false) as Control
@@ -4134,11 +3719,19 @@ func begin_cutscene() -> void:
 	await tw.finished
 
 
+func is_controlling_camera() -> bool:
+	return _in_cutscene or _cam_pan_active
+
+
 func end_cutscene() -> void:
+	end_dialogue_chain()
 	if not _in_cutscene:
+		await camera_reset_zoom(0.22)
 		return
 	_in_cutscene = false
 	if headless_fast_mode:
+		_cam_zoom_active = false
+		_cam_pan_active = false
 		if is_inside_tree():
 			var tc_h: Control = get_tree().root.find_child("TouchControls", true, false) as Control
 			if tc_h != null:
@@ -4147,12 +3740,16 @@ func end_cutscene() -> void:
 					(tc_h as TouchControls)._refresh_button_states()
 					(tc_h as TouchControls)._update_process_state()
 		return
+	_cam_pan_active = true
 	if is_inside_tree():
+		await camera_reset_zoom(0.25)
 		await _pan_camera(Vector2.ZERO, 0.25)
+		_cam_pan_active = false
 		var tw: Tween = create_tween().set_parallel(true)
 		tw.tween_property(_bar_top, "offset_bottom", 0.0, 0.25)
 		tw.tween_property(_bar_bottom, "offset_top", 0.0, 0.25)
 		await tw.finished
+	_cam_pan_active = false
 	_bar_top.visible = false
 	_bar_bottom.visible = false
 	if is_inside_tree():
@@ -4178,12 +3775,21 @@ func _pan_camera(target_offset: Vector2, duration: float) -> void:
 	var pl: Player = SceneService.ref.get_current_player() as Player
 	if pl == null or not is_instance_valid(pl) or pl.camera == null:
 		return
+	if _cam_pan_tween != null and _cam_pan_tween.is_valid():
+		_cam_pan_tween.kill()
+	_cam_pan_tween = null
 	if duration <= 0.02:
 		pl.camera.offset = target_offset
 		return
+	var prev_pan: bool = _cam_pan_active
+	_cam_pan_active = true
 	var tw: Tween = create_tween()
+	_cam_pan_tween = tw
 	tw.tween_property(pl.camera, "offset", target_offset, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
+	if _cam_pan_tween == tw:
+		_cam_pan_tween = null
+		_cam_pan_active = prev_pan or _in_cutscene
 
 
 func _pan_camera_to_world(target_world_pos: Vector2, duration: float) -> void:

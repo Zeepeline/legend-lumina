@@ -29,6 +29,9 @@ func enter(_msg: Dictionary) -> void:
 
 func physics_update(delta: float) -> void:
 	var p: Player = actor as Player
+	if DialogueBox.ref != null and DialogueBox.ref.visible:
+		finished.emit(&"Locked", {})
+		return
 	var gs: GameStateStore = GameStateStore.ref
 	if Input.is_action_just_pressed(&"interact"):
 		if p.try_interact() or p.try_enter_water(p.facing):
@@ -49,6 +52,7 @@ func physics_update(delta: float) -> void:
 	if dir.length_squared() <= 0.01:
 		if _was_sprinting and _skid_cd <= 0.0 and p.get_parent() != null and _prev_dir.length_squared() > 0.01:
 			PlayerFeedbackFx.spawn_skid_dust(p.get_parent(), p.global_position, _prev_dir)
+			EnvImpactVfx.spawn_ground_reaction(p.get_parent(), p.global_position, _prev_dir, false)
 		_was_sprinting = false
 		if gs != null and p.stamina_delay <= 0.0:
 			gs.regen_stamina(delta, 0.85)
@@ -60,13 +64,14 @@ func physics_update(delta: float) -> void:
 			_sprint_exhausted = true
 		elif gs.stamina >= 14.0:
 			_sprint_exhausted = false
-	var sprinting: bool = wants_sprint and gs != null and not _sprint_exhausted
+	var sprinting: bool = wants_sprint and gs != null and not _sprint_exhausted and not p.activities.is_careful()
 	var dir_unit: Vector2 = dir.normalized()
 	if sprinting and not _was_sprinting and p.get_parent() != null:
 		PlayerFeedbackFx.spawn_sprint_burst(p.get_parent(), p.global_position, dir_unit)
 		_wisp_cd = 0.12
 	elif sprinting and _was_sprinting and _prev_dir.length_squared() > 0.01 and _prev_dir.dot(dir_unit) < -0.35 and _skid_cd <= 0.0 and p.get_parent() != null:
 		PlayerFeedbackFx.spawn_skid_dust(p.get_parent(), p.global_position, _prev_dir)
+		EnvImpactVfx.spawn_ground_reaction(p.get_parent(), p.global_position, _prev_dir, false)
 		_skid_cd = 0.24
 	if sprinting and _wisp_cd <= 0.0 and p.get_parent() != null:
 		PlayerFeedbackFx.spawn_sprint_wisp(p.get_parent(), p.global_position, dir_unit)
@@ -83,6 +88,8 @@ func physics_update(delta: float) -> void:
 	var spd_mult: float = gs.total_speed_mult() if gs != null else 1.0
 	var stair_mult: float = StairZone.get_pace_multiplier(p, dir)
 	var move_factor: float = 0.58 if is_charging else (1.5 if sprinting else 1.0)
+	if p.activities.is_careful():
+		move_factor *= 0.48
 	p.velocity = dir * (p.move_speed * spd_mult * stair_mult * move_factor)
 	p.move_and_slide()
 	var dir_n: Vector2 = dir.normalized()
@@ -104,4 +111,4 @@ func physics_update(delta: float) -> void:
 		p._pixel_rig.playback_speed = 1.0
 		p._pixel_rig.play_until("windup", 9, 6)
 	else:
-		p.play_directional_anim("run" if sprinting else "walk", true)
+		p.activities.locomotion(p, true, sprinting, delta)

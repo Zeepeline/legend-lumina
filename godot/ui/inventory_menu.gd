@@ -1,11 +1,16 @@
 class_name InventoryMenu
 extends Control
 
+const Wardrobe = preload("res://ui/wardrobe.gd")
+var _wardrobe: Wardrobe
+
 const GRID_SLOTS: int = 36
 const GRID_COLS: int = 9
 const SLOT_SIZE: Vector2 = Vector2(28, 28)
 const DOUBLE_TAP_MS: int = 400
-const TWEEN_DUR: float = 0.12
+const TWEEN_DUR: float = 0.14
+const MODAL_OPEN_SCALE: Vector2 = Vector2(0.95, 0.95)
+const BACKDROP_COLOR: Color = Color(0.08, 0.06, 0.11, 0.56)
 const TAB_ORDER: Array[String] = ["items", "weapons", "armors", "charms"]
 
 const MC_PIXEL_SKIN: String = "hero_arka_v7"
@@ -16,11 +21,22 @@ const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
 const COL_MUTED: Color = Color(0.353, 0.302, 0.361, 1.0)
 const COL_GAIN: Color = Color(0.122, 0.302, 0.361, 1.0)
 const COL_LOSS: Color = Color(0.686, 0.212, 0.184, 1.0)
-const COL_EQ_BADGE: Color = Color(0.122, 0.302, 0.361, 1.0)
-const COL_FORGE_BADGE: Color = Color(0.68, 0.21, 0.18, 1.0)
+const COL_EQ_BADGE: Color = Color(0.949, 0.792, 0.455, 1.0)
+const COL_FORGE_BADGE: Color = Color(1.000, 0.651, 0.431, 1.0)
+const COL_QTY_LIGHT: Color = Color(0.969, 0.933, 0.847, 1.0)
+const COL_BADGE_SHADOW: Color = Color(0.078, 0.051, 0.067, 0.92)
+const COL_STAT_BTN_NORMAL: Color = Color(0.169, 0.129, 0.157, 1.0)      # #2b2128
+const COL_STAT_BTN_HOVER: Color = Color(0.231, 0.176, 0.212, 1.0)       # #3b2d36
+const COL_STAT_BTN_PRESSED: Color = Color(0.129, 0.098, 0.122, 1.0)     # #21191f
+const COL_STAT_BTN_DISABLED: Color = Color(0.169, 0.129, 0.157, 0.72)
+const COL_STAT_BTN_TEXT: Color = Color(0.969, 0.933, 0.847, 1.0)        # #f7eed8
+const COL_STAT_BTN_TEXT_HOVER: Color = Color(1.000, 0.969, 0.886, 1.0)
+const COL_STAT_BTN_TEXT_PRESSED: Color = Color(0.949, 0.792, 0.455, 1.0)
+const COL_STAT_BTN_TEXT_DISABLED: Color = Color(0.720, 0.670, 0.640, 0.75)
 
 static var _icon_cache: Dictionary = {}
 
+@onready var backdrop: ColorRect = get_node_or_null("Backdrop") as ColorRect
 @onready var root_panel: Control = %Root
 @onready var left_panel: PanelContainer = %Left
 @onready var left_vbox: VBoxContainer = %VBox
@@ -69,6 +85,10 @@ var _slot_sbs: Array[StorybookStyleBox] = []
 var _open_tween: Tween = null
 var _last_click_idx: int = -1
 var _last_click_ms: int = 0
+var _desc_scroll: ScrollContainer = null
+var _btn_style_cache: Dictionary = {}
+
+const DESC_SCROLL_STEP: int = 20
 
 
 ## Mengambil tekstur ikon untuk ID senjata/zirah/jimat/barang secara aman dan ter-cache.
@@ -223,22 +243,20 @@ static func format_delta_summary(gs: GameStateStore, entry_id: StringName, kind:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
+	if backdrop != null:
+		backdrop.color = BACKDROP_COLOR
 	_slot_sbs.clear()
 	for s_i: int in 4:
-		var slot_sb: StorybookStyleBox = StorybookStyleBox.create(&"slot", 101 + s_i * 7)
+		var slot_sb: StorybookStyleBox = StorybookStyleBox.create(&"slot_inset", 101 + s_i * 7)
 		slot_sb.draw_shadow = false
-		slot_sb.corner_radius = 3.2
-		slot_sb.wobble_amp = 0.36
 		slot_sb.content_margin_left = 2.0
 		slot_sb.content_margin_right = 2.0
 		slot_sb.content_margin_top = 2.0
 		slot_sb.content_margin_bottom = 2.0
 		_slot_sbs.append(slot_sb)
 	_sb = _slot_sbs[0]
-	_sb_sel = StorybookStyleBox.create(&"slot_sel", 129)
+	_sb_sel = StorybookStyleBox.create(&"slot_reticle", 129)
 	_sb_sel.draw_shadow = false
-	_sb_sel.corner_radius = 3.2
-	_sb_sel.wobble_amp = 0.38
 	_sb_sel.content_margin_left = 2.0
 	_sb_sel.content_margin_right = 2.0
 	_sb_sel.content_margin_top = 2.0
@@ -253,7 +271,8 @@ func _ready() -> void:
 	figure_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	figure_tex.texture = _fig_atlas
 
-	title_label.text = tr("ui_bag_title")
+	title_label.text = tr("ui_bag")
+	%WardrobeBtn.pressed.connect(_open_wardrobe)
 	tab_items.text = tr("ui_tab_items")
 	tab_weapons.text = tr("ui_tab_weapons")
 	tab_armors.text = tr("ui_tab_armors")
@@ -271,6 +290,10 @@ func _ready() -> void:
 	_build_stats_rows()
 	_build_stat_upgrade_buttons()
 	_compact_left_column_layout()
+	_polish_detail_and_button_padding()
+	_wrap_detail_desc_in_scroll()
+	if archetype_label != null:
+		archetype_label.mouse_filter = Control.MOUSE_FILTER_PASS
 
 	if EventsBus.ref != null:
 		EventsBus.ref.inventory_changed.connect(_rebuild_if_open)
@@ -282,6 +305,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _open_tween != null and _open_tween.is_valid():
+		_open_tween.kill()
+		_open_tween = null
 	if EventsBus.ref != null:
 		if EventsBus.ref.inventory_changed.is_connected(_rebuild_if_open):
 			EventsBus.ref.inventory_changed.disconnect(_rebuild_if_open)
@@ -321,7 +347,10 @@ func _build_slot_grid() -> void:
 		eq_lbl.size = Vector2(10, 10)
 		eq_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		eq_lbl.text = "E"
-		eq_lbl.add_theme_color_override("font_color", COL_EQ_BADGE)
+		eq_lbl.add_theme_color_override(&"font_color", COL_EQ_BADGE)
+		eq_lbl.add_theme_color_override(&"font_shadow_color", COL_BADGE_SHADOW)
+		eq_lbl.add_theme_constant_override(&"shadow_offset_x", 1)
+		eq_lbl.add_theme_constant_override(&"shadow_offset_y", 1)
 		eq_lbl.visible = false
 		b.add_child(eq_lbl)
 
@@ -334,6 +363,10 @@ func _build_slot_grid() -> void:
 		qty_lbl.offset_bottom = -3.0
 		qty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		qty_lbl.add_theme_color_override(&"font_color", COL_QTY_LIGHT)
+		qty_lbl.add_theme_color_override(&"font_shadow_color", COL_BADGE_SHADOW)
+		qty_lbl.add_theme_constant_override(&"shadow_offset_x", 1)
+		qty_lbl.add_theme_constant_override(&"shadow_offset_y", 1)
 		qty_lbl.visible = false
 		b.add_child(qty_lbl)
 
@@ -373,12 +406,26 @@ func _build_stats_rows() -> void:
 func _compact_left_column_layout() -> void:
 	if left_vbox != null:
 		left_vbox.add_theme_constant_override(&"separation", 1)
+		var eq_inset_sb: StorybookStyleBox = StorybookStyleBox.create(&"slot_inset", 137)
+		eq_inset_sb.draw_shadow = false
+		eq_inset_sb.content_margin_left = 2.0
+		eq_inset_sb.content_margin_right = 2.0
+		eq_inset_sb.content_margin_top = 1.0
+		eq_inset_sb.content_margin_bottom = 1.0
+		var box_inset_sb: StorybookStyleBox = StorybookStyleBox.create(&"slot_inset", 141)
+		box_inset_sb.draw_shadow = false
+		box_inset_sb.content_margin_left = 2.0
+		box_inset_sb.content_margin_right = 2.0
+		box_inset_sb.content_margin_top = 2.0
+		box_inset_sb.content_margin_bottom = 2.0
 		var prof_row: Control = left_vbox.get_node_or_null(^"ProfileRow") as Control
 		if prof_row != null:
 			prof_row.custom_minimum_size.y = 32.0
-			var fig_frame: Control = prof_row.get_node_or_null(^"FigureFrame") as Control
+			var fig_frame: PanelContainer = prof_row.get_node_or_null(^"FigureFrame") as PanelContainer
 			if fig_frame != null:
 				fig_frame.custom_minimum_size = Vector2(26.0, 32.0)
+				fig_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				fig_frame.add_theme_stylebox_override(&"panel", box_inset_sb)
 			var meta_col: VBoxContainer = prof_row.get_node_or_null(^"ProfileMeta") as VBoxContainer
 			if meta_col != null:
 				meta_col.add_theme_constant_override(&"separation", 0)
@@ -386,14 +433,21 @@ func _compact_left_column_layout() -> void:
 			var eq_row: Control = left_vbox.get_node_or_null(NodePath(row_name)) as Control
 			if eq_row != null:
 				eq_row.custom_minimum_size.y = 16.0
-				var sl: Control = eq_row.get_node_or_null(^"Slot") as Control
+				var sl: PanelContainer = eq_row.get_node_or_null(^"Slot") as PanelContainer
 				if sl != null:
 					sl.custom_minimum_size = Vector2(18.0, 16.0)
+					sl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+					sl.add_theme_stylebox_override(&"panel", eq_inset_sb)
 		for eq_ic: TextureRect in [weapon_icon, armor_icon, _charm_icon]:
 			if eq_ic != null:
 				eq_ic.custom_minimum_size = Vector2(14.0, 14.0)
+				eq_ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				eq_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				eq_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var detail_icon_box: PanelContainer = get_node_or_null("Center/Root/Panel/MainHBox/Right/Detail/VBox/Top/IconBox") as PanelContainer
+		if detail_icon_box != null:
+			detail_icon_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			detail_icon_box.add_theme_stylebox_override(&"panel", box_inset_sb)
 		for div_name: StringName in [&"Divider", &"StatDivider"]:
 			var dv: Control = left_vbox.get_node_or_null(NodePath(div_name)) as Control
 			if dv != null:
@@ -402,40 +456,191 @@ func _compact_left_column_layout() -> void:
 		stats_grid.add_theme_constant_override(&"v_separation", 0)
 
 
+func _apply_integer_button_padding(btn: Button, pad_x: float = 8.0, top_y: float = 3.0, bot_y: float = 5.0, pressed_y: float = 4.0) -> void:
+	if btn == null:
+		return
+	var base_type: String = String(btn.theme_type_variation) if btn.theme_type_variation != &"" else "Button"
+	var cache_key: String = "%s_%d_%d_%d_%d" % [base_type, int(pad_x), int(top_y), int(bot_y), int(pressed_y)]
+	var styles: Dictionary = _btn_style_cache.get(cache_key, {}) as Dictionary
+	if styles.is_empty():
+		for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var base_sb: StyleBox = get_theme_stylebox(st, base_type)
+			if base_sb == null and st == "hover_pressed":
+				base_sb = get_theme_stylebox("pressed", base_type)
+			if base_sb == null:
+				base_sb = get_theme_stylebox(st, "Button")
+			if base_sb != null:
+				var dup_sb: StyleBox = base_sb.duplicate()
+				var is_pressed: bool = st == "pressed" or st == "hover_pressed"
+				dup_sb.content_margin_left = pad_x
+				dup_sb.content_margin_right = pad_x
+				dup_sb.content_margin_top = pressed_y if is_pressed else top_y
+				dup_sb.content_margin_bottom = pressed_y if is_pressed else bot_y
+				styles[st] = dup_sb
+		_btn_style_cache[cache_key] = styles
+	for st: String in styles.keys():
+		btn.add_theme_stylebox_override(st, styles[st] as StyleBox)
+
+
+func _polish_detail_and_button_padding() -> void:
+	if left_panel != null:
+		var base_parch: StyleBox = get_theme_stylebox(&"panel", &"ParchmentPanel")
+		if base_parch != null:
+			var left_sb: StyleBox = base_parch.duplicate()
+			left_sb.content_margin_left = 9.0
+			left_sb.content_margin_right = 9.0
+			left_sb.content_margin_top = 6.0
+			left_sb.content_margin_bottom = 7.0
+			left_panel.add_theme_stylebox_override(&"panel", left_sb)
+	var detail_card: GrimoireCard = get_node_or_null("Center/Root/Panel/MainHBox/Right/Detail") as GrimoireCard
+	if detail_card != null:
+		detail_card.set_card_padding(10.0, 7.0)
+	if action_btn != null:
+		action_btn.custom_minimum_size = Vector2(68.0, 19.0)
+		_apply_integer_button_padding(action_btn, 10.0, 3.0, 5.0, 4.0)
+	var wardrobe_btn: Button = get_node_or_null("%WardrobeBtn") as Button
+	if wardrobe_btn != null:
+		_apply_integer_button_padding(wardrobe_btn, 8.0, 3.0, 5.0, 4.0)
+	_update_tab_styles()
+
+
+## Membungkus DetailDesc dalam ScrollContainer agar kisah jimat/rune yang panjang tetap
+## terbaca utuh (roda tetikus, seret sentuh, PageUp/PageDown) tanpa memperbesar panel 480x270.
+func _wrap_detail_desc_in_scroll() -> void:
+	if detail_desc == null or _desc_scroll != null:
+		return
+	var parent_box: Node = detail_desc.get_parent()
+	if parent_box == null or parent_box is ScrollContainer:
+		return
+	var idx: int = detail_desc.get_index()
+	var sc: ScrollContainer = ScrollContainer.new()
+	sc.name = "DetailDescScroll"
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	sc.follow_focus = false
+	var desc_pad: MarginContainer = MarginContainer.new()
+	desc_pad.name = "DetailDescPad"
+	desc_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	desc_pad.add_theme_constant_override(&"margin_left", 0)
+	desc_pad.add_theme_constant_override(&"margin_right", 4)
+	desc_pad.add_theme_constant_override(&"margin_top", 1)
+	desc_pad.add_theme_constant_override(&"margin_bottom", 1)
+	parent_box.remove_child(detail_desc)
+	parent_box.add_child(sc)
+	parent_box.move_child(sc, idx)
+	sc.add_child(desc_pad)
+	desc_pad.add_child(detail_desc)
+	detail_desc.owner = self
+	detail_desc.unique_name_in_owner = true
+	detail_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_desc.size_flags_vertical = Control.SIZE_FILL
+	detail_desc.clip_text = false
+	detail_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_desc_scroll = sc
+
+
+func _scroll_detail_desc(step: int) -> void:
+	if _desc_scroll == null:
+		return
+	_desc_scroll.scroll_vertical = maxi(0, _desc_scroll.scroll_vertical + step)
+
+
+func _apply_quiet_stat_button_style(btn: Button, pad_x: float = 8.0, top_y: float = 3.0, bot_y: float = 5.0, pressed_y: float = 4.0) -> void:
+	if btn == null:
+		return
+	var cache_key: String = "quiet_stat_plum_%d_%d_%d_%d" % [int(pad_x), int(top_y), int(bot_y), int(pressed_y)]
+	var styles: Dictionary = _btn_style_cache.get(cache_key, {}) as Dictionary
+	if styles.is_empty():
+		var sb_normal: StorybookStyleBox = StorybookStyleBox.create(&"button", 71, COL_STAT_BTN_NORMAL)
+		sb_normal.content_margin_left = pad_x
+		sb_normal.content_margin_right = pad_x
+		sb_normal.content_margin_top = top_y
+		sb_normal.content_margin_bottom = bot_y
+
+		var sb_hover: StorybookStyleBox = StorybookStyleBox.create(&"button", 72, COL_STAT_BTN_HOVER)
+		sb_hover.content_margin_left = pad_x
+		sb_hover.content_margin_right = pad_x
+		sb_hover.content_margin_top = top_y
+		sb_hover.content_margin_bottom = bot_y
+
+		var sb_pressed: StorybookStyleBox = StorybookStyleBox.create(&"button_pressed", 73, COL_STAT_BTN_PRESSED)
+		sb_pressed.draw_shadow = false
+		sb_pressed.content_margin_left = pad_x
+		sb_pressed.content_margin_right = pad_x
+		sb_pressed.content_margin_top = pressed_y
+		sb_pressed.content_margin_bottom = pressed_y
+
+		var sb_disabled: StorybookStyleBox = StorybookStyleBox.create(&"button_disabled", 74, COL_STAT_BTN_DISABLED)
+		sb_disabled.draw_shadow = false
+		sb_disabled.content_margin_left = pad_x
+		sb_disabled.content_margin_right = pad_x
+		sb_disabled.content_margin_top = top_y
+		sb_disabled.content_margin_bottom = bot_y
+
+		styles = {
+			"normal": sb_normal,
+			"hover": sb_hover,
+			"pressed": sb_pressed,
+			"hover_pressed": sb_pressed,
+			"disabled": sb_disabled,
+			"focus": StyleBoxEmpty.new(),
+		}
+		_btn_style_cache[cache_key] = styles
+	for st: String in styles.keys():
+		btn.add_theme_stylebox_override(st, styles[st] as StyleBox)
+	btn.add_theme_color_override(&"font_color", COL_STAT_BTN_TEXT)
+	btn.add_theme_color_override(&"font_hover_color", COL_STAT_BTN_TEXT_HOVER)
+	btn.add_theme_color_override(&"font_focus_color", COL_STAT_BTN_TEXT_HOVER)
+	btn.add_theme_color_override(&"font_pressed_color", COL_STAT_BTN_TEXT_PRESSED)
+	btn.add_theme_color_override(&"font_hover_pressed_color", COL_STAT_BTN_TEXT_PRESSED)
+	btn.add_theme_color_override(&"font_disabled_color", COL_STAT_BTN_TEXT_DISABLED)
+
+
 func _build_stat_upgrade_buttons() -> void:
 	for c: Node in stat_upgrade_box.get_children():
 		c.queue_free()
 	_upgrade_btns.clear()
-	stat_upgrade_box.add_theme_constant_override(&"separation", 1)
-	var btn_styles: Dictionary = {}
-	for st: String in ["normal", "hover", "pressed", "disabled"]:
-		var base_sb: StyleBox = get_theme_stylebox(st, "Button")
-		if base_sb != null:
-			var dup_sb: StyleBox = base_sb.duplicate()
-			dup_sb.content_margin_left = 1.0
-			dup_sb.content_margin_right = 1.0
-			dup_sb.content_margin_top = 2.0 if st == "pressed" else 1.0
-			dup_sb.content_margin_bottom = 0.0 if st == "pressed" else 1.0
-			btn_styles[st] = dup_sb
-	for spec: Array in [
-		[&"hp", "HP", "+15 HP Maks"],
-		[&"mp", "MP", "+8 MP Maks"],
-		[&"atk", "ATK", "+3 Serang (ATK)"],
-		[&"def", "DEF", "+2 Tahan (DEF)"],
-		[&"mag", "MAG", "+3 Sihir (MAG)"],
-	]:
-		var btn: Button = Button.new()
-		btn.text = spec[1] as String
-		btn.tooltip_text = spec[2] as String
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.add_theme_font_size_override(&"font_size", 7)
-		for st: String in btn_styles.keys():
-			btn.add_theme_stylebox_override(st, btn_styles[st] as StyleBox)
-		var stat_id: StringName = spec[0] as StringName
-		btn.pressed.connect(func() -> void: _on_spend_stat(stat_id))
-		stat_upgrade_box.add_child(btn)
-		_upgrade_btns[stat_id] = btn
+	stat_upgrade_box.add_theme_constant_override(&"separation", 0)
+
+	var rows_col: VBoxContainer = VBoxContainer.new()
+	rows_col.name = "StatRows"
+	rows_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows_col.add_theme_constant_override(&"separation", 3)
+	stat_upgrade_box.add_child(rows_col)
+
+	var row_specs: Array[Array] = [
+		[
+			[&"hp", "HP", "+15 HP Maks"],
+			[&"mp", "MP", "+8 MP Maks"],
+			[&"atk", "ATK", "+3 Serang (ATK)"],
+		],
+		[
+			[&"def", "DEF", "+2 Tahan (DEF)"],
+			[&"mag", "MAG", "+3 Sihir (MAG)"],
+		],
+	]
+	for group_list: Array in row_specs:
+		var row_box: HBoxContainer = HBoxContainer.new()
+		row_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_box.add_theme_constant_override(&"separation", 3)
+		rows_col.add_child(row_box)
+		for spec_v: Variant in group_list:
+			var spec: Array = spec_v as Array
+			var btn: Button = Button.new()
+			btn.text = spec[1] as String
+			btn.tooltip_text = spec[2] as String
+			btn.focus_mode = Control.FOCUS_NONE
+			btn.custom_minimum_size = Vector2(0.0, 18.0)
+			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			btn.add_theme_font_size_override(&"font_size", 8)
+			_apply_quiet_stat_button_style(btn, 8.0, 3.0, 5.0, 4.0)
+			var stat_id: StringName = spec[0] as StringName
+			btn.pressed.connect(func() -> void: _on_spend_stat(stat_id))
+			row_box.add_child(btn)
+			_upgrade_btns[stat_id] = btn
 
 
 func _is_title_screen_open() -> bool:
@@ -451,6 +656,12 @@ func _can_open_inventory() -> bool:
 		return false
 	if _is_title_screen_open():
 		return false
+	var ui_layer: Node = get_parent()
+	if ui_layer != null:
+		for other_name: StringName in [&"PauseMenu", &"JournalMenu", &"WorldMapMenu", &"ShopMenu", &"CookingMenu", &"CaravanModal"]:
+			var other: CanvasItem = ui_layer.get_node_or_null(NodePath(other_name)) as CanvasItem
+			if other != null and other.visible:
+				return false
 	if DialogueBox.ref != null and DialogueBox.ref.is_open():
 		return false
 	if StoryManager.ref != null and (StoryManager.ref.is_modal_open() or StoryManager.ref.is_in_cutscene()):
@@ -458,7 +669,27 @@ func _can_open_inventory() -> bool:
 	return true
 
 
+func _open_wardrobe() -> void:
+	if _wardrobe == null:
+		_wardrobe = Wardrobe.new()
+		$Center.add_child(_wardrobe)
+		_wardrobe.closed.connect(_close_wardrobe)
+	root_panel.hide()
+	_wardrobe.open()
+
+
+func _close_wardrobe() -> void:
+	_wardrobe.close()
+	root_panel.show()
+	%WardrobeBtn.grab_focus()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if visible and _wardrobe != null and _wardrobe.visible:
+		if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"inventory"):
+			_close_wardrobe()
+		get_viewport().set_input_as_handled()
+		return
 	var busy: bool = SceneService.ref != null and SceneService.ref.is_busy()
 	if event.is_action_pressed(&"inventory") and not busy:
 		if _is_title_screen_open():
@@ -489,6 +720,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				_cycle_tab(1)
 				return
+		if kev.pressed and (kev.keycode == KEY_PAGEUP or kev.keycode == KEY_PAGEDOWN):
+			get_viewport().set_input_as_handled()
+			_scroll_detail_desc(-DESC_SCROLL_STEP if kev.keycode == KEY_PAGEUP else DESC_SCROLL_STEP)
+			return
 	elif event is InputEventJoypadButton:
 		var jev: InputEventJoypadButton = event as InputEventJoypadButton
 		if jev.pressed:
@@ -536,25 +771,41 @@ func _open() -> void:
 func _play_open_tween() -> void:
 	if _open_tween != null and _open_tween.is_valid():
 		_open_tween.kill()
+		_open_tween = null
 	if root_panel == null:
 		return
-	root_panel.pivot_offset = root_panel.custom_minimum_size * 0.5
-	if DisplayServer.get_name() == "headless":
+	var sz: Vector2 = root_panel.size if (root_panel.size.x > 0.0 and root_panel.size.y > 0.0) else root_panel.custom_minimum_size
+	root_panel.pivot_offset = sz * 0.5
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
 		root_panel.scale = Vector2.ONE
 		root_panel.modulate.a = 1.0
+		if backdrop != null:
+			backdrop.modulate.a = 1.0
 		return
-	root_panel.scale = Vector2(0.94, 0.94)
+	root_panel.scale = MODAL_OPEN_SCALE
 	root_panel.modulate.a = 0.0
+	if backdrop != null:
+		backdrop.modulate.a = 0.0
 	_open_tween = create_tween()
 	_open_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_open_tween.set_parallel(true)
-	_open_tween.tween_property(root_panel, "scale", Vector2.ONE, TWEEN_DUR).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_open_tween.tween_property(root_panel, "modulate:a", 1.0, TWEEN_DUR * 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_open_tween.tween_property(root_panel, "scale", Vector2.ONE, TWEEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_open_tween.tween_property(root_panel, "modulate:a", 1.0, TWEEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if backdrop != null:
+		_open_tween.tween_property(backdrop, "modulate:a", 1.0, TWEEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _close() -> void:
+	if _wardrobe != null and _wardrobe.visible:
+		_close_wardrobe()
 	if _open_tween != null and _open_tween.is_valid():
 		_open_tween.kill()
+		_open_tween = null
+	if root_panel != null:
+		root_panel.scale = Vector2.ONE
+		root_panel.modulate = Color.WHITE
+	if backdrop != null:
+		backdrop.modulate = Color.WHITE
 	if AudioService.ref != null:
 		AudioService.ref.play_ui_id(&"ui_click")
 	visible = false
@@ -643,6 +894,8 @@ func _update_tab_styles() -> void:
 	tab_weapons.theme_type_variation = &"TabOn" if _tab == "weapons" else &"TabOff"
 	tab_armors.theme_type_variation = &"TabOn" if _tab == "armors" else &"TabOff"
 	_tab_charms.theme_type_variation = &"TabOn" if _tab == "charms" else &"TabOff"
+	for tb: Button in [tab_items, tab_weapons, tab_armors, _tab_charms]:
+		_apply_integer_button_padding(tb, 8.0, 3.0, 5.0, 4.0)
 
 
 func _rebuild() -> void:
@@ -657,6 +910,7 @@ func _rebuild() -> void:
 	gold_label.text = "%d %s" % [gs.gold, tr("ui_gold")]
 	var arch: Dictionary = ArchetypeDatabase.get_archetype(gs.active_archetype_id)
 	archetype_label.text = tr(str(arch.get("name_key", "arch_wanderer_name")))
+	archetype_label.tooltip_text = archetype_tooltip_for(gs.active_archetype_id)
 
 	weapon_icon.texture = icon_for(gs.equipped_weapon_id)
 	var w_lv: int = gs.get_weapon_upgrade_level(gs.equipped_weapon_id)
@@ -754,25 +1008,25 @@ func _refresh_grid_slots(gs: GameStateStore) -> void:
 			eq_lbl.visible = is_eq
 			if kind == "item" and qty > 1:
 				qty_lbl.text = "x%d" % qty
-				qty_lbl.add_theme_color_override("font_color", COL_INK)
+				qty_lbl.add_theme_color_override(&"font_color", COL_QTY_LIGHT)
 				qty_lbl.visible = true
 			elif kind == "weapon":
 				var lv: int = gs.get_weapon_upgrade_level(eid)
 				qty_lbl.visible = lv > 0
 				if lv > 0:
 					qty_lbl.text = "+%d" % lv
-					qty_lbl.add_theme_color_override("font_color", COL_FORGE_BADGE)
+					qty_lbl.add_theme_color_override(&"font_color", COL_FORGE_BADGE)
 			elif kind == "armor":
 				var alv: int = gs.get_armor_upgrade_level(eid)
 				qty_lbl.visible = alv > 0
 				if alv > 0:
 					qty_lbl.text = "+%d" % alv
-					qty_lbl.add_theme_color_override("font_color", COL_FORGE_BADGE)
+					qty_lbl.add_theme_color_override(&"font_color", COL_FORGE_BADGE)
 			else:
 				qty_lbl.visible = false
 		else:
 			b.icon = null
-			b.self_modulate = Color(1.0, 1.0, 1.0, 0.48)
+			b.self_modulate = Color(1.0, 1.0, 1.0, 0.62)
 			eq_lbl.visible = false
 			qty_lbl.visible = false
 
@@ -827,6 +1081,8 @@ func _show_detail(entry: Dictionary) -> void:
 		detail_kind.text = ""
 		delta_label.text = ""
 		detail_desc.text = _empty_tab_message()
+		if _desc_scroll != null:
+			_desc_scroll.scroll_vertical = 0
 		action_btn.text = tr("ui_use")
 		action_btn.disabled = true
 		return
@@ -834,6 +1090,8 @@ func _show_detail(entry: Dictionary) -> void:
 	var eid: StringName = entry["id"] as StringName
 	var kind: String = entry["kind"] as String
 	detail_icon.texture = icon_for(eid)
+	if _desc_scroll != null:
+		_desc_scroll.scroll_vertical = 0
 
 	var display: String = ItemDatabase.display_name(eid)
 	if kind == "weapon":
@@ -863,30 +1121,95 @@ func _show_detail(entry: Dictionary) -> void:
 	match kind:
 		"item":
 			var it_desc: ItemData = ItemDatabase.get_item(eid)
-			detail_desc.text = tr(it_desc.description_key) if it_desc != null else ""
+			var base_item_desc: String = tr(it_desc.description_key) if it_desc != null else ""
+			detail_desc.text = item_lore_text(eid, base_item_desc)
 			var usable: bool = it_desc != null and it_desc.category == "consumable"
 			action_btn.text = tr("ui_use") if usable else "Bahan"
 			action_btn.disabled = not usable
 		"weapon":
 			var w: WeaponData = ItemDatabase.get_weapon(eid)
-			detail_desc.text = tr(w.description_key)
+			detail_desc.text = _join_desc_blocks([tr(w.description_key), rune_lore_block(ForgeRuneDatabase.get_weapon_rune_id(gs, eid))])
 			var is_w_eq: bool = eid == gs.equipped_weapon_id
 			action_btn.text = "Lepas" if is_w_eq else tr("ui_equip")
 			action_btn.disabled = false
 		"armor":
 			var a: ArmorData = ItemDatabase.get_armor(eid)
-			detail_desc.text = tr(a.description_key)
+			detail_desc.text = _join_desc_blocks([tr(a.description_key), rune_lore_block(ForgeRuneDatabase.get_armor_rune_id(gs, eid))])
 			var is_a_eq: bool = eid == gs.equipped_armor_id
 			action_btn.text = tr("ui_equipped") if is_a_eq else tr("ui_equip")
 			action_btn.disabled = is_a_eq
 		"charm":
-			var ch: Dictionary = CharmDatabase.get_charm(eid)
-			var desc_txt: String = tr(str(ch.get("desc_key", "")))
-			var sum_txt: String = CharmDatabase.summary_text(eid)
-			detail_desc.text = "%s\n%s" % [desc_txt, sum_txt] if not sum_txt.is_empty() else desc_txt
+			detail_desc.text = charm_lore_text(eid)
 			var is_c_eq: bool = eid == gs.equipped_charm_id
 			action_btn.text = "Lepas" if is_c_eq else tr("ui_equip")
 			action_btn.disabled = false
+
+
+## Keterangan barang tas, dilengkapi asal & catatan kuliner dari CookingDatabase bila cocok.
+static func item_lore_text(item_id: StringName, base_desc: String) -> String:
+	var meal: Dictionary = CookingDatabase.get_meal(item_id)
+	if meal.is_empty() and item_id == &"grilled_fish":
+		meal = CookingDatabase.get_meal(&"honey_fish")
+	var blocks: Array[String] = [base_desc]
+	if not meal.is_empty():
+		var origin: String = CookingDatabase.origin_for(meal)
+		if not origin.is_empty():
+			blocks.append("Asal: %s" % origin)
+		var note: String = CookingDatabase.flavor_note_for(meal)
+		if not note.is_empty():
+			blocks.append(note)
+	return _join_desc_blocks(blocks)
+
+
+## Teks keterangan jimat lengkap: ringkasan efek, deskripsi, asal-usul, lalu kisahnya.
+static func charm_lore_text(charm_id: StringName) -> String:
+	var sum_txt: String = CharmDatabase.summary_text(charm_id)
+	var desc_txt: String = CharmDatabase.desc_text(charm_id)
+	var origin: String = CharmDatabase.origin_text(charm_id)
+	var lore: String = CharmDatabase.lore_text(charm_id)
+	var blocks: Array[String] = [sum_txt, desc_txt]
+	if not origin.is_empty():
+		blocks.append("Asal: %s" % origin)
+	if not lore.is_empty() and lore != desc_txt:
+		blocks.append(lore)
+	return _join_desc_blocks(blocks)
+
+
+## Catatan rune yang terpasang pada senjata/zirah (nama, bengkel asal, kisah tempa).
+static func rune_lore_block(rune_id: StringName) -> String:
+	if rune_id == &"":
+		return ""
+	var spec: Dictionary = ForgeRuneDatabase.get_any_rune_spec(rune_id)
+	if spec.is_empty():
+		return ""
+	var name_key: String = str(spec.get("name_key", ""))
+	var rune_name: String = String(TranslationServer.translate(name_key)) if not name_key.is_empty() else String(rune_id)
+	var blocks: Array[String] = ["Rune terpasang: %s" % rune_name]
+	var origin: String = ForgeRuneDatabase.origin_text(rune_id)
+	if not origin.is_empty():
+		blocks.append("Asal: %s" % origin)
+	blocks.append(ForgeRuneDatabase.lore_text(rune_id))
+	return _join_desc_blocks(blocks)
+
+
+## Tooltip aliran aktif: nama, tradisi asal, dan kisah singkatnya.
+static func archetype_tooltip_for(arch_id: StringName) -> String:
+	var arch: Dictionary = ArchetypeDatabase.get_archetype(arch_id)
+	var blocks: Array[String] = [String(TranslationServer.translate(str(arch.get("name_key", "arch_wanderer_name"))))]
+	var tradition: String = ArchetypeDatabase.tradition_text(arch_id)
+	if not tradition.is_empty():
+		blocks.append("Tradisi: %s" % tradition)
+	blocks.append(ArchetypeDatabase.lore_text(arch_id))
+	return _join_desc_blocks(blocks)
+
+
+static func _join_desc_blocks(blocks: Array[String]) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for b: String in blocks:
+		var t: String = b.strip_edges()
+		if not t.is_empty():
+			parts.append(t.replace("\u2013", "-"))
+	return "\n".join(parts)
 
 
 func _kind_label_for(eid: StringName, kind: String) -> String:
@@ -930,8 +1253,13 @@ func _on_action() -> void:
 	var kind: String = e["kind"] as String
 	match kind:
 		"item":
-			if gs.use_item(eid) and AudioService.ref != null:
-				AudioService.ref.play_ui_id(&"heal")
+			if gs.use_item(eid):
+				if AudioService.ref != null:
+					AudioService.ref.play_ui_id(&"heal")
+				var player: Player = SceneService.ref.get_current_player() as Player if SceneService.ref != null else null
+				if player != null and eid != &"fire_blade_oil":
+					var food: bool = eid in [&"bread_mila", &"grilled_fish", &"cabbage", &"carrot", &"jelly", &"honey"]
+					player.activities.start(player, "kerja2_makan" if food else "kerja2_minum")
 		"weapon":
 			var w_target: StringName = &"" if eid == gs.equipped_weapon_id else eid
 			if gs.equip_weapon(w_target):

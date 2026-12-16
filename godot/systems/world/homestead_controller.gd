@@ -9,9 +9,15 @@ const HONEY_TEX: Texture2D = preload("res://assets/art/ui/ic_item_honey.png")
 const SHARD_TEX: Texture2D = preload("res://assets/art/ui/ic_item_shard.png")
 const EMBER_CORE_TEX: Texture2D = preload("res://assets/art/ui/ic_item_ember_core.png")
 const LOFT_LADDER_TEX: Texture2D = preload("res://assets/art/interior/prop_loft_ladder.png")
+const PLANT_TEX: Texture2D = preload("res://assets/art/interior/modular_props/mod_plant.png")
+const LANTERN_TEX: Texture2D = preload("res://assets/art/interior/int_lantern.png")
+const TROPHY_TEX: Texture2D = preload("res://assets/art/interior/int_lumina_pedestal.png")
 const SHIMMER_SHADER: Shader = preload("res://systems/world/shimmer_glow.gdshader")
 const NPC_SCENE_PATH: String = "res://systems/npc/npc.tscn"
 const REDRAW_STEP: float = 0.066
+const NOTES_OPTION_ID: String = "home_notes"
+const BOARD_SPEAKER: String = "Papan Rumah"
+const EMPTY_HOME_NOTE: String = "Belum ada perabot buatan tangan. Pak Besi, Bu Rina, dan Nimas siap membantu begitu bahan dan kayu tepi Hutan Lumina sudah terkumpul."
 
 var _time: float = 0.0
 var _redraw_accum: float = 0.0
@@ -21,6 +27,10 @@ var _has_workshop: bool = false
 var _has_study: bool = false
 var _has_gallery: bool = false
 var _has_ember_lamp: bool = false
+var _has_rug: bool = false
+var _has_plant: bool = false
+var _has_hearth_lantern: bool = false
+var _has_trophy_rack: bool = false
 
 
 func _ready() -> void:
@@ -49,7 +59,7 @@ func _on_quality_changed(_high: bool) -> void:
 
 func _update_process_state() -> void:
 	var high: bool = GameStateStore.ref == null or GameStateStore.ref.visual_quality_high
-	set_process(high and (_has_kitchen or _has_workshop or _has_study or _has_gallery or _has_ember_lamp))
+	set_process(high and (_has_kitchen or _has_workshop or _has_study or _has_gallery or _has_ember_lamp or _has_hearth_lantern))
 
 
 func _process(delta: float) -> void:
@@ -60,11 +70,23 @@ func _process(delta: float) -> void:
 	_redraw_accum = 0.0
 	if _study_crystal != null and is_instance_valid(_study_crystal):
 		_study_crystal.position.y = 30.0 + roundf(sin(_time * 2.4) * 1.0)
-	if _has_kitchen or _has_workshop or _has_study or _has_gallery or _has_ember_lamp:
+	if _has_kitchen or _has_workshop or _has_study or _has_gallery or _has_ember_lamp or _has_hearth_lantern:
 		queue_redraw()
 
 
 func _draw() -> void:
+	if _has_rug:
+		# Karpet Tenun Hangat pixel-perfect di tengah ruang rumah Arka
+		draw_rect(Rect2(130.0, 118.0, 60.0, 34.0), Color(0.32, 0.12, 0.10, 0.96))
+		draw_rect(Rect2(132.0, 120.0, 56.0, 30.0), Color(0.64, 0.22, 0.18, 0.96))
+		draw_rect(Rect2(135.0, 123.0, 50.0, 24.0), Color(0.86, 0.68, 0.34, 0.85), false, 1.0)
+		draw_rect(Rect2(154.0, 130.0, 12.0, 10.0), Color(0.92, 0.78, 0.44, 0.72), false, 1.0)
+		for fx: int in range(132, 189, 4):
+			draw_rect(Rect2(float(fx), 116.0, 2.0, 2.0), Color(0.92, 0.82, 0.56, 0.85))
+			draw_rect(Rect2(float(fx), 152.0, 2.0, 2.0), Color(0.92, 0.82, 0.56, 0.85))
+	if _has_hearth_lantern:
+		var pulse_hl: float = 0.5 + 0.5 * sin(_time * 2.6)
+		ExplorationJuiceFx.draw_pixel_filled_ellipse(self, Vector2(216.0, 74.0), 14.0, 10.0, Color(1.0, 0.74, 0.32, 0.16 + pulse_hl * 0.08))
 	if _has_kitchen:
 		# Kepulan uap hangat piksel 1-px dari perapian & hidangan meja
 		for i: int in 3:
@@ -106,9 +128,14 @@ func _rebuild_homestead() -> void:
 	_has_study = gs.has_homestead_upgrade(&"arcane_study")
 	_has_gallery = gs.has_homestead_upgrade(&"gallery_wing")
 	_has_ember_lamp = bool(gs.flags.get("ember_lantern_crafted", false))
+	_has_rug = gs.has_homestead_upgrade(&"cozy_rug")
+	_has_plant = gs.has_homestead_upgrade(&"potted_plant")
+	_has_hearth_lantern = gs.has_homestead_upgrade(&"hearth_lantern")
+	_has_trophy_rack = gs.has_homestead_upgrade(&"trophy_rack")
 	_update_process_state()
 
 	_spawn_wardrobe_spot()
+	_spawn_home_build_spot()
 	_spawn_ember_lamp_spot()
 	if _has_workshop:
 		_spawn_workshop_station()
@@ -118,8 +145,186 @@ func _rebuild_homestead() -> void:
 		_spawn_study_station()
 	if _has_gallery:
 		_spawn_gallery_ladder()
+	if _has_plant:
+		_spawn_decor_sprite("DecorPottedPlant", PLANT_TEX, Vector2(214.0, 174.0))
+	if _has_hearth_lantern:
+		_spawn_decor_sprite("DecorHearthLantern", LANTERN_TEX, Vector2(216.0, 74.0))
+	if _has_trophy_rack:
+		_spawn_decor_sprite("DecorTrophyRack", TROPHY_TEX, Vector2(182.0, 76.0))
 	_spawn_visiting_ally(gs)
 	queue_redraw()
+
+
+func _spawn_decor_sprite(node_name: String, tex: Texture2D, pos: Vector2) -> void:
+	var spr: Sprite2D = Sprite2D.new()
+	spr.name = node_name
+	spr.texture = tex
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.position = pos
+	add_child(spr)
+
+
+func _spawn_home_build_spot() -> void:
+	var ia: Interactable = Interactable.new()
+	ia.name = "HomeBuildSpot"
+	ia.position = Vector2(194.0, 188.0)
+	ia.prompt_key = "Bangun & Dekorasi Rumah [E]"
+	ia.collision_layer = 64
+	ia.collision_mask = 0
+	var cs: CollisionShape2D = CollisionShape2D.new()
+	var sh: CircleShape2D = CircleShape2D.new()
+	sh.radius = 16.0
+	cs.shape = sh
+	ia.add_child(cs)
+	var board_spr: Sprite2D = Sprite2D.new()
+	board_spr.texture = BOX_TEX
+	board_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	board_spr.position = Vector2(0.0, -4.0)
+	ia.add_child(board_spr)
+	ia.interacted.connect(_on_open_home_build)
+	add_child(ia)
+
+
+func _on_open_home_build(_by: Node) -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	var sm: StoryManager = StoryManager.ref
+	if gs == null or sm == null or sm._busy:
+		return
+	var comfort_lv: int = gs.home_comfort_level()
+	var all_opts: Array[Dictionary] = []
+	for u: Dictionary in HomesteadDatabase.UPGRADES:
+		var uid: StringName = u["id"] as StringName
+		if gs.has_homestead_upgrade(uid):
+			continue
+		var can_b: bool = HomesteadDatabase.can_build(gs.inventory, gs.gold, gs.homestead_upgrades, uid)
+		var mark: String = "[Siap] " if can_b else ""
+		var cost_txt: String = HomesteadDatabase.format_cost(gs.inventory, u)
+		all_opts.append({
+			"id": String(uid),
+			"label": "%s%s (+%d Nyaman) - %s" % [mark, HomesteadDatabase.display_name(u), int(u.get("comfort", 1)), cost_txt],
+		})
+	if all_opts.is_empty():
+		if EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit("Rumah Arka sudah lengkap. Level Kenyamanan: Lv.%d." % comfort_lv)
+		_show_home_notes(gs, comfort_lv, "Semua perabot sudah terpasang. Tidak ada lagi yang perlu dibeli, tinggal dirawat dan ditinggali.")
+		return
+	const PAGE_SIZE: int = 3
+	var total_pages: int = maxi(1, ceili(float(all_opts.size()) / float(PAGE_SIZE)))
+	var page: int = 0
+	var picked: String = ""
+	while true:
+		var start_i: int = page * PAGE_SIZE
+		var end_i: int = mini(all_opts.size(), start_i + PAGE_SIZE)
+		var page_opts: Array[Dictionary] = []
+		for idx: int in range(start_i, end_i):
+			page_opts.append(all_opts[idx])
+		if total_pages > 1:
+			if page + 1 < total_pages:
+				page_opts.append({"id": "__next__", "label": "Halaman Berikutnya (%d/%d) ->" % [page + 2, total_pages]})
+			else:
+				page_opts.append({"id": "__prev__", "label": "<- Kembali ke Halaman 1"})
+		page_opts.append({"id": NOTES_OPTION_ID, "label": "Catatan Rumah & Pengrajin"})
+		page_opts.append({"id": "cancel", "label": "Tutup"})
+		var title_page: String = (
+			"Bangun & Dekorasi Rumah (Lv.%d · Hal %d/%d)" % [comfort_lv, page + 1, total_pages]
+			if total_pages > 1
+			else "Bangun & Dekorasi Rumah (Nyaman Lv.%d)" % comfort_lv
+		)
+		picked = await sm.prompt_story_choice(title_page, page_opts)
+		if picked == "__next__":
+			page = mini(total_pages - 1, page + 1)
+			continue
+		if picked == "__prev__":
+			page = 0
+			continue
+		break
+	if picked.is_empty() or picked == "cancel":
+		return
+	if picked == NOTES_OPTION_ID:
+		_show_home_notes(gs, comfort_lv, "")
+		return
+	var picked_id: StringName = StringName(picked)
+	if gs.build_homestead_upgrade(picked_id):
+		if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+			AudioService.ref.play_sfx_id(&"forge_hit")
+		var new_lv: int = gs.home_comfort_level()
+		var built_u: Dictionary = HomesteadDatabase.get_upgrade(picked_id)
+		if EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit(
+				"%s terpasang! Kenyamanan Rumah naik ke Lv.%d, tidur untuk Rested Buff baru." % [
+					HomesteadDatabase.display_name(built_u),
+					new_lv,
+				]
+			)
+		_show_build_story(built_u, new_lv)
+	else:
+		var u_fail: Dictionary = HomesteadDatabase.get_upgrade(picked_id)
+		if EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit(
+				"Bahan/Emas kurang untuk %s (%s)." % [
+					HomesteadDatabase.display_name(u_fail),
+					HomesteadDatabase.format_cost(gs.inventory, u_fail),
+				]
+			)
+
+
+## Baris catatan rumah: suasana kenyamanan + catatan pengrajin setiap perabot yang sudah terpasang.
+static func home_note_lines(built: Array[StringName], comfort_lv: int, opening: String = "") -> PackedStringArray:
+	var lines: PackedStringArray = PackedStringArray()
+	if not opening.is_empty():
+		lines.append(opening)
+	lines.append("%s (Kenyamanan Lv.%d)" % [HomesteadDatabase.comfort_mood_text(comfort_lv), comfort_lv])
+	var noted: int = 0
+	for u: Dictionary in HomesteadDatabase.UPGRADES:
+		var uid: StringName = u["id"] as StringName
+		if not built.has(uid):
+			continue
+		var note: String = HomesteadDatabase.craftsman_note(u)
+		if note.is_empty():
+			continue
+		lines.append("%s: %s" % [HomesteadDatabase.display_name(u), note])
+		noted += 1
+	if noted == 0:
+		lines.append(EMPTY_HOME_NOTE)
+	return lines
+
+
+## Baris cerita saat satu perabot selesai dipasang: catatan pengrajin + suasana rumah terbaru.
+static func build_story_lines(u: Dictionary, comfort_lv: int) -> PackedStringArray:
+	var lines: PackedStringArray = PackedStringArray()
+	var note: String = HomesteadDatabase.craftsman_note(u)
+	if not note.is_empty():
+		lines.append(note)
+	lines.append("%s (Kenyamanan Lv.%d)" % [HomesteadDatabase.comfort_mood_text(comfort_lv), comfort_lv])
+	return lines
+
+
+func _show_home_notes(gs: GameStateStore, comfort_lv: int, opening: String) -> void:
+	_open_board_dialogue(&"home_build_notes", home_note_lines(gs.homestead_upgrades, comfort_lv, opening))
+
+
+func _show_build_story(u: Dictionary, comfort_lv: int) -> void:
+	if u.is_empty():
+		return
+	_open_board_dialogue(StringName("home_built_%s" % String(u.get("id", &""))), build_story_lines(u, comfort_lv))
+
+
+func _open_board_dialogue(dlg_id: StringName, lines: PackedStringArray) -> void:
+	if lines.is_empty() or EventsBus.ref == null:
+		return
+	if DialogueBox.ref == null or DialogueBox.ref.is_open():
+		return
+	var sm: StoryManager = StoryManager.ref
+	if sm != null and sm.headless_fast_mode:
+		return
+	var dlg: DialogueData = DialogueData.new()
+	dlg.id = dlg_id
+	dlg.speaker_key = BOARD_SPEAKER
+	dlg.line_keys = lines
+	DialogueBox.pending_sheet = null
+	DialogueBox.pending_portrait_rect = Rect2()
+	DialogueBox.pending_activity = "Nyaman Lv.%d" % GameStateStore.ref.home_comfort_level() if GameStateStore.ref != null else ""
+	EventsBus.ref.dialogue_requested.emit(dlg)
 
 
 func _spawn_wardrobe_spot() -> void:
@@ -369,7 +574,7 @@ func _try_grant_visitor_care_pack(aid_str: String, name_key: String, gift_id: St
 		return
 	gs.flags[slot_key] = cur_window
 	gs.add_item(gift_id, 1)
-	if AudioService.ref != null:
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"chest")
 	if EventsBus.ref != null:
 		EventsBus.ref.notification_requested.emit(

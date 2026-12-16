@@ -1,5 +1,9 @@
 class_name ItemDatabase
 extends RefCounted
+## Katalog senjata, zirah, dan barang Benua Lumina (resource .tres di res://data/).
+## Catatan kanon: pakaian awal Arka adalah Pakaian Lusuh (basah terseret arus Sungai Senja),
+## dan musuh Bab 1 adalah Bandit Penjarah / Kapten Bandit. Teks tampilan ada di CSV;
+## jangan ganti ID atau path resource lama demi kompatibilitas save.
 
 const WEAPONS: Array[WeaponData] = [
 	preload("res://data/weapons/starter_sword.tres"),
@@ -9,6 +13,13 @@ const WEAPONS: Array[WeaponData] = [
 	preload("res://data/weapons/crystal_sword.tres"),
 	preload("res://data/weapons/iron_spear.tres"),
 	preload("res://data/weapons/battle_axe.tres"),
+	preload("res://data/weapons/iron_hammer.tres"),
+	preload("res://data/weapons/knight_greatsword.tres"),
+	preload("res://data/weapons/royal_greatsword.tres"),
+	preload("res://data/weapons/hunter_bow.tres"),
+	preload("res://data/weapons/wind_longbow.tres"),
+	preload("res://data/weapons/academy_staff.tres"),
+	preload("res://data/weapons/archmage_staff.tres"),
 ]
 
 const ARMORS: Array[ArmorData] = [
@@ -16,6 +27,12 @@ const ARMORS: Array[ArmorData] = [
 	preload("res://data/armors/leather_vest.tres"),
 	preload("res://data/armors/iron_chainmail.tres"),
 	preload("res://data/armors/stone_armor.tres"),
+	preload("res://data/armors/knight_plate_armor.tres"),
+	preload("res://data/armors/royal_guard_armor.tres"),
+	preload("res://data/armors/ranger_archer_armor.tres"),
+	preload("res://data/armors/shadow_archer_armor.tres"),
+	preload("res://data/armors/academy_mage_robe.tres"),
+	preload("res://data/armors/archmage_lumina_robe.tres"),
 ]
 
 const ITEMS: Array[ItemData] = [
@@ -36,6 +53,24 @@ const ITEMS: Array[ItemData] = [
 	preload("res://data/items/ember_gel.tres"),
 	preload("res://data/items/ember_core.tres"),
 	preload("res://data/items/fire_blade_oil.tres"),
+	preload("res://data/items/carrot.tres"),
+	preload("res://data/items/cabbage.tres"),
+	preload("res://data/items/fine_sand.tres"),
+	preload("res://data/items/moss_spore.tres"),
+	preload("res://data/items/dewdrop_core.tres"),
+	preload("res://data/items/pebble_shard.tres"),
+	preload("res://data/items/cloud_fiber.tres"),
+	preload("res://data/items/dew_moss_tonic.tres"),
+	preload("res://data/items/nails.tres"),
+	preload("res://data/items/wild_berry.tres"),
+	preload("res://data/items/forest_mushroom.tres"),
+	preload("res://data/items/river_mint.tres"),
+	preload("res://data/items/pine_cone_nut.tres"),
+	preload("res://data/items/coastal_clam.tres"),
+	preload("res://data/items/wheat_sack.tres"),
+	preload("res://data/items/herb.tres"),
+	preload("res://data/items/wool_fleece.tres"),
+	preload("res://data/items/sea_salt.tres"),
 ]
 
 
@@ -47,7 +82,7 @@ static func _unarmed_weapon() -> WeaponData:
 		var w: WeaponData = WeaponData.new()
 		w.id = &""
 		w.name_key = "Tangan Kosong"
-		w.description_key = "Bertarung dengan kepalan tangan kosong."
+		w.description_key = "Bertarung dengan kepalan tangan kosong. Tidak setajam bilah, tapi selalu siap dipakai."
 		w.weapon_type = "unarmed"
 		w.damage_bonus = 0
 		w.magic_bonus = 0
@@ -56,8 +91,8 @@ static func _unarmed_weapon() -> WeaponData:
 		w.stamina_cost = 6.0
 		w.knockback = 100.0
 		w.cooldown = 0.28
-		w.hitbox_radius = 13.0
-		w.hitbox_reach = 14.0
+		w.hitbox_radius = 16.0
+		w.hitbox_reach = 16.0
 		_unarmed_cache = w
 	return _unarmed_cache
 
@@ -159,13 +194,36 @@ static func sell_price(id: StringName) -> int:
 	return it.sell_price if it != null else 0
 
 
-## Mengundi drop sekunder & langka Slime Bara (8% Inti Bara, 28% Gel Bara) tanpa mengubah EnemyData.
+## Mengundi drop tambahan Slime Bara (8% Inti Bara, 28% Gel Bara) dan bahan khas mob kecil.
 static func roll_extra_slime_loot(enemy_id: StringName, rng: RandomNumberGenerator) -> StringName:
-	if rng == null or not String(enemy_id).contains("ember_slime"):
+	if rng == null:
 		return &""
+	if not String(enemy_id).contains("ember_slime"):
+		return roll_small_mob_material(enemy_id, rng)
 	var roll: float = rng.randf()
 	if roll < 0.08:
 		return &"ember_core"
 	if roll < 0.36:
 		return &"ember_gel"
+	return &""
+
+
+## Bahan khas dari lima mob kecil di medan penghubung. Satu undian per musuh.
+static func roll_small_mob_material(enemy_id: StringName, rng: RandomNumberGenerator) -> StringName:
+	if rng == null:
+		return &""
+	var material_id: StringName = &""
+	match enemy_id:
+		&"sand_blob":
+			material_id = &"fine_sand"
+		&"moss_ball":
+			material_id = &"moss_spore"
+		&"water_drop":
+			material_id = &"dewdrop_core"
+		&"living_pebble":
+			material_id = &"pebble_shard"
+		&"cloud_pudding":
+			material_id = &"cloud_fiber"
+	if material_id != &"" and rng.randf() < 0.55:
+		return material_id
 	return &""

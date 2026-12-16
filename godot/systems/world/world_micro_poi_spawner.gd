@@ -21,13 +21,13 @@ const BUSH_SNOW_TEX: Texture2D = preload("res://assets/art/nature/bush_snow.png"
 
 const REGION_POIS: Dictionary = {
 	&"forest": [
-		{"kind": "camp", "id": "forest_hunter_camp", "pos": Vector2(272.0, 420.0), "title": "Kemah Pemburu Hutan"},
+		{"kind": "camp", "id": "forest_hunter_camp", "pos": Vector2(360.0, 424.0), "title": "Kemah Pemburu Hutan"},
 		{"kind": "mining", "id": "forest_ore_sw", "pos": Vector2(320.0, 1020.0), "vein": "ore", "style": "moss"},
 		{"kind": "mining", "id": "forest_ore_se", "pos": Vector2(1072.0, 1020.0), "vein": "ore", "style": "moss"},
 		{
 			"kind": "vignette", "id": "forest_sign_cross", "pos": Vector2(856.0, 672.0), "prop": "signpost",
 			"title": "Rambu Simpang Hutan",
-			"lore": "Papan kayu berlumut bertuliskan: '↑ Desa Lumina · ← Hutan Dalam (Waspada kabut) · → Jalur Sungai Senja'.",
+			"lore": "Papan kayu berlumut bertuliskan: 'Utara: Desa Lumina · Barat: Hutan Dalam (Waspada kabut) · Timur: Jalur Sungai Senja'. Di tiangnya tergores tanda pisau Pemburu Raka yang memantau jejak bandit penjarah dan satwa gelisah.",
 		},
 		{"kind": "forage", "id": "forest_berry_ne", "pos": Vector2(952.0, 176.0), "style": "berry", "title": "Rumpun Beri Hutan"},
 	],
@@ -40,12 +40,12 @@ const REGION_POIS: Dictionary = {
 		{
 			"kind": "vignette", "id": "deepwood_moss_cart", "pos": Vector2(720.0, 1565.0), "prop": "cart",
 			"title": "Gerobak Pemburu Lumut",
-			"lore": "Gerobak kayu ini penuh sisa lumut bercahaya yang ditinggalkan tergesa-gesa oleh pemburu gelap dari kota.",
+			"lore": "Gerobak kayu ini penuh sisa lumut lumen yang layu dan serbuk kristal pucat. Nimas di Desa Rempah telah lama mencurigai pengerukan liar di rimba ini, sementara stempel roda besinya mirip kiriman gelap menuju makelar Distrik Pasar.",
 		},
 		{
 			"kind": "vignette", "id": "deepwood_aurel_pillar", "pos": Vector2(1200.0, 1613.0), "prop": "tombstone",
 			"title": "Tugu Penjaga Cahaya Kuno",
-			"lore": "Batu penanda zaman Kerajaan Aurel: 'Di bawah rimba ini bersemayam akar kuno — biarlah cahaya menjaga tidur panjangnya.'",
+			"lore": "Batu penanda zaman Kerajaan Aurel bertuliskan: 'Di bawah rimba ini bersemayam akar kuno, biarlah cahaya menjaga tidur panjangnya.' Di alas batunya terukir lambang obor Ordo Penjaga Cahaya.",
 		},
 		{"kind": "forage", "id": "deepwood_berry_s", "pos": Vector2(1752.0, 1589.0), "style": "berry", "title": "Rumpun Beri Rimba"},
 	],
@@ -55,8 +55,8 @@ const REGION_POIS: Dictionary = {
 		{"kind": "mining", "id": "meadow_ore_e", "pos": Vector2(1200.0, 491.0), "vein": "ore", "style": "rock"},
 		{
 			"kind": "vignette", "id": "meadow_road_sign", "pos": Vector2(816.0, 515.0), "prop": "signpost",
-			"title": "Rambu Simpul Jalan Raya",
-			"lore": "Penunjuk arah batu di simpang angin: '← Desa Lumina · ↑ Puncak Beku · → Gua Batu & jalur menuju Lembah Besi'.",
+			"title": "Rambu Simpul Padang Angin",
+			"lore": "Penunjuk arah batu di simpang angin: 'Barat: Desa Lumina & Kincir Pak Joko · Utara: Puncak Beku · Timur: Gua Batu & Dataran Timur'. Di tiangnya tertancap paku penanda Pengintai Lintang dari Balai Pemburu Tapak Senja.",
 		},
 		{"kind": "forage", "id": "meadow_herb_n", "pos": Vector2(888.0, 176.0), "style": "berry", "title": "Rumpun Herba Sabana"},
 	],
@@ -65,24 +65,29 @@ const REGION_POIS: Dictionary = {
 		{"kind": "mining", "id": "river_ore_nw", "pos": Vector2(248.0, 248.0), "vein": "ore", "style": "river"},
 		{"kind": "mining", "id": "river_ore_ne", "pos": Vector2(2314.0, 176.0), "vein": "ore", "style": "river"},
 		{
-			"kind": "vignette", "id": "river_old_boat", "pos": Vector2(248.0, 781.0), "prop": "boat",
+			"kind": "vignette", "id": "river_old_boat", "pos": Vector2(336.0, 707.0), "prop": "boat",
 			"title": "Perahu Kayu Tua",
-			"lore": "Perahu nelayan tua yang ditambatkan ke tepian — lambungnya masih menyimpan bau garam dari hilir Desa Muara.",
+			"lore": "Perahu kayu tua yang ditambatkan ke tepian ini masih menyimpan bau garam teluk dari hilir Desa Pesisir. Di lambungnya tergores sandi tambat kurir sungai yang menghindari pemeriksaan jalan utama.",
 		},
 		{
 			"kind": "vignette", "id": "river_cross_sign", "pos": Vector2(1229.0, 176.0), "prop": "signpost",
 			"title": "Rambu Penyeberangan Sungai",
-			"lore": "Rambu kayu kokoh: '← Hutan Lumina · → Rawa Senja — Air hilir sempat keruh karena sihir rawa.'",
+			"lore": "Rambu kayu kokoh bertuliskan: 'Barat: Hutan Lumina · Timur: Rawa Senja'. Catatan kapur terbaru mengingatkan air hilir sempat menghitam karena kabut racun Morgath dari arah rawa.",
 		},
 		{
 			"kind": "vignette", "id": "river_salt_cart", "pos": Vector2(1795.0, 499.0), "prop": "cart",
-			"title": "Gerobak Garam Muara",
-			"lore": "Karung-karung garam & ikan asin dari Desa Muara yang biasanya dikirim melintasi sungai menuju Desa Kincir.",
+			"title": "Gerobak Garam Pesisir",
+			"lore": "Karung garam dan ikan asap dari dermaga Desa Pesisir dalam jaringan Nahkoda Pandu, siap diangkut menyusuri tepian sungai menuju Desa Lumina dan pasar Kota Lumina.",
 		},
 		{"kind": "forage", "id": "river_berry_n", "pos": Vector2(830.0, 176.0), "style": "berry", "title": "Rumpun Beri Tepi Arus"},
 	],
 	&"swamp": [
 		{"kind": "camp", "id": "swamp_ward_camp", "pos": Vector2(320.0, 784.0), "title": "Kemah Penangkal Kabut"},
+		{
+			"kind": "vignette", "id": "swamp_mist_sign", "pos": Vector2(368.0, 784.0), "prop": "signpost",
+			"title": "Papan Peringatan Pertapa Sura",
+			"lore": "Papan kayu bernoda getah rawa berpesan: 'Kabut racun di rawa timur berasal dari sihir terlarang Morgath, mantan murid Akademi Cahaya. Ikuti obor dan jangan melangkah jauh ke lumpur dalam tanpa penawar.'",
+		},
 		{"kind": "mining", "id": "swamp_crystal_ne", "pos": Vector2(952.0, 176.0), "vein": "crystal", "style": "moss"},
 		{"kind": "mining", "id": "swamp_ore_nw", "pos": Vector2(392.0, 176.0), "vein": "ore", "style": "moss"},
 		{"kind": "forage", "id": "swamp_herb_se", "pos": Vector2(904.0, 784.0), "style": "swamp", "title": "Rumpun Herba Rawa"},
@@ -93,8 +98,8 @@ const REGION_POIS: Dictionary = {
 		{"kind": "mining", "id": "snow_ore_se", "pos": Vector2(1024.0, 792.0), "vein": "ore", "style": "snow"},
 		{
 			"kind": "vignette", "id": "snow_pass_sign", "pos": Vector2(368.0, 468.0), "prop": "signpost",
-			"title": "Rambu Celah Tulang Naga",
-			"lore": "Rambu besi berembun salju: '↑ Puncak Sarang Kryos · ← Jalur Tapal Salju (Tertutup Badai) · ↓ Padang Angin'.",
+			"title": "Rambu Celah Puncak Beku",
+			"lore": "Rambu besi berembun salju: 'Utara: Puncak Beku (Sarang Naga Es Kryos) · Selatan: Padang Angin & Desa Lumina'. Pesan kapur Penjaga Nila mengingatkan bahwa getaran bawah tanah membuat puncak makin tidak tenang.",
 		},
 		{"kind": "forage", "id": "snow_herb_w", "pos": Vector2(272.0, 672.0), "style": "snow", "title": "Rumpun Akar Hangat"},
 	],
@@ -102,9 +107,9 @@ const REGION_POIS: Dictionary = {
 		{"kind": "camp", "id": "lake_shore_camp", "pos": Vector2(488.0, 475.0), "title": "Perkemahan Tepi Cermin"},
 		{"kind": "mining", "id": "lake_crystal_nw", "pos": Vector2(272.0, 176.0), "vein": "crystal", "style": "river"},
 		{
-			"kind": "vignette", "id": "lake_pilgrim_boat", "pos": Vector2(1016.0, 781.0), "prop": "boat",
+			"kind": "vignette", "id": "lake_pilgrim_boat", "pos": Vector2(1016.0, 675.0), "prop": "boat",
 			"title": "Perahu Ziarah Kuil",
-			"lore": "Perahu kecil berukir lambang cahaya — dulu dipakai para penjaga untuk menyeberang ke pulau Kuil Penjaga Cahaya.",
+			"lore": "Perahu kecil berukir lambang obor Ordo Penjaga Cahaya. Dulu dipakai para penjaga dan Pendeta Elian menyeberang ke pulau Kuil Penjaga Cahaya di tengah Danau Cermin.",
 		},
 		{"kind": "forage", "id": "lake_berry_sw", "pos": Vector2(464.0, 757.0), "style": "berry", "title": "Rumpun Beri Danau"},
 	],
@@ -113,13 +118,13 @@ const REGION_POIS: Dictionary = {
 		{"kind": "mining", "id": "road_ore_s", "pos": Vector2(488.0, 1573.0), "vein": "ore", "style": "rock"},
 		{
 			"kind": "vignette", "id": "road_milestone", "pos": Vector2(416.0, 953.0), "prop": "signpost",
-			"title": "Batu Penanda Jalan Raya Lama",
-			"lore": "Batu mil peninggalan Kerajaan Aurel: '↑ Gerbang Kota Lumina · ↓ Danau Cermin & Desa Lumina — Jalan Dagang Utama'.",
+			"title": "Batu Tonggak Jalan Raya Lama",
+			"lore": "Batu mil peninggalan Kerajaan Aurel: 'Utara: Gerbang Kota Lumina & Balai Pemburu Tapak Senja · Selatan: Danau Cermin & Desa Lumina'. Jalur utama kafilah antara lima desa dan Kota Seribu Lentera.",
 		},
 		{
 			"kind": "vignette", "id": "road_rest_cart", "pos": Vector2(608.0, 1810.0), "prop": "cart",
-			"title": "Gerobak Pedagang Istirahat",
-			"lore": "Gerobak beroda besi dengan stempel Serikat Dagang Simpang Rantau yang berhenti menanti kawalan penjaga.",
+			"title": "Gerobak Kafilah Istirahat",
+			"lore": "Gerobak beroda besi berstempel Serikat Dagang Saudagar Prawira, memuat karung gandum dari Desa Pertanian milik Bu Prapti yang berhenti menanti giliran pemeriksaan Kapten Bratasena.",
 		},
 	],
 }
@@ -133,7 +138,7 @@ const STANDALONE_POIS: Dictionary = {
 		{
 			"kind": "vignette", "id": "cave_mine_cart", "pos": Vector2(248.0, 715.0), "prop": "cart",
 			"title": "Kereta Tambang Tua",
-			"lore": "Kereta bijih berkarat dari zaman tambang lama Gua Batu — jalur rel di baliknya dulu terhubung ke Lembah Besi.",
+			"lore": "Kereta bijih berkarat peninggalan tambang tua Ordo Penjaga Cahaya. Bekas pahatan baru di roda besinya menunjukkan penambang liar kembali mencongkel urat kristal paku segel hingga Golem Purba penjaga gua mengamuk.",
 		},
 	],
 }
@@ -203,6 +208,38 @@ static func _spawn_mining(target: Node2D, item: Dictionary) -> bool:
 	return true
 
 
+static func _resolve_camp_clear_pos(target: Node2D, base_pos: Vector2) -> Vector2:
+	if target == null:
+		return base_pos
+	var tree_positions: Array[Vector2] = []
+	for child: Node in target.get_children():
+		if child is SproutTree:
+			tree_positions.append((child as Node2D).position)
+	if tree_positions.is_empty():
+		return base_pos
+	var candidates: Array[Vector2] = [
+		Vector2.ZERO,
+		Vector2(48.0, 0.0),
+		Vector2(-48.0, 0.0),
+		Vector2(0.0, -44.0),
+		Vector2(0.0, 44.0),
+		Vector2(56.0, -32.0),
+		Vector2(-56.0, -32.0),
+	]
+	for off: Vector2 in candidates:
+		var cand: Vector2 = base_pos + off
+		var blocked: bool = false
+		for tp: Vector2 in tree_positions:
+			var dx: float = absf(tp.x - cand.x)
+			var dy: float = tp.y - cand.y
+			if dx < 36.0 and dy > -16.0 and dy < 82.0:
+				blocked = true
+				break
+		if not blocked:
+			return cand
+	return base_pos
+
+
 static func _spawn_camp(target: Node2D, item: Dictionary) -> bool:
 	var cid: String = str(item["id"])
 	var node_name: String = "TravelCamp_%s" % cid
@@ -210,7 +247,7 @@ static func _spawn_camp(target: Node2D, item: Dictionary) -> bool:
 		return false
 	var camp: Node2D = Node2D.new()
 	camp.name = node_name
-	camp.position = item["pos"] as Vector2
+	camp.position = _resolve_camp_clear_pos(target, item["pos"] as Vector2)
 	camp.y_sort_enabled = true
 
 	# 1) Api unggun utama + CampfireRig (otomatis menyediakan CookingSpot memasak & PointLight2D!)

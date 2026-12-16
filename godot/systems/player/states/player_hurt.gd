@@ -30,6 +30,9 @@ func physics_update(delta: float) -> void:
 	p.velocity = p.velocity.move_toward(Vector2.ZERO, 600.0 * delta)
 	p.move_and_slide()
 	if _elapsed >= HURT_DURATION:
+		if DialogueBox.ref != null and DialogueBox.ref.visible:
+			finished.emit(&"Locked", {})
+			return
 		if p.try_execute_buffered_action():
 			return
 		finished.emit(&"Idle", {})

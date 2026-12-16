@@ -12,9 +12,13 @@ var speed: float = 135.0
 var lifetime: float = 1.6
 var orb_color: Color = Color(1.0, 0.52, 0.14)
 var kind: StringName = &"orb"
+var pierce_count: int = 0
+var homing_strength: float = 0.0
 
 var _anim_t: float = 0.0
 var _exploded: bool = false
+var _locked_target_id: int = 0
+var _pierced_ids: Dictionary = {}
 
 @onready var orb_poly: Polygon2D = $Orb
 
@@ -32,19 +36,93 @@ func _ready() -> void:
 			var dup_proj: CircleShape2D = (proj_cs.shape as CircleShape2D).duplicate() as CircleShape2D
 			dup_proj.radius = 12.0
 			proj_cs.shape = dup_proj
+	_sync_hit_metadata()
 	rotation = direction.angle()
 	body_entered.connect(_on_body_entered)
 	area_entered.connect(_on_area_entered)
 	queue_redraw()
 
 
+## Menyelaraskan metadata hantaman (weapon_type, push_direction) agar selalu akurat saat menembus/melacak musuh.
+func _sync_hit_metadata() -> void:
+	if direction.length_squared() > 0.0001:
+		direction = direction.normalized()
+		push_direction = direction
+	elif push_direction.length_squared() > 0.0001:
+		direction = push_direction.normalized()
+		push_direction = direction
+	var is_enemy_proj: bool = source != null and source.is_in_group(&"enemies")
+	if not is_enemy_proj:
+		if kind == &"arrow" or kind == &"piercing_arrow":
+			if weapon_type.strip_edges().is_empty() or weapon_type == "spear":
+				weapon_type = "bow"
+		elif kind == &"arcane_orb":
+			if weapon_type.strip_edges().is_empty():
+				weapon_type = "staff"
+		elif kind == &"ice_shard" and weapon_type.strip_edges().is_empty() and source != null and source.is_in_group(&"player"):
+			weapon_type = "staff"
+
+
+## Skala feedback kamera/hitstop agar proyektil penembus (pierce) tidak memicu shake beruntun berlebihan.
+func get_hit_feedback_scale() -> float:
+	var hit_count: int = maxi(_hit_ids.size(), _pierced_ids.size())
+	if hit_count <= 1:
+		return 1.0
+	if hit_count == 2:
+		return 0.35
+	return 0.18
+
+
 func _physics_process(delta: float) -> void:
+	if _exploded:
+		return
+	if DialogueBox.ref != null and DialogueBox.ref.visible:
+		return
+	if homing_strength > 0.0:
+		_apply_homing(delta)
 	position += direction * speed * delta
 	_anim_t += delta
 	lifetime -= delta
 	queue_redraw()
 	if lifetime <= 0.0:
 		queue_free()
+
+
+## Pelacakan halus ke musuh terdekat di depan arah terbang proyektil pemain.
+func _apply_homing(delta: float) -> void:
+	if source != null and source.is_in_group(&"enemies"):
+		return
+	if not is_inside_tree() or get_tree() == null:
+		return
+	var dir_norm: Vector2 = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.RIGHT
+	var max_dist_sq: float = 165.0 * 165.0
+	var best_dist_sq: float = max_dist_sq
+	var best_dir: Vector2 = Vector2.ZERO
+	var found: bool = false
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		if not (node is Node2D) or not is_instance_valid(node):
+			continue
+		var enemy: Node2D = node as Node2D
+		if enemy == source or not enemy.visible or not enemy.is_inside_tree():
+			continue
+		if _pierced_ids.has(enemy.get_instance_id()):
+			continue
+		var to_target: Vector2 = enemy.global_position - global_position
+		var dist_sq: float = to_target.length_squared()
+		if dist_sq < 1.0 or dist_sq > best_dist_sq:
+			continue
+		var candidate_dir: Vector2 = to_target / sqrt(dist_sq)
+		if dir_norm.dot(candidate_dir) <= 0.25:
+			continue
+		best_dist_sq = dist_sq
+		best_dir = candidate_dir
+		found = true
+	if found:
+		var angle_diff: float = dir_norm.angle_to(best_dir)
+		var max_turn: float = homing_strength * delta
+		direction = dir_norm.rotated(clampf(angle_diff, -max_turn, max_turn)).normalized()
+		push_direction = direction
+		rotation = direction.angle()
 
 
 func _px(x: float, y: float, col: Color, sz: float = 1.0) -> void:
@@ -58,6 +136,10 @@ func _draw() -> void:
 		_draw_pixel_fireball()
 	elif kind == &"arrow":
 		_draw_pixel_arrow()
+	elif kind == &"piercing_arrow":
+		_draw_piercing_arrow()
+	elif kind == &"arcane_orb":
+		_draw_arcane_orb()
 	elif kind == &"ice_shard":
 		_draw_pixel_ice_shard()
 	elif kind == &"wind_blade":
@@ -177,10 +259,93 @@ func _draw_pixel_rock() -> void:
 	draw_rect(Rect2(-2.0, -3.0, 4.0, 2.0), c_hi)
 
 
-func _trigger_impact_vfx() -> void:
-	if _exploded or get_parent() == null:
+## Panah angin penembus bercahaya cyan-putih dengan cincin pusaran & ekor streak tipis.
+func _draw_piercing_arrow() -> void:
+	var c_outer: Color = Color(0.28, 0.80, 0.98, 0.90)
+	var c_cyan: Color = Color(0.56, 0.95, 1.0, 1.0)
+	var c_white: Color = Color(1.0, 1.0, 1.0, 1.0)
+	var c_trail: Color = Color(0.46, 0.90, 1.0, 0.58)
+
+	# Ekor streak angin tipis di belakang pangkal panah
+	var s1: float = fposmod(_anim_t * 36.0, 3.0)
+	var s2: float = fposmod(_anim_t * 30.0 + 1.5, 3.0)
+	draw_rect(Rect2(roundf(-15.0 - s1), -1.0, 4.0, 1.0), c_trail)
+	draw_rect(Rect2(roundf(-14.0 - s2), 1.0, 3.0, 1.0), c_trail)
+	_px(-12.0, roundf(sin(_anim_t * 28.0) * 1.5), c_outer, 1.0)
+
+	# Batang panah bercahaya cyan-putih memanjang (-11..+8 px)
+	draw_rect(Rect2(-11.0, -1.0, 17.0, 2.0), c_outer)
+	draw_rect(Rect2(-10.0, -1.0, 16.0, 2.0), c_cyan)
+	draw_rect(Rect2(-9.0, 0.0, 15.0, 1.0), c_white)
+
+	# Bulu ekor angin di pangkal (-11..-8 px)
+	draw_rect(Rect2(-11.0, -2.0, 3.0, 1.0), c_cyan)
+	draw_rect(Rect2(-11.0, 1.0, 3.0, 1.0), c_cyan)
+	_px(-11.0, -3.0, c_outer, 1.0)
+	_px(-11.0, 2.0, c_outer, 1.0)
+
+	# 2 cincin pusaran angin kecil di sekeliling batang
+	var ring_shift: float = fposmod(_anim_t * 22.0, 3.0)
+	for r_idx: int in 2:
+		var rx: float = roundf((-5.0 if r_idx == 0 else 1.0) - ring_shift * 0.5)
+		var ry: float = roundf(sin(_anim_t * 26.0 + float(r_idx) * 2.4) * 1.0)
+		draw_rect(Rect2(rx, -4.0 + ry, 1.0, 2.0), c_outer)
+		_px(rx + 1.0, -3.0 + ry, c_white, 1.0)
+		draw_rect(Rect2(rx, 2.0 + ry, 1.0, 2.0), c_outer)
+		_px(rx - 1.0, 2.0 + ry, c_cyan, 1.0)
+
+	# Ujung panah tajam bercahaya hingga +8 px
+	draw_rect(Rect2(3.0, -2.0, 3.0, 4.0), c_cyan)
+	draw_rect(Rect2(5.0, -1.0, 3.0, 2.0), c_white)
+	_px(8.0, 0.0, c_white, 1.0)
+
+
+## Bola kristal Lumina inti putih, cincin ungu-emas berdenyut, dan 3 bintang mengorbit.
+func _draw_arcane_orb() -> void:
+	var c_violet_dark: Color = Color(0.46, 0.22, 0.78, 0.92)
+	var c_violet: Color = Color(0.72, 0.42, 1.0, 1.0)
+	var c_gold: Color = Color(1.0, 0.88, 0.40, 1.0)
+	var c_core: Color = Color(1.0, 1.0, 1.0, 1.0)
+
+	# Cincin ungu-emas berdenyut di sekitar kristal
+	var pulse: float = 0.5 + 0.5 * sin(_anim_t * 14.0)
+	var ring_col: Color = c_violet.lerp(c_gold, pulse)
+	var corner_col: Color = c_gold if pulse > 0.5 else c_violet_dark
+	var r_out: float = 5.0 if pulse > 0.65 else 4.0
+	draw_rect(Rect2(-r_out, -2.0, 1.0, 4.0), ring_col)
+	draw_rect(Rect2(r_out - 1.0, -2.0, 1.0, 4.0), ring_col)
+	draw_rect(Rect2(-2.0, -r_out, 4.0, 1.0), ring_col)
+	draw_rect(Rect2(-2.0, r_out - 1.0, 4.0, 1.0), ring_col)
+	_px(-r_out + 1.0, -r_out + 1.0, corner_col, 1.0)
+	_px(r_out - 2.0, -r_out + 1.0, corner_col, 1.0)
+	_px(-r_out + 1.0, r_out - 2.0, corner_col, 1.0)
+	_px(r_out - 2.0, r_out - 2.0, corner_col, 1.0)
+
+	# Bola kristal Lumina berlapis dengan inti putih terang
+	draw_rect(Rect2(-3.0, -2.0, 6.0, 4.0), c_violet_dark)
+	draw_rect(Rect2(-2.0, -3.0, 4.0, 6.0), c_violet_dark)
+	draw_rect(Rect2(-2.0, -2.0, 4.0, 4.0), c_violet)
+	draw_rect(Rect2(-2.0, -1.0, 4.0, 2.0), c_gold)
+	draw_rect(Rect2(-1.0, -2.0, 2.0, 4.0), c_gold)
+	draw_rect(Rect2(-1.0, -1.0, 2.0, 2.0), c_core)
+
+	# 3 bintang piksel mengorbit di sekeliling bola kristal
+	var orbit_r: float = 6.5 + 0.8 * sin(_anim_t * 10.0)
+	for i: int in 3:
+		var ang: float = _anim_t * 7.5 + float(i) * (TAU / 3.0)
+		var sx: float = roundf(cos(ang) * orbit_r) - 1.0
+		var sy: float = roundf(sin(ang) * orbit_r) - 1.0
+		var star_col: Color = c_gold if (i % 2 == 0) else c_violet
+		_px(sx, sy, c_core, 1.0)
+		_px(sx - 1.0, sy, star_col, 1.0)
+		_px(sx + 1.0, sy, star_col, 1.0)
+		_px(sx, sy - 1.0, star_col, 1.0)
+		_px(sx, sy + 1.0, star_col, 1.0)
+
+
+func _spawn_impact_vfx() -> void:
+	if get_parent() == null:
 		return
-	_exploded = true
 	if kind == &"orb" or kind == &"ember_orb":
 		if status_effect == &"poison" or (orb_color.g > orb_color.r + 0.12 and orb_color.g > orb_color.b + 0.12):
 			SlashVfx.spawn_impact(get_parent(), global_position, false, direction, "", &"poison")
@@ -193,17 +358,93 @@ func _trigger_impact_vfx() -> void:
 	elif kind == &"rock":
 		SlashVfx.spawn_impact(get_parent(), global_position, false, direction, "axe", status_effect)
 	elif kind == &"arrow":
-		SlashVfx.spawn_impact(get_parent(), global_position, false, direction, "spear", status_effect)
+		var arrow_wtype: String = weapon_type if not weapon_type.strip_edges().is_empty() else "bow"
+		SlashVfx.spawn_impact(get_parent(), global_position, is_crit, direction, arrow_wtype, element_id if element_id != &"" else status_effect)
+	elif kind == &"piercing_arrow":
+		SlashVfx.spawn_impact(get_parent(), global_position, is_crit, direction, "bow", element_id if element_id != &"" else status_effect)
+	elif kind == &"arcane_orb":
+		SlashVfx.spawn_impact(get_parent(), global_position, is_crit, direction, "staff", element_id if element_id != &"" else status_effect)
 	else:
-		SlashVfx.spawn_impact(get_parent(), global_position, false, direction, weapon_type, element_id if element_id != &"" else status_effect)
+		SlashVfx.spawn_impact(get_parent(), global_position, is_crit, direction, weapon_type, element_id if element_id != &"" else status_effect)
 
 
-func _on_body_entered(_body: Node2D) -> void:
+func can_hit(target: Node) -> bool:
+	if target == null or target == source or target.has_method(&"chop_hit"):
+		return false
+	var target_id: int = target.get_instance_id()
+	if _hit_ids.has(target_id):
+		return false
+	if _exploded:
+		return _locked_target_id != 0 and target_id == _locked_target_id
+	if _pierced_ids.has(target_id):
+		return false
+	return true
+
+
+func register_hit(target: Node) -> void:
+	if target == null or target.has_method(&"chop_hit"):
+		return
+	super.register_hit(target)
+	var target_id: int = target.get_instance_id()
+	var already_pierced: bool = _pierced_ids.has(target_id)
+	_sync_hit_metadata()
+	_pierced_ids[target_id] = true
+	if _exploded:
+		return
+	if not already_pierced and pierce_count > 0:
+		pierce_count -= 1
+		_spawn_impact_vfx()
+		return
+	_locked_target_id = target_id
+	_stop_non_pierce()
+
+
+func _stop_non_pierce() -> void:
 	_trigger_impact_vfx()
-	queue_free()
+	set_deferred(&"monitorable", false)
+	set_deferred(&"monitoring", false)
+	call_deferred(&"queue_free")
+
+
+func _trigger_impact_vfx() -> void:
+	if _exploded:
+		return
+	_exploded = true
+	if get_parent() != null:
+		_spawn_impact_vfx()
+
+
+func _on_body_entered(body: Node2D) -> void:
+	if _exploded or body == source:
+		return
+	if body != null:
+		var hb_node: Hurtbox = body.get_node_or_null(^"Hurtbox") as Hurtbox
+		if hb_node != null and not hb_node.is_invulnerable():
+			var body_id: int = body.get_instance_id()
+			if pierce_count > 0 or _pierced_ids.has(body_id):
+				return
+			if _locked_target_id == 0:
+				_locked_target_id = body_id
+			_stop_non_pierce()
+			return
+	_stop_non_pierce()
 
 
 func _on_area_entered(area: Area2D) -> void:
-	if area is Hurtbox and area.get_parent() != source:
-		_trigger_impact_vfx()
-		call_deferred(&"queue_free")
+	if _exploded or not (area is Hurtbox):
+		return
+	var hurtbox: Hurtbox = area as Hurtbox
+	var target: Node = hurtbox.get_parent()
+	if target == null or target == source or target.has_method(&"chop_hit") or hurtbox.is_invulnerable():
+		return
+	var target_id: int = target.get_instance_id()
+	if _pierced_ids.has(target_id):
+		return
+	_sync_hit_metadata()
+	_pierced_ids[target_id] = true
+	if pierce_count > 0:
+		pierce_count -= 1
+		_spawn_impact_vfx()
+		return
+	_locked_target_id = target_id
+	_stop_non_pierce()
