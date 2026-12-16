@@ -40,6 +40,12 @@ func _start_qa() -> void:
 			await _run_3_world_biomes_cities_systems()
 		4:
 			await _run_4_post_fix_verification()
+		5:
+			await _run_5_combat_advanced_activities()
+		6:
+			await _run_6_interiors_economy_ui_deep()
+		7:
+			await _run_7_bridges_weather_night_stress()
 		_:
 			await _run_1_boot_prolog_village_ui()
 	_release_all_inputs()
@@ -78,6 +84,10 @@ func _tap_action(action: StringName, hold_sec: float = 0.08) -> void:
 	_release_action(action)
 
 
+func _hold_action(action: StringName, hold_sec: float = 0.35) -> void:
+	await _tap_action(action, hold_sec)
+
+
 func _press_action(action: StringName) -> void:
 	var ev: InputEventAction = InputEventAction.new()
 	ev.action = action
@@ -106,6 +116,7 @@ func _release_all_inputs() -> void:
 func _shot(tag: String, audit_ui: bool = true) -> void:
 	_shot_idx += 1
 	await _wait_frames(2)
+	await RenderingServer.frame_post_draw
 	var img: Image = root.get_texture().get_image()
 	var fname: String = "%02d_%s.png" % [_shot_idx, tag]
 	var full_path: String = _out_dir.path_join(fname)
@@ -1179,3 +1190,492 @@ func _run_4_post_fix_verification() -> void:
 	await _shot("r4_desa_rempah_clear_spawn", false)
 	await _teleport_benua_region(&"ibu_kota")
 	await _shot("r4_ibu_kota_minimap_label", false)
+
+
+# ============================================================================
+# RUN 5 (QA Run 8): Kombo Lanjutan V3.1 & Pamungkas, ComboStyleDrawer,
+#                   ActivityMenu, Bandit Brute, Status Effects, Renang,
+#                   Tebang Pohon, Gelanggang (Arena Trial), & Kematian/Respawn
+# ============================================================================
+func _run_5_combat_advanced_activities() -> void:
+	await _wait_map_ready(8.0)
+	var gs: GameStateStore = GameStateStore.ref
+	if gs != null:
+		gs.story_stage = 6
+		gs.world_hour = 11.0
+		gs.level = 9
+		gs.max_hp = 190
+		gs.hp = 190
+		gs.max_mp = 80
+		gs.mp = 80
+		gs.max_stamina = 220.0
+		gs.stamina = 220.0
+		gs.gold = 1200
+		gs.flask_charges = 3
+		for w_id: StringName in [&"iron_sword", &"crystal_sword", &"battle_axe", &"iron_hammer", &"iron_spear", &"wood_axe"]:
+			if not gs.owned_weapons.has(w_id):
+				gs.owned_weapons.append(w_id)
+		for s_id: StringName in SkillDatabase.all_ids():
+			gs.learn_skill(s_id, 0)
+		gs.equip_weapon(&"iron_sword")
+		EventsBus.ref.player_stats_changed.emit()
+		EventsBus.ref.inventory_changed.emit()
+
+	await _teleport_benua_region(&"village")
+	await _dismiss_any_dialogue(6)
+
+	# 1. Uji ComboStyleDrawer (tombol Gaya di HUD)
+	var hud: Node = _main.get_node_or_null("UILayer/HUD")
+	var drawer: Node = hud.get(&"_style_drawer") as Node if hud != null else null
+	if drawer != null and drawer.has_method(&"open_drawer"):
+		drawer.call(&"open_drawer")
+		await _wait_seconds(0.45)
+		await _shot("r5_combo_style_drawer_basic", true)
+		if drawer.has_method(&"_switch_tab"):
+			drawer.call(&"_switch_tab", false)
+			await _wait_seconds(0.35)
+			await _shot("r5_combo_style_drawer_finisher", true)
+		if drawer.has_method(&"close_drawer"):
+			drawer.call(&"close_drawer")
+		await _wait_seconds(0.25)
+	else:
+		_log_finding("R5_STYLE_DRAWER_MISSING")
+
+	# 2. Uji ActivityMenu (menu aktivitas HUD)
+	var act_m: Node = hud.get(&"_activity_menu") as Node if hud != null else null
+	if act_m != null and act_m.has_method(&"open"):
+		act_m.call(&"open")
+		await _wait_seconds(0.40)
+		await _shot("r5_activity_menu_open", true)
+		if act_m is CanvasItem:
+			(act_m as CanvasItem).visible = false
+		await _wait_seconds(0.20)
+	else:
+		_log_finding("R5_ACTIVITY_MENU_MISSING")
+
+	# 3. Uji Menebang Pohon (wood_axe) di Desa/Hutan
+	await _teleport_benua_region(&"forest")
+	var pl: Player = _player()
+	if pl != null and gs != null:
+		gs.equip_weapon(&"wood_axe")
+		var trees: Array[Node] = get_nodes_in_group(&"sprout_trees")
+		if trees.is_empty():
+			var cur_m: Node = SceneService.ref.get_current_map()
+			if cur_m != null:
+				var st_node: Node = cur_m.find_child("NatTree_*", true, false)
+				if st_node != null:
+					trees.append(st_node)
+		if not trees.is_empty() and trees[0] is Node2D:
+			var t2d: Node2D = trees[0] as Node2D
+			pl.global_position = t2d.global_position + Vector2(0.0, 22.0)
+			pl.facing = Vector2.UP
+			await _wait_seconds(0.20)
+			await _tap_action(&"attack", 0.08)
+			await _wait_seconds(0.18)
+			await _shot("r5_chop_tree_action", false)
+			await _wait_seconds(0.35)
+
+	# 4. Uji 4-Hit Full Combo + Finisher untuk gaya V3.1 (Pedang, Kapak, Palu, Silat Naga)
+	var target: EnemyBase = _find_or_spawn_combat_target(pl, 900)
+	if target != null and pl != null and gs != null:
+		var combo_tests: Array[Dictionary] = [
+			{"label": "r5_finisher_pedang_v31", "wpn": &"iron_sword", "style": &"ragam_pedang", "fin": &"ragam_pedang_4"},
+			{"label": "r5_finisher_kapak_v31", "wpn": &"battle_axe", "style": &"ragam_kapak", "fin": &"ragam_kapak_4"},
+			{"label": "r5_finisher_palu_v31", "wpn": &"iron_hammer", "style": &"ragam_palu", "fin": &"ragam_palu_4"},
+			{"label": "r5_finisher_silat_naga", "wpn": &"crystal_sword", "style": &"silat_naga", "fin": &"naga_menerjang"},
+		]
+		for ct: Dictionary in combo_tests:
+			if not is_instance_valid(target) or target.hp < 200:
+				target = _find_or_spawn_combat_target(pl, 900)
+			if target == null:
+				break
+			gs.equip_weapon(ct["wpn"] as StringName)
+			gs.basic_style_id = ct["style"] as StringName
+			gs.finisher_id = ct["fin"] as StringName
+			EventsBus.ref.combo_chain_changed.emit()
+			await _prepare_combat_encounter(pl, target, Vector2(-24.0, 2.0))
+			pl.invuln_timer = 2.0
+			var hp_before: int = target.hp
+			for hit_i: int in range(4):
+				if is_instance_valid(target):
+					pl.facing = (target.global_position - pl.global_position).normalized()
+				await _tap_action(&"attack", 0.05)
+				await _wait_seconds(0.24 if hit_i < 3 else 0.14)
+			await _shot(str(ct["label"]), false)
+			await _wait_seconds(0.45)
+			if is_instance_valid(target) and target.hp >= hp_before:
+				_log_finding("R5_COMBO_NO_DAMAGE_%s" % str(ct["label"]))
+
+	# 5. Uji Musuh Baru Bandit Brute (hulking) + Status Effects (burn, poison, freeze)
+	if pl != null and ResourceLoader.exists("res://data/enemies/bandit_brute.tres"):
+		var brute_data: EnemyData = ResourceLoader.load("res://data/enemies/bandit_brute.tres") as EnemyData
+		var enemy_scene: PackedScene = ResourceLoader.load("res://systems/enemies/enemy_base.tscn") as PackedScene
+		var cur_map: Node = SceneService.ref.get_current_map()
+		if brute_data != null and enemy_scene != null and cur_map != null:
+			var brute: EnemyBase = enemy_scene.instantiate() as EnemyBase
+			brute.data = brute_data
+			brute.global_position = pl.global_position + Vector2(34.0, 0.0)
+			cur_map.add_child(brute)
+			await _wait_seconds(0.25)
+			if brute.has_method(&"apply_status"):
+				brute.call(&"apply_status", &"burn", 4.0)
+				brute.call(&"apply_status", &"poison", 4.0)
+			pl.facing = Vector2.RIGHT
+			await _shot("r5_bandit_brute_hulking_status", false)
+			if brute.has_method(&"apply_status"):
+				brute.call(&"apply_status", &"freeze", 3.0)
+				await _wait_seconds(0.20)
+				await _shot("r5_bandit_brute_frozen", false)
+			if is_instance_valid(brute):
+				brute.queue_free()
+				await _wait_frames(3)
+
+	# 6. Uji Berenang (PlayerSwimState) di Sungai Senja
+	await _teleport_benua_region(&"river")
+	pl = _player()
+	if pl != null:
+		var r_rect: Rect2i = WorldLayout.get_rect(&"river")
+		# Cari titik air valid di river
+		var water_pt: Vector2 = Vector2.ZERO
+		var dry_pt: Vector2 = pl.global_position
+		for gx: int in range(300, 1400, 48):
+			for gy: int in range(300, 900, 48):
+				var cand: Vector2 = Vector2(r_rect.position) + Vector2(float(gx), float(gy))
+				if PlayerWaterNav.is_point_in_water(pl, cand + PlayerWaterNav.FOOT_OFFSET):
+					water_pt = cand
+					break
+			if water_pt != Vector2.ZERO:
+				break
+		if water_pt != Vector2.ZERO:
+			pl.global_position = water_pt
+			await _wait_seconds(0.35)
+			await _hold_action(&"move_right", 0.45)
+			await _shot("r5_player_swim_river", false)
+			var swim_state: StringName = pl.state_machine.current_state_name() if pl.state_machine != null else &""
+			if swim_state != &"Swim" and swim_state != &"Wade" and swim_state != &"Mantle":
+				_log_finding("R5_SWIM_STATE_UNEXPECTED: %s" % String(swim_state))
+			pl.global_position = dry_pt
+			if pl.has_method(&"exit_water_state_safely"):
+				pl.call(&"exit_water_state_safely")
+			await _wait_seconds(0.25)
+		else:
+			_log_finding("R5_RIVER_WATER_POINT_NOT_FOUND")
+
+	# 7. Uji Arena Gelanggang + ArenaBoard Modal + Mulai Ronde Tier 1
+	if await _open_interior("res://maps/interiors/arena.tscn"):
+		EventsBus.ref.arena_board_requested.emit()
+		await _wait_seconds(0.45)
+		await _shot("r5_arena_board_modal", true)
+		var qom: Node = _main.get_node_or_null("UILayer/QuestOfferModal")
+		if qom != null and qom.has_method(&"start_arena_tier"):
+			var started: bool = bool(qom.call(&"start_arena_tier", 1))
+			if not started:
+				_log_finding("R5_ARENA_TIER1_FAILED_TO_START")
+			await _wait_seconds(0.95)
+			await _shot("r5_arena_tier1_live_wave", false)
+		elif qom != null and qom.has_method(&"close_modal"):
+			qom.call(&"close_modal")
+
+	# 8. Uji Kematian Pemain (Dead State) & Verifikasi Tidak Crash/Softlock
+	await _teleport_benua_region(&"forest")
+	pl = _player()
+	if pl != null and gs != null:
+		gs.hp = 1
+		pl.invuln_timer = 0.0
+		gs.damage_player(50)
+		if pl.state_machine != null and not pl.state_machine.is_in(&"Dead"):
+			pl.state_machine.transition_to(&"Dead", {})
+		await _wait_seconds(0.65)
+		await _shot("r5_player_dead_state", false)
+		# Pulihkan HP & cek transisi kembali hidup aman
+		gs.hp = gs.max_hp
+		if pl.state_machine != null:
+			pl.state_machine.transition_to(&"Idle", {})
+		await _wait_seconds(0.25)
+
+
+# ============================================================================
+# RUN 6 (QA Run 9): 7 Interior Tersisa, Transaksi Beli+Jual 5 Toko Baru,
+#                   Masak Nyata + Buff Chip HUD, Jurnal Cerita/Bestiari/Tempa
+#                   Nyata (+1), QuestOfferModal, NoticeBoard, & Wardrobe
+# ============================================================================
+func _run_6_interiors_economy_ui_deep() -> void:
+	await _wait_map_ready(8.0)
+	var gs: GameStateStore = GameStateStore.ref
+	if gs != null:
+		gs.story_stage = 6
+		gs.world_hour = 13.0
+		gs.level = 8
+		gs.gold = 1500
+		gs.add_item(&"ore", 8)
+		gs.add_item(&"wood", 6)
+		gs.add_item(&"herb", 5)
+		gs.add_item(&"wheat_sack", 4)
+		gs.add_item(&"wild_berry", 4)
+		gs.add_item(&"potion", 4)
+		for w_id: StringName in [&"iron_sword", &"crystal_sword", &"hunter_bow"]:
+			if not gs.owned_weapons.has(w_id):
+				gs.owned_weapons.append(w_id)
+		gs.equip_weapon(&"iron_sword")
+		EventsBus.ref.player_stats_changed.emit()
+		EventsBus.ref.inventory_changed.emit()
+
+	# 1. Kunjungi 7 interior tersisa + jalan-jalan & cek RAW_I18N_KEY
+	var interiors: Array[Dictionary] = [
+		{"name": "r6_int_clinic_kitchen", "path": "res://maps/interiors/clinic_kitchen.tscn"},
+		{"name": "r6_int_elderhome", "path": "res://maps/interiors/elderhome.tscn"},
+		{"name": "r6_int_linahome", "path": "res://maps/interiors/linahome.tscn"},
+		{"name": "r6_int_garnisun_hall", "path": "res://maps/interiors/garnisun_hall.tscn"},
+		{"name": "r6_int_home_gallery", "path": "res://maps/interiors/home_gallery.tscn"},
+		{"name": "r6_int_kinn", "path": "res://maps/interiors/kinn.tscn"},
+	]
+	for it: Dictionary in interiors:
+		if await _open_interior(str(it["path"])):
+			var pl_i: Player = _player()
+			var p0: Vector2 = pl_i.global_position if pl_i != null else Vector2.ZERO
+			await _hold_action(&"move_up", 0.30)
+			await _hold_action(&"move_right", 0.25)
+			await _shot(str(it["name"]), true)
+			if pl_i != null and pl_i.global_position.distance_to(p0) < 1.0:
+				_log_finding("R6_INTERIOR_PLAYER_STUCK_%s" % str(it["name"]))
+
+	# Kunjungi training_glade & road
+	await _teleport_benua_region(&"training_glade")
+	await _shot("r6_map_training_glade", false)
+	await _teleport_benua_region(&"road")
+	await _shot("r6_map_road", false)
+
+	# 2. Kembali ke Desa Lumina untuk uji UI & Transaksi Ekonomi Nyata
+	await _teleport_benua_region(&"village")
+	await _dismiss_any_dialogue(6)
+
+	# a. Transaksi Beli + Jual nyata di 5 toko wilayah (plus uji fallback title key mentah!)
+	var shops: Array[Dictionary] = [
+		{"id": &"desa_pertanian_shop", "title": "shop_pertanian_raw_fallback_test", "shot": "r6_shop_desa_pertanian"},
+		{"id": &"desa_rempah_shop", "title": "Kedai Herba Desa Rempah", "shot": "r6_shop_desa_rempah"},
+		{"id": &"desa_pesisir_shop", "title": "Dermaga Garam Desa Pesisir", "shot": "r6_shop_desa_pesisir"},
+		{"id": &"ibu_kota_shop", "title": "Bursa Ibu Kota Kerajaan", "shot": "r6_shop_ibu_kota"},
+		{"id": &"city_market", "title": "ui_shop_city", "shot": "r6_shop_city_market"},
+	]
+	var s_m: ShopMenu = _main.get_node_or_null("UILayer/ShopMenu") as ShopMenu
+	for sh: Dictionary in shops:
+		EventsBus.ref.shop_requested.emit(sh["id"] as StringName, str(sh["title"]), [] as Array[StringName])
+		await _wait_seconds(0.40)
+		await _shot(str(sh["shot"]), true)
+		if sh["id"] == &"desa_pertanian_shop" and s_m != null and gs != null:
+			var gold_before: int = gs.gold
+			var buy_btn: Button = s_m.get(&"_detail_action_btn") as Button
+			if buy_btn != null and not buy_btn.disabled:
+				buy_btn.pressed.emit()
+				await _wait_seconds(0.25)
+				if gs.gold >= gold_before:
+					_log_finding("R6_SHOP_BUY_NO_GOLD_CHANGE: %d -> %d" % [gold_before, gs.gold])
+			if s_m.tab_sell != null:
+				s_m.tab_sell.emit_signal(&"pressed")
+				await _wait_seconds(0.25)
+				var gold_pre_sell: int = gs.gold
+				var sell_btn: Button = s_m.get(&"_detail_action_btn") as Button
+				if sell_btn != null and not sell_btn.disabled:
+					sell_btn.pressed.emit()
+					await _wait_seconds(0.25)
+					if gs.gold <= gold_pre_sell:
+						_log_finding("R6_SHOP_SELL_NO_GOLD_CHANGE: %d -> %d" % [gold_pre_sell, gs.gold])
+		await _tap_action(&"pause", 0.08)
+		await _wait_seconds(0.22)
+
+	# b. Masak nyata (camp_tea) -> verifikasi Buff Chip 16x16 muncul di HUD
+	EventsBus.ref.cooking_requested.emit("cooking_title")
+	await _wait_seconds(0.40)
+	var c_m: Node = _main.get_node_or_null("UILayer/CookingMenu")
+	if c_m != null:
+		var cook_btn: Button = c_m.get(&"_detail_cook_btn") as Button
+		if cook_btn != null and not cook_btn.disabled:
+			cook_btn.pressed.emit()
+			await _wait_seconds(0.30)
+		if c_m.has_method(&"close_modal"):
+			c_m.call(&"close_modal")
+		await _wait_seconds(0.30)
+		await _shot("r6_hud_after_cooking_buff_chip", false)
+		if gs != null and gs.active_meal_id == &"":
+			_log_finding("R6_COOKING_NO_ACTIVE_MEAL_BUFF")
+
+	# c. Jurnal: Tab Cerita, Tab Bestiari, & Aksi Tempa +1 Nyata!
+	await _tap_action(&"journal", 0.08)
+	await _wait_seconds(0.40)
+	var jrn: Node = _main.get_node_or_null("UILayer/JournalMenu")
+	if jrn != null:
+		if jrn.has_method(&"_switch_tab"):
+			jrn.call(&"_switch_tab", "story")
+			await _wait_seconds(0.35)
+			await _shot("r6_journal_tab_story", true)
+			jrn.call(&"_switch_tab", "bestiary")
+			await _wait_seconds(0.35)
+			await _shot("r6_journal_tab_bestiary", true)
+		if jrn.has_method(&"open_forge_menu"):
+			jrn.call(&"open_forge_menu")
+			await _wait_seconds(0.35)
+			var pre_lv: int = gs.get_weapon_upgrade_level(&"iron_sword") if gs != null else 0
+			var forge_btns: Array[Node] = jrn.find_children("*", "Button", true, false)
+			for fb_n: Node in forge_btns:
+				var fb: Button = fb_n as Button
+				if fb != null and fb.visible and not fb.disabled and fb.text.contains("Tempa +"):
+					fb.pressed.emit()
+					await _wait_seconds(0.30)
+					break
+			await _shot("r6_journal_forge_after_upgrade", true)
+			var post_lv: int = gs.get_weapon_upgrade_level(&"iron_sword") if gs != null else 0
+			if post_lv <= pre_lv:
+				_log_finding("R6_FORGE_UPGRADE_NO_LEVEL_INCREASE: %d -> %d" % [pre_lv, post_lv])
+	await _tap_action(&"pause", 0.08)
+	await _wait_seconds(0.25)
+
+	# d. QuestOfferModal: Mode Offer + Mode NoticeBoard (Komisi Serikat + Warta Lumina)
+	EventsBus.ref.quest_offer_requested.emit(&"q_forest_bandits", "Tetua Bram")
+	await _wait_seconds(0.45)
+	await _shot("r6_modal_quest_offer", true)
+	var qom: Node = _main.get_node_or_null("UILayer/QuestOfferModal")
+	if qom != null and qom.has_method(&"close_modal"):
+		qom.call(&"close_modal")
+	await _wait_seconds(0.25)
+
+	EventsBus.ref.notice_board_requested.emit(&"village_board", "Papan Pengumuman Desa", PackedStringArray(["Kafilah gandum Desa Pertanian segera tiba.", "Waspadai bandit di selatan Hutan Lumina."]))
+	await _wait_seconds(0.45)
+	await _shot("r6_modal_notice_board", true)
+	if qom != null and qom.has_method(&"close_modal"):
+		qom.call(&"close_modal")
+	await _wait_seconds(0.25)
+
+	# e. Wardrobe & Preset Kostum Arka (Ksatria, Pemanah, Penyihir)
+	var wrd_script: Script = ResourceLoader.load("res://ui/wardrobe.gd") as Script
+	if wrd_script != null:
+		var wrd: Control = wrd_script.new() as Control
+		var ui_layer: Node = _main.get_node_or_null("UILayer")
+		if wrd != null and ui_layer != null:
+			ui_layer.add_child(wrd)
+			wrd.call(&"open")
+			await _wait_seconds(0.45)
+			await _shot("r6_wardrobe_modal", true)
+			wrd.call(&"close")
+			wrd.queue_free()
+			await _wait_frames(3)
+	if gs != null:
+		for preset_id: StringName in [&"silver_knight", &"forest_ranger", &"academy_mage"]:
+			gs.set_hero_preset(preset_id)
+			await _wait_seconds(0.25)
+			await _shot("r6_hero_preset_%s" % String(preset_id), false)
+		gs.set_hero_preset(GameStateStore.DEFAULT_HERO_PRESET)
+		await _wait_seconds(0.20)
+
+
+# ============================================================================
+# RUN 7 (QA Run 10): Jembatan Kayu (Jalan Melintas), Batas Seamless,
+#                    Subuh/Senja/Malam + Lentera, Hujan, Mode Hemat,
+#                    Skala Kamera, & Stress-Test Menu/Senjata
+# ============================================================================
+func _run_7_bridges_weather_night_stress() -> void:
+	await _wait_map_ready(8.0)
+	var gs: GameStateStore = GameStateStore.ref
+	if gs != null:
+		gs.story_stage = 7
+		gs.level = 8
+		gs.hp = gs.max_hp
+		gs.equip_weapon(&"iron_sword")
+
+	# 1. Uji Melintas Nyata di 4 Jembatan Horizontal + Dermaga Desa Pesisir
+	var bridge_tests: Array[Dictionary] = [
+		{"rid": &"forest", "shot": "r7_bridge_forest"},
+		{"rid": &"river", "shot": "r7_bridge_river"},
+		{"rid": &"meadow", "shot": "r7_bridge_meadow"},
+		{"rid": &"swamp", "shot": "r7_bridge_swamp"},
+		{"rid": &"desa_pesisir", "shot": "r7_dock_desa_pesisir"},
+	]
+	for bt: Dictionary in bridge_tests:
+		var rid: StringName = bt["rid"] as StringName
+		await _teleport_benua_region(rid)
+		var pl: Player = _player()
+		var rects: Array = BridgesData.LIST.get(rid, []) as Array
+		if pl != null and not rects.is_empty():
+			var br: Rect2i = rects[0] as Rect2i
+			var reg_rect: Rect2i = WorldLayout.get_rect(rid)
+			var start_p: Vector2 = Vector2(reg_rect.position) + Vector2(float(br.position.x + 12), float(br.position.y + br.size.y * 0.5))
+			pl.global_position = start_p
+			if pl.has_method(&"exit_water_state_safely"):
+				pl.call(&"exit_water_state_safely")
+			var bw: BenuaWorld = SceneService.ref.get_benua_world()
+			if bw != null:
+				bw.update_streaming_at(pl.global_position)
+			await _wait_seconds(0.30)
+			var x0: float = pl.global_position.x
+			await _hold_action(&"move_right", 0.85)
+			await _shot(str(bt["shot"]), false)
+			var dx: float = pl.global_position.x - x0
+			if dx < 28.0:
+				_log_finding("R7_BRIDGE_BLOCKED_%s: dx=%.1f" % [String(rid), dx])
+
+	# 2. Uji Berjalan Nyata Melintasi Batas Seamless village -> forest
+	await _teleport_benua_region(&"village")
+	var pl_s: Player = _player()
+	if pl_s != null:
+		var v_rect: Rect2i = WorldLayout.get_rect(&"village")
+		pl_s.global_position = Vector2(v_rect.position.x + v_rect.size.x * 0.5, v_rect.end.y - 36.0)
+		await _wait_seconds(0.25)
+		await _hold_action(&"move_down", 1.15)
+		await _shot("r7_seamless_border_village_forest", false)
+
+	# 3. Uji Siklus Waktu (Subuh, Senja, Malam + Lentera) & Hujan di Village + Kota Gerbang
+	await _teleport_benua_region(&"village")
+	if gs != null:
+		for tc: Dictionary in [
+			{"h": 5.6, "shot": "r7_time_dawn_village"},
+			{"h": 17.8, "shot": "r7_time_dusk_village"},
+			{"h": 22.3, "shot": "r7_time_night_lanterns_village"},
+		]:
+			gs.world_hour = float(tc["h"])
+			EventsBus.ref.time_of_day_changed.emit(gs.world_hour)
+			await _wait_seconds(0.45)
+			await _shot(str(tc["shot"]), false)
+
+	await _teleport_benua_region(&"kgate")
+	if gs != null:
+		gs.world_hour = 22.4
+		EventsBus.ref.time_of_day_changed.emit(gs.world_hour)
+		EventsBus.ref.weather_changed.emit(&"rain")
+		await _wait_seconds(0.55)
+		await _shot("r7_kgate_night_rain_lanterns", false)
+		EventsBus.ref.weather_changed.emit(&"clear")
+		gs.world_hour = 11.0
+		EventsBus.ref.time_of_day_changed.emit(gs.world_hour)
+		await _wait_seconds(0.25)
+
+	# 4. Uji Mode Hemat & Skala Kamera di Deepwood + Village
+	await _teleport_benua_region(&"deepwood")
+	EventsBus.ref.visual_quality_changed.emit(false)
+	await _wait_seconds(0.45)
+	await _shot("r7_deepwood_eco_mode", false)
+	EventsBus.ref.visual_quality_changed.emit(true)
+	await _wait_seconds(0.25)
+
+	await _teleport_benua_region(&"village")
+	EventsBus.ref.camera_zoom_changed.emit(1.35)
+	await _wait_seconds(0.35)
+	await _shot("r7_camera_zoom_close", false)
+	EventsBus.ref.camera_zoom_changed.emit(1.0)
+	await _wait_seconds(0.25)
+
+	# 5. Stress-test buka-tutup cepat semua menu + ganti senjata di tengah serangan
+	for _k: int in range(2):
+		for act_m: StringName in [&"inventory", &"journal", &"world_map", &"pause"]:
+			await _tap_action(act_m, 0.05)
+			await _wait_frames(5)
+			await _tap_action(act_m, 0.05)
+			await _wait_frames(4)
+	if gs != null:
+		await _tap_action(&"attack", 0.05)
+		await _wait_frames(3)
+		gs.equip_weapon(&"hunter_bow")
+		await _wait_frames(3)
+		await _tap_action(&"attack", 0.05)
+		await _wait_frames(4)
+		gs.equip_weapon(&"iron_sword")
+	await _wait_seconds(0.25)
+	await _shot("r7_after_stress_test_clean", true)

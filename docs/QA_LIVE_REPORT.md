@@ -8,7 +8,7 @@
 
 ---
 
-## Ringkasan Siklus Live QA (7 Run, 161 Screenshot Diinspeksi)
+## Ringkasan Siklus Live QA (Gelombang 1 + Gelombang 2 — 13 Sesi Live, 254 Screenshot Diinspeksi)
 
 | Run | Fokus Pengujian | Screenshot | Ringkasan Hasil | Status |
 | --- | --- | ---: | --- | --- |
@@ -18,8 +18,12 @@
 | **Run 4** (`run4_verify/`) | Verifikasi Live Pasca-Perbaikan Gelombang 1 | 23 | 0 error P0 (`BenuaTrafficController`, `CloudShadows`, `Invalid polygon data`, `CanvasItem RID leak`), Homestead pagination lulus, Forest Camp & Desa Rempah bersih; menangkap 4 sisa detail kecil (Tutorial wrap, Potret Mila, Arsip floor bar, Modal stacking) | Selesai & Diinspeksi |
 | **Run 5** (`run5_final/`) | Verifikasi Live Pasca-Perbaikan Gelombang 2 | 23 | Tutorial, Potret Mila, Arsip, Inventory, Journal Quests/Skills, Pause, Caravan, Touch HUD, Forest Camp, Sword Charge, Bow, Desa Rempah, Ibu Kota lulus; menangkap 5 sisa kecil (`StoryManager.current_state`, `AudioManager` freed player, `HeartIcon` z-index di atas WorldMap, tab `"Tempa & ..."`, padding Cooking/WorldMap, Unarmed hit & damage frame-0 saat dialog) | Selesai & Diinspeksi |
 | **Run 6** (`run6_gold/`) | Verifikasi Live Pasca-Perbaikan Gelombang 3 | 23 | 0 `SCRIPT ERROR`, 0 `ERROR:`, 0 `CanvasItem RID leak`, 0 `RAW_I18N_KEY`, Unarmed hit masuk, `HeartIcon` bersih di `WorldMap`, tab `"Tempa"` utuh; menangkap 1 sisa otomatis (`R4_DIALOGUE_STILL_OPEN_AFTER_MAP_CHANGE` cutscene bocor ke Arsip) & 2 visual tempur (`FeatureTooltip` terbawa ke Hutan, `TEBASAN PUTAR!` tertutup gelembung bandit) | Selesai & Diinspeksi |
-| **Run 7** (`run7_zero_findings/`) | Verifikasi Live Final Pasca-Perbaikan Gelombang 4 | 23 | **0 catatan otomatis**, **0 `SCRIPT ERROR`**, **0 `ERROR:`**, **0 `RID leak`**, **0 `RAW_I18N_KEY`**; Arsip 100% bebas dialog bocor, arena tempur Hutan 100% bebas `FeatureTooltip` Desa, `TEBASAN PUTAR!` tampil utuh di atas `"Kepung dia!"`, footer `WorldMap` bersih tanpa `*` | **LULUS 100% (0 TEMUAN)** |
-| **Total** | **7 Sesi Live Playtest Penuh** | **161** | **30 temuan ditemukan & diperbaiki** | **SELESAI** |
+| **Run 7** (`run7_zero_findings/`) | Verifikasi Live Final Gelombang 1 | 23 | **0 catatan otomatis**, **0 `SCRIPT ERROR`**, **0 `ERROR:`**, **0 `RID leak`**, **0 `RAW_I18N_KEY`**; Arsip bebas dialog bocor, arena tempur Hutan bebas `FeatureTooltip` Desa, `TEBASAN PUTAR!` utuh di atas `"Kepung dia!"` | **LULUS 100%** |
+| **Run 8** (`run8_combat_advanced/`) | Gelombang 2 — `ComboStyleDrawer`, `ActivityMenu`, Tebang Pohon, 4-Hit Finisher V3.1, Bandit Brute Hulking + Status, Renang, Arena Trial, & Kematian | 14 | Menangkap bug parah `ActivityMenu` OOB 15 tombol (`y = -342..-192`), crash loop `MesinKombo` bila gaya tak ada di `kombo.json`, & label Inggris `Basic Atk`/`Ulti` | Selesai & Diinspeksi |
+| **Run 9** (`run9_interiors_economy_ui/`) | Gelombang 2 — 6 Interior tersisa (`clinic_kitchen`, `elderhome`, `linahome`, `garnisun_hall`, `home_gallery`, `kinn`), `training_glade`, `road`, 5 Toko Baru, Masak, Jurnal, QuestOffer, NoticeBoard, Wardrobe | 16 | Menangkap teko/cangkir mengambang di lantai kosong `clinic_kitchen`, `BuWulan` di atas dinding `linahome` (`npc_schedule_database.gd:566`), & framebuffer capture butuh `frame_post_draw` | Selesai & Diinspeksi |
+| **Run 10** (`run10_bridges_weather_night_stress/`) | Gelombang 2 — 4 Jembatan Horizontal + Dermaga Desa Pesisir, Batas Seamless, Subuh/Senja/Malam + Lentera, Hujan, Mode Hemat, Kamera, & Stress-Test | 13 | Menangkap pohon kelapa `Pohon51` menembus tengah dermaga `desa_pesisir`, 2 pohon rawa menutupi jembatan `swamp`, `BanditM1` berdiri di air sungai `meadow`, & NPC di atap gerobak | Selesai & Diinspeksi |
+| **Run 11–13** (`run11_v8`, `run14_v9_final`, `run15_v10_final`) | Verifikasi Live Final Gelombang 2 (3 Run Lengkap Pasca-Perbaikan) | 50 | **Triple Zero:** `run11_v8` (14 shot, 0 temuan), `run14_v9_final` (23 shot, 0 temuan), `run15_v10_final` (13 shot, 0 temuan); **0 `SCRIPT ERROR`**, **0 `ERROR:`**, **0 `RID leak`** | **LULUS 100% (0 TEMUAN)** |
+| **Total** | **13 Sesi Live Playtest Penuh (2 Gelombang)** | **254** | **37 temuan teridentifikasi (33 diperbaiki & terverifikasi, 4 dicatat ke swarm pengunci)** | **SELESAI** |
 
 ---
 
@@ -75,6 +79,27 @@
 | **QA-29** | Footer `WorldMapMenu` masih memakai simbol asterisk mentah (`* Cerita:`, `* Misi:`) dan padding atas tipis | String literal `* ` dan `content_margin_top = 4.0` pada `_info_card` | Dihapus `* ` dan dinaikkan `content_margin_top = 6.0`, `content_margin_bottom = 5.0` di `godot/ui/world_map.gd` | **TERVERIFIKASI** (`run7_zero_findings/10`) |
 | **QA-30** | Warning `gdlint` `duplicated-load` pada `ic_meal_hearty_stew.png` di `cooking_menu.gd:20` | `preload` ganda untuk tekstur yang sama | Diekstrak ke `const IC_MEAL_STEW` di `godot/ui/cooking_menu.gd` | **TERVERIFIKASI** (`--check-only` lulus) |
 
+### Gelombang 2 — Temuan Lanjutan & Perbaikan (QA-31 s/d QA-37)
+
+| ID | Prioritas | Temuan | Akar Penyebab | Perbaikan / Tindak Lanjut | Status Verifikasi |
+| --- | --- | --- | --- | --- | --- |
+| **QA-31** | **P0** | `MesinKombo._init()` crash loop 60×/dtk (`Invalid access`, `Out of bounds -1`) & membuat `ComboChainBar` macet bila `basic_style_id`/`finisher_id` tak dikenal di `kombo.json` | Akses langsung `RULES.data.dasar[String(gaya)][slot]` tanpa validasi kunci/batas array | Ditambah validasi kunci + fallback ke `ComboDatabase.DEFAULT_BASIC` / `DEFAULT_FINISHER` & `clampi` slot di `godot/systems/combat/mesin_kombo.gd` | **TERVERIFIKASI** (`run11_v8/08`, 0 crash) |
+| **QA-32** | **P1** | `ActivityMenu` melar raksasa vertikal (~960 px) & melempar 15 tombolnya keluar layar (`y = -342..-192`, `BTN_OOB`) | `_hint` (`AUTOWRAP_WORD_SMART`) memiliki `custom_minimum_size.x = 0` saat `reset_size()` sebelum layout settles | Dibungkus `ScrollContainer` maks 116 px + `MarginContainer` + `_hint.custom_minimum_size.x = 288` + `_recenter()` clamped via `call_deferred` di `godot/ui/activity_menu.gd` | **TERVERIFIKASI** (`run11_v8/03`, 0 OOB) |
+| **QA-33** | **P1** | Pohon kelapa `Pohon51` tumbuh menembus tengah dermaga kayu `desa_pesisir.tscn` (`(655, 1615)`) | Koordinat kaki pohon berada tepat di bawah papan dermaga `Rect2i(544, 1488, 256, 96)` | `Pohon51` dipindah ke pasir pantai utara dermaga `Vector2(636, 1348)` di `godot/maps/desa_pesisir.tscn` | **TERVERIFIKASI** (`run15_v10_final/05`) |
+| **QA-34** | **P1** | Dua pohon rawa (`NatTree_13`, `NatTree_14`) menutupi ujung kanan jembatan Rawa Senja (`Bridge_0`) | Kanopi pohon di `(839, 450)` & `(889, 471)` menjulang tepat di atas papan jembatan `(736..896, 320..368)` | Dipindah ke `(840, 524)` & `(920, 536)` di `godot/maps/swamp.tscn` | **TERVERIFIKASI** (`run15_v10_final/04`) |
+| **QA-35** | **P1** | `BanditM1` di Padang Angin (`meadow.tscn:279`) spawn & berdiri di tengah air sungai `(640, 420)` | Koordinat spawn jatuh di atas aliran sungai `meadow` | Dipindah ke daratan rumput barat `(520, 430)` di `godot/maps/meadow.tscn` | **TERVERIFIKASI** (`run15_v10_final/03`) |
+| **QA-36** | **P1** | Teko porselen & cangkir teh di `clinic_kitchen` mengambang di lantai kosong atas karpet biru `(154, 124)` & `(175, 126)` | Koordinat prop statis lama `civic_interior_rig.gd:234-240` tidak cocok dengan meja baru `clinic_kitchen_bg.png` | Dipindah ke atas meja makan kiri `(42, 166)` & `(70, 168)` di `godot/systems/world/civic_interior_rig.gd` | **TERVERIFIKASI** (`run14_v9_final/01`) |
+| **QA-37** | **P2** | Label tab `ComboStyleDrawer` masih berbahasa Inggris (`"Basic Atk"` & `"Ulti"`) | Kunci `hud_style_basic_tab` & `hud_style_finisher_tab` di `lumina.csv` | Diubah ke `"Dasar"` & `"Pamungkas"` di `godot/localization/lumina.csv` + reimport `--import --quit` | **TERVERIFIKASI** (`run11_v8/01`) |
+
+### Temuan Lintas-Swarm (Dicatat ke Swarm Pengunci `c6c40f8d` — Tidak Ditimpa demi Hindari Konflik)
+
+| ID | File Terkunci (`c6c40f8d`) | Temuan Teramati di Live Playtest |
+| --- | --- | --- |
+| **QA-SW1** | `godot/core/npc_schedule_database.gd:566-578` | Jadwal `BuWulan` di `linahome` memakai koordinat lama `Vector2(88, 54)` (di dalam dinding utara `y <= 62` / di atas meja dapur `linahome_bg.png`), tampak menembus bar HUD di `run9/03_r6_int_linahome.png`. Perlu digeser ke lantai dalam (`y >= 96`, mis. `Vector2(148, 102)`). |
+| **QA-SW2** | `godot/ui/shop_menu.gd` | `default_catalog_for_shop(&"ibu_kota_shop")` mengembalikan katalog kosong (`"Tidak ada barang tersedia."` di `run12_v9/12_r6_shop_ibu_kota.png`). Perlu tambahkan katalog/alias untuk `&"ibu_kota_shop"`. |
+| **QA-SW3** | `godot/ui/quest_offer_modal.gd` | Pada mode `NoticeBoard` (`run12_v9/19_r6_modal_notice_board.png`), tombol `"Rumor Lain"` di bawah kotak kiri `Warta Lumina` terpotong setengah vertikal, dan padding kiri teks deskripsi mode `QuestOffer` (`18`) cukup rapat ke tepi bingkai. |
+| **QA-SW4** | `godot/systems/animals/horse_cart.gd` / `npc.gd` | Di Desa Lumina (`run10/07–09`), 1–2 warga yang berjalan melintas jalan desa tampak bertumpuk di atas kanvas atap `HorseCart` yang lewat. Perlu penghindar/collider lembut atau penyelarasan `y_sort` kaki gerobak. |
+
 ---
 
 ## Catatan Pengamatan Non-Bug
@@ -85,4 +110,5 @@
 ## Verifikasi Teknis
 - `godot --headless --path godot --import --quit`: **LULUS (exit 0)**
 - `godot --headless --path godot --check-only --script ...`: **100% LULUS (0 error)** pada seluruh skrip yang disentuh QA
-- Live Playtest Verification (`run7_zero_findings/`, 23 screenshot): **0 catatan otomatis, 0 `SCRIPT ERROR`, 0 `ERROR:`, 0 `CanvasItem RID leak`, 0 `RAW_I18N_KEY`, 100% lulus Self-Review visual**.
+- Live Playtest Verification Gelombang 1 (`run7_zero_findings/`, 23 screenshot): **0 catatan otomatis, 0 `SCRIPT ERROR`, 0 `ERROR:`, 0 `CanvasItem RID leak`, 0 `RAW_I18N_KEY`**.
+- Live Playtest Verification Gelombang 2 (`run11_v8` 14 shot + `run14_v9_final` 23 shot + `run15_v10_final` 13 shot = 50 screenshot): **Triple Zero (0 catatan otomatis, 0 `SCRIPT ERROR`, 0 `ERROR:`, 0 `RID leak`, 100% lulus Self-Review visual)**.

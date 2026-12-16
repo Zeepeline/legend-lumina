@@ -425,13 +425,13 @@ script = ExtResource("18_eyxu0")
 variant = "swamp"
 
 [node name="NatTree_13" type="StaticBody2D" parent="YSorted" instance=ExtResource("17_0gfso")]
-position = Vector2(839.74493, 450.5572)
+position = Vector2(840, 524)
 collision_mask = 0
 script = ExtResource("18_eyxu0")
 variant = "swamp"
 
 [node name="NatTree_14" type="StaticBody2D" parent="YSorted" instance=ExtResource("17_0gfso")]
-position = Vector2(889.99164, 471.49286)
+position = Vector2(920, 536)
 collision_mask = 0
 script = ExtResource("18_eyxu0")
 variant = "swamp"

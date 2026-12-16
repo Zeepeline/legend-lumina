@@ -1,14 +1,29 @@
 class_name CivicInteriorRig
 extends Node2D
-## Storytelling mikro & titik interaksi cozy untuk 4 interior:
+## Storytelling mikro & titik interaksi cozy untuk 5 interior:
 ## - clinic_kitchen (panci rebusan ber-uap, rak botol ramuan berwarna, set teh, papan jadwal dapur)
 ## - balai_dewan (panji emblem Dewan, berkas segel lilin & pena bulu, papan maklumat, debu sinar)
 ## - garnisun_hall (peta taktis berbidak merah-biru, rak perisai & papan latihan, debu hangat)
 ## - linahome (buku resep terbuka, teko teh ber-uap & piring kue di atas meja makan tengah)
+## - cathedral_hall (kotak amal berpita emas + buku amal & sekarung gandum untuk Dapur Umum Kota Bawah,
+##   dicerminkan dengan podium Kronik InteriorStoryRig; aktif bila InteriorAtmosphere memasang rig ini di aula)
+## Isi halaman: CivicInteriorDatabase (utang Serikat, gaji gerbang, ransum Gandewa, Dapur Umum).
 ## Hemat CPU Android 480x270: static props di _static_layer (0 redraw rutin),
 ## FX beranimasi 20 FPS di _fx_layer, 0 alokasi di _draw(), Low-quality mematikan _process().
 
 const REDRAW_STEP: float = 0.05
+
+const SUPPORTED_ROOMS: Array[String] = [
+	"clinic_kitchen",
+	"balai_dewan",
+	"garnisun_hall",
+	"linahome",
+	"cathedral_hall",
+]
+
+## Kotak amal di lorong kiri aula katedral, simetris dengan podium Kronik (204, 198).
+const CATHEDRAL_ALMS_POS: Vector2 = Vector2(116.0, 198.0)
+const COL_BURLAP: Color = Color(0.78, 0.66, 0.42, 1.0)
 
 const COL_OUTLINE: Color = Color(0.18, 0.11, 0.07, 1.0)
 const COL_SHADOW: Color = Color(0.08, 0.06, 0.05, 0.30)
@@ -145,6 +160,8 @@ func _spawn_interactables() -> void:
 			specs.append({"name": "InteractGarrisonBoard", "kind": &"garrison_board", "pos": Vector2(96.0, 128.0), "radius": 24.0})
 		"linahome":
 			specs.append({"name": "InteractLinaRecipes", "kind": &"lina_recipe_book", "pos": Vector2(68.0, 80.0), "radius": 20.0})
+		"cathedral_hall":
+			specs.append({"name": "InteractCathedralAlms", "kind": &"cathedral_alms", "pos": CATHEDRAL_ALMS_POS, "radius": 22.0})
 
 	for sp: Dictionary in specs:
 		var nm: String = str(sp["name"])
@@ -169,7 +186,13 @@ func get_interactable_count() -> int:
 	return _interactables.size()
 
 
+static func supports_room(room_name: String) -> bool:
+	return room_name.to_lower() in SUPPORTED_ROOMS
+
+
 func spawn_civic_burst(pos: Vector2, col: Color) -> void:
+	if not _high_quality or DisplayServer.get_name() == "headless":
+		return
 	_bursts.append({"pos": pos, "color": col, "t": 0.0, "dur": 0.95})
 	if _fx_layer != null:
 		_fx_layer.queue_redraw()
@@ -208,13 +231,13 @@ func _draw_static_props(canvas: CanvasItem) -> void:
 			canvas.draw_rect(Rect2(122.0, 50.0, 8.0, 6.0), COL_OUTLINE)
 			canvas.draw_rect(Rect2(123.0, 51.0, 6.0, 4.0), COL_POT_IRON)
 			canvas.draw_rect(Rect2(124.0, 51.0, 4.0, 2.0), Color(0.46, 0.80, 0.36, 1.0))
-			# 4) Teko porselen (kiri) & cangkir teh hangat (kanan) di atas ClinicTable, bebas gelas bawaan di tengah
-			canvas.draw_rect(Rect2(154.0, 124.0, 6.0, 6.0), COL_OUTLINE)
-			canvas.draw_rect(Rect2(155.0, 125.0, 4.0, 4.0), COL_CERAMIC)
-			canvas.draw_rect(Rect2(156.0, 124.0, 2.0, 1.0), COL_GOLD)
-			canvas.draw_rect(Rect2(175.0, 126.0, 4.0, 4.0), COL_OUTLINE)
-			canvas.draw_rect(Rect2(176.0, 127.0, 2.0, 2.0), COL_CERAMIC)
-			canvas.draw_rect(Rect2(176.0, 127.0, 2.0, 1.0), COL_TEA)
+			# 4) Teko porselen (kiri) & cangkir teh hangat (kanan) di atas meja makan kiri clinic_kitchen_bg.png
+			canvas.draw_rect(Rect2(42.0, 166.0, 6.0, 6.0), COL_OUTLINE)
+			canvas.draw_rect(Rect2(43.0, 167.0, 4.0, 4.0), COL_CERAMIC)
+			canvas.draw_rect(Rect2(44.0, 166.0, 2.0, 1.0), COL_GOLD)
+			canvas.draw_rect(Rect2(70.0, 168.0, 4.0, 4.0), COL_OUTLINE)
+			canvas.draw_rect(Rect2(71.0, 169.0, 2.0, 2.0), COL_CERAMIC)
+			canvas.draw_rect(Rect2(71.0, 169.0, 2.0, 1.0), COL_TEA)
 
 		"balai_dewan":
 			# 1) Papan Maklumat berdiri rapi di sisi kiri (64, 120) simetris dengan CouncilChest (256, 124) & bebas rak buku
@@ -262,6 +285,10 @@ func _draw_static_props(canvas: CanvasItem) -> void:
 			canvas.draw_rect(Rect2(79.0, 66.0, 7.0, 4.0), COL_OUTLINE)
 			canvas.draw_rect(Rect2(80.0, 67.0, 5.0, 2.0), Color(0.92, 0.70, 0.30, 1.0))
 
+		"cathedral_hall":
+			# Kotak amal + buku amal terbuka + sekarung gandum titipan di lorong kiri (bebas bangku & karpet)
+			_draw_alms_box(canvas, CATHEDRAL_ALMS_POS.x, CATHEDRAL_ALMS_POS.y)
+
 
 func _draw_wall_board(canvas: CanvasItem, x: float, y: float, w: float, h: float, accent: Color) -> void:
 	var hw: float = floorf(w * 0.5)
@@ -296,6 +323,26 @@ func _draw_standing_board(canvas: CanvasItem, x: float, y: float, header_col: Co
 	canvas.draw_rect(Rect2(x - 6.0, y - 12.0, 12.0, 2.0), header_col)
 	canvas.draw_rect(Rect2(x - 6.0, y - 9.0, 10.0, 1.0), COL_INK)
 	canvas.draw_rect(Rect2(x - 6.0, y - 7.0, 8.0, 1.0), COL_INK)
+
+
+func _draw_alms_box(canvas: CanvasItem, x: float, y: float) -> void:
+	canvas.draw_rect(Rect2(x - 6.0, y + 3.0, 20.0, 2.0), COL_SHADOW)
+	# Kotak amal kayu beroutline tegas + pita emas & celah koin
+	canvas.draw_rect(Rect2(x - 5.0, y - 6.0, 11.0, 10.0), COL_OUTLINE)
+	canvas.draw_rect(Rect2(x - 4.0, y - 5.0, 9.0, 8.0), COL_WOOD)
+	canvas.draw_rect(Rect2(x - 4.0, y - 5.0, 9.0, 1.0), COL_WOOD_HI)
+	canvas.draw_rect(Rect2(x - 2.0, y - 4.0, 5.0, 1.0), COL_OUTLINE)
+	canvas.draw_rect(Rect2(x - 4.0, y - 1.0, 9.0, 1.0), COL_GOLD)
+	# Buku amal terbuka berpita merah di atas tutup kotak
+	canvas.draw_rect(Rect2(x - 4.0, y - 10.0, 9.0, 4.0), COL_OUTLINE)
+	canvas.draw_rect(Rect2(x - 3.0, y - 9.0, 3.0, 2.0), COL_PAPER)
+	canvas.draw_rect(Rect2(x + 1.0, y - 9.0, 3.0, 2.0), COL_PAPER)
+	canvas.draw_rect(Rect2(x, y - 9.0, 1.0, 3.0), COL_CRIMSON)
+	# Sekarung gandum kecil bersandar di sisi kanan kotak
+	canvas.draw_rect(Rect2(x + 7.0, y - 4.0, 6.0, 8.0), COL_OUTLINE)
+	canvas.draw_rect(Rect2(x + 8.0, y - 3.0, 4.0, 6.0), COL_BURLAP)
+	canvas.draw_rect(Rect2(x + 8.0, y - 3.0, 4.0, 1.0), COL_WOOD)
+	canvas.draw_rect(Rect2(x + 9.0, y - 5.0, 2.0, 1.0), COL_GOLD)
 
 
 func _draw_shield_rack(canvas: CanvasItem, x: float, y: float) -> void:
