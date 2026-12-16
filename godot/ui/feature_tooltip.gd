@@ -110,6 +110,7 @@ var _redraw_accum: float = 0.0
 var _action_seq: int = 0
 var _show_tween: Tween = null
 var _watched_menus: Array[CanvasItem] = []
+var _combat_hide_t: float = 0.0
 
 
 static func format_status_color(is_done: bool) -> Color:
@@ -137,11 +138,19 @@ func _ready() -> void:
 	_lesson_dialog = LessonDialog.new()
 	layer.add_child(_lesson_dialog)
 	_lesson_dialog.connect(&"closed", _refresh_lesson_reminder)
+	if EventsBus.ref != null:
+		EventsBus.ref.combo_progress.connect(_on_combat_combo_progress)
+		EventsBus.ref.enemy_defeated.connect(_on_combat_enemy_defeated)
 	call_deferred(&"_bind_menu_visibility_watchers")
 
 
 func _exit_tree() -> void:
 	_current_lesson = &""
+	if EventsBus.ref != null:
+		if EventsBus.ref.combo_progress.is_connected(_on_combat_combo_progress):
+			EventsBus.ref.combo_progress.disconnect(_on_combat_combo_progress)
+		if EventsBus.ref.enemy_defeated.is_connected(_on_combat_enemy_defeated):
+			EventsBus.ref.enemy_defeated.disconnect(_on_combat_enemy_defeated)
 	if is_instance_valid(_lesson_dialog):
 		_lesson_dialog.call("close_lesson")
 	if _show_tween != null and _show_tween.is_valid():
@@ -151,9 +160,29 @@ func _exit_tree() -> void:
 	_clear_highlights()
 
 
+func _on_combat_combo_progress(index: int, _length: int) -> void:
+	if index >= 0 and _active:
+		_combat_hide_t = 4.0
+		_sync_menu_occlusion()
+		set_process(true)
+
+
+func _on_combat_enemy_defeated(_enemy_id: StringName, _exp_gain: int, _gold_gain: int) -> void:
+	if _active:
+		_combat_hide_t = 4.0
+		_sync_menu_occlusion()
+		set_process(true)
+
+
 func _process(delta: float) -> void:
-	if not _active or _highlights.is_empty():
+	if _combat_hide_t > 0.0:
+		_combat_hide_t = maxf(0.0, _combat_hide_t - delta)
+		if _combat_hide_t <= 0.0:
+			_sync_menu_occlusion()
+	if not _active or (_highlights.is_empty() and _combat_hide_t <= 0.0):
 		set_process(false)
+		return
+	if _highlights.is_empty():
 		return
 	_redraw_accum += delta
 	if _redraw_accum < REDRAW_STEP:
@@ -486,6 +515,6 @@ func _sync_menu_occlusion() -> void:
 			any_menu_open = true
 			break
 	if _panel != null:
-		_panel.visible = not any_menu_open
+		_panel.visible = not any_menu_open and _combat_hide_t <= 0.0
 	if _highlight_layer != null:
-		_highlight_layer.visible = not any_menu_open
+		_highlight_layer.visible = not any_menu_open and _combat_hide_t <= 0.0

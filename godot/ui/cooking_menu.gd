@@ -5,10 +5,11 @@ extends Control
 
 const SEAL_CLOSE_TEX: Texture2D = preload("res://assets/art/ui/ivory_hud/ivory_btn_close.png")
 const TWEEN_DUR: float = 0.14
+const IC_MEAL_STEW: Texture2D = preload("res://assets/art/ui/ic_meal_hearty_stew.png")
 const MEAL_ICONS: Dictionary = {
 	&"camp_tea": preload("res://assets/art/ui/ic_meal_camp_tea.png"),
 	&"honey_fish": preload("res://assets/art/ui/ic_meal_honey_fish.png"),
-	&"hearty_stew": preload("res://assets/art/ui/ic_meal_hearty_stew.png"),
+	&"hearty_stew": IC_MEAL_STEW,
 	&"lake_broth": preload("res://assets/art/ui/ic_meal_lake_broth.png"),
 	&"mirror_gourami_soup": preload("res://assets/art/ui/ic_meal_mirror_gourami_soup.png"),
 	&"twilight_barbel_roast": preload("res://assets/art/ui/ic_meal_twilight_barbel_roast.png"),
@@ -17,7 +18,7 @@ const MEAL_ICONS: Dictionary = {
 	&"windmill_honey_toast": preload("res://assets/art/ui/ic_meal_windmill_honey_toast.png"),
 	&"ember_spice_broth": preload("res://assets/art/ui/ic_meal_ember_spice_broth.png"),
 }
-const IC_MEAL_FALLBACK: Texture2D = preload("res://assets/art/ui/ic_meal_hearty_stew.png")
+const IC_MEAL_FALLBACK: Texture2D = IC_MEAL_STEW
 
 const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
 const COL_MUTED: Color = Color(0.353, 0.302, 0.361, 1.0)

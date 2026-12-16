@@ -143,6 +143,7 @@ var _feature_tooltip: FeatureTooltip = null
 var _bar_top: ColorRect = null
 var _bar_bottom: ColorRect = null
 var _in_cutscene: bool = false
+var _cutscene_aborted: bool = false
 var _cam_pan_active: bool = false
 var _cam_pan_tween: Tween = null
 var _cam_base_zoom: Vector2 = Vector2.ZERO
@@ -488,8 +489,10 @@ func _on_map_changed(map_path: String, spawn_id: StringName) -> void:
 	if not keep_prolog:
 		_clear_waypoint()
 	_cleanup_stage_nodes(keep_prolog)
+	var keep_prolog_tip: bool = (rid == &"river" or rid == &"forest") and gs.story_stage in [1, 2]
+	var keep_wood_tip: bool = (rid == &"village" or rid == &"forest") and gs.story_stage == 4
 	var keep_village_tip: bool = rid == &"village" and gs.story_stage in [4, 5, 6]
-	if rid != &"river" and rid != &"forest" and not keep_village_tip and _feature_tooltip != null:
+	if not keep_prolog_tip and not keep_wood_tip and not keep_village_tip and _feature_tooltip != null:
 		_feature_tooltip.hide_tooltip()
 	if gs.story_stage == 0 and bool(gs.flags.get("prolog_started", false)) and not _busy:
 		# The game was saved/quit during the opening cutscene (stage still 0): replay the intro
@@ -1681,12 +1684,23 @@ func _on_mila_interacted(_actor: Node) -> void:
 			"Kata orang dewasa nggak boleh deket-deket... tapi mata Kakak nggak jahat kok.",
 			"Nih! Roti hangat dari dapur penginapan. Namaku Mila - aku kabur dulu ya sebelum dicari Ibu Lina!",
 		], "Mila")
+		if _cutscene_aborted:
+			_busy = false
+			return
 		_spawn_ch1b_rest_spot("Istirahat Malam Hari 1 [E]")
 		_show_house_highlight(VILLAGE_SHACK_POS, "Gubukmu")
 		await _pan_camera_to_world(region_to_parent_pos(&"village", VILLAGE_SHACK_POS + Vector2(0.0, -40.0)), 0.65)
+		if _cutscene_aborted:
+			_clear_house_highlight()
+			_busy = false
+			return
 		await play_narration([
 			"Tidur yang nyenyak di gubuk sana ya, Kak %s! Dadah!" % gs.player_name,
 		], "Mila")
+		if _cutscene_aborted:
+			_clear_house_highlight()
+			_busy = false
+			return
 		_clear_house_highlight()
 		if _mila_node != null and is_instance_valid(_mila_node):
 			_mila_node.visible = false
@@ -3485,6 +3499,12 @@ func _resolve_cutscene_portrait(speaker: String) -> Dictionary:
 			"rect": PixelKitRig.get_skin_portrait_rect(mc_skin),
 		}
 	if speaker == "Mila":
+		var mila_rig_path: String = "res://assets/rig/villager_petite_v7/sheet.png"
+		if ResourceLoader.exists(mila_rig_path):
+			return {
+				"sheet": ResourceLoader.load(mila_rig_path) as Texture2D,
+				"rect": PixelKitRig.get_skin_portrait_rect("villager_petite_v7"),
+			}
 		return {"sheet": TEX_MILA_SHEET, "rect": Rect2()}
 	if is_inside_tree():
 		for node: Node in get_tree().get_nodes_in_group(&"npcs"):
@@ -3526,6 +3546,8 @@ func end_dialogue_chain() -> void:
 func play_narration(lines: Array[String], speaker: String = "") -> void:
 	if EventsBus.ref == null or lines.is_empty():
 		return
+	if _cutscene_aborted or (SceneService.ref != null and SceneService.ref.is_busy()):
+		return
 	var p_info: Dictionary = _resolve_cutscene_portrait(speaker)
 	var p_sheet: Texture2D = p_info.get("sheet", null) as Texture2D
 	var p_rect: Rect2 = p_info.get("rect", Rect2()) as Rect2
@@ -3547,6 +3569,8 @@ func play_narration(lines: Array[String], speaker: String = "") -> void:
 		EventsBus.ref.dialogue_finished.emit(dlg.id)
 		return
 	await EventsBus.ref.dialogue_finished
+	if _cutscene_aborted:
+		return
 	if _in_cutscene and SceneService.ref != null and not SceneService.ref.is_busy():
 		var pl: Player = SceneService.ref.get_current_player() as Player
 		if pl != null and is_instance_valid(pl) and pl.state_machine != null:
@@ -3687,10 +3711,38 @@ func _build_cutscene_bars() -> void:
 	bar_layer.add_child(_bar_bottom)
 
 
+func abort_cutscene_on_map_change() -> void:
+	if _prolog_running or not _in_cutscene:
+		return
+	_cutscene_aborted = true
+	_in_cutscene = false
+	_busy = false
+	_cam_pan_active = false
+	_cam_zoom_active = false
+	if _cam_pan_tween != null and _cam_pan_tween.is_valid():
+		_cam_pan_tween.kill()
+	_cam_pan_tween = null
+	if _bar_top != null:
+		_bar_top.offset_bottom = 0.0
+		_bar_top.visible = false
+	if _bar_bottom != null:
+		_bar_bottom.offset_top = 0.0
+		_bar_bottom.visible = false
+	if is_inside_tree():
+		var hud: Control = get_tree().root.find_child("HUD", true, false) as Control
+		if hud != null:
+			hud.visible = _hud_was_visible
+		var tc: Control = get_tree().root.find_child("TouchControls", true, false) as Control
+		if tc != null:
+			tc.visible = _touch_was_visible or (GameStateStore.ref != null and GameStateStore.ref.is_touch_enabled())
+	DialogueBox.close_chain()
+
+
 func begin_cutscene() -> void:
 	if _in_cutscene or not is_inside_tree():
 		return
 	HitStop.cancel()
+	_cutscene_aborted = false
 	_in_cutscene = true
 	if SceneService.ref != null:
 		var pl_pre: Player = SceneService.ref.get_current_player() as Player

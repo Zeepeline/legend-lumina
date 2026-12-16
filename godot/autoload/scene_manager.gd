@@ -119,6 +119,8 @@ func change_map(path: String, spawn_id: StringName = &"default", use_fade: bool 
 	var hit_stop_cls: Script = HitStop
 	if hit_stop_cls.has_method(&"cancel"):
 		hit_stop_cls.call(&"cancel")
+	if StoryManager.ref != null and StoryManager.ref.has_method(&"abort_cutscene_on_map_change"):
+		StoryManager.ref.call(&"abort_cutscene_on_map_change")
 	if DialogueBox.ref != null and DialogueBox.ref.visible:
 		DialogueBox.close_chain()
 	if GameStateStore.ref != null and not GameStateStore.ref.is_indoor:

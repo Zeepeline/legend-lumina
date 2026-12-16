@@ -2,7 +2,9 @@ class_name ShopMenu
 extends Control
 ## Menu Toko, Balai Lelang, Kontrak Bayaran, Gelanggang, & Karavan bergaya lapak 2-kolom kayu-perkamen Moonlighter.
 
-const CARAVAN_FARE: int = 15
+const MODAL_OPEN_DUR: float = 0.14
+const MODAL_OPEN_SCALE: Vector2 = Vector2(0.95, 0.95)
+const BACKDROP_COLOR: Color = Color(0.08, 0.06, 0.11, 0.56)
 
 const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
 const COL_MUTED: Color = Color(0.353, 0.302, 0.361, 1.0)
@@ -52,6 +54,7 @@ const BOUNTY_SPECS: Array[Dictionary] = [
 	},
 ]
 
+@onready var backdrop: ColorRect = get_node_or_null("Backdrop") as ColorRect
 @onready var root_panel: Control = %Root
 @onready var panel: PanelContainer = %Panel
 @onready var title_label: Label = %TitleLabel
@@ -79,6 +82,8 @@ var _open_tween: Tween = null
 var _row_btn_styles: Dictionary = {}
 var _card_style_normal: StyleBox = null
 var _card_style_sel: StyleBox = null
+var _shop_title_key: String = ""
+var _inspect_desc_scroll: ScrollContainer = null
 
 
 static func _charm_weight(b: Dictionary) -> int:
@@ -149,6 +154,7 @@ static func inspect_info_for_entry(id: StringName, gs: GameStateStore) -> Dictio
 			var alv: int = gs.get_armor_upgrade_level(id) if gs != null else 0
 			var cand_def: int = a.defense_bonus + CraftLogic.armor_upgrade_def(alv)
 			var cand_hp: int = a.max_hp_bonus + CraftLogic.armor_upgrade_hp(alv)
+			var cand_mag_a: int = a.magic_bonus
 			var owned_a: bool = gs != null and gs.owned_armors.has(id)
 			var is_eq_a: bool = gs != null and gs.equipped_armor_id == id
 			out["kind_label"] = "Zirah · Terpasang" if is_eq_a else ("Zirah · Dimiliki" if owned_a else "Zirah")
@@ -157,20 +163,27 @@ static func inspect_info_for_entry(id: StringName, gs: GameStateStore) -> Dictio
 			out["desc"] = TranslationServer.translate(a.description_key)
 			if is_eq_a:
 				out["delta_sign"] = 0
-				out["delta_text"] = "Terpasang · DEF +%d%s" % [cand_def, (" · +%d HP" % cand_hp) if cand_hp > 0 else ""]
+				out["delta_text"] = "Terpasang · DEF +%d%s%s" % [
+					cand_def,
+					(" · +%d HP" % cand_hp) if cand_hp > 0 else "",
+					(" · MAG +%d" % cand_mag_a) if cand_mag_a > 0 else "",
+				]
 			else:
 				var eq_arm_id: StringName = gs.equipped_armor_id if gs != null else &"cloth_tunic"
 				var eq_a: ArmorData = ItemDatabase.get_armor(eq_arm_id)
 				var eq_alv: int = gs.get_armor_upgrade_level(eq_arm_id) if gs != null else 0
 				var d_def: int = cand_def - (eq_a.defense_bonus + CraftLogic.armor_upgrade_def(eq_alv))
 				var d_hp: int = cand_hp - (eq_a.max_hp_bonus + CraftLogic.armor_upgrade_hp(eq_alv))
+				var d_mag_a: int = cand_mag_a - eq_a.magic_bonus
 				var a_toks: PackedStringArray = PackedStringArray()
 				if d_def != 0:
 					a_toks.append("DEF %+d" % d_def)
 				if d_hp != 0:
 					a_toks.append("HP %+d" % d_hp)
+				if d_mag_a != 0:
+					a_toks.append("MAG %+d" % d_mag_a)
 				out["delta_text"] = " · ".join(a_toks) if not a_toks.is_empty() else ("Stat setara (DEF +%d)" % cand_def)
-				var a_score: int = d_def * 4 + d_hp
+				var a_score: int = d_def * 4 + d_hp + d_mag_a * 4
 				out["delta_sign"] = 1 if a_score > 0 else (-1 if a_score < 0 else 0)
 		"charm":
 			var ch: Dictionary = CharmDatabase.get_charm(id)
@@ -180,7 +193,11 @@ static func inspect_info_for_entry(id: StringName, gs: GameStateStore) -> Dictio
 			out["kind_label"] = "Jimat · Terpasang" if is_eq_c else ("Jimat · Dimiliki" if owned_c else "Jimat")
 			out["owned_gear"] = owned_c
 			out["equipped_gear"] = is_eq_c
-			out["desc"] = TranslationServer.translate(String(ch.get("desc_key", "")))
+			var c_desc: String = CharmDatabase.desc_text(id).replace("\u2013", "-")
+			var c_origin: String = CharmDatabase.origin_text(id).replace("\u2013", "-")
+			out["desc"] = ("%s\nAsal: %s" % [c_desc, c_origin]) if not c_origin.is_empty() else c_desc
+			if ch.is_empty():
+				out["desc"] = ""
 			if is_eq_c:
 				out["delta_sign"] = 0
 				out["delta_text"] = "Terpasang · %s" % summ
@@ -198,7 +215,16 @@ static func inspect_info_for_entry(id: StringName, gs: GameStateStore) -> Dictio
 			var cat_lbl: String = "Habis Pakai" if it.category == "consumable" else "Bahan"
 			out["kind_label"] = "%s · Tas: %d" % [cat_lbl, cnt]
 			out["owned_count"] = cnt
-			out["desc"] = TranslationServer.translate(it.description_key)
+			var item_desc: String = String(TranslationServer.translate(it.description_key)).replace("\u2013", "-")
+			var meal: Dictionary = _cooking_meal_for_item(id)
+			if not meal.is_empty():
+				var m_origin: String = CookingDatabase.origin_for(meal).replace("\u2013", "-")
+				var m_note: String = CookingDatabase.flavor_note_for(meal).replace("\u2013", "-")
+				if not m_origin.is_empty():
+					item_desc = "%s\nAsal: %s" % [item_desc, m_origin]
+				if not m_note.is_empty():
+					item_desc = "%s\n%s" % [item_desc, m_note]
+			out["desc"] = item_desc
 			var effs: PackedStringArray = PackedStringArray()
 			if it.heal_amount > 0:
 				effs.append("+%d HP" % it.heal_amount)
@@ -209,6 +235,287 @@ static func inspect_info_for_entry(id: StringName, gs: GameStateStore) -> Dictio
 			out["delta_text"] = " · ".join(effs) if not effs.is_empty() else "Bahan kerajinan / tempa"
 			out["delta_sign"] = 1 if not effs.is_empty() else 0
 	return out
+
+
+## Mencari entri CookingDatabase untuk ID resep langsung atau padanan makanan toko.
+static func _cooking_meal_for_item(id: StringName) -> Dictionary:
+	var direct: Dictionary = CookingDatabase.get_meal(id)
+	if not direct.is_empty():
+		return direct
+	if id == &"grilled_fish":
+		return CookingDatabase.get_meal(&"honey_fish")
+	return {}
+
+
+## Katalog ringkas bawaan untuk toko 4 desa baru, Akademi Lumina, & Pasar Agung Ibu Kota.
+static func default_catalog_for_shop(shop_id: StringName) -> Array[StringName]:
+	match shop_id:
+		&"desa_pertanian_shop":
+			return [&"wheat_sack", &"carrot", &"cabbage", &"bread_mila", &"potion"]
+		&"desa_rempah_shop":
+			return [&"herb", &"potion", &"antidote", &"ether", &"honey"]
+		&"desa_ternak_shop":
+			return [&"wool_fleece", &"pelt", &"bread_mila", &"hi_potion"]
+		&"desa_pesisir_shop":
+			return [&"sea_salt", &"grilled_fish", &"fish", &"antidote"]
+		&"academy_shop":
+			return [&"ether", &"potion", &"antidote", &"herb"]
+		&"capital_market":
+			return [&"hi_potion", &"ether", &"nails", &"ore", &"wool_fleece", &"wheat_sack"]
+		_:
+			return []
+
+
+static func _sanitize_ui_text(raw: String) -> String:
+	return raw.replace("\u2013", "-").replace("\u2014", "-")
+
+
+const CANONICAL_BM_FLAGS: PackedStringArray = [
+	"bm1_pajak_ditinjau_istana",
+	"bm1_kuota_kompromi_aktif",
+	"bm1_jalur_pangan_terbuka",
+	"bm2_kontrak_galih_aktif",
+	"bm2_jalur_tikus_disegel",
+	"bm2_peti_bertanda_dilacak",
+	"bm3_ekologi_pulih_keras",
+	"bm3_manifes_timur_terbuka",
+	"bm_nota_widya_diam",
+	"bm_nota_bratasena_buka",
+	"bm_buku_publikasi_terbuka",
+	"bm_buku_protokol_terkendali",
+	"bm_sendaru_reformasi_cakra",
+	"bm_sendaru_pasokan_gandewa",
+]
+
+
+static func _has_any_bm_flag(flags: Dictionary) -> bool:
+	if flags.is_empty():
+		return false
+	for fk: String in CANONICAL_BM_FLAGS:
+		if bool(flags.get(fk, false)):
+			return true
+	for cfk: String in CaravanTradeDatabase.BRANCH_BULLETIN_ORDER:
+		if bool(flags.get(cfk, false)):
+			return true
+	return bool(flags.get("bm3_serikat_warehouse_leaked", false))
+
+
+static func _guild_tax_mult_for(gs: GameStateStore) -> float:
+	if gs == null:
+		return WorldEconomySim.KPASAR_GUILD_TAX_MULT
+	if gs.economy_sim != null:
+		return gs.economy_sim.narrative_guild_tax_mult(gs.flags)
+	var tmp_econ: WorldEconomySim = WorldEconomySim.new()
+	return tmp_econ.narrative_guild_tax_mult(gs.flags)
+
+
+static func _branch_shop_mood_text(
+	shop_id: StringName,
+	title_key: String,
+	gs: GameStateStore,
+	flags: Dictionary
+) -> String:
+	if shop_id == &"city_auction":
+		return ""
+	var tax_mult: float = _guild_tax_mult_for(gs)
+	if shop_id in [&"city_market", &"city_shop", &"kpasar_shop", &"kpasar_market"] or title_key in ["ui_shop_city", "ui_shop_city_market"]:
+		if tax_mult >= 0.94:
+			if bool(flags.get("bm3_manifes_timur_terbuka", false)):
+				return "Pasar Kota: monopoli gudang Serikat terbongkar bersama manifes timur; pungutan Serikat melonggar jadi -5% dan stok pangan kembali mengalir ke lapak."
+			if bool(flags.get("bm2_peti_bertanda_dilacak", false)):
+				return "Pasar Kota: monopoli kuota bayangan terbongkar dari peti bertanda; pungutan Serikat melonggar jadi -5% meski kuli pasar tetap waspada."
+			if bool(flags.get("bm_nota_bratasena_buka", false)):
+				return "Pasar Kota: Kapten Bratasena membuka temuan cap ganda secara terbuka; pemeriksaan gerbang makin ketat namun transparan, dan pungutan Serikat melonggar jadi -5%."
+			return "Pasar Kota: monopoli gudang Serikat terbongkar; pungutan Serikat melonggar jadi -5% bagi pedagang lokal."
+		if bool(flags.get("bm1_jalur_pangan_terbuka", false)):
+			return "Pasar Kota: Serikat memperketat razia surat muat dan pungutan -10% setelah karung gandum barat mengalir langsung ke Kota Bawah."
+		if bool(flags.get("bm1_kuota_kompromi_aktif", false)):
+			return "Pasar Kota: kuota kompromi Dewan dan Serikat menenangkan harga tepung, sementara pungutan Serikat tetap -10%."
+		if bool(flags.get("bm1_pajak_ditinjau_istana", false)):
+			return "Pasar Kota: audit pajak Istana memaksa gudang Serikat membuka timbangan gandum, walau antrean gerbang sempat menahan stok."
+		if bool(flags.get("bm3_ekologi_pulih_keras", false)):
+			return "Pasar Kota: herba dan ikan teluk kembali segar di lapak, namun balasan makelar membuat harga botol kaca dan perkakas impor naik."
+		if bool(flags.get("bm2_jalur_tikus_disegel", false)):
+			return "Pasar Kota: jalur gelap timur disegel garnisun, mengalihkan transaksi ke barang resmi di bawah cap Serikat."
+		if bool(flags.get("bm2_kontrak_galih_aktif", false)):
+			return "Pasar Kota: wol dan perkakas desa masuk normal lewat kontrak resmi Galih yang tercatat di loket kafilah."
+		if bool(flags.get("bm_nota_bratasena_buka", false)):
+			return "Pasar Kota: Kapten Bratasena membuka temuan cap ganda secara terbuka; pemeriksaan gerbang makin ketat namun transparan, sementara pembekuan pinjaman Serikat menahan stok gandum dengan pungutan tetap -10%."
+		if bool(flags.get("bm_nota_widya_diam", false)):
+			return "Pasar Kota: audit diam-diam Wakil Dewan Widya mengoreksi kontrak pengadaan dan menjaga subsidi gandum tanpa kegaduhan, walau pedagang mengeluhkan pemeriksaan pembukuan senyap dan stok bijih yang mengetat."
+		if bool(flags.get("bm_buku_publikasi_terbuka", false)):
+			return "Pasar Kota: data lumut lumen dan mutu perairan beredar terbuka dari Akademi Cahaya dan Nimas; pembeli makin teliti memilih ramuan, rempah, dan garam di lapak."
+		if bool(flags.get("bm_sendaru_pasokan_gandewa", false)):
+			return "Pasar Kota: pengadaan darurat Benteng Sendaru dari Panglima Gandewa menaikkan permintaan logistik besi, ransum, dan ternak sehingga stok eceran terasa lebih ketat."
+		return ""
+	if shop_id == &"city_smith" or title_key == "ui_shop_city_smith":
+		if tax_mult >= 0.94:
+			if bool(flags.get("bm_nota_bratasena_buka", false)) and not bool(flags.get("bm3_manifes_timur_terbuka", false)) and not bool(flags.get("bm2_peti_bertanda_dilacak", false)) and not bool(flags.get("bm3_serikat_warehouse_leaked", false)):
+				return "Pandai besi kota: temuan cap ganda Kapten Bratasena membuat pemeriksaan bijih di gerbang makin ketat namun transparan, dan pungutan pasar melonggar jadi -5%."
+			return "Pandai besi kota: monopoli izin bijih Serikat melemah dan pungutan pasar melonggar jadi -5% sejak catatan gudang terbongkar."
+		if bool(flags.get("bm3_ekologi_pulih_keras", false)):
+			return "Pandai besi kota: pasokan baja timur tersendat akibat balasan makelar, namun tungku tetap menempa perkakas desa."
+		if bool(flags.get("bm_nota_bratasena_buka", false)):
+			return "Pandai besi kota: Kapten Bratasena membuka temuan cap ganda secara terbuka; pemeriksaan bijih di gerbang makin ketat namun lebih transparan bagi bengkel lokal."
+		if bool(flags.get("bm_nota_widya_diam", false)):
+			return "Pandai besi kota: audit diam-diam Wakil Dewan Widya mengoreksi kontrak pengadaan tanpa kegaduhan pasar, namun pemeriksaan pembukuan senyap membuat pasokan bijih sempat mengetat."
+		if bool(flags.get("bm_sendaru_pasokan_gandewa", false)):
+			return "Pandai besi kota: pengadaan darurat Benteng Sendaru dari Panglima Gandewa menaikkan permintaan logistik besi, paku, dan perkakas tempur di tungku kota."
+		return ""
+	if shop_id in [&"village_market", &"village_shop"] or title_key == "ui_shop_village":
+		if bool(flags.get("bm2_kontrak_galih_aktif", false)):
+			return "Kios Bu Sari: stok garam dan perkakas pulih lewat kontrak terbatas Galih tanpa lonjakan harga, walau kusir mewaspadai pengumpul liar di tepi hutan."
+		if bool(flags.get("bm2_jalur_tikus_disegel", false)):
+			return "Kios Bu Sari: jalan raya makin aman sejak jalur tikus disegel, namun denda kontrak Galih membuat modal belanja kios sempat menyempit."
+		if bool(flags.get("bm2_peti_bertanda_dilacak", false)):
+			return "Kios Bu Sari: gerobak malam tak berbendera berkurang sejak peti bertanda dilacak, pasokan desa kembali tertib."
+		if bool(flags.get("bm_nota_bratasena_buka", false)):
+			return "Kios Bu Sari: gerobak dagang menuju desa membawa surat muat lebih jelas sejak Kapten Bratasena membuka temuan cap ganda, walau pemeriksaan gerbang kota makin ketat."
+		return ""
+	if shop_id == &"night_market" or title_key == "ui_shop_night":
+		if bool(flags.get("bm1_jalur_pangan_terbuka", false)):
+			return "Kota Bawah: jalur pangan langsung dari Lumbung Barat mengisi Dapur Umum tanpa potong Serikat; suasana pasar malam terasa lebih lega."
+		if bool(flags.get("bm1_pajak_ditinjau_istana", false)):
+			return "Kota Bawah: pemeriksaan gerbang selama audit pajak Istana menahan kiriman gandum informal ke lorong selatan."
+		if bool(flags.get("bm1_kuota_kompromi_aktif", false)):
+			return "Kota Bawah: jatah tepung kuota kompromi masuk teratur, meski warga lorong tetap berhemat menghadapi harga pasar atas."
+		if bool(flags.get("bm2_jalur_tikus_disegel", false)):
+			return "Kota Bawah: makelar gelap di pojok Pasar Malam menghilang sejak Kapten Bratasena menyegel jalan tikus timur."
+		if bool(flags.get("bm2_peti_bertanda_dilacak", false)):
+			return "Kota Bawah: preman makelar sempat memicu ketegangan di lorong, namun warga kini tahu arah larinya bijih yang ditahan."
+		if bool(flags.get("bm3_manifes_timur_terbuka", false)):
+			return "Kota Bawah: buruh lorong selatan ikut membongkar gudang timbunan Serikat; lentera pasar malam menyala lebih mantap."
+		if bool(flags.get("bm3_ekologi_pulih_keras", false)):
+			return "Kota Bawah: botol kaca ramuan sedang dihemat di klinik lorong, tetapi herba segar dari Desa Rempah jauh lebih manjur."
+		if bool(flags.get("bm_sendaru_reformasi_cakra", false)):
+			return "Kota Bawah: reformasi kuota sukarela Pangeran Cakra meringankan beban pasokan gandum dan daging dari lumbung desa sehingga pasar malam terasa lebih lega."
+		return ""
+	if shop_id == &"desa_pertanian_shop":
+		if bool(flags.get("bm1_pajak_ditinjau_istana", false)):
+			return "Lumbung Desa Pertanian: penangguhan denda pajak Istana melonggarkan stok kayu dan paku perbaikan lumbung sebelum kafilah gandum berangkat."
+		if bool(flags.get("bm1_jalur_pangan_terbuka", false)):
+			return "Lumbung Desa Pertanian: karung gandum dibagi langsung ke lorong Kota Bawah bersama Bu Prapti dan Kang Jati dengan pengawalan bergilir."
+		if bool(flags.get("bm1_kuota_kompromi_aktif", false)):
+			return "Lumbung Desa Pertanian: kuota kompromi gandum terpenuhi tepat waktu agar denda dicabut, meski kas petani masih tipis."
+		if bool(flags.get("bm_sendaru_reformasi_cakra", false)):
+			return "Lumbung Desa Pertanian: reformasi kuota sukarela Pangeran Cakra meringankan beban pasokan gandum dari lumbung desa dan menjaga tenaga panen tetap utuh."
+		if bool(flags.get("bm_sendaru_pasokan_gandewa", false)):
+			return "Lumbung Desa Pertanian: pengadaan darurat Benteng Sendaru dari Panglima Gandewa menyerap banyak karung gandum dan ransum sehingga stok lumbung menipis."
+		return ""
+	if shop_id == &"desa_rempah_shop":
+		if bool(flags.get("bm3_ekologi_pulih_keras", false)):
+			return "Lapak Desa Rempah: kebun berundak Nimas pulih cepat dengan herba segar, meski putusnya botol kaca membuat peramu memakai ulang botol warga."
+		if bool(flags.get("bm3_manifes_timur_terbuka", false)):
+			return "Lapak Desa Rempah: pasokan botol kaca tetap mengalir, namun pemulihan lereng herba berjalan lebih lambat sehingga giliran petik dibatasi."
+		if bool(flags.get("bm_buku_publikasi_terbuka", false)):
+			return "Lapak Desa Rempah: data lumut lumen dan mutu perairan beredar terbuka dari Akademi Cahaya dan Nimas; pembeli makin teliti memilih rempah dan ramuan."
+		if bool(flags.get("bm_buku_protokol_terkendali", false)):
+			return "Lapak Desa Rempah: protokol distribusi tenang Rektor Seno menjaga stok obat, herba, dan salep stabil tanpa lonjakan panik."
+		return ""
+	if shop_id == &"desa_ternak_shop":
+		if bool(flags.get("bm2_kontrak_galih_aktif", false)):
+			return "Lapak Desa Ternak: kandang kuda Juragan Mahesa luput dari penyitaan berkat kontrak Galih; kiriman wol dan kulit pelana kembali penuh."
+		if bool(flags.get("bm2_jalur_tikus_disegel", false)):
+			return "Lapak Desa Ternak: audit surat jalan berlapis usai penyegelan jalur tikus membuat stok garam pakan dan kiriman wol sempat melambat."
+		if bool(flags.get("bm2_peti_bertanda_dilacak", false)):
+			return "Lapak Desa Ternak: gerobak malam tak berbendera berkurang sejak peti bertanda dilacak hingga Ibu Kota."
+		if bool(flags.get("bm_sendaru_reformasi_cakra", false)):
+			return "Lapak Desa Ternak: reformasi kuota sukarela Pangeran Cakra meringankan beban pasokan daging dan ternak dari desa sehingga stok wol serta kiriman kandang pulih."
+		if bool(flags.get("bm_sendaru_pasokan_gandewa", false)):
+			return "Lapak Desa Ternak: pengadaan darurat Benteng Sendaru dari Panglima Gandewa menaikkan permintaan logistik ternak, daging, dan wol hangat dari kandang timur."
+		return ""
+	if shop_id == &"desa_pesisir_shop":
+		if bool(flags.get("bm3_manifes_timur_terbuka", false)):
+			return "Dermaga Desa Pesisir: kayu tambal perahu dan obat tiba bersama manifes timur; dagang garam dan ikan asap ramai meski dermaga dijaga ketat."
+		if bool(flags.get("bm3_ekologi_pulih_keras", false)):
+			return "Dermaga Desa Pesisir: air teluk berangsur jernih dan ikan asap melimpah, tetapi penutupan palang selatan menipiskan kayu perbaikan perahu."
+		if bool(flags.get("bm_buku_publikasi_terbuka", false)):
+			return "Dermaga Desa Pesisir: data lumut lumen dan mutu perairan beredar terbuka dari Akademi Cahaya dan Nimas; pembeli makin teliti memeriksa garam dan hasil tangkapan."
+		return ""
+	if shop_id == &"academy_shop":
+		if bool(flags.get("bm3_ekologi_pulih_keras", false)):
+			return "Koperasi Akademi Lumina: mutu lumut lumen dan herba meningkat tajam, namun stok botol kaca dan obat impor harus dihemat."
+		if bool(flags.get("bm3_manifes_timur_terbuka", false)):
+			return "Koperasi Akademi Lumina: salinan manifes Benua Timur dipelajari peneliti sambil menjaga pasokan obat lapangan tetap stabil."
+		if bool(flags.get("bm_buku_publikasi_terbuka", false)):
+			return "Koperasi Akademi Lumina: data lumut lumen dan mutu perairan beredar terbuka dari Akademi Cahaya dan Nimas; pembeli makin teliti memilih ramuan dan rempah."
+		if bool(flags.get("bm_buku_protokol_terkendali", false)):
+			return "Koperasi Akademi Lumina: protokol distribusi tenang Rektor Seno menjaga stok obat, eter, dan salep stabil tanpa lonjakan panik."
+		return ""
+	if shop_id == &"capital_market":
+		if bool(flags.get("bm3_manifes_timur_terbuka", false)):
+			return "Pasar Agung Ibu Kota: pertukaran garam, kayu, dan obat timur berjalan terbuka sementara Serikat terpaksa membuka sebagian pembukuan gudang."
+		if bool(flags.get("bm2_peti_bertanda_dilacak", false)):
+			return "Pasar Agung Ibu Kota: neraca logistik istana disorot ketat sejak peti bertanda terungkap; pengadaan wol dan bijih dicatat ulang."
+		if bool(flags.get("bm1_pajak_ditinjau_istana", false)):
+			return "Pasar Agung Ibu Kota: perbendaharaan menahan potongan cukai lama Lumbung Barat selama pemeriksaan timbangan karung gandum."
+		if bool(flags.get("bm3_ekologi_pulih_keras", false)):
+			return "Pasar Agung Ibu Kota: gudang menahan sebagian jatah baja halus dan obat timur menyusul penutupan pengapalan kristal di selatan."
+		if bool(flags.get("bm_nota_widya_diam", false)):
+			return "Pasar Agung Ibu Kota: audit diam-diam Wakil Dewan Widya mengoreksi kontrak pengadaan tanpa kegaduhan pasar, meski pedagang mengeluhkan pemeriksaan pembukuan senyap."
+		if bool(flags.get("bm_nota_bratasena_buka", false)):
+			return "Pasar Agung Ibu Kota: Kapten Bratasena membuka temuan cap ganda secara terbuka; pemeriksaan muatan gerbang makin ketat namun lebih transparan."
+		if bool(flags.get("bm_buku_protokol_terkendali", false)):
+			return "Pasar Agung Ibu Kota: protokol distribusi tenang Rektor Seno menjaga stok obat dan salep di lapak Ibu Kota stabil tanpa lonjakan panik."
+		if bool(flags.get("bm_sendaru_reformasi_cakra", false)):
+			return "Pasar Agung Ibu Kota: reformasi kuota sukarela Pangeran Cakra meringankan beban pasokan gandum dan daging dari lumbung desa ke gudang Ibu Kota."
+		if bool(flags.get("bm_sendaru_pasokan_gandewa", false)):
+			return "Pasar Agung Ibu Kota: pengadaan darurat Benteng Sendaru dari Panglima Gandewa menaikkan permintaan logistik besi, paku, ransum, dan ternak."
+		return ""
+	if shop_id == &"meadow_shop" or title_key == "ui_shop_meadow":
+		if bool(flags.get("bm1_pajak_ditinjau_istana", false)):
+			return "Padang Angin: pelataran kincir Pak Joko menampung antrean gerobak gandum barat yang menunggu giliran pemeriksaan surat jalan."
+		return ""
+	return ""
+
+
+## Catatan suasana singkat per lapak, mengikuti wilayah & progres dunia. Kosong bila tidak ada.
+static func shop_mood_text(shop_id: StringName, title_key: String, gs: GameStateStore) -> String:
+	if shop_id == &"city_auction":
+		return ""
+	var flags: Dictionary = gs.flags if gs != null else {}
+	if _has_any_bm_flag(flags):
+		var bm_mood: String = _branch_shop_mood_text(shop_id, title_key, gs, flags)
+		if not bm_mood.is_empty():
+			return _sanitize_ui_text(bm_mood)
+	var road_safe: bool = bool(flags.get("boss_slaver_captain", false)) or bool(flags.get("supply_road_recovered", false))
+	if shop_id in [&"village_market", &"village_shop"] or title_key == "ui_shop_village":
+		if road_safe:
+			return "Kios Bu Sari: stok pulih sejak jalan selatan aman, gerobak dari kota kembali rutin singgah."
+		return "Kios Bu Sari: rak masih tipis, gerobak dagang jarang berani lewat jalan selatan."
+	if shop_id == &"village_smith" or title_key == "ui_shop_smith":
+		if road_safe:
+			return "Bengkel Pak Besi: sejak serbuan malam itu, warga antre menambal tombak ronda dan engsel pagar."
+		return "Bengkel Pak Besi: bara tungku menyala sejak subuh, palu menempa mata cangkul warga."
+	if shop_id in [&"city_market", &"city_shop"] or title_key in ["ui_shop_city", "ui_shop_city_market"]:
+		if bool(flags.get("boss_kryos", false)) or bool(flags.get("snow_braziers_blessed", false)):
+			return "Pasar Kota: bijih dari utara masuk lagi, tapi cap Serikat Dagang tetap menentukan harga."
+		return "Pasar Kota: cap Serikat Dagang menempel di tiap peti, pedagang kecil berbisik soal gandum yang ditahan."
+	if shop_id == &"city_smith" or title_key == "ui_shop_city_smith":
+		return "Pandai besi kota: bajanya bagus, tapi setiap karung bijih harus lewat izin Serikat."
+	if shop_id == &"mercenary_bounty":
+		if gs != null and int(gs.get_flag(&"bounties_completed", 0)) >= 3:
+			return "Balai Pemburu Tapak Senja: Ketua Baskara mencatat setiap kontrak tuntas, papan tak pernah sepi."
+		return "Balai Pemburu Tapak Senja: papan kontrak penuh, monster kian gelisah sejak kristal meredup."
+	if shop_id == &"meadow_shop" or title_key == "ui_shop_meadow":
+		if bool(flags.get("meadow_chimes_harmonized", false)) or bool(flags.get("meadow_darma_heard", false)):
+			return "Padang Angin: lonceng angin kembali selaras, kafilah mau singgah lagi di dekat kincir."
+		return "Padang Angin: kincir Pak Joko berderit pelan, pajak kincir terus naik dan kafilah jarang singgah."
+	if shop_id == &"night_market" or title_key == "ui_shop_night":
+		return "Kota Bawah: lentera redup, barang datang dan pergi tanpa banyak pertanyaan."
+	if shop_id == &"desa_pertanian_shop":
+		return "Lumbung Desa Pertanian: gandum, wortel, dan kol segar baru dipanen dari ladang barat."
+	if shop_id == &"desa_rempah_shop":
+		return "Lapak Desa Rempah: aroma herba kering dan madu hutan memenuhi rak kayu."
+	if shop_id == &"desa_ternak_shop":
+		return "Lapak Desa Ternak: gulungan wol bersih dan kulit olahan siap dibawa kafilah."
+	if shop_id == &"desa_pesisir_shop":
+		return "Dermaga Desa Pesisir: garam laut dan ikan bakar masih hangat dari tungku pantai."
+	if shop_id == &"academy_shop":
+		return "Koperasi Akademi Lumina: stok eter dan herba murni disiapkan bagi para murid sihir."
+	if shop_id == &"capital_market":
+		return "Pasar Agung Ibu Kota: pusat pertemuan barang dagang dari seluruh penjuru Benua Lumina."
+	return ""
 
 
 ## Memformat ringkasan harga beli, diskon Hari Pasar/Lelang, hadiah kontrak, atau nilai jual.
@@ -230,12 +537,20 @@ static func format_price_summary(mode: String, eff_price: int, base_price: int, 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
+	if backdrop != null:
+		backdrop.color = BACKDROP_COLOR
 	if scroll_box != null:
 		scroll_box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	close_btn.tooltip_text = tr("ui_close")
 	tab_buy.text = tr("ui_shop_buy")
 	tab_sell.text = tr("ui_shop_sell")
+	tab_buy.focus_mode = Control.FOCUS_ALL
+	tab_sell.focus_mode = Control.FOCUS_ALL
+	inspect_action_btn.focus_mode = Control.FOCUS_ALL
+	close_btn.focus_mode = Control.FOCUS_ALL
+	_setup_close_button_feedback()
 	_build_compact_styles()
+	_wrap_inspect_desc_in_scroll()
 	GrimoireOrnaments.attach_panel_vines(root_panel, panel, true)
 
 	close_btn.pressed.connect(_close)
@@ -251,11 +566,46 @@ func _exit_tree() -> void:
 		_open_tween.kill()
 		_open_tween = null
 	_disconnect_if_connected(close_btn.pressed, _close)
+	_disconnect_if_connected(close_btn.mouse_entered, _refresh_close_btn_visual)
+	_disconnect_if_connected(close_btn.mouse_exited, _refresh_close_btn_visual)
+	_disconnect_if_connected(close_btn.focus_entered, _refresh_close_btn_visual)
+	_disconnect_if_connected(close_btn.focus_exited, _refresh_close_btn_visual)
+	_disconnect_if_connected(close_btn.button_down, _refresh_close_btn_visual)
+	_disconnect_if_connected(close_btn.button_up, _refresh_close_btn_visual)
 	_disconnect_if_connected(tab_buy.pressed, _on_buy_tab_pressed)
 	_disconnect_if_connected(tab_sell.pressed, _on_sell_tab_pressed)
 	_disconnect_if_connected(inspect_action_btn.pressed, _activate_selected_row)
 	if EventsBus.ref != null:
 		_disconnect_if_connected(EventsBus.ref.shop_requested, _on_shop_requested)
+
+
+func _setup_close_button_feedback() -> void:
+	if close_btn == null:
+		return
+	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	close_btn.mouse_entered.connect(_refresh_close_btn_visual)
+	close_btn.mouse_exited.connect(_refresh_close_btn_visual)
+	close_btn.focus_entered.connect(_refresh_close_btn_visual)
+	close_btn.focus_exited.connect(_refresh_close_btn_visual)
+	close_btn.button_down.connect(_refresh_close_btn_visual)
+	close_btn.button_up.connect(_refresh_close_btn_visual)
+	_refresh_close_btn_visual()
+
+
+func _refresh_close_btn_visual() -> void:
+	if close_btn == null:
+		return
+	close_btn.pivot_offset = Vector2.ZERO
+	close_btn.pivot_offset_ratio = Vector2(0.5, 0.5)
+	if close_btn.button_pressed:
+		close_btn.modulate = Color(0.86, 0.82, 0.78, 1.0)
+		close_btn.scale = Vector2(0.92, 0.92)
+	elif close_btn.is_hovered() or close_btn.has_focus():
+		close_btn.modulate = Color(1.14, 1.10, 1.04, 1.0)
+		close_btn.scale = Vector2(1.06, 1.06)
+	else:
+		close_btn.modulate = Color.WHITE
+		close_btn.scale = Vector2.ONE
 
 
 func _disconnect_if_connected(sig: Signal, cb: Callable) -> void:
@@ -286,6 +636,36 @@ func _build_compact_styles() -> void:
 			inspect_action_btn.add_theme_stylebox_override(st, dup_pri)
 
 
+## Membungkus InspectDesc dalam ScrollContainer agar asal-usul jimat/makanan tidak terpotong di 480x270.
+func _wrap_inspect_desc_in_scroll() -> void:
+	if inspect_desc == null or _inspect_desc_scroll != null:
+		return
+	var parent_box: Node = inspect_desc.get_parent()
+	if parent_box == null or parent_box is ScrollContainer:
+		return
+	var idx: int = inspect_desc.get_index()
+	var sc: ScrollContainer = ScrollContainer.new()
+	sc.name = "InspectDescScroll"
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	sc.follow_focus = false
+	parent_box.remove_child(inspect_desc)
+	parent_box.add_child(sc)
+	parent_box.move_child(sc, idx)
+	sc.add_child(inspect_desc)
+	inspect_desc.owner = self
+	inspect_desc.unique_name_in_owner = true
+	inspect_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inspect_desc.size_flags_vertical = Control.SIZE_FILL
+	inspect_desc.clip_text = false
+	inspect_desc.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	inspect_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	inspect_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_inspect_desc_scroll = sc
+
+
 func _make_card_style(variation: String) -> StyleBox:
 	var base_sb: StyleBox = get_theme_stylebox("panel", variation)
 	if base_sb == null:
@@ -305,17 +685,50 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_close()
 		return
+	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if event.is_action_pressed(&"ui_focus_next"):
+		get_viewport().set_input_as_handled()
+		_step_zone_focus(1)
+		return
+	if event.is_action_pressed(&"ui_focus_prev"):
+		get_viewport().set_input_as_handled()
+		_step_zone_focus(-1)
+		return
+	if event.is_action_pressed(&"ui_left"):
+		get_viewport().set_input_as_handled()
+		_follow_focus_neighbor(focused, SIDE_LEFT)
+		return
+	if event.is_action_pressed(&"ui_right"):
+		get_viewport().set_input_as_handled()
+		_follow_focus_neighbor(focused, SIDE_RIGHT)
+		return
 	if event.is_action_pressed(&"ui_up"):
 		get_viewport().set_input_as_handled()
-		_move_selection(-1)
+		if focused == tab_buy or focused == tab_sell or focused == close_btn or focused == inspect_action_btn:
+			_follow_focus_neighbor(focused, SIDE_TOP)
+		elif not _row_entries.is_empty() and _selected_idx == 0 and _is_row_button(focused):
+			var active_tab: Button = tab_buy if _mode == "buy" else tab_sell
+			_grab_focus_safe(active_tab)
+		else:
+			_move_selection(-1)
 		return
 	if event.is_action_pressed(&"ui_down"):
 		get_viewport().set_input_as_handled()
-		_move_selection(1)
+		if focused == tab_buy or focused == tab_sell or focused == close_btn or focused == inspect_action_btn:
+			_follow_focus_neighbor(focused, SIDE_BOTTOM)
+		else:
+			_move_selection(1)
 		return
 	if event.is_action_pressed(&"ui_accept"):
 		get_viewport().set_input_as_handled()
-		_activate_selected_row()
+		if focused == tab_buy:
+			_on_buy_tab_pressed()
+		elif focused == tab_sell:
+			_on_sell_tab_pressed()
+		elif focused == close_btn:
+			_close()
+		else:
+			_activate_selected_row()
 		return
 	if event is InputEventKey:
 		var kev: InputEventKey = event as InputEventKey
@@ -360,26 +773,83 @@ func _can_open_modal() -> bool:
 		var ts: CanvasItem = ui_layer.get_node_or_null(^"TitleScreen") as CanvasItem
 		if ts != null and ts.visible:
 			return false
+		var sm: Node = ui_layer.get_node_or_null(^"StoryManager")
+		if sm != null:
+			var cm: CanvasItem = sm.get(&"_choice_modal") as CanvasItem
+			if cm != null and cm.visible:
+				return false
 	return true
 
 
+func _resolve_shop_title(shop_id: StringName, title_key: String) -> String:
+	var raw: String = title_key.strip_edges()
+	if not raw.is_empty():
+		var translated: String = tr(raw)
+		if translated != raw or not raw.contains("_"):
+			return translated
+	match shop_id:
+		&"village_market", &"village_shop":
+			return tr("ui_shop_village")
+		&"village_smith":
+			return tr("ui_shop_smith")
+		&"city_market", &"city_shop":
+			return tr("ui_shop_city")
+		&"city_smith":
+			return "Pandai Besi Kota Lumina"
+		&"desa_pertanian_shop":
+			return "Lapak Lumbung Pertanian"
+		&"desa_rempah_shop":
+			return "Kedai Herba Desa Rempah"
+		&"desa_ternak_shop":
+			return "Lapak Wol & Susu Desa Ternak"
+		&"desa_pesisir_shop":
+			return "Dermaga Garam Desa Pesisir"
+		&"ibu_kota_shop":
+			return "Bursa Ibu Kota Kerajaan"
+		_:
+			return "Toko & Perdagangan"
+
+
+func open_shop(shop_id: StringName, title_key: String, item_ids: Array[StringName] = []) -> void:
+	_on_shop_requested(shop_id, title_key, item_ids)
+
+
 func _on_shop_requested(shop_id: StringName, title_key: String, item_ids: Array[StringName]) -> void:
+	if shop_id == &"caravan":
+		var gs_car: GameStateStore = GameStateStore.ref
+		var origin_id: StringName = WorldLayout.id_from_path(gs_car.current_map) if gs_car != null else &"village"
+		if CaravanModal.ref != null and CaravanModal.ref.has_method(&"open_for_origin"):
+			CaravanModal.ref.open_for_origin(origin_id)
+		elif EventsBus.ref != null:
+			EventsBus.ref.caravan_requested.emit(origin_id, "")
+		return
 	if not _can_open_modal():
 		return
 	_shop_id = shop_id
-	title_label.text = tr(title_key)
-	_shop_items = item_ids.duplicate()
+	_shop_title_key = title_key
+	title_label.text = _resolve_shop_title(shop_id, title_key)
+	var def_catalog: Array[StringName] = default_catalog_for_shop(shop_id)
+	if item_ids.is_empty() and not def_catalog.is_empty():
+		_shop_items = def_catalog.duplicate()
+	else:
+		_shop_items = item_ids.duplicate()
+	# Pita Merah Mila adalah peninggalan pribadi (diterima di makam Mila), tidak pernah dijual.
+	_shop_items.erase(&"mila_ribbon")
 	var gs: GameStateStore = GameStateStore.ref
 	if _shop_items.has(&"potion") and not _shop_items.has(&"antidote"):
 		_shop_items.append(&"antidote")
-	if shop_id == &"village_shop" or title_key == "ui_shop_village":
-		if not _shop_items.has(&"mila_ribbon"):
-			_shop_items.append(&"mila_ribbon")
+	if shop_id == &"village_shop" or shop_id == &"village_market" or title_key == "ui_shop_village":
+		for vloc: StringName in [&"wood", &"honey"]:
+			if not _shop_items.has(vloc):
+				_shop_items.append(vloc)
 		if gs != null and (bool(gs.flags.get("boss_slaver_captain", false)) or bool(gs.flags.get("supply_road_recovered", false))):
 			for vid: StringName in [&"hi_potion", &"ether"]:
 				if not _shop_items.has(vid):
 					_shop_items.append(vid)
 	elif (shop_id == &"city_shop" or shop_id == &"city_market" or title_key == "ui_shop_city"):
+		for cloc: StringName in [&"nails", &"ore"]:
+			if not _shop_items.has(cloc):
+				_shop_items.append(cloc)
 		for cid: StringName in [&"wind_ring", &"swamp_amulet"]:
 			if not _shop_items.has(cid):
 				_shop_items.append(cid)
@@ -401,31 +871,47 @@ func _on_shop_requested(shop_id: StringName, title_key: String, item_ids: Array[
 					_shop_items.append(mwid)
 	_mode = "buy"
 	_selected_idx = 0
+	if scroll_box != null:
+		scroll_box.scroll_vertical = 0
+	HitStop.cancel()
 	visible = true
 	var tree: SceneTree = get_tree()
 	if tree != null:
 		tree.paused = true
 	if AudioService.ref != null:
 		AudioService.ref.play_ui_id(&"ui_click")
+	_refresh_close_btn_visual()
 	_rebuild()
-	if DisplayServer.get_name() != "headless" and is_inside_tree():
-		_play_open_tween()
+	_grab_initial_shop_focus()
+	_play_open_tween()
 
 
 func _play_open_tween() -> void:
 	if _open_tween != null and _open_tween.is_valid():
 		_open_tween.kill()
+		_open_tween = null
 	if root_panel == null:
 		return
-	var sz: Vector2 = root_panel.size if root_panel.size.x > 0.0 else root_panel.custom_minimum_size
-	root_panel.pivot_offset = sz * 0.5
-	root_panel.scale = Vector2(0.95, 0.95)
+	root_panel.pivot_offset = Vector2.ZERO
+	root_panel.pivot_offset_ratio = Vector2(0.5, 0.5)
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		root_panel.scale = Vector2.ONE
+		root_panel.modulate.a = 1.0
+		if backdrop != null:
+			backdrop.modulate.a = 1.0
+		return
+	root_panel.scale = MODAL_OPEN_SCALE
 	root_panel.modulate.a = 0.0
+	if backdrop != null:
+		backdrop.modulate.a = 0.0
 	_open_tween = create_tween()
 	_open_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_open_tween.set_ignore_time_scale(true)
 	_open_tween.set_parallel(true)
-	_open_tween.tween_property(root_panel, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_open_tween.tween_property(root_panel, "modulate:a", 1.0, 0.12)
+	_open_tween.tween_property(root_panel, "scale", Vector2.ONE, MODAL_OPEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_open_tween.tween_property(root_panel, "modulate:a", 1.0, MODAL_OPEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if backdrop != null:
+		_open_tween.tween_property(backdrop, "modulate:a", 1.0, MODAL_OPEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _close() -> void:
@@ -439,6 +925,9 @@ func _close() -> void:
 	if root_panel != null:
 		root_panel.scale = Vector2.ONE
 		root_panel.modulate = Color.WHITE
+	if backdrop != null:
+		backdrop.modulate = Color.WHITE
+	_refresh_close_btn_visual()
 	visible = false
 	var tree: SceneTree = get_tree()
 	if tree != null:
@@ -459,6 +948,7 @@ func _switch_mode(m: String) -> void:
 	_mode = m
 	_selected_idx = 0
 	_rebuild()
+	_grab_initial_shop_focus()
 
 
 func _style_tabs() -> void:
@@ -497,6 +987,24 @@ func _rebuild() -> void:
 		ch.queue_free()
 	_row_entries.clear()
 
+	var econ: Object = _economy_sim(gs)
+	if econ != null and gs != null and econ.has_method(&"set_narrative_flags"):
+		econ.call(&"set_narrative_flags", gs.flags)
+	var reg_id: StringName = _active_region_id(gs)
+	var has_tax_exempt: bool = _has_tax_exemption(gs)
+	if _mode == "buy":
+		var base_mood: String = shop_mood_text(_shop_id, _shop_title_key, gs)
+		var include_tax_note: bool = not base_mood.contains("-5%")
+		var econ_mood: String = _build_economy_mood_note(gs, econ, reg_id, has_tax_exempt, include_tax_note) if is_regular_market_shop() else ""
+		var combined_mood: String = base_mood
+		if not econ_mood.is_empty():
+			combined_mood = ("%s %s" % [base_mood, econ_mood]) if not base_mood.is_empty() else econ_mood
+		_add_mood_header(combined_mood)
+	else:
+		var econ_mood_sell: String = _build_economy_mood_note(gs, econ, reg_id, has_tax_exempt, true) if is_regular_market_shop() else ""
+		if not econ_mood_sell.is_empty():
+			_add_mood_header(econ_mood_sell)
+
 	if _mode == "buy" and gs != null:
 		if _shop_id == &"city_auction":
 			_build_auction_rows(gs)
@@ -505,27 +1013,6 @@ func _rebuild() -> void:
 				_build_bounty_rows(gs)
 			elif _shop_id == &"arena_master":
 				_build_arena_rows(gs)
-			elif _shop_id == &"caravan":
-				var to_city: bool = true
-				if SceneService.ref != null and SceneService.ref.get_current_player() != null:
-					to_city = SceneService.ref.get_current_player().global_position.y > 2200.0
-				var ride_lbl: String = tr("ui_caravan_to_city") if to_city else tr("ui_caravan_to_village")
-				var ride_btn: String = "%s (%d G)" % [tr("ui_caravan_ride_btn"), CARAVAN_FARE]
-				var can_ride: bool = gs.gold >= CARAVAN_FARE
-				var ride_meta: Dictionary = {
-					"kind_label": "Karavan",
-					"price_mode": "buy",
-					"eff_price": CARAVAN_FARE,
-					"base_price": CARAVAN_FARE,
-					"is_discount": false,
-					"can_afford": can_ride,
-					"delta_text": "Pulihkan Stamina & Perjalanan Cepat",
-					"delta_sign": 1,
-					"desc": ride_lbl,
-					"sub": "Tarif cepat antar wilayah",
-					"sub_col": COL_MUTED,
-				}
-				_add_row(&"bread_mila", ride_lbl, ride_btn, not can_ride, func() -> void: _on_caravan_ride(to_city), ride_meta)
 			for id: StringName in _shop_items:
 				var base_p: int = ItemDatabase.buy_price(id)
 				var price: int = effective_buy_price(gs, id)
@@ -534,13 +1021,26 @@ func _rebuild() -> void:
 				var equipped_gear: bool = bool(info.get("equipped_gear", false))
 				var owned_cnt: int = int(info["owned_count"])
 				var sellable: bool = base_p > 0 and price > 0
-				var is_disc: bool = sellable and is_market_discount_active(gs) and price < base_p
-				var can_buy: bool = sellable and (not owned_gear) and gs.gold >= price
+				var is_comm: bool = is_regular_market_shop() and _is_trade_commodity(gs, id)
+				var stock: int = -1
+				var supply_tag: Dictionary = {}
+				if is_comm and econ != null:
+					if econ.has_method(&"get_shop_stock"):
+						stock = int(econ.call(&"get_shop_stock", reg_id, id))
+					if econ.has_method(&"get_supply_tag"):
+						var tag_var: Variant = econ.call(&"get_supply_tag", reg_id, id, gs.flags)
+						if tag_var is Dictionary:
+							supply_tag = tag_var as Dictionary
+				var out_of_stock: bool = is_comm and stock == 0
+				var is_disc: bool = sellable and price < base_p
+				var can_buy: bool = sellable and (not owned_gear) and (not out_of_stock) and gs.gold >= price
 				var btn_txt: String = ""
 				if equipped_gear:
 					btn_txt = tr("ui_equipped")
 				elif owned_gear:
 					btn_txt = tr("ui_owned")
+				elif out_of_stock:
+					btn_txt = "Habis"
 				elif not sellable:
 					btn_txt = "Tidak Dijual"
 				else:
@@ -551,8 +1051,25 @@ func _rebuild() -> void:
 					sub_txt = tr("ui_equipped")
 				elif owned_gear:
 					sub_txt = tr("ui_owned")
+				elif out_of_stock:
+					sub_txt = "Habis hari ini (tunggu kafilah)"
+					sub_col = COL_LOSS
 				elif not sellable:
 					sub_txt = "Tidak dijual di toko"
+				elif is_comm:
+					var tag_lbl: String = str(supply_tag.get("label", supply_tag.get("short", "")))
+					var tag_lvl: int = int(supply_tag.get("level", 0))
+					var tag_disr: bool = bool(supply_tag.get("is_disrupted", false))
+					if stock >= 0:
+						sub_txt = ("Stok %d · %s" % [stock, tag_lbl]) if not tag_lbl.is_empty() else ("Stok %d · Tas: %d" % [stock, owned_cnt])
+					elif not tag_lbl.is_empty():
+						sub_txt = "%s · Tas: %d" % [tag_lbl, owned_cnt]
+					else:
+						sub_txt = "Di tas: %d" % owned_cnt
+					if tag_disr or tag_lvl < 0 or price > base_p:
+						sub_col = COL_LOSS
+					elif is_disc or tag_lvl > 0:
+						sub_col = COL_GAIN
 				elif is_disc:
 					sub_txt = ("-15%% Hari Pasar · Tas: %d" % owned_cnt) if ItemDatabase.get_item(id) != null else "-15% Hari Pasar"
 					sub_col = COL_GAIN
@@ -565,9 +1082,12 @@ func _rebuild() -> void:
 				buy_meta["eff_price"] = price
 				buy_meta["base_price"] = base_p
 				buy_meta["is_discount"] = is_disc
-				buy_meta["can_afford"] = sellable and gs.gold >= price
+				buy_meta["can_afford"] = sellable and (not out_of_stock) and gs.gold >= price
 				buy_meta["sub"] = sub_txt
 				buy_meta["sub_col"] = sub_col
+				if out_of_stock:
+					buy_meta["delta_text"] = "Habis hari ini (tunggu kafilah)"
+					buy_meta["delta_sign"] = -1
 				_add_row(id, ItemDatabase.display_name(id), btn_txt, not can_buy, func() -> void: _on_buy(id), buy_meta)
 	elif gs != null:
 		for k: Variant in gs.inventory.keys():
@@ -575,18 +1095,44 @@ func _rebuild() -> void:
 			if qty <= 0:
 				continue
 			var id: StringName = StringName(str(k))
-			var sp: int = ItemDatabase.sell_price(id)
+			var base_sp: int = ItemDatabase.sell_price(id)
+			var sp: int = effective_sell_price(gs, id)
 			if sp <= 0:
 				continue
 			var s_info: Dictionary = inspect_info_for_entry(id, gs)
 			var sell_meta: Dictionary = s_info.duplicate()
+			var sub_s: String = "Stok: x%d" % qty
+			var sub_s_col: Color = COL_MUTED
+			if is_regular_market_shop() and _is_trade_commodity(gs, id) and econ != null:
+				var stag: Dictionary = {}
+				if econ.has_method(&"get_supply_tag"):
+					var stag_var: Variant = econ.call(&"get_supply_tag", reg_id, id, gs.flags)
+					if stag_var is Dictionary:
+						stag = stag_var as Dictionary
+				var stag_lbl: String = str(stag.get("label", stag.get("short", "")))
+				var stag_lvl: int = int(stag.get("level", 0))
+				var stag_disr: bool = bool(stag.get("is_disrupted", false))
+				var rem_quota: int = int(econ.call(&"get_remaining_bonus_quota", reg_id, id)) if econ.has_method(&"get_remaining_bonus_quota") else 0
+				if stag_disr or stag_lvl < 0 or sp > base_sp:
+					var lead_lbl: String = stag_lbl if not stag_lbl.is_empty() else "Mendesak"
+					sub_s = "%s · Kuota bonus %d/4" % [lead_lbl, rem_quota]
+					sub_s_col = COL_GAIN
+				elif not stag_lbl.is_empty():
+					sub_s = "%s · Tas: x%d" % [stag_lbl, qty]
+					sub_s_col = COL_LOSS if sp < base_sp else COL_MUTED
+				if reg_id == &"kpasar" and has_tax_exempt:
+					sub_s = "%s · Bebas Pungutan" % sub_s
+					sub_s_col = COL_GAIN
+				elif reg_id == &"kpasar" and _guild_tax_mult_for(gs) >= 0.94:
+					sub_s = "%s · Pungutan -5%%" % sub_s
+					sub_s_col = COL_GAIN
 			sell_meta["price_mode"] = "sell"
 			sell_meta["eff_price"] = sp
-			sell_meta["base_price"] = sp
+			sell_meta["base_price"] = base_sp
 			sell_meta["is_discount"] = false
 			sell_meta["can_afford"] = true
-			sell_meta["sub"] = "Stok: x%d" % qty
-			sell_meta["sub_col"] = COL_MUTED
+			sell_meta["sub"] = sub_s
+			sell_meta["sub_col"] = sub_s_col
 			_add_row(id, "%s x%d" % [ItemDatabase.display_name(id), qty], "%s (+%d G)" % [tr("ui_shop_sell"), sp], false, func() -> void: _on_sell(id), sell_meta)
 
 	if _row_entries.is_empty():
@@ -595,18 +1141,38 @@ func _rebuild() -> void:
 	else:
 		_selected_idx = clampi(_selected_idx, 0, _row_entries.size() - 1)
 		_select_row(_selected_idx, false)
+	_wire_shop_focus()
+	_restore_focus_after_rebuild()
 
 
 func _auction_cycle(gs: GameStateStore) -> int:
 	return int(floor(gs.play_time_sec / 150.0)) + int(floor(gs.world_hour / 6.0))
 
 
+func _prune_stale_auction_flags(gs: GameStateStore, cur_cyc: int) -> void:
+	if gs == null or gs.flags.is_empty():
+		return
+	var stale_keys: Array[Variant] = []
+	for raw_k: Variant in gs.flags.keys():
+		var ks: String = str(raw_k)
+		if not ks.begins_with("auc_"):
+			continue
+		var parts: PackedStringArray = ks.split("_")
+		if parts.size() >= 3 and parts[1].is_valid_int():
+			var cyc_lama: int = parts[1].to_int()
+			if cyc_lama < cur_cyc - 1:
+				stale_keys.append(raw_k)
+	for sk: Variant in stale_keys:
+		gs.flags.erase(sk)
+
+
 func _build_auction_rows(gs: GameStateStore) -> void:
 	var cyc: int = _auction_cycle(gs)
-	var mat_pool: Array[Array] = [[&"shard", 2], [&"ore", 3], [&"honey", 3]]
+	_prune_stale_auction_flags(gs, cyc)
+	var mat_pool: Array[Array] = [[&"shard", 2], [&"ore", 3], [&"pelt", 3]]
 	var sup_pool: Array[Array] = [[&"hi_potion", 2], [&"ether", 2], [&"grilled_fish", 3]]
-	var wpn_pool: Array[StringName] = [&"crystal_sword", &"battle_axe", &"iron_spear", &"steel_sword"]
-	var arm_pool: Array[StringName] = [&"stone_armor", &"iron_chainmail", &"leather_vest"]
+	var wpn_pool: Array[StringName] = [&"royal_greatsword", &"knight_greatsword", &"wind_longbow", &"hunter_bow", &"archmage_staff", &"academy_staff", &"crystal_sword", &"battle_axe", &"iron_hammer", &"iron_spear", &"steel_sword"]
+	var arm_pool: Array[StringName] = [&"royal_guard_armor", &"knight_plate_armor", &"shadow_archer_armor", &"ranger_archer_armor", &"archmage_lumina_robe", &"academy_mage_robe", &"stone_armor", &"iron_chainmail", &"leather_vest"]
 
 	var m_lot: Array = mat_pool[posmod(cyc, mat_pool.size())]
 	var s_lot: Array = sup_pool[posmod(cyc + 1, sup_pool.size())]
@@ -721,7 +1287,7 @@ func _build_bounty_rows(gs: GameStateStore) -> void:
 		else:
 			var prog: int = clampi(cur_kills - start_val, 0, need)
 			if prog >= need:
-				meta["sub"] = "Selesai (%d/%d) — Siap Klaim!" % [prog, need]
+				meta["sub"] = "Selesai (%d/%d) · Siap Klaim!" % [prog, need]
 				meta["sub_col"] = COL_GAIN
 				meta["desc"] = "Target kontrak %d/%d terpenuhi. Klaim hadiahmu sekarang." % [prog, need]
 				_add_row(icon_id, row_title, "%s (%d/%d)" % [tr("ui_bounty_claim"), prog, need], false, func() -> void: _on_bounty_claim(spec), meta)
@@ -770,9 +1336,9 @@ func _on_bounty_claim(spec: Dictionary) -> void:
 func _build_arena_rows(gs: GameStateStore) -> void:
 	var t4_open: bool = ArenaTrialController.is_tier4_unlocked(gs)
 	var tiers: Array[Dictionary] = [
-		{"tier": 1, "icon": &"steel_sword", "title": tr("ui_arena_row_1"), "unlocked": true, "desc": "2 Pemburu Budak & 1 Pemanah Bandit — Hadiah: 110G · 90 EXP"},
-		{"tier": 2, "icon": &"battle_axe", "title": tr("ui_arena_row_2"), "unlocked": true, "desc": "Pemanah, Golem, & Pemburu — Hadiah: 220G · 180 EXP · +1 Ramuan Besar"},
-		{"tier": 3, "icon": &"crystal_sword", "title": tr("ui_arena_row_3"), "unlocked": true, "desc": "Golem Es, Tengkorak, & Kapten — Hadiah: 380G · 300 EXP · +1 Pecahan Kristal"},
+		{"tier": 1, "icon": &"steel_sword", "title": tr("ui_arena_row_1"), "unlocked": true, "desc": "2 Bandit Penjarah & 1 Bandit Pemanah · Hadiah: 110G · 90 EXP"},
+		{"tier": 2, "icon": &"battle_axe", "title": tr("ui_arena_row_2"), "unlocked": true, "desc": "Bandit Pemanah, Golem, & Bandit · Hadiah: 220G · 180 EXP · +1 Ramuan Besar"},
+		{"tier": 3, "icon": &"crystal_sword", "title": tr("ui_arena_row_3"), "unlocked": true, "desc": "Golem Es, Tengkorak, & Kapten Bandit · Hadiah: 380G · 300 EXP · +1 Pecahan Kristal"},
 		{"tier": 4, "icon": &"shard", "title": tr("ui_arena_row_4"), "unlocked": t4_open, "desc": tr("ui_arena_tier_4_desc") if t4_open else tr("ui_arena_tier_4_locked")},
 	]
 	for t_info: Dictionary in tiers:
@@ -780,6 +1346,20 @@ func _build_arena_rows(gs: GameStateStore) -> void:
 		var is_unlocked: bool = bool(t_info["unlocked"])
 		var title_s: String = str(t_info["title"])
 		var btn_lbl: String = tr("ui_arena_enter_free") if is_unlocked else "Terkunci"
+		var full_day_key: StringName = StringName("arena_daily_full_day_%d" % tier_num)
+		var claimed_full_today: bool = int(gs.get_flag(full_day_key, 0)) == gs.world_day
+		var desc_s: String = str(t_info["desc"])
+		var sub_s: String = "Biaya masuk: Gratis" if is_unlocked else "Selesaikan Kelas Juara / 2 bos"
+		var sub_c: Color = COL_GAIN if is_unlocked else COL_LOSS
+		var delta_s: String = "Hadiah Menang Emas & EXP"
+		if is_unlocked:
+			if claimed_full_today:
+				sub_s = "Hadiah penuh 1x/hari sudah diambil · Ulang 25% emas"
+				sub_c = COL_MUTED
+				delta_s = "Ulang hari ini: 25% emas · EXP penuh"
+				desc_s = "%s\nHadiah penuh berlaku 1x/hari per kelas (percobaan ulang hari ini 25%% emas)." % desc_s
+			else:
+				desc_s = "%s\nHadiah emas penuh berlaku 1x/hari per kelas (percobaan ulang 25%% emas)." % desc_s
 		var arena_meta: Dictionary = {
 			"kind_label": "Gelanggang",
 			"price_mode": "free" if is_unlocked else "unavailable",
@@ -787,11 +1367,11 @@ func _build_arena_rows(gs: GameStateStore) -> void:
 			"base_price": 0,
 			"is_discount": false,
 			"can_afford": is_unlocked,
-			"delta_text": "Hadiah Menang Emas & EXP",
+			"delta_text": delta_s,
 			"delta_sign": 1 if is_unlocked else 0,
-			"desc": str(t_info["desc"]),
-			"sub": "Biaya masuk: Gratis" if is_unlocked else "Selesaikan Kelas Juara / 2 bos",
-			"sub_col": COL_GAIN if is_unlocked else COL_LOSS,
+			"desc": desc_s,
+			"sub": sub_s,
+			"sub_col": sub_c,
 		}
 		_add_row(
 			t_info["icon"] as StringName,
@@ -861,7 +1441,7 @@ func _add_row(id: StringName, title: String, btn_text: String, disabled: bool, o
 	var btn: Button = Button.new()
 	btn.text = btn_text
 	btn.disabled = disabled
-	btn.focus_mode = Control.FOCUS_NONE
+	btn.focus_mode = Control.FOCUS_ALL
 	btn.clip_text = true
 	btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	btn.custom_minimum_size = Vector2(78, 20)
@@ -870,6 +1450,7 @@ func _add_row(id: StringName, title: String, btn_text: String, disabled: bool, o
 		for st: String in _row_btn_styles.keys():
 			btn.add_theme_stylebox_override(st, _row_btn_styles[st] as StyleBox)
 	btn.mouse_entered.connect(func() -> void: _select_row(row_idx, false))
+	btn.focus_entered.connect(func() -> void: _select_row(row_idx, false))
 	if on_press.is_valid():
 		btn.pressed.connect(func() -> void:
 			_select_row(row_idx, false)
@@ -887,6 +1468,7 @@ func _add_row(id: StringName, title: String, btn_text: String, disabled: bool, o
 	rec["disabled"] = disabled
 	rec["on_press"] = on_press
 	rec["card"] = card
+	rec["btn"] = btn
 	_row_entries.append(rec)
 
 
@@ -901,6 +1483,20 @@ func _on_row_card_input(event: InputEvent, idx: int) -> void:
 		if st.pressed:
 			_select_row(idx, true)
 			accept_event()
+
+
+## Subjudul suasana lapak di puncak daftar (ikut bergulir, tidak menambah tinggi panel 480x270).
+func _add_mood_header(mood: String) -> void:
+	if mood.is_empty():
+		return
+	var lbl: Label = Label.new()
+	lbl.name = "MoodHeader"
+	lbl.text = _sanitize_ui_text(mood)
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_theme_color_override("font_color", COL_MUTED)
+	list_box.add_child(lbl)
 
 
 func _add_empty_card() -> void:
@@ -924,6 +1520,8 @@ func _clear_inspector() -> void:
 	inspect_price.add_theme_color_override("font_color", COL_MUTED)
 	inspect_delta.text = ""
 	inspect_desc.text = "Barang rampasan, hasil tambang, atau perlengkapan lebih dapat dijual di sini." if _mode == "sell" else "Pilih barang lain untuk melihat keterangan."
+	if _inspect_desc_scroll != null:
+		_inspect_desc_scroll.scroll_vertical = 0
 	inspect_action_btn.text = tr("ui_shop_sell") if _mode == "sell" else tr("ui_shop_buy")
 	inspect_action_btn.disabled = true
 	inspect_action_btn.visible = false
@@ -972,7 +1570,9 @@ func _select_row(idx: int, play_sfx: bool = false) -> void:
 	var d_col: Color = COL_GAIN if d_sign > 0 else (COL_LOSS if d_sign < 0 else COL_MUTED)
 	inspect_delta.add_theme_color_override("font_color", d_col)
 
-	inspect_desc.text = str(sel.get("desc", ""))
+	inspect_desc.text = str(sel.get("desc", "")).replace("\u2013", "-")
+	if _inspect_desc_scroll != null:
+		_inspect_desc_scroll.scroll_vertical = 0
 	inspect_action_btn.text = str(sel.get("btn_text", ""))
 	inspect_action_btn.disabled = bool(sel.get("disabled", false))
 	inspect_action_btn.visible = true
@@ -980,6 +1580,7 @@ func _select_row(idx: int, play_sfx: bool = false) -> void:
 	var sel_card: PanelContainer = sel.get("card", null) as PanelContainer
 	if scroll_box != null and sel_card != null and is_instance_valid(sel_card) and sel_card.is_inside_tree():
 		scroll_box.ensure_control_visible(sel_card)
+	_wire_shop_focus()
 
 
 func _move_selection(delta: int) -> void:
@@ -988,6 +1589,175 @@ func _move_selection(delta: int) -> void:
 	var next_idx: int = clampi(_selected_idx + delta, 0, _row_entries.size() - 1)
 	if next_idx != _selected_idx:
 		_select_row(next_idx, true)
+	var target_btn: Button = _get_row_button(_selected_idx)
+	if target_btn != null:
+		_grab_focus_safe(target_btn)
+
+
+func _get_row_button(idx: int) -> Button:
+	if idx < 0 or idx >= _row_entries.size():
+		return null
+	var b: Button = _row_entries[idx].get("btn", null) as Button
+	if b != null and is_instance_valid(b):
+		return b
+	return null
+
+
+func _is_row_button(ctrl: Control) -> bool:
+	if ctrl == null:
+		return false
+	for rec: Dictionary in _row_entries:
+		if (rec.get("btn", null) as Control) == ctrl:
+			return true
+	return false
+
+
+func _grab_focus_safe(ctrl: Control) -> void:
+	if ctrl == null or not is_instance_valid(ctrl):
+		return
+	if not is_visible_in_tree() or not ctrl.is_visible_in_tree():
+		return
+	if ctrl.focus_mode == Control.FOCUS_NONE:
+		return
+	if not ctrl.has_focus():
+		ctrl.grab_focus()
+
+
+func _grab_initial_shop_focus() -> void:
+	if not is_visible_in_tree():
+		return
+	if _row_entries.is_empty():
+		_grab_focus_safe(tab_buy)
+		return
+	var first_active_idx: int = -1
+	for i: int in _row_entries.size():
+		if not bool(_row_entries[i].get("disabled", false)):
+			first_active_idx = i
+			break
+	var target_idx: int = first_active_idx if first_active_idx >= 0 else 0
+	_select_row(target_idx, false)
+	var target_btn: Button = _get_row_button(target_idx)
+	if target_btn != null:
+		_grab_focus_safe(target_btn)
+	else:
+		_grab_focus_safe(tab_buy)
+
+
+func _restore_focus_after_rebuild() -> void:
+	if not is_visible_in_tree():
+		return
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if focused == tab_buy or focused == tab_sell or focused == close_btn:
+		return
+	if focused == inspect_action_btn and inspect_action_btn != null and inspect_action_btn.visible:
+		return
+	if _is_row_button(focused):
+		return
+	if _row_entries.is_empty():
+		_grab_focus_safe(tab_buy)
+		return
+	var cur_btn: Button = _get_row_button(_selected_idx)
+	if cur_btn != null:
+		_grab_focus_safe(cur_btn)
+	else:
+		_grab_focus_safe(tab_buy)
+
+
+func _get_zone_focus_chain() -> Array[Control]:
+	var chain: Array[Control] = []
+	if tab_buy != null:
+		chain.append(tab_buy)
+	if tab_sell != null:
+		chain.append(tab_sell)
+	var sel_btn: Button = _get_row_button(_selected_idx)
+	if sel_btn != null:
+		chain.append(sel_btn)
+	if inspect_action_btn != null and inspect_action_btn.visible:
+		chain.append(inspect_action_btn)
+	if close_btn != null:
+		chain.append(close_btn)
+	return chain
+
+
+func _step_zone_focus(step: int) -> void:
+	var chain: Array[Control] = _get_zone_focus_chain()
+	if chain.is_empty():
+		return
+	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	var cur_idx: int = chain.find(focused)
+	if cur_idx < 0 and _is_row_button(focused):
+		var sel_btn: Button = _get_row_button(_selected_idx)
+		cur_idx = chain.find(sel_btn)
+	var next_idx: int = 0 if cur_idx < 0 else posmod(cur_idx + step, chain.size())
+	_grab_focus_safe(chain[next_idx])
+
+
+func _follow_focus_neighbor(focused: Control, side: Side) -> void:
+	if focused == null or not _is_ancestor_or_self(focused):
+		_grab_initial_shop_focus()
+		return
+	var np: NodePath = focused.get_focus_neighbor(side)
+	if not np.is_empty():
+		var target: Control = focused.get_node_or_null(np) as Control
+		if target != null and target != focused:
+			_grab_focus_safe(target)
+
+
+func _is_ancestor_or_self(ctrl: Control) -> bool:
+	return ctrl == self or is_ancestor_of(ctrl)
+
+
+func _wire_shop_focus() -> void:
+	if tab_buy == null or tab_sell == null or close_btn == null or inspect_action_btn == null:
+		return
+	var active_tab: Button = tab_buy if _mode == "buy" else tab_sell
+	var sel_btn: Button = _get_row_button(_selected_idx)
+	var inspect_vis: bool = inspect_action_btn.visible
+	var down_from_tabs: Control = sel_btn if sel_btn != null else (inspect_action_btn if inspect_vis else close_btn)
+	var right_from_rows: Control = inspect_action_btn if inspect_vis else close_btn
+
+	tab_buy.focus_neighbor_left = tab_buy.get_path_to(tab_buy)
+	tab_buy.focus_neighbor_right = tab_buy.get_path_to(tab_sell)
+	tab_buy.focus_neighbor_top = tab_buy.get_path_to(tab_buy)
+	tab_buy.focus_neighbor_bottom = tab_buy.get_path_to(down_from_tabs)
+
+	tab_sell.focus_neighbor_left = tab_sell.get_path_to(tab_buy)
+	tab_sell.focus_neighbor_right = tab_sell.get_path_to(close_btn)
+	tab_sell.focus_neighbor_top = tab_sell.get_path_to(tab_sell)
+	tab_sell.focus_neighbor_bottom = tab_sell.get_path_to(down_from_tabs)
+
+	var down_from_close: Control = inspect_action_btn if inspect_vis else (sel_btn if sel_btn != null else tab_sell)
+	close_btn.focus_neighbor_left = close_btn.get_path_to(tab_sell)
+	close_btn.focus_neighbor_right = close_btn.get_path_to(close_btn)
+	close_btn.focus_neighbor_top = close_btn.get_path_to(close_btn)
+	close_btn.focus_neighbor_bottom = close_btn.get_path_to(down_from_close)
+
+	var left_from_inspect: Control = sel_btn if sel_btn != null else tab_buy
+	inspect_action_btn.focus_neighbor_left = inspect_action_btn.get_path_to(left_from_inspect)
+	inspect_action_btn.focus_neighbor_top = inspect_action_btn.get_path_to(close_btn)
+	inspect_action_btn.focus_neighbor_right = inspect_action_btn.get_path_to(close_btn)
+	inspect_action_btn.focus_neighbor_bottom = inspect_action_btn.get_path_to(inspect_action_btn)
+
+	for i: int in _row_entries.size():
+		var rbtn: Button = _get_row_button(i)
+		if rbtn == null:
+			continue
+		var top_ctrl: Control = _get_row_button(i - 1) if i > 0 else active_tab
+		var bot_ctrl: Control = _get_row_button(i + 1) if (i + 1 < _row_entries.size()) else rbtn
+		rbtn.focus_neighbor_top = rbtn.get_path_to(top_ctrl)
+		rbtn.focus_neighbor_bottom = rbtn.get_path_to(bot_ctrl)
+		rbtn.focus_neighbor_left = rbtn.get_path_to(tab_buy)
+		rbtn.focus_neighbor_right = rbtn.get_path_to(right_from_rows)
+		rbtn.focus_next = rbtn.get_path_to(right_from_rows)
+		rbtn.focus_previous = rbtn.get_path_to(tab_sell)
+
+	var chain: Array[Control] = _get_zone_focus_chain()
+	for k: int in chain.size():
+		var cur_c: Control = chain[k]
+		var next_c: Control = chain[(k + 1) % chain.size()]
+		var prev_c: Control = chain[posmod(k - 1, chain.size())]
+		cur_c.focus_next = cur_c.get_path_to(next_c)
+		cur_c.focus_previous = cur_c.get_path_to(prev_c)
 
 
 func _activate_selected_row() -> void:
@@ -1002,29 +1772,136 @@ func _activate_selected_row() -> void:
 
 
 func is_regular_market_shop() -> bool:
-	return not (_shop_id in [&"city_auction", &"mercenary_bounty", &"arena_master", &"caravan"])
+	return not (_shop_id in [&"city_auction", &"mercenary_bounty", &"arena_master"])
 
 
 func is_market_discount_active(gs: GameStateStore) -> bool:
 	return gs != null and is_regular_market_shop() and gs.is_market_day()
 
 
+func _economy_sim(gs: GameStateStore) -> Object:
+	if gs == null:
+		return null
+	return gs.get(&"economy_sim") as Object
+
+
+func _active_region_id(gs: GameStateStore) -> StringName:
+	var fallback: StringName = WorldLayout.id_from_path(gs.current_map) if gs != null else &"village"
+	var econ: Object = _economy_sim(gs)
+	if econ != null and econ.has_method(&"normalize_region_from_shop"):
+		return econ.call(&"normalize_region_from_shop", _shop_id, fallback) as StringName
+	return fallback
+
+
+func _is_trade_commodity(gs: GameStateStore, id: StringName) -> bool:
+	var econ: Object = _economy_sim(gs)
+	if econ != null and econ.has_method(&"is_trade_commodity"):
+		return bool(econ.call(&"is_trade_commodity", id))
+	return false
+
+
+func _has_tax_exemption(gs: GameStateStore) -> bool:
+	if gs == null:
+		return false
+	if gs.has_method(&"has_guild_tax_exemption"):
+		return bool(gs.call(&"has_guild_tax_exemption"))
+	return int(gs.flags.get("guild_tax_exempt_day", 0)) == gs.world_day
+
+
+func _build_economy_mood_note(
+	gs: GameStateStore,
+	econ: Object,
+	reg_id: StringName,
+	has_tax_exempt: bool,
+	include_reduced_tax_note: bool = true
+) -> String:
+	var notes: PackedStringArray = PackedStringArray()
+	if econ != null and econ.has_method(&"get_urgent_demands"):
+		var raw_demands: Variant = econ.call(&"get_urgent_demands")
+		if raw_demands is Array:
+			var urgent_names: PackedStringArray = PackedStringArray()
+			for entry_v: Variant in (raw_demands as Array):
+				if not (entry_v is Dictionary):
+					continue
+				var d: Dictionary = entry_v as Dictionary
+				var d_reg: StringName = d.get("region_id", d.get("region", &"")) as StringName
+				if d_reg != reg_id:
+					continue
+				var d_item: StringName = d.get("item_id", d.get("item", &"")) as StringName
+				if d_item != &"":
+					var d_name: String = ItemDatabase.display_name(d_item)
+					if not urgent_names.has(d_name):
+						urgent_names.append(d_name)
+				if urgent_names.size() >= 2:
+					break
+			if not urgent_names.is_empty():
+				notes.append("Permintaan mendesak hari ini: %s." % ", ".join(urgent_names))
+	if has_tax_exempt and gs != null:
+		if reg_id == &"kpasar":
+			notes.append("Bebas Pungutan Serikat aktif di Pasar Kota hari ini.")
+		else:
+			notes.append("Surat Bebas Pungutan Serikat aktif hari ini.")
+	elif include_reduced_tax_note and gs != null and reg_id == &"kpasar" and _guild_tax_mult_for(gs) >= 0.94:
+		var bratasena_only: bool = (
+			bool(gs.flags.get("bm_nota_bratasena_buka", false))
+			and not bool(gs.flags.get("bm3_manifes_timur_terbuka", false))
+			and not bool(gs.flags.get("bm3_serikat_warehouse_leaked", false))
+			and not bool(gs.flags.get("bm2_peti_bertanda_dilacak", false))
+		)
+		if bratasena_only:
+			notes.append("Pungutan Serikat melonggar jadi -5% sejak temuan cap ganda dibuka.")
+		else:
+			notes.append("Pungutan Serikat melonggar jadi -5% karena monopoli terbongkar.")
+	return _sanitize_ui_text(" ".join(notes))
+
+
 func effective_buy_price(gs: GameStateStore, id: StringName) -> int:
 	var base: int = ItemDatabase.buy_price(id)
 	if base <= 0:
 		return 0
-	if is_market_discount_active(gs):
+	var is_mkt: bool = is_market_discount_active(gs)
+	var econ: Object = _economy_sim(gs)
+	if is_regular_market_shop() and econ != null and _is_trade_commodity(gs, id) and econ.has_method(&"effective_buy_price"):
+		var reg_id: StringName = _active_region_id(gs)
+		return int(econ.call(&"effective_buy_price", reg_id, id, base, is_mkt, gs.flags if gs != null else {}))
+	if is_mkt:
 		return maxi(1, roundi(float(base) * 0.85))
 	return base
+
+
+func effective_sell_price(gs: GameStateStore, id: StringName) -> int:
+	var base_sell: int = ItemDatabase.sell_price(id)
+	if base_sell <= 0:
+		return 0
+	var base_buy: int = ItemDatabase.buy_price(id)
+	var is_mkt: bool = is_market_discount_active(gs)
+	var econ: Object = _economy_sim(gs)
+	if is_regular_market_shop() and econ != null and _is_trade_commodity(gs, id) and econ.has_method(&"effective_sell_price"):
+		var reg_id: StringName = _active_region_id(gs)
+		var has_tax_exempt: bool = _has_tax_exemption(gs)
+		return int(econ.call(&"effective_sell_price", reg_id, id, base_buy, base_sell, is_mkt, has_tax_exempt, gs.flags if gs != null else {}))
+	return base_sell
 
 
 func _on_buy(id: StringName) -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
 		return
+	var econ: Object = _economy_sim(gs)
+	var reg_id: StringName = _active_region_id(gs)
+	var is_comm: bool = is_regular_market_shop() and _is_trade_commodity(gs, id)
+	if is_comm and econ != null and econ.has_method(&"get_shop_stock"):
+		if int(econ.call(&"get_shop_stock", reg_id, id)) == 0:
+			if EventsBus.ref != null:
+				EventsBus.ref.notification_requested.emit("Habis hari ini (tunggu kafilah)")
+			_rebuild()
+			return
+	var base_p: int = ItemDatabase.buy_price(id)
 	var price: int = effective_buy_price(gs, id)
-	var bought: bool = gs.buy_entry_discounted(id, price, 1) if is_market_discount_active(gs) else gs.buy_entry(id)
+	var bought: bool = gs.buy_entry_discounted(id, price, 1) if (price != base_p) else gs.buy_entry(id)
 	if bought:
+		if is_comm and econ != null and econ.has_method(&"record_player_buy"):
+			econ.call(&"record_player_buy", reg_id, id, 1)
 		if AudioService.ref != null:
 			AudioService.ref.play_sfx_id(&"coin")
 		if EventsBus.ref != null:
@@ -1035,33 +1912,27 @@ func _on_buy(id: StringName) -> void:
 	_rebuild()
 
 
-func _on_caravan_ride(to_city: bool) -> void:
-	var gs: GameStateStore = GameStateStore.ref
-	if gs == null or gs.gold < CARAVAN_FARE:
-		if EventsBus.ref != null:
-			EventsBus.ref.notification_requested.emit(tr("msg_no_gold"))
-		return
-	gs.gold -= CARAVAN_FARE
-	gs.stamina = gs.max_stamina
-	if EventsBus.ref != null:
-		EventsBus.ref.player_stats_changed.emit()
-	if AudioService.ref != null:
-		AudioService.ref.play_sfx_id(&"coin")
-	var dest_map: String = "res://maps/kgate.tscn" if to_city else "res://maps/village.tscn"
-	var msg_txt: String = tr("msg_caravan_arrived_city") if to_city else tr("msg_caravan_arrived_village")
-	_close()
-	if SceneService.ref != null:
-		SceneService.ref.change_map(dest_map, &"default", true)
-	if EventsBus.ref != null:
-		EventsBus.ref.notification_requested.emit(msg_txt)
-
-
 func _on_sell(id: StringName) -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
 		return
-	var sp: int = ItemDatabase.sell_price(id)
-	if gs.sell_entry(id):
+	var base_sp: int = ItemDatabase.sell_price(id)
+	var sp: int = effective_sell_price(gs, id)
+	if sp <= 0:
+		return
+	var sold: bool = false
+	if sp == base_sp:
+		sold = gs.sell_entry(id)
+	elif gs.remove_item(id, 1):
+		gs.gold += sp
+		if EventsBus.ref != null:
+			EventsBus.ref.player_stats_changed.emit()
+		sold = true
+	if sold:
+		var econ: Object = _economy_sim(gs)
+		if is_regular_market_shop() and econ != null and _is_trade_commodity(gs, id) and econ.has_method(&"record_player_sell"):
+			var reg_id: StringName = _active_region_id(gs)
+			econ.call(&"record_player_sell", reg_id, id, 1)
 		if AudioService.ref != null:
 			AudioService.ref.play_sfx_id(&"coin")
 		if EventsBus.ref != null:

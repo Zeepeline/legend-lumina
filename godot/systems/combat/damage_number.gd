@@ -62,7 +62,7 @@ static func spawn_styled(
 	var popup: DamageNumber = DamageNumber.new()
 	popup._style = style
 	popup.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	popup.z_index = 22 if (style == &"crit" or style == &"level_up") else 20
+	popup.z_index = 32 if (style == &"crit" or style == &"level_up") else 30
 
 	var stagger: Vector2 = _allocate_stagger_offset(world_pos)
 	var style_bias: Vector2 = Vector2(10.0, -4.0) if style == &"mp" else (Vector2(0.0, -6.0) if style == &"level_up" else Vector2.ZERO)

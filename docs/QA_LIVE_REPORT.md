@@ -8,7 +8,7 @@
 
 ---
 
-## Ringkasan Siklus Live QA (6 Run, 138 Screenshot Diinspeksi)
+## Ringkasan Siklus Live QA (7 Run, 161 Screenshot Diinspeksi)
 
 | Run | Fokus Pengujian | Screenshot | Ringkasan Hasil | Status |
 | --- | --- | ---: | --- | --- |
@@ -17,8 +17,9 @@
 | **Run 3** (`run3/`) | Eksplorasi Benua Lumina: 8 Bioma Alam (`forest`, `deepwood` siang/malam, `river`, `lake`, `meadow`, `swamp`, `snow`, `cave`), 5 Distrik Kota Lumina, 4 Desa Baru + Ibu Kota, Hujan+Senja, 4 Interior Sipil (`arsip`, `balai_dewan`, `temple`, `cathedral_hall`), Save/Load JSON round-trip | 27 | Terkumpul temuan pita merah melayang di lantai Arsip, spawn Desa Rempah di balik cerobong, kemah pemburu Hutan tertutup pohon, label minimap Ibu Kota terpotong; Save/Load round-trip (`gold=777, level=9`) lulus | Selesai & Diinspeksi |
 | **Run 4** (`run4_verify/`) | Verifikasi Live Pasca-Perbaikan Gelombang 1 | 23 | 0 error P0 (`BenuaTrafficController`, `CloudShadows`, `Invalid polygon data`, `CanvasItem RID leak`), Homestead pagination lulus, Forest Camp & Desa Rempah bersih; menangkap 4 sisa detail kecil (Tutorial wrap, Potret Mila, Arsip floor bar, Modal stacking) | Selesai & Diinspeksi |
 | **Run 5** (`run5_final/`) | Verifikasi Live Pasca-Perbaikan Gelombang 2 | 23 | Tutorial, Potret Mila, Arsip, Inventory, Journal Quests/Skills, Pause, Caravan, Touch HUD, Forest Camp, Sword Charge, Bow, Desa Rempah, Ibu Kota lulus; menangkap 5 sisa kecil (`StoryManager.current_state`, `AudioManager` freed player, `HeartIcon` z-index di atas WorldMap, tab `"Tempa & ..."`, padding Cooking/WorldMap, Unarmed hit & damage frame-0 saat dialog) | Selesai & Diinspeksi |
-| **Run 6** (`run6_gold/`) | Verifikasi Live Final Pasca-Perbaikan Gelombang 3 | 23 | **0 `SCRIPT ERROR`**, **0 `ERROR:`**, **0 `CanvasItem RID leak`**, **0 `RAW_I18N_KEY`**, Unarmed hit 100% masuk, 0 damage saat dialog, `HeartIcon` tidak menembus `WorldMap`, tab `"Tempa"` utuh, padding Cooking/WorldMap rapi, `ComboChainBar` tidak menumpuk Toast, badge `4x` tereset antar-peta | **LULUS BERSIH** |
-| **Total** | **6 Sesi Live Playtest Penuh** | **138** | **24 temuan ditemukan & diperbaiki** | **SELESAI** |
+| **Run 6** (`run6_gold/`) | Verifikasi Live Pasca-Perbaikan Gelombang 3 | 23 | 0 `SCRIPT ERROR`, 0 `ERROR:`, 0 `CanvasItem RID leak`, 0 `RAW_I18N_KEY`, Unarmed hit masuk, `HeartIcon` bersih di `WorldMap`, tab `"Tempa"` utuh; menangkap 1 sisa otomatis (`R4_DIALOGUE_STILL_OPEN_AFTER_MAP_CHANGE` cutscene bocor ke Arsip) & 2 visual tempur (`FeatureTooltip` terbawa ke Hutan, `TEBASAN PUTAR!` tertutup gelembung bandit) | Selesai & Diinspeksi |
+| **Run 7** (`run7_zero_findings/`) | Verifikasi Live Final Pasca-Perbaikan Gelombang 4 | 23 | **0 catatan otomatis**, **0 `SCRIPT ERROR`**, **0 `ERROR:`**, **0 `RID leak`**, **0 `RAW_I18N_KEY`**; Arsip 100% bebas dialog bocor, arena tempur Hutan 100% bebas `FeatureTooltip` Desa, `TEBASAN PUTAR!` tampil utuh di atas `"Kepung dia!"`, footer `WorldMap` bersih tanpa `*` | **LULUS 100% (0 TEMUAN)** |
+| **Total** | **7 Sesi Live Playtest Penuh** | **161** | **30 temuan ditemukan & diperbaiki** | **SELESAI** |
 
 ---
 
@@ -66,7 +67,13 @@
 | --- | --- | --- | --- | --- |
 | **QA-22** | Pita merah rak melayang di tengah lantai terbuka interior Arsip | Gambar dekorasi pita rak di `archive_interior_rig.gd` digambar di koordinat lantai `(62, 113)` | Dihapus garis pita merah lantai di `godot/systems/world/archive_interior_rig.gd` | **TERVERIFIKASI** (`run6_gold/04` lantai Arsip bersih) |
 | **QA-23** | Kemah Pemburu Hutan (`forest_hunter_camp`) tertutup batang `NatTree_25`, dan spawn `Desa Rempah` tersembunyi di balik cerobong `Rumah5` | Koordinat penempatan tidak mengecek jarak kanopi pohon / bangunan | Kemah dipindah ke rumput terbuka `(360, 424)` + `_resolve_camp_clear_pos()` di `godot/systems/world/world_micro_poi_spawner.gd`; `SpawnPoints/Default` `godot/maps/desa_rempah.tscn` dipindah ke alun-alun `(896, 896)` | **TERVERIFIKASI** (`run6_gold/17` & `run6_gold/22`) |
-| **QA-24** | Potret dialog Mila tidak cocok dengan sprite overworld-nya (rambut pirang + pita merah muda), dan label minimap `Ibu Kota Kerajaan` terpotong | Pemetaan potret Mila belum mengarah ke `villager_petite_v7/sheet.png`; `minimap_hud.gd` belum punya label singkat wilayah baru | Dipetakan potret Mila ke `villager_petite_v7/sheet.png` + `PixelKitRig.get_skin_portrait_rect` dan ditambahkan nama ringkas minimap (`Ibu Kota`, 4 desa baru, `Akademi`) | **TERVERIFIKASI** (`run6_gold/04` & `run6_gold/23`) |
+| **QA-24** | Potret dialog Mila tidak cocok dengan sprite overworld-nya (rambut pirang + pita merah muda), dan label minimap `Ibu Kota Kerajaan` terpotong | Pemetaan potret Mila di `dialogue_box.gd` & `story_manager.gd` masih menunjuk `TEX_MILA_SHEET` lama; `minimap_hud.gd` belum punya label singkat wilayah baru | Dipetakan potret Mila ke `villager_petite_v7/sheet.png` + `PixelKitRig.get_skin_portrait_rect` di `dialogue_box.gd` & `story_manager.gd`, dan ditambahkan nama ringkas minimap (`Ibu Kota`, 4 desa baru, `Akademi`) | **TERVERIFIKASI** (`run7_zero_findings/03` & `23`) |
+| **QA-25** | Cutscene/dialog Desa Lumina bocor masuk ke interior Gedung Arsip saat `change_map()` (`R4_DIALOGUE_STILL_OPEN_AFTER_MAP_CHANGE`) | `DialogueBox.close_chain()` memancarkan `dialogue_finished` yang membangunkan coroutine `StoryManager._on_mila_interacted` sehingga baris dialog berikutnya terbuka di peta tujuan | Ditambah `abort_cutscene_on_map_change()` & flag `_cutscene_aborted` di `godot/systems/story/story_manager.gd` yang dipanggil di awal `SceneService.change_map()` (`godot/autoload/scene_manager.gd`) | **TERVERIFIKASI** (`run7_zero_findings/04` 100% bersih, 0 catatan otomatis) |
+| **QA-26** | `FeatureTooltip` Desa Lumina (`Istirahat Malam Hari 1`) terbawa ke Hutan Lumina & menutupi layar saat bertempur | `story_manager.gd:492` membiarkan semua tooltip aktif di `forest`/`river` tanpa mengecek tahap cerita, dan `FeatureTooltip` tidak menyingkir saat tempur aktif | Dibatasi retensi tooltip `forest`/`river` hanya untuk Prolog (`stage 1–2`) & kayu (`stage 4`) di `story_manager.gd`, plus auto-hide `4,0 dtk` saat tempur aktif (`combo_progress`/`enemy_defeated`) di `godot/ui/feature_tooltip.gd` | **TERVERIFIKASI** (`run7_zero_findings/17–19` arena tempur 100% lega) |
+| **QA-27** | Teks jurus `TEBASAN PUTAR!` terpotong tertindih gelembung teriakan bandit `"Kepung dia!"` | `DamageNumber.z_index` (`20`/`22`) lebih rendah dari `NpcChatBubble.z_index` (`26`) | Dinaikkan `DamageNumber.z_index` ke `30`/`32` di `godot/systems/combat/damage_number.gd` | **TERVERIFIKASI** (`run7_zero_findings/19` terbaca utuh di atas gelembung) |
+| **QA-28** | `ShopMenu` tidak punya fallback jika menerima kunci judul mentah tak terdaftar | `shop_menu.gd:801` langsung memasang `tr(title_key)` | Ditambah `_resolve_shop_title(shop_id, title_key)` dengan fallback Bahasa Indonesia per `shop_id` di `godot/ui/shop_menu.gd` | **TERVERIFIKASI** (`run7_zero_findings/12`) |
+| **QA-29** | Footer `WorldMapMenu` masih memakai simbol asterisk mentah (`* Cerita:`, `* Misi:`) dan padding atas tipis | String literal `* ` dan `content_margin_top = 4.0` pada `_info_card` | Dihapus `* ` dan dinaikkan `content_margin_top = 6.0`, `content_margin_bottom = 5.0` di `godot/ui/world_map.gd` | **TERVERIFIKASI** (`run7_zero_findings/10`) |
+| **QA-30** | Warning `gdlint` `duplicated-load` pada `ic_meal_hearty_stew.png` di `cooking_menu.gd:20` | `preload` ganda untuk tekstur yang sama | Diekstrak ke `const IC_MEAL_STEW` di `godot/ui/cooking_menu.gd` | **TERVERIFIKASI** (`--check-only` lulus) |
 
 ---
 
@@ -78,4 +85,4 @@
 ## Verifikasi Teknis
 - `godot --headless --path godot --import --quit`: **LULUS (exit 0)**
 - `godot --headless --path godot --check-only --script ...`: **100% LULUS (0 error)** pada seluruh skrip yang disentuh QA
-- Live Playtest Verification (`run6_gold/`, 23 screenshot): **0 `SCRIPT ERROR`, 0 `ERROR:`, 0 `CanvasItem RID leak`, 0 `RAW_I18N_KEY`, 100% lulus Self-Review visual**.
+- Live Playtest Verification (`run7_zero_findings/`, 23 screenshot): **0 catatan otomatis, 0 `SCRIPT ERROR`, 0 `ERROR:`, 0 `CanvasItem RID leak`, 0 `RAW_I18N_KEY`, 100% lulus Self-Review visual**.

@@ -172,8 +172,8 @@ func _configure_info_footer() -> void:
 			var dup_sb: StyleBox = base_sb.duplicate() as StyleBox
 			dup_sb.content_margin_left = 10.0
 			dup_sb.content_margin_right = 10.0
-			dup_sb.content_margin_top = 4.0
-			dup_sb.content_margin_bottom = 4.0
+			dup_sb.content_margin_top = 6.0
+			dup_sb.content_margin_bottom = 5.0
 			_info_card.add_theme_stylebox_override(&"panel", dup_sb)
 	if info_label != null:
 		info_label.add_theme_font_size_override(&"font_size", 8)
@@ -282,8 +282,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _open() -> void:
+	HitStop.cancel()
 	visible = true
-	get_tree().paused = true
+	if get_tree() != null:
+		get_tree().paused = true
 	if AudioService.ref != null:
 		AudioService.ref.play_ui_id(&"ui_click")
 	var cur_id: StringName = &"village"
@@ -323,10 +325,8 @@ func _play_open_tween() -> void:
 		_open_tween.kill()
 		_open_tween = null
 	if panel != null:
-		var p_sz: Vector2 = panel.size
-		if p_sz.x <= 0.0 or p_sz.y <= 0.0:
-			p_sz = panel.custom_minimum_size if (panel.custom_minimum_size.x > 0.0 and panel.custom_minimum_size.y > 0.0) else size
-		panel.pivot_offset = p_sz * 0.5
+		panel.pivot_offset = Vector2.ZERO
+		panel.pivot_offset_ratio = Vector2(0.5, 0.5)
 	if DisplayServer.get_name() == "headless" or not is_inside_tree():
 		if panel != null:
 			panel.scale = Vector2.ONE
@@ -349,6 +349,7 @@ func _play_open_tween() -> void:
 		backdrop.modulate.a = 0.0
 	_open_tween = create_tween()
 	_open_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_open_tween.set_ignore_time_scale(true)
 	_open_tween.set_parallel(true)
 	if panel != null:
 		_open_tween.tween_property(panel, "scale", Vector2.ONE, MODAL_OPEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -524,8 +525,53 @@ func _lookup_entry(rid: StringName) -> Dictionary:
 	return {}
 
 
+const CANONICAL_BRANCH_FLAGS: PackedStringArray = [
+	"bm1_pajak_ditinjau_istana",
+	"bm1_kuota_kompromi_aktif",
+	"bm1_jalur_pangan_terbuka",
+	"bm2_kontrak_galih_aktif",
+	"bm2_jalur_tikus_disegel",
+	"bm2_peti_bertanda_dilacak",
+	"bm3_ekologi_pulih_keras",
+	"bm3_manifes_timur_terbuka",
+	"bm_nota_widya_diam",
+	"bm_nota_bratasena_buka",
+	"bm_buku_publikasi_terbuka",
+	"bm_buku_protokol_terkendali",
+	"bm_sendaru_reformasi_cakra",
+	"bm_sendaru_pasokan_gandewa",
+]
+
+const WORLD_MAP_EXTRA_BRANCH_NOTES: Dictionary = {
+	"bm_nota_widya_diam": {
+		&"ibu_kota": "Audit diam-diam Wakil Dewan Widya mengoreksi kontrak pengadaan tanpa kegaduhan di gedung perbendaharaan.",
+		&"village": "Pasokan kota ke Desa Lumina berjalan tenang karena audit pembukuan Wakil Dewan Widya dilakukan senyap.",
+	},
+	"bm_nota_bratasena_buka": {
+		&"village": "Gerobak niaga menuju Desa Lumina membawa surat muat lebih jelas sejak Kapten Bratasena membuka temuan cap ganda.",
+	},
+	"bm_buku_publikasi_terbuka": {
+		&"desa_rempah": "Data lumut lumen dan mutu perairan dari Akademi Cahaya serta Nimas beredar terbuka; pembeli herba makin teliti.",
+		&"ibu_kota": "Salinan terbuka buku data paku segel dari Akademi Cahaya dan Pangeran Cakra dibahas terbuka di Ibu Kota.",
+		&"village": "Kabar dari buku data lumut lumen membuat warga Desa Lumina ikut mengamati kejernihan sungai dan lentera tepi hutan.",
+	},
+	"bm_buku_protokol_terkendali": {
+		&"desa_rempah": "Protokol distribusi tenang Rektor Seno menjaga stok obat, herba, dan salep dari kebun Nimas tetap stabil.",
+		&"desa_pesisir": "Arus garam dan obat pelabuhan berjalan tenang tanpa beli panik berkat protokol terkendali Rektor Seno.",
+		&"village": "Stok salep dan ramuan dasar di Desa Lumina tetap stabil di bawah protokol distribusi tenang Rektor Seno.",
+	},
+	"bm_sendaru_reformasi_cakra": {
+		&"village": "Reformasi kuota sukarela Pangeran Cakra membuat pemuda Desa Lumina tenang bekerja di ladang tanpa tarik paksa.",
+	},
+	"bm_sendaru_pasokan_gandewa": {
+		&"desa_ternak": "Pengadaan darurat Benteng Sendaru dari Panglima Gandewa menaikkan permintaan logistik ternak, daging, dan wol.",
+		&"village": "Pengadaan darurat Benteng Sendaru menyerap besi dan ransum ke utara sehingga warga Desa Lumina lebih berhemat.",
+	},
+}
+
+
 static func _sanitize_ui_text(raw: String) -> String:
-	return ContinentGeography.sanitize_text(raw).replace("\u2014", "-")
+	return ContinentGeography.sanitize_text(raw).replace("\u2013", "-").replace("\u2014", "-")
 
 
 static func _compact_note(raw: String, max_chars: int) -> String:
@@ -555,6 +601,24 @@ static func _has_region_trade_bulletin(rid: StringName, gs: GameStateStore) -> b
 	return false
 
 
+static func _extra_branch_note_for_region(rid: StringName, gs: GameStateStore) -> String:
+	if gs == null or gs.flags.is_empty() or rid == &"":
+		return ""
+	var active_notes: Array[String] = []
+	for flag_key: String in CANONICAL_BRANCH_FLAGS:
+		if not bool(gs.flags.get(flag_key, false)):
+			continue
+		var reg_map_v: Variant = WORLD_MAP_EXTRA_BRANCH_NOTES.get(flag_key, {})
+		if reg_map_v is Dictionary:
+			var note: String = _sanitize_ui_text(str((reg_map_v as Dictionary).get(rid, ""))).strip_edges()
+			if not note.is_empty():
+				active_notes.append(note)
+	if active_notes.is_empty():
+		return ""
+	var pick_idx: int = posmod(maxi(1, gs.world_day) - 1, active_notes.size())
+	return active_notes[pick_idx]
+
+
 static func branch_news_for_region(rid: StringName, gs: GameStateStore) -> String:
 	if gs == null or gs.flags.is_empty():
 		return ""
@@ -566,6 +630,65 @@ static func branch_news_for_region(rid: StringName, gs: GameStateStore) -> Strin
 		var trade_note: String = _sanitize_ui_text(CaravanTradeDatabase.branch_trade_bulletin(rid, gs)).strip_edges()
 		if not trade_note.is_empty():
 			return trade_note
+	var extra_note: String = _extra_branch_note_for_region(rid, gs)
+	if not extra_note.is_empty():
+		return extra_note
+	return ""
+
+
+## Menyusun baris ringkas status kafilah koridor atau pasokan pasar live untuk kartu info wilayah Peta Benua.
+static func region_transport_economy_line(rid: StringName, gs: GameStateStore) -> String:
+	if gs == null or rid == &"" or rid == &"snow":
+		return ""
+	if gs.transport_sim != null:
+		var t_line: String = _sanitize_ui_text(gs.transport_sim.get_summary_line_for_region(rid)).strip_edges()
+		if not t_line.is_empty() and not t_line.contains("terpantau tenang"):
+			return "Kafilah: %s" % t_line
+	if gs.economy_sim != null and WorldEconomySim.REGION_BASELINE_SUPPLY.has(rid):
+		var econ: WorldEconomySim = gs.economy_sim
+		var flags: Dictionary = gs.flags
+		var surp_hi: Array[String] = []
+		var surp_lo: Array[String] = []
+		var dem_urg: Array[String] = []
+		var dem_def: Array[String] = []
+		for item_id: StringName in WorldEconomySim.TRADE_COMMODITIES:
+			var lvl: int = econ.get_supply_level(rid, item_id, flags)
+			if lvl == 0:
+				continue
+			var iname: String = _sanitize_ui_text(ItemDatabase.display_name(item_id))
+			if lvl >= 2:
+				surp_hi.append(iname)
+			elif lvl == 1:
+				surp_lo.append(iname)
+			elif lvl <= -2:
+				dem_urg.append("%s (Mendesak)" % iname)
+			elif lvl == -1:
+				dem_def.append(iname)
+		var surp: PackedStringArray = PackedStringArray()
+		for sh: String in surp_hi:
+			if surp.size() >= 2:
+				break
+			surp.append(sh)
+		for sl: String in surp_lo:
+			if surp.size() >= 2:
+				break
+			surp.append(sl)
+		var dem: PackedStringArray = PackedStringArray()
+		for du: String in dem_urg:
+			if dem.size() >= 2:
+				break
+			dem.append(du)
+		for dd: String in dem_def:
+			if dem.size() >= 2:
+				break
+			dem.append(dd)
+		var m_parts: PackedStringArray = PackedStringArray()
+		if not surp.is_empty():
+			m_parts.append("Surplus %s" % ", ".join(surp))
+		if not dem.is_empty():
+			m_parts.append("Dicari %s" % ", ".join(dem))
+		if not m_parts.is_empty():
+			return "Niaga: %s" % " · ".join(m_parts)
 	return ""
 
 
@@ -584,6 +707,9 @@ func _build_region_note_lines(rid: StringName, gs: GameStateStore) -> Dictionary
 	if not daily_raw.is_empty():
 		short_lines.append("Suasana: %s" % _compact_note(daily_raw, 90))
 		full_lines.append("Suasana: %s" % daily_raw)
+	var corridor_line: String = region_transport_economy_line(rid, gs)
+	if not corridor_line.is_empty():
+		full_lines.append(corridor_line)
 	var branch_raw: String = branch_news_for_region(rid, gs)
 	if not branch_raw.is_empty():
 		full_lines.append("Kabar: %s" % branch_raw)
@@ -591,11 +717,21 @@ func _build_region_note_lines(rid: StringName, gs: GameStateStore) -> Dictionary
 			var trade_extra: String = _sanitize_ui_text(CaravanTradeDatabase.branch_trade_bulletin(rid, gs)).strip_edges()
 			if not trade_extra.is_empty() and trade_extra != branch_raw:
 				full_lines.append("Kabar Dagang: %s" % trade_extra)
-		var short_kabar: String = "Kabar: %s" % _compact_note(branch_raw, 90)
-		if short_lines.size() < 2:
+		var short_kabar: String = "Kabar: %s" % _compact_note(branch_raw, 88)
+		if not corridor_line.is_empty():
+			short_lines.clear()
+			short_lines.append(short_kabar)
+			short_lines.append(_compact_note(corridor_line, 88))
+		elif short_lines.size() < 2:
 			short_lines.append(short_kabar)
 		else:
 			short_lines[1] = short_kabar
+	elif not corridor_line.is_empty():
+		var short_corr: String = _compact_note(corridor_line, 88)
+		if short_lines.size() < 2:
+			short_lines.append(short_corr)
+		else:
+			short_lines[1] = short_corr
 	return {"short": short_lines, "full": full_lines}
 
 
@@ -634,7 +770,7 @@ func _refresh_footer() -> void:
 	if gs != null:
 		if StoryDatabase.is_story_active(gs.story_stage) and StoryDatabase.target_region_for(gs.story_stage, gs.flags) == _selected_id:
 			var st_cur: Dictionary = StoryDatabase.get_stage_for(gs.story_stage, gs.flags)
-			quest_tag = "* Cerita: %s" % ContinentGeography.sanitize_text(str(st_cur.get("stage_title", "")))
+			quest_tag = "Cerita: %s" % ContinentGeography.sanitize_text(str(st_cur.get("stage_title", "")))
 		else:
 			var snap: Dictionary = gs.quest_snapshot()
 			var aq: Dictionary = QuestDatabase.active_quest_for(snap, gs.claimed_quests, gs.story_stage, gs.accepted_quests)
@@ -644,12 +780,12 @@ func _refresh_footer() -> void:
 					active_accepted_cnt += 1
 			if not aq.is_empty():
 				if QuestDatabase.is_completed(aq, snap):
-					quest_tag = "* Misi Siap Klaim!"
+					quest_tag = "Misi Siap Klaim!"
 				elif QuestDatabase.target_regions_for_quest(aq["id"] as StringName, snap).has(_selected_id):
 					if active_accepted_cnt > 1:
-						quest_tag = "* Misi (%d aktif): %s" % [active_accepted_cnt, ContinentGeography.sanitize_text(tr(String(aq["name_key"])))]
+						quest_tag = "Misi (%d aktif): %s" % [active_accepted_cnt, ContinentGeography.sanitize_text(tr(String(aq["name_key"])))]
 					else:
-						quest_tag = "* Misi: %s" % ContinentGeography.sanitize_text(tr(String(aq["name_key"])))
+						quest_tag = "Misi: %s" % ContinentGeography.sanitize_text(tr(String(aq["name_key"])))
 	var block_reason: String = _teleport_block_reason(gs)
 	if not _selected_npc.is_empty():
 		var n_nm: String = ContinentGeography.sanitize_text(str(_selected_npc.get("name", "")))
