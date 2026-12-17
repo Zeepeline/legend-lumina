@@ -407,7 +407,7 @@ position = Vector2(0, -4)
 shape = SubResource("RectangleShape2D_x7x7b")
 
 [node name="NelayanTua" type="CharacterBody2D" parent="." instance=ExtResource("18_aikio")]
-position = Vector2(1080, 1528)
+position = Vector2(1008, 1528)
 collision_layer = 8
 collision_mask = 129
 script = ExtResource("19_ke0m7")

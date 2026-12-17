@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://td6bfgigwpex"
+path="res://.godot/imported/bm_lentera_kuil_retakan.dialogue-556b63943d3ae522ef835b245d6f9ede.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/quests/bm_lentera_kuil_retakan.dialogue"
+dest_files=["res://.godot/imported/bm_lentera_kuil_retakan.dialogue-556b63943d3ae522ef835b245d6f9ede.tres"]
+
+[params]
+
+defaults=true

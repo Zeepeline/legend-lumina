@@ -1,25 +1,63 @@
 ~ start
-Uskup Vaelen: Tenanglah, Nak. Di bawah atap ini, langkah yang terburu-buru pun boleh berhenti sejenak.
-- Tempat apa ini?
-	Uskup Vaelen: Selamat datang di Katedral Lumina. Semoga cahaya bintang menuntun langkahmu.
+if GameState.story_stage >= 18
+	Uskup Vaelen: Masuklah, Nak. Wajah orang yang baru membuka catatan lama biasanya berat oleh banyak nama. Di bawah atap ini, kamu boleh menaruh lelahmu sejenak.
+elif GameState.story_stage >= 16
+	Uskup Vaelen: Tenanglah, Nak. Aku melihat bandul kuningan tua terselip di sakumu... benda seperti itu sudah lama tidak mampir ke altar ini. Duduklah sejenak kalau hatimu sedang penuh.
+else
+	Uskup Vaelen: Tenanglah, Nak. Di bawah atap ini, langkah yang terburu-buru pun boleh berhenti sejenak.
+- Tempat apa Katedral ini, Uskup?
+	Uskup Vaelen: Selamat datang di Katedral Lumina. Tempat ini berdiri sejak kota dibangun di atas puing masa lalu Kerajaan Aurel, agar warga dari Pasar, Permukiman, maupun Kota Bawah punya ruang hening yang sama.
+	Uskup Vaelen: Akhir-akhir ini banyak warga datang membawa rasa cemas karena harga pangan naik dan lentera di ujung timur terasa lebih redup. Doa tidak mengisi panci yang kosong, tetapi ia mengingatkan kita agar tidak saling memangsa saat susah.
 	=> more
-- Aku akan ke Puncak Beku.
-	Uskup Vaelen: Banyak pengelana singgah di sini untuk menenangkan hati sebelum menuju Puncak Beku.
+- Aku sedang menuju atau baru turun dari Puncak Beku.
+	Uskup Vaelen: Banyak pengelana singgah di sini untuk menenangkan hati sebelum menghadapi dingin Puncak Beku dan menjaga langkah bersama Penjaga Nila di lereng sana.
 	Uskup Vaelen: Duduklah selama kamu mau. Lilin-lilin ini tidak pernah mengusir siapa pun.
 	=> more
-- Terima kasih, Uskup.
-	Uskup Vaelen: Pergilah dengan damai. Cahaya tidak pernah jauh darimu.
+- Apakah Uskup pernah mengenal Selene dari Ordo Penjaga Cahaya? [if GameState.story_stage >= 16 /]
+	Uskup Vaelen: Enam belas tahun lalu, Selene pernah duduk di bangku belakang itu tepat sebelum malam langit barat menyala biru keemasan. Ia tidak pernah bicara seperti orang suci, hanya seorang penjaga yang takut warga biasa menanggung akibat rahasia masa lalu.
+	Uskup Vaelen: Kepingan lencana kuningan itu bukan pertanda seseorang dipilih langit, Nak. Ia hanya kunci tugas yang belum selesai, dan tugas sebesar itu tidak pernah dimaksudkan untuk dipikul satu bahu sendirian.
+	=> more
+- Bagaimana perasaan warga Katedral setelah keputusan kota belakangan ini? [if GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Terima kasih atas ketenangannya, Uskup.
+	Uskup Vaelen: Pergilah dengan damai. Selama orang-orang masih saling menolong, pelita kota ini tidak akan mudah padam.
 	=> END
 
 ~ more
 Uskup Vaelen: Ada yang masih membebani hatimu?
-- Tempat apa ini?
-	Uskup Vaelen: Selamat datang di Katedral Lumina. Semoga cahaya bintang menuntun langkahmu.
+- Bagaimana perasaan warga Katedral setelah keputusan kota belakangan ini? [if GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Tempat apa Katedral ini, Uskup?
+	Uskup Vaelen: Selamat datang di Katedral Lumina. Tempat ini berdiri sejak kota dibangun di atas puing masa lalu Kerajaan Aurel, agar warga dari Pasar, Permukiman, maupun Kota Bawah punya ruang hening yang sama.
+	Uskup Vaelen: Akhir-akhir ini banyak warga datang membawa rasa cemas karena harga pangan naik dan lentera di ujung timur terasa lebih redup. Doa tidak mengisi panci yang kosong, tetapi ia mengingatkan kita agar tidak saling memangsa saat susah.
 	=> more
-- Aku akan ke Puncak Beku.
-	Uskup Vaelen: Banyak pengelana singgah di sini untuk menenangkan hati sebelum menuju Puncak Beku.
+- Aku sedang menuju atau baru turun dari Puncak Beku.
+	Uskup Vaelen: Banyak pengelana singgah di sini untuk menenangkan hati sebelum menghadapi dingin Puncak Beku dan menjaga langkah bersama Penjaga Nila di lereng sana.
 	Uskup Vaelen: Duduklah selama kamu mau. Lilin-lilin ini tidak pernah mengusir siapa pun.
 	=> more
-- Terima kasih, Uskup.
-	Uskup Vaelen: Pergilah dengan damai. Cahaya tidak pernah jauh darimu.
+- Apakah Uskup pernah mengenal Selene dari Ordo Penjaga Cahaya? [if GameState.story_stage >= 16 /]
+	Uskup Vaelen: Enam belas tahun lalu, Selene pernah duduk di bangku belakang itu tepat sebelum malam langit barat menyala biru keemasan. Ia tidak pernah bicara seperti orang suci, hanya seorang penjaga yang takut warga biasa menanggung akibat rahasia masa lalu.
+	Uskup Vaelen: Kepingan lencana kuningan itu bukan pertanda seseorang dipilih langit, Nak. Ia hanya kunci tugas yang belum selesai, dan tugas sebesar itu tidak pernah dimaksudkan untuk dipikul satu bahu sendirian.
+	=> more
+- Terima kasih atas ketenangannya, Uskup.
+	Uskup Vaelen: Pergilah dengan damai. Selama orang-orang masih saling menolong, pelita kota ini tidak akan mudah padam.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Uskup Vaelen: Minggu ini jauh lebih sedikit ibu dari Kota Bawah yang menangis di bangku belakang karena panci kosong, sebab karung gandum dari barat mengalir langsung ke dapur Guru Lestari. Para pedagang Pasar memang mengeluhkan kisruh cukai dan protes Serikat, tetapi bagi Katedral, berkurangnya lapar tetap kabar yang patut disyukuri.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Uskup Vaelen: Sejak kuota kompromi Dewan dan Serikat berlaku, kegelisahan soal harga tepung di distrik atas mereda dan sumbangan lilin warga kembali tenang. Hanya saja, dari pengakuan beberapa petani yang singgah sebelum pulang ke barat, beban potongan di ladang mereka masih terasa berat.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Uskup Vaelen: Gaji penjaga dan subsidi tepung bulan ini cair tepat waktu sehingga kota terhindar dari keributan. Wakil Dewan Widya sempat duduk hening di bangku sudut Katedral kemarin sore dengan wajah letih; meloloskan satu peti gelap demi menyelamatkan banyak panci adalah beban batin yang tidak ringan.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Uskup Vaelen: Setelah Kapten Bratasena menyita peti gelap di gerbang dan Serikat membekukan pinjaman Dewan, harga roti sempat melonjak dan beberapa warga datang meminjam bahan dapur ke dapur amal Katedral. Berat memang, Nak, namun di balik keluhan itu banyak warga yang diam-diam lega karena aturan gerbang belum seluruhnya bisa dibeli.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Uskup Vaelen: Pengumuman wajib militer sukarela dari Pangeran Cakra menurunkan ketegangan di hampir semua distrik; para orang tua di Permukiman dan Kota Bawah akhirnya bisa tidur tanpa takut pintu diketuk malam hari. Memang barak Sendaru agak tipis di awal masa peralihan, sehingga doa kami kini menyertai para sukarelawan yang berangkat.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Uskup Vaelen: Banyak keluarga petani dan perajin datang menyalakan lilin dengan wajah cemas sejak pasokan baja serta ransum ditarik cepat untuk barak Panglima Gandewa. Tembok Sendaru memang butuh pelat dan tenaga untuk menjaga benua ini, Nak, namun jika lumbung warga terus diperas, rasa aman di perbatasan bisa berubah jadi luka di dalam rumah sendiri.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Uskup Vaelen: Aku menghormati niat baik Pendeta Elian yang membagikan panduan perawatan lentera langsung kepada perajin lima desa, dan kuakui desa-desa kini lebih sigap menjaga pelitanya sendiri. Namun tiap kali mendengar kabar pemburu liar mengintai bengkel luar, aku tetap cemas serpihan kristal akan makin sulit diawasi bila tak tercatat satu pintu.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Uskup Vaelen: Kerja sama pemusatan stok serpihan antara Katedral dan Akademi Cahaya membuat lentera Kota Lumina menyala stabil dan memutus tangan penjarah liar di jalur kuil. Aku tidak menutup mata terhadap keluhan lima desa luar yang menunggu jadwal kurir kuota, Nak; karena itu tiap pekan kami berusaha mempercepat giliran kiriman agar ketergantungan itu tidak berubah menjadi beban baru.
+=> more

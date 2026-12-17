@@ -1,0 +1,146 @@
+{
+	"nude_base": {
+		"hair": "none",
+		"hair_color": "dark_brown",
+		"top": "none",
+		"top_color": "forest",
+		"bottom": "none",
+		"bottom_color": "brown",
+		"boots": "none",
+		"boots_color": "dark_leather",
+		"weapon": "none"
+	},
+	"arka_tunic": {
+		"hair": "spiky",
+		"hair_color": "dark_brown",
+		"top": "tunic",
+		"top_color": "forest",
+		"bottom": "pants",
+		"bottom_color": "brown",
+		"boots": "boots",
+		"boots_color": "dark_leather",
+		"weapon": "iron_sword"
+	},
+	"arka_ref": {
+		"hair": "arka_ref",
+		"hair_color": "arka_brown",
+		"top": "arka_ref",
+		"top_color": "arka_forest",
+		"bottom": "pants",
+		"bottom_color": "brown",
+		"boots": "boots",
+		"boots_color": "dark_leather",
+		"weapon": "iron_sword",
+		"eyes": "blue"
+	},
+	"ranger_leather": {
+		"hair": "bob",
+		"hair_color": "chestnut",
+		"top": "leather_vest",
+		"top_color": "crimson",
+		"bottom": "shorts",
+		"bottom_color": "slate",
+		"boots": "shoes",
+		"boots_color": "brown",
+		"weapon": "battle_axe"
+	},
+	"knight_armor": {
+		"hair": "short",
+		"hair_color": "slate",
+		"top": "iron_armor",
+		"top_color": "steel",
+		"bottom": "pants",
+		"bottom_color": "navy",
+		"boots": "greaves",
+		"boots_color": "steel",
+		"weapon": "iron_spear"
+	},
+	"mage_robe": {
+		"hair": "long",
+		"hair_color": "blonde",
+		"top": "mage_robe",
+		"top_color": "violet",
+		"bottom": "skirt",
+		"bottom_color": "academy_navy",
+		"boots": "shoes",
+		"boots_color": "dark_leather",
+		"weapon": "staff"
+	},
+	"victorian_royal": {
+		"hair": "long",
+		"hair_color": "silver",
+		"top": "victorian_corset",
+		"top_color": "vic_royal_maroon",
+		"bottom": "skirt",
+		"bottom_color": "vic_ivory_gold",
+		"boots": "boots",
+		"boots_color": "vic_velvet_noir",
+		"weapon": "none"
+	},
+	"victorian_noble": {
+		"hair": "tophat",
+		"hair_color": "vic_velvet_noir",
+		"top": "victorian_coat",
+		"top_color": "vic_emerald_brass",
+		"bottom": "pants",
+		"bottom_color": "vic_ivory_gold",
+		"boots": "shoes",
+		"boots_color": "vic_velvet_noir",
+		"weapon": "none"
+	},
+	"victorian_lady": {
+		"hair": "ponytail",
+		"hair_color": "vic_burgundy_copper",
+		"top": "victorian_corset",
+		"top_color": "vic_plum_brass",
+		"bottom": "skirt",
+		"bottom_color": "vic_ivory_gold",
+		"boots": "shoes",
+		"boots_color": "vic_velvet_noir",
+		"weapon": "none"
+	},
+	"victorian_punk": {
+		"hair": "punk_goggles",
+		"hair_color": "vic_velvet_noir",
+		"top": "victorian_coat",
+		"top_color": "vic_soot_crimson",
+		"bottom": "pants",
+		"bottom_color": "vic_ochre_brass",
+		"boots": "boots",
+		"boots_color": "vic_leather_brass",
+		"weapon": "iron_sword"
+	},
+	"victorian_guard": {
+		"hair": "punk_goggles",
+		"hair_color": "vic_silver_pewter",
+		"top": "iron_armor",
+		"top_color": "vic_prussian_brass",
+		"bottom": "plate_legs",
+		"bottom_color": "vic_velvet_noir",
+		"boots": "greaves",
+		"boots_color": "vic_steam_steel",
+		"weapon": "iron_spear"
+	},
+	"victorian_merchant": {
+		"hair": "tophat",
+		"hair_color": "vic_leather_brass",
+		"top": "victorian_coat",
+		"top_color": "vic_burgundy_copper",
+		"bottom": "pants",
+		"bottom_color": "vic_ivory_gold",
+		"boots": "shoes",
+		"boots_color": "vic_velvet_noir",
+		"weapon": "none"
+	},
+	"victorian_scholar": {
+		"hair": "tophat",
+		"hair_color": "vic_prussian_brass",
+		"top": "victorian_coat",
+		"top_color": "vic_teal_copper",
+		"bottom": "pants",
+		"bottom_color": "vic_velvet_noir",
+		"boots": "shoes",
+		"boots_color": "vic_leather_brass",
+		"weapon": "staff"
+	}
+}

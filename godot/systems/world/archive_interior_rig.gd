@@ -23,17 +23,23 @@ const INTERACT_SPECS: Array[Dictionary] = [
 ]
 
 const REDRAW_STEP: float = 0.066
+const TIME_ROLLOVER_SECONDS: float = 3600.0
 
 var _high_quality: bool = true
 var _quality_configured: bool = false
+var _ready_done: bool = false
 var _t: float = 0.0
 var _redraw_accum: float = 0.0
 var _wall_layer: _ArchiveWallBannersLayer = null
 var _desk_layer: _ArchiveDeskAndMotesLayer = null
+var _glow_layer: _ArchiveDeskUnshadedLayer = null
 
 
 class _ArchiveWallBannersLayer extends Node2D:
 	var owner_rig: ArchiveInteriorRig = null
+
+	func _exit_tree() -> void:
+		owner_rig = null
 
 	func _draw() -> void:
 		if owner_rig != null:
@@ -43,9 +49,23 @@ class _ArchiveWallBannersLayer extends Node2D:
 class _ArchiveDeskAndMotesLayer extends Node2D:
 	var owner_rig: ArchiveInteriorRig = null
 
+	func _exit_tree() -> void:
+		owner_rig = null
+
 	func _draw() -> void:
 		if owner_rig != null:
 			owner_rig._draw_desk_and_motes(self)
+
+
+class _ArchiveDeskUnshadedLayer extends Node2D:
+	var owner_rig: ArchiveInteriorRig = null
+
+	func _exit_tree() -> void:
+		owner_rig = null
+
+	func _draw() -> void:
+		if owner_rig != null:
+			owner_rig._draw_desk_unshaded_glow(self)
 
 
 func configure(high_quality: bool) -> void:
@@ -55,6 +75,17 @@ func configure(high_quality: bool) -> void:
 
 func is_high_quality() -> bool:
 	return _high_quality
+
+
+func _enter_tree() -> void:
+	if _ready_done:
+		if _wall_layer != null:
+			_wall_layer.owner_rig = self
+		if _desk_layer != null:
+			_desk_layer.owner_rig = self
+		if _glow_layer != null:
+			_glow_layer.owner_rig = self
+		_connect_quality_signal()
 
 
 func _ready() -> void:
@@ -78,16 +109,36 @@ func _ready() -> void:
 	_desk_layer.owner_rig = self
 	add_child(_desk_layer)
 
+	_glow_layer = _ArchiveDeskUnshadedLayer.new()
+	_glow_layer.name = "ArchiveDeskGlowLayer"
+	_glow_layer.z_index = 3
+	_glow_layer.z_as_relative = false
+	_glow_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_glow_layer.material = NightLightFx.unshaded_material()
+	_glow_layer.owner_rig = self
+	add_child(_glow_layer)
+
 	_spawn_archive_interactables()
 	if not _quality_configured and GameStateStore.ref != null:
 		_high_quality = GameStateStore.ref.visual_quality_high
+	_connect_quality_signal()
+	_apply_quality()
+	_ready_done = true
+
+
+func _connect_quality_signal() -> void:
 	if EventsBus.ref != null and EventsBus.ref.has_signal(&"visual_quality_changed"):
 		if not EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
 			EventsBus.ref.visual_quality_changed.connect(_on_quality_changed)
-	_apply_quality()
 
 
 func _exit_tree() -> void:
+	if _wall_layer != null:
+		_wall_layer.owner_rig = null
+	if _desk_layer != null:
+		_desk_layer.owner_rig = null
+	if _glow_layer != null:
+		_glow_layer.owner_rig = null
 	if EventsBus.ref != null and EventsBus.ref.has_signal(&"visual_quality_changed"):
 		if EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
 			EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
@@ -98,6 +149,8 @@ func _on_quality_changed(high: bool) -> void:
 	_apply_quality()
 	if _desk_layer != null:
 		_desk_layer.queue_redraw()
+	if _glow_layer != null:
+		_glow_layer.queue_redraw()
 
 
 func _apply_quality() -> void:
@@ -151,13 +204,17 @@ static func count_catalog_books() -> int:
 
 
 func _process(delta: float) -> void:
-	_t += delta
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	_t = fmod(_t + delta, TIME_ROLLOVER_SECONDS)
 	_redraw_accum += delta
 	if _redraw_accum < REDRAW_STEP:
 		return
 	_redraw_accum = 0.0
 	if _desk_layer != null:
 		_desk_layer.queue_redraw()
+	if _glow_layer != null:
+		_glow_layer.queue_redraw()
 
 
 func _draw_wall_banners(canvas: CanvasItem) -> void:
@@ -213,7 +270,7 @@ func _draw_desk_and_motes(canvas: CanvasItem) -> void:
 	canvas.draw_rect(Rect2(234.0, 41.0, 8.0, 1.0), Color(0.94, 0.84, 0.42, 0.95))
 
 	# 2) Set meja baca tengah Arsip (ArsipTable di 160, 140 - permukaan meja sekitar y = 123..131)
-	# a. Lampu meja banker hijau zamrud dengan outline gelap 1 px (kiri meja)
+	# a. Rangka & kaki kuningan lampu meja banker hijau zamrud (kiri meja)
 	var bx: float = 148.0
 	var by: float = 126.0
 	var dark_out: Color = Color(0.14, 0.10, 0.08, 0.92)
@@ -222,9 +279,6 @@ func _draw_desk_and_motes(canvas: CanvasItem) -> void:
 	canvas.draw_rect(Rect2(bx - 2.0, by + 2.0, 5.0, 2.0), Color(0.58, 0.44, 0.18, 1.0))
 	canvas.draw_rect(Rect2(bx, by - 2.0, 1.0, 4.0), Color(0.76, 0.60, 0.24, 1.0))
 	canvas.draw_rect(Rect2(bx - 3.0, by - 5.0, 7.0, 3.0), Color(0.12, 0.54, 0.34, 1.0))
-	canvas.draw_rect(Rect2(bx - 2.0, by - 5.0, 5.0, 1.0), Color(0.36, 0.82, 0.54, 1.0))
-	var lamp_glow: float = 0.84 + 0.16 * sin(_t * 3.2)
-	canvas.draw_rect(Rect2(bx - 2.0, by - 2.0, 5.0, 2.0), Color(0.94, 0.98, 0.68, 0.48 * lamp_glow))
 
 	# b. Buku log peminjaman terbuka + pena bulu di tengah meja
 	var kx: float = 156.0
@@ -238,21 +292,14 @@ func _draw_desk_and_motes(canvas: CanvasItem) -> void:
 	canvas.draw_rect(Rect2(kx + 7.0, ky - 1.0, 1.0, 3.0), Color(0.96, 0.96, 0.98, 1.0))
 	canvas.draw_rect(Rect2(kx + 8.0, ky - 3.0, 2.0, 2.0), Color(0.92, 0.94, 0.98, 1.0))
 
-	# c. Jam pasir sihir mini berisi pasir cyan bercahaya dengan outline perunggu gelap (kanan meja)
+	# c. Bingkai perunggu jam pasir sihir mini (kanan meja)
 	var hx: float = 171.0
 	var hy: float = 123.0
-	var pulse: float = 0.78 + 0.22 * sin(_t * 4.0)
 	canvas.draw_rect(Rect2(hx - 3.0, hy - 5.0, 7.0, 11.0), Color(0.14, 0.11, 0.09, 0.82))
 	canvas.draw_rect(Rect2(hx - 2.0, hy - 4.0, 5.0, 1.0), Color(0.86, 0.70, 0.28, 1.0))
 	canvas.draw_rect(Rect2(hx - 2.0, hy + 4.0, 5.0, 1.0), Color(0.86, 0.70, 0.28, 1.0))
 	canvas.draw_rect(Rect2(hx - 2.0, hy - 3.0, 1.0, 7.0), Color(0.74, 0.58, 0.24, 0.92))
 	canvas.draw_rect(Rect2(hx + 2.0, hy - 3.0, 1.0, 7.0), Color(0.74, 0.58, 0.24, 0.92))
-	# Pasir cyan atas & bawah + butiran jatuh animasi
-	canvas.draw_rect(Rect2(hx - 1.0, hy - 3.0, 3.0, 2.0), Color(0.42, 0.90, 1.0, 0.94 * pulse))
-	canvas.draw_rect(Rect2(hx, hy - 1.0, 1.0, 2.0), Color(0.76, 0.98, 1.0, 0.96))
-	canvas.draw_rect(Rect2(hx - 1.0, hy + 2.0, 3.0, 2.0), Color(0.32, 0.82, 0.98, 0.96 * pulse))
-	var grain_y: float = roundf(hy + fposmod(_t * 4.0, 2.0))
-	canvas.draw_rect(Rect2(hx, grain_y, 1.0, 1.0), Color(0.90, 1.0, 1.0, 1.0))
 
 	# 3) Partikel debu emas melayang tenang di dalam 2 berkas sinar jendela
 	if _high_quality:
@@ -263,3 +310,22 @@ func _draw_desk_and_motes(canvas: CanvasItem) -> void:
 			var my: float = roundf(42.0 + cyc * 108.0)
 			var ma: float = sin(cyc * PI) * 0.58
 			canvas.draw_rect(Rect2(mx, my, 1.0, 1.0), Color(1.0, 0.96, 0.78, ma))
+
+
+func _draw_desk_unshaded_glow(canvas: CanvasItem) -> void:
+	# Sub-layer unshaded: pendar hangat kap lampu kerja kuningan/zamrud & pasir kristal jam pasir sian
+	var bx: float = 148.0
+	var by: float = 126.0
+	var lamp_glow: float = 0.84 + 0.16 * sin(_t * 3.2)
+	canvas.draw_rect(Rect2(bx - 2.0, by - 5.0, 5.0, 1.0), Color(0.42, 0.90, 0.60, 0.92 * lamp_glow))
+	canvas.draw_rect(Rect2(bx - 4.0, by - 2.0, 9.0, 4.0), Color(1.0, 0.86, 0.44, 0.22 * lamp_glow))
+	canvas.draw_rect(Rect2(bx - 2.0, by - 2.0, 5.0, 2.0), Color(0.98, 0.96, 0.68, 0.56 * lamp_glow))
+
+	var hx: float = 171.0
+	var hy: float = 123.0
+	var pulse: float = 0.78 + 0.22 * sin(_t * 4.0)
+	canvas.draw_rect(Rect2(hx - 1.0, hy - 3.0, 3.0, 2.0), Color(0.42, 0.90, 1.0, 0.94 * pulse))
+	canvas.draw_rect(Rect2(hx, hy - 1.0, 1.0, 2.0), Color(0.76, 0.98, 1.0, 0.96))
+	canvas.draw_rect(Rect2(hx - 1.0, hy + 2.0, 3.0, 2.0), Color(0.32, 0.82, 0.98, 0.96 * pulse))
+	var grain_y: float = roundf(hy + fposmod(_t * 4.0, 2.0))
+	canvas.draw_rect(Rect2(hx, grain_y, 1.0, 1.0), Color(0.90, 1.0, 1.0, 1.0))

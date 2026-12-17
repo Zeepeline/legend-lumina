@@ -14,7 +14,7 @@ const EMBER_BRAIN_PATH: String = "res://systems/enemies/ember_brain.gd"
 const BANDIT_BRAIN_PATH: String = "res://systems/enemies/bandit_brain.gd"
 const BANDIT_POSE_PATH: String = "res://systems/enemies/bandit_pose.gd"
 const BANDIT_IDS: Array[StringName] = [&"slaver", &"bandit_archer", &"slaver_captain", &"bandit_brute"]
-const HEAVY_POISE_IDS: Array[StringName] = [&"golem", &"golemi", &"golemk", &"samurai", &"slaver_captain", &"kryos", &"bandit_brute"]
+const HEAVY_POISE_IDS: Array[StringName] = [&"golem", &"golemi", &"golemk", &"samurai", &"slaver_captain", &"kryos", &"bandit_brute", &"brute_knight"]
 const WILDFIRE_PATH: String = "res://systems/world/wildfire.gd"
 static var _legacy_rig_scene: PackedScene = null
 const PIXEL_KIT_FEET_Y: float = -28.0
@@ -26,6 +26,8 @@ const PIXEL_KIT_SKIN_UPGRADES: Dictionary = {
 	"bandit_brute": "brawler_hulking_v7",
 }
 ## Daftar skin musuh humanoid yang memakai Rig V2 Modular.
+## Catatan: "skel_archer_v7" sengaja dikecualikan agar tetap memakai sprite tengkorak V7
+## dan tidak berubah menjadi boneka manusia berdaging V2.
 const V2_ENEMY_SKINS: PackedStringArray = [
 	"bandit_melee_v7",
 	"bandit_archer_v7",
@@ -75,6 +77,8 @@ var _rig_windup_act: String = ""
 var _rig_windup_peak: int = -1
 var _combat_mat: ShaderMaterial = null
 var _flash_tween: Tween = null
+var _telegraph_glow_active: bool = false
+var _v2_telegraph_tween: Tween = null
 var _recoil_tween: Tween = null
 var _recoil_target: Node2D = null
 var _recoil_rest: Vector2 = Vector2.ZERO
@@ -87,7 +91,8 @@ var _stagger_guard: float = 0.0
 var _hp_trail_fill: ColorRect = null
 var _hp_trail_tween: Tween = null
 var _combat_fx: EnemyCombatFx = null
-var _active_telegraph: EnemyCombatFx = null
+var _active_telegraph: Node2D = null
+var _entered_hurt_this_hit: bool = false
 var _last_aggro_alert_ms: int = -10000
 var _ember_attack_step: int = 0
 var _ember_pattern: StringName = &"shoot"
@@ -174,6 +179,7 @@ func _physics_process(delta: float) -> void:
 			if stagger_broken_timer <= 0.0:
 				poise = 0.0
 				set_punishable(false)
+				_sync_status_vfx()
 			_update_poise_bar()
 		elif poise > 0.0:
 			_poise_regen_delay = maxf(0.0, _poise_regen_delay - delta)
@@ -196,7 +202,7 @@ func _physics_process(delta: float) -> void:
 
 func _update_distance_culling() -> void:
 	var is_boss_enemy: bool = data != null and data.is_boss
-	if is_boss_enemy or not active_statuses.is_empty():
+	if is_boss_enemy or not active_statuses.is_empty() or stagger_broken_timer > 0.0:
 		_set_ai_culled(false)
 		return
 	var player: Node2D = SceneService.ref.get_current_player() if SceneService.ref != null else null
@@ -254,6 +260,8 @@ func _exit_tree() -> void:
 	clear_active_telegraph()
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
+	if _v2_telegraph_tween != null and _v2_telegraph_tween.is_valid():
+		_v2_telegraph_tween.kill()
 	if _hp_trail_tween != null and _hp_trail_tween.is_valid():
 		_hp_trail_tween.kill()
 
@@ -331,8 +339,9 @@ func apply_poise_damage(amount: float, hit_dir: Vector2 = Vector2.ZERO) -> bool:
 		clear_active_telegraph()
 		set_telegraph_glow(false)
 		if get_parent() != null:
-			EnemyCombatFx.spawn_stagger_break_fx(get_parent(), global_position + Vector2(0.0, -10.0))
-			DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -24.0), "GOYAH!", Color(1.0, 0.88, 0.30))
+			var vfx_off_y: float = _v2_large_body_vfx_offset_y()
+			EnemyCombatFx.spawn_stagger_break_fx(get_parent(), global_position + Vector2(0.0, -10.0 + vfx_off_y))
+			DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -24.0 + vfx_off_y), "GOYAH!", Color(1.0, 0.88, 0.30))
 		HitStop.apply(get_tree(), 0.095, 0.04)
 		var pl_stagger: Player = find_player() as Player
 		if pl_stagger != null and is_instance_valid(pl_stagger) and pl_stagger.has_method(&"punch_camera"):
@@ -343,8 +352,28 @@ func apply_poise_damage(amount: float, hit_dir: Vector2 = Vector2.ZERO) -> bool:
 		if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 			AudioService.ref.play_sfx_id(&"stagger_break")
 		_update_poise_bar()
+		_sync_status_vfx()
 		return true
 	return false
+
+
+func _v2_large_body_type() -> String:
+	if _pixel_rig == null or not is_instance_valid(_pixel_rig) or not _pixel_rig.use_v2_visual:
+		return ""
+	var bt: String = _pixel_rig.get_build_id()
+	if bt == "heavy" or bt == "hulking":
+		return bt
+	return ""
+
+
+func _v2_large_body_vfx_offset_y() -> float:
+	match _v2_large_body_type():
+		"hulking":
+			return -7.0
+		"heavy":
+			return -4.0
+		_:
+			return 0.0
 
 
 func _v2_large_body_bar_lift(pkr: PixelKitRig, sc: float) -> float:
@@ -409,7 +438,10 @@ func trigger_aggro_alert() -> void:
 
 func clear_active_telegraph() -> void:
 	if _active_telegraph != null and is_instance_valid(_active_telegraph):
-		_active_telegraph.cancel()
+		if _active_telegraph.has_method(&"cancel"):
+			_active_telegraph.call(&"cancel")
+		elif not _active_telegraph.is_queued_for_deletion():
+			_active_telegraph.queue_free()
 	_active_telegraph = null
 	if pack_brain != null:
 		pack_brain.telegraph_over(self)
@@ -421,7 +453,7 @@ func spawn_attack_telegraph(duration: float, is_chain: bool = false) -> void:
 		return
 	if not strike.is_empty() and pack_brain != null and pack_brain.telegraph(self, duration):
 		return
-	if data.is_boss and not is_chain:
+	if data.is_boss:
 		spawn_boss_telegraph(duration)
 		return
 	var is_ranged: bool = uses_ranged_attack()
@@ -613,7 +645,7 @@ func _setup_from_data() -> void:
 	if data.is_boss:
 		max_poise = 120.0
 	elif data.id in HEAVY_POISE_IDS:
-		max_poise = 75.0
+		max_poise = 85.0 if data.id == &"brute_knight" else 75.0
 	else:
 		max_poise = 45.0
 	poise = 0.0
@@ -683,9 +715,8 @@ func _setup_rig(skin_name: String, weapon_name: String, sc: float) -> void:
 			if use_v2_enemy:
 				pkr.use_v2_visual = true
 				# Terapkan senjata V2 sebelum add_child() agar _ready() langsung memakai tampilan final.
-				if resolved_skin == "morgath_boss_v7":
-					pkr.weapon_id = "archstaff"
-				elif resolved_skin == "bandit2_v7":
+				# Morgath, Kapten Bandit, & Ksatria Raksasa Gelanggang memakai held + weapon_color asli dari outfits.json.
+				if resolved_skin == "morgath_boss_v7" or resolved_skin == "bandit2_v7" or resolved_skin == "brute_knight_v7":
 					pkr.weapon_id = ""
 				elif not weapon_name.is_empty():
 					pkr.weapon_id = weapon_name
@@ -695,6 +726,21 @@ func _setup_rig(skin_name: String, weapon_name: String, sc: float) -> void:
 			add_child(pkr)
 			_pixel_rig = pkr
 			_rig = pkr
+			var v2_large: String = _v2_large_body_type()
+			if not v2_large.is_empty():
+				if hurtbox != null:
+					hurtbox.position = Vector2(0.0, -14.0 if v2_large == "hulking" else -12.0)
+					var hurt_cs_v2: CollisionShape2D = hurtbox.get_node_or_null(^"CollisionShape2D") as CollisionShape2D
+					if hurt_cs_v2 != null and hurt_cs_v2.shape is CircleShape2D:
+						var dup_hurt_v2: CircleShape2D = (hurt_cs_v2.shape as CircleShape2D).duplicate() as CircleShape2D
+						dup_hurt_v2.radius = 16.0 if v2_large == "hulking" else 14.0
+						hurt_cs_v2.shape = dup_hurt_v2
+				if hitbox != null:
+					var hit_cs_v2: CollisionShape2D = hitbox.get_node_or_null(^"CollisionShape2D") as CollisionShape2D
+					if hit_cs_v2 != null and hit_cs_v2.shape is CircleShape2D:
+						var dup_hit_v2: CircleShape2D = (hit_cs_v2.shape as CircleShape2D).duplicate() as CircleShape2D
+						dup_hit_v2.radius = 16.0 if v2_large == "hulking" else 15.0
+						hit_cs_v2.shape = dup_hit_v2
 			var vh: float = pkr.get_visual_height() * sc
 			var bar_lift: float = _v2_large_body_bar_lift(pkr, sc)
 			if hp_bar_bg != null:
@@ -937,7 +983,7 @@ func tick_v2_idle_personality(delta: float) -> void:
 	_pixel_rig.play(_v2_idle_clip)
 
 
-func play_anim(anim_name: StringName) -> void:
+func play_anim(anim_name: StringName, force_restart: bool = false) -> void:
 	if anim_name != &"idle":
 		cancel_v2_idle_personality()
 	if anim_name not in [&"hurt", &"move", &"idle"]:
@@ -1006,23 +1052,31 @@ func play_anim(anim_name: StringName) -> void:
 						_pixel_rig.play_from_frame(atk_act, prev_wind_peak + 1)
 					else:
 						_pixel_rig.restart(atk_act)
-					if has_melee_wpn and get_parent() != null and DisplayServer.get_name() != "headless":
-						var accent_id: StringName = &"crystal_sword" if (data != null and data.id == &"samurai") else &"iron_sword"
-						SlashVfx.spawn_weapon_accent(get_parent(), global_position + Vector2(0.0, -12.0), facing, step_idx + 1, "sword", accent_id)
+					var is_non_swing_clip: bool = atk_act in ["angry_stomp", "cast"]
+					if has_melee_wpn and not is_non_swing_clip and get_parent() != null and DisplayServer.get_name() != "headless":
+						var accent_type: String = _enemy_weapon_accent_type()
+						var accent_id: StringName = &"crystal_sword" if (data != null and data.id == &"samurai") else (&"steel_sword" if accent_type == "greatsword" else &"iron_sword")
+						SlashVfx.spawn_weapon_accent(get_parent(), global_position + Vector2(0.0, -12.0 + _v2_large_body_vfx_offset_y()), facing, step_idx + 1, accent_type, accent_id)
 			&"hurt":
 				_rig_windup_act = ""
 				_rig_windup_peak = -1
 				_pixel_rig.playback_speed = 1.0
-				_pixel_rig.restart("hurt" if _pixel_rig.has_action("hurt") else "idle")
+				var hurt_act: String = "hurt" if _pixel_rig.has_action("hurt") else "idle"
+				if not force_restart and _pixel_rig.current_action == hurt_act:
+					_pixel_rig.play(hurt_act)
+				else:
+					_pixel_rig.restart(hurt_act)
 			&"move":
 				_rig_windup_act = ""
 				_rig_windup_peak = -1
-				_pixel_rig.playback_speed = 1.15 if phase2 else 1.0
+				var freeze_mult: float = 0.65 if has_status(&"freeze") else 1.0
+				_pixel_rig.playback_speed = (1.15 if phase2 else 1.0) * freeze_mult
 				_pixel_rig.play("run" if phase2 else "walk")
 			&"run":
 				_rig_windup_act = ""
 				_rig_windup_peak = -1
-				_pixel_rig.playback_speed = 1.0
+				var freeze_mult_r: float = 0.65 if has_status(&"freeze") else 1.0
+				_pixel_rig.playback_speed = 1.0 * freeze_mult_r
 				_pixel_rig.play("run" if _pixel_rig.has_action("run") else "walk")
 			&"idle":
 				_rig_windup_act = ""
@@ -1180,7 +1234,8 @@ func apply_status(status_id: StringName, duration: float = -1.0) -> bool:
 
 
 func _sync_status_vfx() -> void:
-	if active_statuses.is_empty() or hp <= 0 or (state_machine != null and state_machine.is_in(&"Dead")):
+	var is_staggered: bool = stagger_broken_timer > 0.0
+	if (active_statuses.is_empty() and not is_staggered) or hp <= 0 or (state_machine != null and state_machine.is_in(&"Dead")):
 		if _status_vfx != null and is_instance_valid(_status_vfx):
 			_status_vfx.clear_all()
 		return
@@ -1188,7 +1243,7 @@ func _sync_status_vfx() -> void:
 		_status_vfx = EnemyStatusVfx.new()
 		add_child(_status_vfx)
 	var body_h: float = 24.0
-	var badge_y: float = -34.0
+	var badge_y: float = -36.0
 	var sc: float = data.sprite_scale if data != null else 1.0
 	if _pixel_rig != null and is_instance_valid(_pixel_rig):
 		body_h = get_body_visual_height()
@@ -1199,10 +1254,10 @@ func _sync_status_vfx() -> void:
 	elif data != null:
 		body_h = float(data.frame_size.y) * sc
 	if hp_bar_bg != null:
-		badge_y = minf(hp_bar_bg.offset_top - 8.0, -(body_h + 10.0))
+		badge_y = minf(hp_bar_bg.offset_top - 9.0, -(body_h + 11.0))
 	else:
-		badge_y = -(body_h + 14.0)
-	_status_vfx.sync_statuses(active_statuses, badge_y, body_h)
+		badge_y = -(body_h + 15.0)
+	_status_vfx.sync_statuses(active_statuses, badge_y, body_h, is_staggered)
 
 
 func has_status(status_id: StringName) -> bool:
@@ -1228,6 +1283,7 @@ func tick_statuses(delta: float) -> Array[Dictionary]:
 				hp = maxi(0, hp - tdmg)
 				_update_hp_bar()
 				if data != null and data.is_boss:
+					_check_boss_phase2()
 					notify_boss_hp(hp > 0)
 				if get_parent() != null:
 					DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -8.0), str(tdmg), sp["color"] as Color)
@@ -1240,6 +1296,8 @@ func tick_statuses(delta: float) -> Array[Dictionary]:
 					active_statuses.clear()
 					_status_tick_accum.clear()
 					_sync_status_vfx()
+					if _pixel_rig != null and is_instance_valid(_pixel_rig):
+						_pixel_rig.modulate = Color.WHITE
 					state_machine.transition_to(&"Dead")
 					return ticks
 			_status_tick_accum[sid] = acc
@@ -1271,8 +1329,35 @@ func set_attack_hitbox(enabled: bool) -> void:
 	if data.id == &"golem":
 		hitbox.position = Vector2(0.0, -22.0) + facing * 38.0
 	else:
-		hitbox.position = Vector2(0.0, -8.0) + facing * 14.0
+		var v2_large: String = _v2_large_body_type()
+		var reach_bonus: float = 5.0 if v2_large == "hulking" else (3.0 if v2_large == "heavy" else 0.0)
+		var hit_y: float = -12.0 if v2_large == "hulking" else (-10.0 if v2_large == "heavy" else -8.0)
+		hitbox.position = Vector2(0.0, hit_y) + facing * (14.0 + reach_bonus)
 	hitbox.set_active(enabled)
+
+
+func _projectile_spawn_y(p_kind: StringName) -> float:
+	var spawn_y: float = -44.0 if p_kind == &"golem_rock" else -12.0
+	if _pixel_rig != null:
+		if data != null and data.id == &"witch":
+			spawn_y = -20.0
+		elif p_kind == &"arrow":
+			spawn_y = -16.0
+	return spawn_y
+
+
+func aim_projectile_dir(base_dir: Vector2, p_kind: StringName) -> Vector2:
+	var dir_n: Vector2 = base_dir.normalized() if base_dir.length_squared() > 0.01 else Vector2.RIGHT
+	var pl: Node2D = find_player()
+	if pl == null or not is_instance_valid(pl):
+		return dir_n
+	var spawn_pos: Vector2 = global_position + Vector2(0.0, _projectile_spawn_y(p_kind))
+	var to_pl_raw: Vector2 = pl.global_position - global_position
+	var target_pos: Vector2 = pl.global_position + Vector2(0.0, -10.0)
+	if to_pl_raw.length_squared() > 1.0 and to_pl_raw.normalized().dot(dir_n) < 0.75:
+		target_pos = global_position + dir_n * maxf(to_pl_raw.length(), 32.0) + Vector2(0.0, -10.0)
+	var aimed: Vector2 = target_pos - spawn_pos
+	return aimed.normalized() if aimed.length_squared() > 1.0 else dir_n
 
 
 func fire_ranged_projectile() -> void:
@@ -1309,10 +1394,11 @@ func fire_ranged_projectile() -> void:
 			_spawn_single_projectile(base_dir, 148.0, effective_attack(), &"golem_rock", data.projectile_color, 1.75)
 		return
 	if data.is_boss and data.id == &"witch":
+		var witch_dir: Vector2 = aim_projectile_dir(base_dir, data.projectile_kind)
 		var angles_w: PackedFloat32Array = PackedFloat32Array([-18.0, 0.0, 18.0]) if not phase2 else PackedFloat32Array([-32.0, -16.0, 0.0, 16.0, 32.0])
 		for deg: float in angles_w:
 			_spawn_single_projectile(
-				base_dir.rotated(deg_to_rad(deg)),
+				witch_dir.rotated(deg_to_rad(deg)),
 				122.0 if phase2 else 112.0,
 				effective_attack(),
 				data.projectile_kind,
@@ -1321,11 +1407,12 @@ func fire_ranged_projectile() -> void:
 			)
 		return
 	if data.is_boss and data.id == &"kryos":
-		var angles_k: PackedFloat32Array = PackedFloat32Array([-16.0, 0.0, 16.0]) if not phase2 else PackedFloat32Array([-28.0, -14.0, 0.0, 14.0, 28.0])
 		var k_kind: StringName = &"ice_shard" if data.projectile_kind == &"orb" else data.projectile_kind
+		var kryos_dir: Vector2 = aim_projectile_dir(base_dir, k_kind)
+		var angles_k: PackedFloat32Array = PackedFloat32Array([-16.0, 0.0, 16.0]) if not phase2 else PackedFloat32Array([-28.0, -14.0, 0.0, 14.0, 28.0])
 		for deg_k: float in angles_k:
 			_spawn_single_projectile(
-				base_dir.rotated(deg_to_rad(deg_k)),
+				kryos_dir.rotated(deg_to_rad(deg_k)),
 				156.0 if phase2 else 142.0,
 				effective_attack(),
 				k_kind,
@@ -1335,8 +1422,9 @@ func fire_ranged_projectile() -> void:
 		if phase2:
 			trigger_aoe_burst(58.0, roundi(float(effective_attack()) * 0.85), Color(0.62, 0.92, 1.0, 0.85))
 		return
+	var aimed_dir: Vector2 = aim_projectile_dir(base_dir, data.projectile_kind)
 	_spawn_single_projectile(
-		base_dir,
+		aimed_dir,
 		115.0,
 		effective_attack(),
 		data.projectile_kind,
@@ -1370,12 +1458,7 @@ func _spawn_single_projectile(
 		proj.status_duration = float(p_st["duration"])
 	proj.collision_layer = 32
 	proj.collision_mask = 3
-	var spawn_y: float = -44.0 if p_kind == &"golem_rock" else -12.0
-	if _pixel_rig != null:
-		if data != null and data.id == &"witch":
-			spawn_y = -20.0
-		elif p_kind == &"arrow":
-			spawn_y = -16.0
+	var spawn_y: float = _projectile_spawn_y(p_kind)
 	var forward_off: float = 30.0 if p_kind == &"golem_rock" else 10.0
 	proj.position = position + Vector2(0.0, spawn_y) + proj.direction * forward_off
 	get_parent().add_child(proj)
@@ -1383,6 +1466,7 @@ func _spawn_single_projectile(
 
 
 func spawn_boss_telegraph(duration: float) -> void:
+	clear_active_telegraph()
 	if data == null or not data.is_boss or get_parent() == null:
 		return
 	var dir: Vector2 = facing.normalized()
@@ -1390,7 +1474,7 @@ func spawn_boss_telegraph(duration: float) -> void:
 		dir = Vector2.RIGHT
 
 	if data.id == &"golemk":
-		SlashVfx.spawn_boss_telegraph(get_parent(), position, &"circle", dir, duration, {
+		_active_telegraph = SlashVfx.spawn_boss_telegraph(get_parent(), position, &"circle", dir, duration, {
 			"radius": 66.0 if phase2 else 52.0,
 			"fill_col": Color(0.95, 0.28, 0.16, 0.45),
 			"border_col": Color(1.0, 0.46, 0.20, 0.95),
@@ -1398,9 +1482,11 @@ func spawn_boss_telegraph(duration: float) -> void:
 		})
 	elif data.id == &"witch" or data.id == &"kryos":
 		var is_ice: bool = data.id == &"kryos"
-		SlashVfx.spawn_boss_telegraph(get_parent(), position, &"cone", dir, duration, {
-			"half_rad": deg_to_rad(30.0 if phase2 else 20.0),
-			"reach": 115.0,
+		var cone_deg: float = (30.0 if phase2 else 20.0) if is_ice else (32.0 if phase2 else 20.0)
+		var cone_reach: float = 135.0 if (not is_ice and phase2) else 115.0
+		_active_telegraph = SlashVfx.spawn_boss_telegraph(get_parent(), position, &"cone", dir, duration, {
+			"half_rad": deg_to_rad(cone_deg),
+			"reach": cone_reach,
 			"inner_ring_rad": 58.0 if (is_ice and phase2) else 0.0,
 			"fill_col": Color(0.16, 0.58, 0.96, 0.48) if is_ice else Color(0.80, 0.28, 0.96, 0.45),
 			"border_col": Color(0.32, 0.80, 1.0, 0.96) if is_ice else Color(0.96, 0.56, 1.0, 0.95),
@@ -1409,13 +1495,18 @@ func spawn_boss_telegraph(duration: float) -> void:
 	else:
 		# Koridor terjang lurus piksel dengan panah >>> untuk bos melee (samurai, slaver_captain, golemk, squeen)
 		var dash_len: float = maxf(48.0, data.lunge_speed * data.attack_sec + 18.0)
-		SlashVfx.spawn_boss_telegraph(get_parent(), position, &"line", dir, duration, {
+		var line_params: Dictionary = {
 			"dash_len": dash_len,
 			"half_width": 14.0,
 			"fill_col": Color(0.95, 0.24, 0.18, 0.44),
 			"border_col": Color(1.0, 0.40, 0.22, 0.95),
 			"flash_col": Color(1.0, 0.95, 0.72, 1.0),
-		})
+		}
+		if data.id == &"samurai" and phase2:
+			line_params["fan_half_rad"] = deg_to_rad(14.0)
+			line_params["fan_reach"] = 130.0
+			line_params["fan_col"] = Color(0.56, 0.94, 1.0, 0.90)
+		_active_telegraph = SlashVfx.spawn_boss_telegraph(get_parent(), position, &"line", dir, duration, line_params)
 
 
 func trigger_melee_boss_special(at_start: bool) -> void:
@@ -1603,6 +1694,8 @@ static func _fallback_poise_damage(hb: Hitbox, resolved_wtype: String) -> float:
 	match wkey:
 		"hammer":
 			base = 34.0
+		"greatsword":
+			base = 30.0
 		"axe":
 			base = 26.0
 		"spear":
@@ -1630,12 +1723,14 @@ static func _fallback_check_elemental_reaction(statuses: Dictionary, elem_id: St
 	var is_ice: bool = trig in [&"ice", &"freeze", &"frost", &"nova"] or incoming_status == &"freeze"
 	var is_poison: bool = trig in [&"poison", &"venom"] or incoming_status == &"poison"
 	var is_holy: bool = trig in [&"holy", &"lumina", &"light"]
+	var is_wind: bool = trig in [&"wind", &"gale"]
 	if is_fire and float(statuses.get(&"freeze", 0.0)) > 0.0:
 		return {
 			"id": &"shatter_steam",
 			"consume_status": &"freeze",
 			"label": "UAP PECAH!",
 			"color": Color(0.68, 0.94, 1.0, 1.0),
+			"aoe_radius": 44.0,
 		}
 	if is_ice and float(statuses.get(&"burn", 0.0)) > 0.0:
 		return {
@@ -1643,6 +1738,7 @@ static func _fallback_check_elemental_reaction(statuses: Dictionary, elem_id: St
 			"consume_status": &"burn",
 			"label": "UAP PECAH!",
 			"color": Color(0.68, 0.94, 1.0, 1.0),
+			"aoe_radius": 44.0,
 		}
 	if is_fire and float(statuses.get(&"poison", 0.0)) > 0.0:
 		return {
@@ -1668,7 +1764,21 @@ static func _fallback_check_elemental_reaction(statuses: Dictionary, elem_id: St
 					"consume_status": sid,
 					"label": "PENYUCIAN!",
 					"color": Color(1.0, 0.94, 0.48, 1.0),
+					"aoe_radius": 52.0,
 					"mp_restore": 8,
+				}
+	if is_wind:
+		for sid: StringName in [&"burn", &"poison", &"freeze"]:
+			if float(statuses.get(sid, 0.0)) > 0.0:
+				return {
+					"id": &"gale_swirl",
+					"consume_status": &"",
+					"spread_status": sid,
+					"label": "PUSARAN ANGIN!",
+					"color": Color(0.55, 0.98, 0.85, 1.0),
+					"aoe_radius": 56.0,
+					"bonus_mult": 0.40,
+					"mp_restore": 0,
 				}
 	return {}
 
@@ -1705,20 +1815,35 @@ func _try_trigger_elemental_reaction(base_dmg: int, incoming_elem: StringName, i
 	if get_parent() != null:
 		EnemyCombatFx.spawn_elemental_reaction_fx(get_parent(), global_position + Vector2(0.0, -10.0), react_id, react_col)
 		DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -28.0), "%s +%d" % [react_label, react_dmg], react_col)
-	if react_id == &"toxin_ignite" and get_tree() != null:
-		var splash_rad: float = float(react.get("aoe_radius", 64.0))
-		var splash_dmg: int = maxi(1, roundi(float(react_dmg) * 0.65))
+	var splash_rad: float = float(react.get("aoe_radius", 0.0))
+	var spread_st: StringName = StringName(react.get("spread_status", &""))
+	if splash_rad > 0.0 and get_tree() != null:
+		var splash_mult: float = 0.65 if react_id == &"toxin_ignite" else (0.55 if react_id == &"gale_swirl" else 0.50)
+		var splash_dmg: int = maxi(1, roundi(float(react_dmg) * splash_mult))
+		var splash_elem: StringName = &"burn"
+		match react_id:
+			&"shatter_steam":
+				splash_elem = &"ice"
+			&"lumina_purify":
+				splash_elem = &"holy"
+			&"gale_swirl":
+				splash_elem = &"wind"
+			_:
+				splash_elem = &"burn"
+		var spread_dur: float = StatusEffects.default_duration(spread_st) if spread_st != &"" else 0.0
 		for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 			if not (node is EnemyBase) or node == self:
 				continue
 			var other: EnemyBase = node as EnemyBase
-			if other.hp <= 0:
+			if other.hp <= 0 or (other.state_machine != null and other.state_machine.is_in(&"Dead")):
 				continue
 			if global_position.distance_to(other.global_position) <= splash_rad:
 				var s_dir: Vector2 = (other.global_position - global_position).normalized()
 				if s_dir.length_squared() < 0.01:
 					s_dir = Vector2.RIGHT
-				other.apply_direct_damage(splash_dmg, false, s_dir * 65.0, "", &"burn", Callable(), 0, false, &"", false)
+				other.apply_direct_damage(splash_dmg, false, s_dir * 65.0, "", splash_elem, Callable(), 0, false, &"", false)
+				if spread_st != &"" and other.hp > 0:
+					other.apply_status(spread_st, spread_dur)
 	var mp_restore: int = int(react.get("mp_restore", 0))
 	if mp_restore > 0 and GameStateStore.ref != null:
 		GameStateStore.ref.mp = mini(GameStateStore.ref.total_max_mp(), GameStateStore.ref.mp + mp_restore)
@@ -1750,10 +1875,13 @@ func _on_hurtbox_hurt(incoming: Hitbox) -> void:
 		if elem_id == &"" and not eq_empty and wpn.id == &"crystal_sword":
 			elem_id = &"holy"
 	var hit_ctx: Dictionary = incoming.build_hit_context(fallback_wtype)
-	var w_type: String = str(hit_ctx.get("weapon_type", ""))
+	var w_type: String = str(incoming.call(&"effective_feedback_weapon_type", fallback_wtype)) if incoming.has_method(&"effective_feedback_weapon_type") else str(hit_ctx.get("weapon_type", ""))
+	if w_type.is_empty():
+		w_type = str(hit_ctx.get("weapon_type", ""))
 	var stage: int = int(hit_ctx.get("combo_stage", incoming.combo_stage))
 	var hit_is_heavy: bool = bool(hit_ctx.get("is_heavy", false))
 	var prev_hp: int = hp
+	_entered_hurt_this_hit = false
 	apply_direct_damage(
 		dmg,
 		incoming.is_crit,
@@ -1769,19 +1897,25 @@ func _on_hurtbox_hurt(incoming: Hitbox) -> void:
 	if hp == prev_hp and prev_hp > 0:
 		return
 	if hp > 0:
-		var p_dmg: float = float(incoming.call(&"resolved_poise_damage")) if incoming.has_method(&"resolved_poise_damage") else _fallback_poise_damage(incoming, w_type)
+		var p_dmg: float = float(incoming.call(&"resolved_poise_damage", fallback_wtype)) if incoming.has_method(&"resolved_poise_damage") else _fallback_poise_damage(incoming, w_type)
 		var did_stagger_break: bool = apply_poise_damage(p_dmg, push_dir)
 		if did_stagger_break and state_machine != null and not state_machine.is_in(&"Dead"):
 			_stagger_guard = 0.0
 			CombatDirector.release_token(self)
-			pending_knockback = push_dir * minf(incoming.knockback * 0.65, 95.0)
-			state_machine.transition_to(&"Hurt", {
-				"duration": minf(stagger_broken_timer, 0.95),
-				"combo_stage": stage,
-				"weapon_type": w_type,
-				"hit_dir": push_dir,
-				"is_heavy": true,
-			})
+			var stagger_kb: Vector2 = push_dir * minf(incoming.knockback * 0.65, 95.0)
+			var stagger_dur: float = clampf(stagger_broken_timer, 0.95, 2.2)
+			if (_entered_hurt_this_hit or state_machine.is_in(&"Hurt")) and state_machine.current is EnemyHurtState:
+				# Hindari double-transition Hurt -> Hurt di frame yang sama agar _recoil_tween tidak dibunuh oleh Hurt.exit().
+				(state_machine.current as EnemyHurtState).apply_stagger_break(stagger_dur, stagger_kb)
+			else:
+				pending_knockback = stagger_kb
+				state_machine.transition_to(&"Hurt", {
+					"duration": stagger_dur,
+					"combo_stage": stage,
+					"weapon_type": w_type,
+					"hit_dir": push_dir,
+					"is_heavy": true,
+				})
 		if incoming.status_effect != &"":
 			apply_status(incoming.status_effect, incoming.status_duration)
 	if incoming.source != null and incoming.source.has_method(&"register_combat_hit"):
@@ -1802,8 +1936,17 @@ func _on_hurtbox_hurt(incoming: Hitbox) -> void:
 				punch_amt *= fb_scale
 			if punch_amt > 0.25:
 				pl.call(&"punch_camera", push_dir, punch_amt)
-		if incoming == pl.melee_hitbox:
-			pl.grant_melee_mp_on_hit(incoming.is_crit, global_position + Vector2(0.0, -10.0))
+		if incoming == pl.melee_hitbox or (incoming != null and bool(incoming.get(&"grants_mp_on_hit"))):
+			pl.grant_melee_mp_on_hit(incoming.is_crit, global_position + Vector2(0.0, -10.0 + _v2_large_body_vfx_offset_y()))
+
+
+static func _feedback_weapon_class(weapon_type: String, default_type: String = "") -> String:
+	var raw_clean: String = weapon_type.strip_edges().to_lower()
+	if raw_clean.is_empty():
+		return default_type
+	if raw_clean == "greatsword" or raw_clean == "knight_greatsword" or raw_clean == "royal_greatsword":
+		return "greatsword"
+	return Hitbox.normalize_weapon_type(raw_clean)
 
 
 func _camera_shake_for_weapon(weapon_type: String, is_heavy: bool, stage: int) -> Vector2:
@@ -1820,6 +1963,8 @@ func _camera_shake_for_weapon(weapon_type: String, is_heavy: bool, stage: int) -
 			return Vector2(1.95 if is_heavy else (1.35 if stage == 2 else 0.95), 0.08)
 		"axe":
 			return Vector2(2.45 if is_heavy else (1.75 if stage == 2 else 1.25), 0.10)
+		"greatsword":
+			return Vector2(2.75 if is_heavy else (2.00 if stage == 2 else 1.48), 0.11 if is_heavy else 0.10)
 		"hammer":
 			return Vector2(3.05 if is_heavy else (2.25 if stage == 2 else 1.70), 0.12 if is_heavy else 0.10)
 		_:
@@ -1841,6 +1986,8 @@ func _camera_punch_for_weapon(weapon_type: String, is_heavy: bool, is_crit_hit: 
 			base = 3.0 if is_heavy else (2.3 if stage == 2 else 1.9)
 		"axe":
 			base = 3.5 if is_heavy else (2.8 if stage == 2 else 2.4)
+		"greatsword":
+			base = 3.7 if is_heavy else (3.0 if stage == 2 else 2.55)
 		"hammer":
 			base = 3.9 if is_heavy else (3.2 if stage == 2 else 2.7)
 		_:
@@ -1848,6 +1995,28 @@ func _camera_punch_for_weapon(weapon_type: String, is_heavy: bool, is_crit_hit: 
 	if is_crit_hit:
 		base += 0.35
 	return clampf(base, 1.6, 4.0)
+
+
+func _check_boss_phase2(hit_dir: Vector2 = Vector2.ZERO) -> void:
+	if data == null or not data.is_boss:
+		return
+	if phase2 or hp <= 0 or hp > int(float(max_hp) * 0.5):
+		return
+	phase2 = true
+	_apply_visual_tint(base_tint())
+	_sync_combat_fx()
+	if get_parent() != null:
+		EnemyCombatFx.spawn_phase2_enrage(get_parent(), global_position, data.id)
+	var pl_boss: Player = find_player() as Player
+	if pl_boss != null and is_instance_valid(pl_boss) and pl_boss.global_position.distance_to(global_position) <= 260.0:
+		pl_boss.shake_camera(2.8, 0.16)
+		if pl_boss.has_method(&"punch_camera"):
+			var k_dir: Vector2 = hit_dir.normalized() if hit_dir.length_squared() > 0.01 else -facing
+			pl_boss.call(&"punch_camera", k_dir, 4.4, 12.0)
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_sfx_id(&"boss_roar")
+	if EventsBus.ref != null:
+		EventsBus.ref.notification_requested.emit(tr("msg_boss_phase2") % tr(data.name_key))
 
 
 func apply_direct_damage(
@@ -1886,27 +2055,13 @@ func apply_direct_damage(
 
 	var hit_dir: Vector2 = knockback_vec.normalized() if knockback_vec.length_squared() > 0.01 else -facing
 	if data != null and data.is_boss:
-		if not phase2 and hp > 0 and hp <= int(float(max_hp) * 0.5):
-			phase2 = true
-			_apply_visual_tint(base_tint())
-			_sync_combat_fx()
-			if get_parent() != null:
-				EnemyCombatFx.spawn_phase2_enrage(get_parent(), global_position, data.id)
-			var pl_boss: Player = find_player() as Player
-			if pl_boss != null and is_instance_valid(pl_boss) and pl_boss.global_position.distance_to(global_position) <= 260.0:
-				pl_boss.shake_camera(2.8, 0.16)
-				if pl_boss.has_method(&"punch_camera"):
-					pl_boss.call(&"punch_camera", hit_dir, 4.4, 12.0)
-			if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
-				AudioService.ref.play_sfx_id(&"boss_roar")
-			if EventsBus.ref != null:
-				EventsBus.ref.notification_requested.emit(tr("msg_boss_phase2") % tr(data.name_key))
+		_check_boss_phase2(hit_dir)
 		notify_boss_hp(hp > 0)
 
 	var show_crit: bool = is_crit_hit or was_punish or was_stagger_exec
-	var w_class: String = Hitbox.normalize_weapon_type(weapon_type) if not weapon_type.strip_edges().is_empty() else ""
+	var w_class: String = _feedback_weapon_class(weapon_type)
 	var is_heavy: bool = is_heavy_hit or show_crit or combo_stage >= 3
-	var imp_y: float = -32.0 if (data != null and data.id == &"golem") else -10.0
+	var imp_y: float = -32.0 if (data != null and data.id == &"golem") else (-10.0 + _v2_large_body_vfx_offset_y())
 	var imp_pos: Vector2 = global_position + Vector2(0.0, imp_y)
 	if contact_fx.is_valid():
 		contact_fx.call(get_parent(), imp_pos)
@@ -1918,7 +2073,7 @@ func apply_direct_damage(
 		EnvImpactVfx.spawn_weapon_hit_burst(get_parent(), imp_pos, hit_dir, w_class, is_heavy)
 	_flash_white(is_heavy)
 	var boss: bool = data != null and data.is_boss
-	var weighty: bool = data != null and data.id in [&"golem", &"golemi", &"golemk", &"mimic"]
+	var weighty: bool = data != null and data.id in [&"golem", &"golemi", &"golemk", &"mimic", &"bandit_brute", &"brute_knight", &"slaver_captain"]
 	var reaction: Dictionary = HitReaction.profile(combo_stage, show_crit, weighty, boss)
 	if was_punish:
 		var punish_y: float = (hp_bar_bg.offset_top + 10.0) if (hp_bar_bg != null and hp_bar_bg.visible) else -28.0
@@ -1946,6 +2101,8 @@ func apply_direct_damage(
 		_status_tick_accum.clear()
 		_sync_status_vfx()
 		_sync_combat_fx()
+		if _pixel_rig != null and is_instance_valid(_pixel_rig):
+			_pixel_rig.modulate = Color.WHITE
 		state_machine.transition_to(&"Dead")
 	else:
 		if pack_brain != null:
@@ -1963,6 +2120,9 @@ func apply_direct_damage(
 					"hammer":
 						impulse_mult = 1.22
 						dur_bonus = 0.045
+					"greatsword":
+						impulse_mult = 1.17
+						dur_bonus = 0.032
 					"axe":
 						impulse_mult = 1.12
 						dur_bonus = 0.02
@@ -1974,8 +2134,9 @@ func apply_direct_damage(
 			pending_knockback = knockback_vec * float(reaction["impulse"]) * impulse_mult
 			_stagger_guard = hurt_dur + float(reaction["guard"])
 			CombatDirector.release_token(self)
-			if (combo_stage >= 3 or w_class == "hammer") and knockback_vec.length_squared() > 0.01:
+			if (combo_stage >= 3 or w_class == "hammer" or (w_class == "greatsword" and is_heavy)) and knockback_vec.length_squared() > 0.01:
 				SlashVfx.spawn_boss_dash_dust(get_parent(), global_position, hit_dir, false)
+			_entered_hurt_this_hit = true
 			state_machine.transition_to(&"Hurt", {
 				"duration": hurt_dur,
 				"combo_stage": combo_stage,
@@ -2014,12 +2175,82 @@ func _ensure_combat_material() -> ShaderMaterial:
 	return _combat_mat
 
 
+func _enemy_weapon_accent_type() -> String:
+	var w_style: String = ""
+	if _pixel_rig != null and is_instance_valid(_pixel_rig):
+		if _pixel_rig.use_v2_visual and _pixel_rig.get_v2_visual() != null:
+			w_style = _pixel_rig.get_v2_visual().weapon_style
+		if w_style.is_empty() or w_style == "none":
+			w_style = _pixel_rig.weapon_id
+	var rig_wpn: String = data.rig_weapon if data != null else ""
+	if (data != null and data.id == &"bandit_brute") or w_style.contains("hammer") or rig_wpn.contains("hammer"):
+		return "hammer"
+	if (data != null and (data.id == &"slaver_captain" or data.id == &"brute_knight")) or (_pixel_rig != null and _pixel_rig.skin in ["bandit2_v7", "brute_knight_v7"]) or w_style.contains("greatsword") or rig_wpn.contains("greatsword"):
+		return "greatsword"
+	if w_style.contains("axe") or rig_wpn.contains("axe"):
+		return "axe"
+	if w_style.contains("spear") or rig_wpn.contains("spear"):
+		return "spear"
+	return "sword"
+
+
+func _v2_visual_node() -> ModularCharacterV2:
+	if _pixel_rig != null and is_instance_valid(_pixel_rig) and _pixel_rig.use_v2_visual:
+		var vis: ModularCharacterV2 = _pixel_rig.get_v2_visual()
+		if vis != null and is_instance_valid(vis):
+			return vis
+	return null
+
+
+func _v2_rest_modulate(alpha: float = 1.0) -> Color:
+	if _telegraph_glow_active:
+		return Color(1.45, 0.92, 0.78, alpha)
+	return Color(1.0, 1.0, 1.0, alpha)
+
+
+func _start_v2_telegraph_pulse(v2_vis: ModularCharacterV2) -> void:
+	if _v2_telegraph_tween != null and _v2_telegraph_tween.is_valid():
+		_v2_telegraph_tween.kill()
+	_v2_telegraph_tween = null
+	if not _telegraph_glow_active or v2_vis == null or not is_instance_valid(v2_vis):
+		return
+	var a: float = v2_vis.modulate.a
+	v2_vis.modulate = Color(1.45, 0.92, 0.78, a)
+	if is_inside_tree():
+		_v2_telegraph_tween = create_tween()
+		_v2_telegraph_tween.set_loops()
+		_v2_telegraph_tween.tween_property(v2_vis, ^"modulate", Color(1.56, 0.96, 0.80, a), 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_v2_telegraph_tween.tween_property(v2_vis, ^"modulate", Color(1.26, 0.85, 0.74, a), 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _finish_v2_flash() -> void:
+	var v2_vis: ModularCharacterV2 = _v2_visual_node()
+	if v2_vis == null:
+		return
+	if _telegraph_glow_active and hp > 0:
+		_start_v2_telegraph_pulse(v2_vis)
+	else:
+		v2_vis.modulate = Color(1.0, 1.0, 1.0, v2_vis.modulate.a)
+
+
 func set_telegraph_glow(active: bool) -> void:
+	_telegraph_glow_active = active
 	var mat: ShaderMaterial = _ensure_combat_material()
 	mat.set_shader_parameter(&"rim_amount", 0.95 if active else 0.0)
 	if active:
 		var is_water_shroom: bool = data != null and data.id == &"shroom" and not data.is_boss
 		mat.set_shader_parameter(&"rim_color", Color(0.38, 0.90, 1.0, 1.0) if is_water_shroom else Color(1.0, 0.40, 0.18, 1.0))
+	var v2_vis: ModularCharacterV2 = _v2_visual_node()
+	if v2_vis != null:
+		if _v2_telegraph_tween != null and _v2_telegraph_tween.is_valid():
+			_v2_telegraph_tween.kill()
+		_v2_telegraph_tween = null
+		var is_flashing: bool = _flash_tween != null and _flash_tween.is_valid()
+		if active:
+			if not is_flashing:
+				_start_v2_telegraph_pulse(v2_vis)
+		elif not is_flashing:
+			v2_vis.modulate = Color(1.0, 1.0, 1.0, v2_vis.modulate.a)
 	if _rig != null and _pixel_rig == null and is_instance_valid(_rig):
 		_rig.modulate = Color(1.35, 0.72, 0.65, 1.0) if active else base_tint()
 
@@ -2050,8 +2281,30 @@ static func death_vfx_archetype(enemy_id: StringName) -> StringName:
 
 func play_death_dissolve(duration: float = 0.38) -> Tween:
 	reset_hit_reaction_visuals()
+	_telegraph_glow_active = false
+	if _v2_telegraph_tween != null and _v2_telegraph_tween.is_valid():
+		_v2_telegraph_tween.kill()
+	_v2_telegraph_tween = null
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
+	_flash_tween = null
+	var v2_vis: ModularCharacterV2 = _v2_visual_node()
+	if v2_vis != null:
+		cancel_v2_idle_personality()
+		_pixel_rig.modulate = Color.WHITE
+		_pixel_rig.playback_speed = 1.0
+		_pixel_rig.play("die")
+		v2_vis.modulate = Color(2.2, 2.2, 2.2, 1.0)
+		_spawn_current_death_vfx()
+		var fade_dur: float = maxf(duration, 0.38)
+		var tw_v2: Tween = create_tween()
+		tw_v2.tween_property(v2_vis, ^"modulate", Color.WHITE, 0.07)
+		tw_v2.tween_interval(0.42)
+		tw_v2.tween_property(v2_vis, ^"modulate:a", 0.0, fade_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		var shadow_v2: CanvasItem = get_node_or_null(^"Shadow") as CanvasItem
+		if shadow_v2 != null:
+			tw_v2.parallel().tween_property(shadow_v2, ^"modulate:a", 0.0, fade_dur)
+		return tw_v2
 	var mat: ShaderMaterial = _ensure_combat_material()
 	var is_ember: bool = data != null and data.id == &"ember_slime"
 	var is_golem_dead: bool = data != null and data.id == &"golem"
@@ -2249,6 +2502,19 @@ func _flash_white(is_heavy: bool = false) -> void:
 		_flash_tween.kill()
 	# Tahan putih murni 2 frame (60fps = ~0.034 dtk; heavy ~0.044 dtk), lalu turun tajam tanpa lembek.
 	var hold_sec: float = 0.044 if is_heavy else 0.034
+	var v2_vis: ModularCharacterV2 = _v2_visual_node()
+	if v2_vis != null:
+		if _v2_telegraph_tween != null and _v2_telegraph_tween.is_valid():
+			_v2_telegraph_tween.kill()
+		_v2_telegraph_tween = null
+		var cur_a: float = v2_vis.modulate.a
+		v2_vis.modulate = Color(2.55, 2.50, 2.35, cur_a) if is_heavy else Color(2.4, 2.4, 2.4, cur_a)
+		_flash_tween = create_tween()
+		_flash_tween.tween_interval(hold_sec)
+		_flash_tween.tween_property(v2_vis, ^"modulate", _v2_rest_modulate(cur_a), 0.055).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_flash_tween.parallel().tween_method(_set_shader_flash, 1.0, 0.0, 0.024)
+		_flash_tween.tween_callback(_finish_v2_flash)
+		return
 	_flash_tween = create_tween()
 	_flash_tween.tween_interval(hold_sec)
 	_flash_tween.tween_method(_set_shader_flash, 1.0, 0.0, 0.024)
@@ -2320,7 +2586,7 @@ func _play_hit_recoil_post_motion(
 	_recoil_rest_rot = _recoil_target.rotation
 
 	var dir_n: Vector2 = hit_dir.normalized() if hit_dir.length_squared() > 0.001 else Vector2.RIGHT
-	var w_class: String = Hitbox.normalize_weapon_type(weapon_type) if not weapon_type.strip_edges().is_empty() else "sword"
+	var w_class: String = _feedback_weapon_class(weapon_type, "sword")
 	var tilt_sign: float = 1.0 if dir_n.x > 0.1 else (-1.0 if dir_n.x < -0.1 else (1.0 if facing.x < 0.0 else -1.0))
 
 	# Profil squash & stretch, micro-tilt, mini-bounce vertikal, dan bobot recoil per kelas senjata.
@@ -2370,6 +2636,14 @@ func _play_hit_recoil_post_motion(
 			recoil_mult = 1.28
 			t1 = 0.075
 			t2 = 0.085
+		"greatsword":
+			squash_peak = Vector2(1.32, 0.72) if is_heavy else Vector2(1.24, 0.78)
+			rebound_scale = Vector2(0.89, 1.12)
+			tilt_peak = (0.195 if is_heavy else 0.14) * tilt_sign
+			bounce_h = 7.0 if is_heavy else 4.0
+			recoil_mult = 1.30
+			t1 = 0.082
+			t2 = 0.090
 		"hammer":
 			squash_peak = Vector2(1.36, 0.68) if is_heavy else Vector2(1.28, 0.74)
 			rebound_scale = Vector2(0.86, 1.16)

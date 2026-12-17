@@ -1,23 +1,49 @@
 ~ start
-Penjaga Desa: Hm? Oh, pengelana. Jalanmu jauh, ya? Debunya kelihatan.
-- Ke mana arah pasar?
-	Penjaga Desa: Kota Seribu Lentera menyala sepanjang malam. Ikuti jalan batu ke utara menuju Distrik Pasar.
+if GameState.story_stage >= 18
+	Penjaga Gerbang: Pengelana, jaga langkahmu. Seminggu ini perintah jaga makin ketat karena gerobak malam dan kabar dari timur terus berseliweran.
+elif GameState.world_hour >= 19.0 or GameState.world_hour < 5.0
+	Penjaga Gerbang: Malam begini masih keluyuran, pengelana? Untung lentera utama masih menyala, meski tiang di sudut timur belakangan agak berkedip.
+else
+	Penjaga Gerbang: Hm? Oh, pengelana dari selatan. Debu di sepatumu masih tebal, pasti jalanmu jauh.
+- Ke mana arah distrik-distrik kota?
+	Penjaga Gerbang: Ikuti jalan batu ke utara menuju Distrik Pasar, lalu Balai Dewan di Permukiman, dan Kubah Kaca Akademi di sisi utara. Kota Bawah ada di jalur turun sebelah barat.
+	Penjaga Gerbang: Kota Seribu Lentera biasanya terang benderang, tapi petugas Akademi yang bawa lensa kuningan itu sudah dua kali bolak-balik mencatat tiang yang cahayanya melemah.
 	=> more
-- Ada yang perlu kuwaspadai?
-	Penjaga Desa: Jaga dompetmu di keramaian. Bukan menuduh siapa-siapa, cuma mengingatkan.
+- Ada yang perlu kuwaspadai di sini?
+	Penjaga Gerbang: Jaga dompetmu di keramaian pasar, dan jangan menghalangi gerobak bersegel kuningan milik Serikat Dagang.
+	Penjaga Gerbang: Kami sendiri disuruh meloloskan peti jalur cepat itu tanpa dibongkar. Kapten Bratasena cemberut tiap kali suratnya lewat, tapi kami cuma menjalankan perintah stempel Balai Dewan.
 	=> more
-- Terima kasih.
-	Penjaga Desa: Selamat datang di kota. Jangan bikin onar, ya.
+- Bagaimana suasana di Gerbang Seribu Lentera setelah keputusan belakangan ini? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Terima kasih infonya.
+	Penjaga Gerbang: Sama-sama. Selamat datang di Kota Lumina, dan tolong jangan bikin ribut di depan posku.
 	=> END
 
 ~ more
-Penjaga Desa: Ada lagi?
-- Ke mana arah pasar?
-	Penjaga Desa: Kota Seribu Lentera menyala sepanjang malam. Ikuti jalan batu ke utara menuju Distrik Pasar.
+Penjaga Gerbang: Ada lagi yang mau kamu tanyakan?
+- Bagaimana suasana di Gerbang Seribu Lentera setelah keputusan belakangan ini? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Ke mana arah distrik-distrik kota?
+	Penjaga Gerbang: Ikuti jalan batu ke utara menuju Distrik Pasar, lalu Balai Dewan di Permukiman, dan Kubah Kaca Akademi di sisi utara. Kota Bawah ada di jalur turun sebelah barat.
+	Penjaga Gerbang: Kota Seribu Lentera biasanya terang benderang, tapi petugas Akademi yang bawa lensa kuningan itu sudah dua kali bolak-balik mencatat tiang yang cahayanya melemah.
 	=> more
-- Ada yang perlu kuwaspadai?
-	Penjaga Desa: Jaga dompetmu di keramaian. Bukan menuduh siapa-siapa, cuma mengingatkan.
+- Ada yang perlu kuwaspadai di sini?
+	Penjaga Gerbang: Jaga dompetmu di keramaian pasar, dan jangan menghalangi gerobak bersegel kuningan milik Serikat Dagang.
+	Penjaga Gerbang: Kami sendiri disuruh meloloskan peti jalur cepat itu tanpa dibongkar. Kapten Bratasena cemberut tiap kali suratnya lewat, tapi kami cuma menjalankan perintah stempel Balai Dewan.
 	=> more
-- Terima kasih.
-	Penjaga Desa: Selamat datang di kota. Jangan bikin onar, ya.
+- Terima kasih infonya.
+	Penjaga Gerbang: Sama-sama. Selamat datang di Kota Lumina, dan tolong jangan bikin ribut di depan posku.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Penjaga Gerbang: Gara-gara peninjauan pajak Lumbung Barat oleh Istana, kami dapat perintah memeriksa ulang bobot setiap gerobak gandum yang melintas gerbang. Antrean sempat mengular tiga hari dan para kusir mengomel terus, tapi sekarang tidak ada lagi karung gelap yang dicatat sembarangan.
+elif GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Penjaga Gerbang: Petugas cukai Serikat makin sering berdiri di sebelah pos kami sambil melototi gerobak kecil sejak karung gandum barat mengalir langsung ke Kota Bawah. Aku tetap memeriksa sesuai aturan gerbang, tapi jujur saja, kalau isinya cuma beras buat dapur umum, tanganku tidak tega ikut mempersulit.
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Penjaga Gerbang: Sebagian kawan satu reguku sekarang kena giliran jaga palang besi di jalan tikus timur, jadi gerobak yang dulu suka memotong di balik bukit terpaksa lewat depan hidungku di sini. Memang antrean periksa surat jalan jadi lebih panjang dan Juragan Mahesa sempat mencak-mencak, tapi setidaknya tidak ada lagi roda misterius menyelinap tengah malam.
+if GameState.get_flag("bm_nota_bratasena_buka", false)
+	Penjaga Gerbang: Malam saat Kapten Bratasena nekat membongkar peti bersegel kuningan itu bakal kuingat lama. Serikat memang langsung menahan pinjaman kota sampai tunjangan makan lembur kami sempat seret dua hari, tapi melihat para calo jalur cepat akhirnya ikut antre pemeriksaan seperti orang biasa rasanya lega sekali.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Penjaga Gerbang: Tiap pagi iring-iringan gerobak baja dan ransum Panglima Gandewa menuju Benteng Sendaru lewat dengan kawalan penuh sampai batu jalan bergetar. Kota memang terasa lebih terjaga dari ancaman luar, cuma wajah para kusir desa yang mengantar setoran itu kelihatan makin letih tiap minggunya.
+=> more

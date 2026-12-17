@@ -1,0 +1,74 @@
+{
+  "proyeksi": "Bidang horizontal elevasi50° (sin50), koordinat lokal dibulatkan ke1px sebelum offset frame untuk mencegah jitter; delapan arah asli tanpa rotasi/skala sprite",
+  "aset": [
+    {
+      "nama": "ikan_perak",
+      "sumber": "tools/art/ambient_fish/ikan_perak.aseprite",
+      "produksi": "godot/assets/art/animals/ikan_perak.png",
+      "ukuran": [
+        48,
+        96
+      ],
+      "sel": [
+        16,
+        12
+      ],
+      "arah": [
+        "timur",
+        "tenggara",
+        "selatan",
+        "baratdaya",
+        "barat",
+        "baratlaut",
+        "utara",
+        "timurlaut"
+      ],
+      "frame_ekor": 3,
+      "palet": [
+        "#274f59",
+        "#437b83",
+        "#79a7a8",
+        "#bdd1bd"
+      ],
+      "sha256": "e4db5586da125c1780ea74a0c2fca5e9da08f87fd9487a9dd9f059d307dea1c5"
+    },
+    {
+      "nama": "ikan_pasir",
+      "sumber": "tools/art/ambient_fish/ikan_pasir.aseprite",
+      "produksi": "godot/assets/art/animals/ikan_pasir.png",
+      "ukuran": [
+        48,
+        96
+      ],
+      "sel": [
+        16,
+        12
+      ],
+      "arah": [
+        "timur",
+        "tenggara",
+        "selatan",
+        "baratdaya",
+        "barat",
+        "baratlaut",
+        "utara",
+        "timurlaut"
+      ],
+      "frame_ekor": 3,
+      "palet": [
+        "#5b6650",
+        "#839367",
+        "#b7b37b",
+        "#ddd2a0"
+      ],
+      "sha256": "7b82cc3586d45c362d4de763a5416d08498683ebff1c2c983a886d361f19da0b"
+    }
+  ],
+  "urutan_loop_ekor": [
+    0,
+    1,
+    2,
+    1
+  ],
+  "fps_ekor": 6
+}

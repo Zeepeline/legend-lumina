@@ -1,0 +1,36 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/buildings/village_market/posts.png" id="1"]
+
+[ext_resource type="Texture2D" path="res://assets/art/buildings/village_market/counter.png" id="2"]
+
+[ext_resource type="Texture2D" path="res://assets/art/buildings/village_market/fruit_goods.png" id="3"]
+
+[ext_resource type="Texture2D" path="res://assets/art/buildings/village_market/fruit_canopy.png" id="4"]
+
+[sub_resource type="RectangleShape2D" id="Box"]
+size = Vector2(96, 26)
+
+[node name="Stall" type="StaticBody2D"]
+texture_filter = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -15)
+shape = SubResource("Box")
+
+[node name="Posts" type="Sprite2D" parent="."]
+texture = ExtResource("1")
+position = Vector2(0, -56)
+
+[node name="Counter" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+position = Vector2(0, -56)
+
+[node name="Goods" type="Sprite2D" parent="."]
+texture = ExtResource("3")
+position = Vector2(0, -56)
+
+[node name="Canopy" type="Sprite2D" parent="."]
+texture = ExtResource("4")
+position = Vector2(0, -56)

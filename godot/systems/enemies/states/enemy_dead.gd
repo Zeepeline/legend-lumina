@@ -10,6 +10,9 @@ func enter(_msg: Dictionary) -> void:
 	_done = true
 	var e: EnemyBase = actor as EnemyBase
 	CombatDirector.release_all(e)
+	e.strike = {}
+	if e.pack_brain != null: # tumbang oleh racun/api, bukan pukulan langsung
+		e.pack_brain.remove(e, true)
 	e.velocity = Vector2.ZERO
 	e.set_attack_hitbox(false)
 	e.hurtbox.set_invulnerable(true)
@@ -63,6 +66,8 @@ func enter(_msg: Dictionary) -> void:
 			if EventsBus.ref != null:
 				EventsBus.ref.notification_requested.emit(tr("msg_level_up") % gs.level)
 
+	if e.begin_yield():
+		return
 	var tw: Tween = e.play_death_dissolve(0.38)
 	if tw != null:
 		tw.tween_callback(e.queue_free)

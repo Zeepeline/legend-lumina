@@ -1,23 +1,63 @@
 ~ start
-Lina: Hai! Alun-alun hari ini tenang, ya. Aku suka suasana begini.
-- Di mana aku bisa istirahat?
-	Lina: Kalau lelah bertarung, istirahatlah di rumahmu atau di Penginapan Daun Emas.
+if GameState.story_stage >= 8 and GameState.story_stage <= 11
+	Lina: Oh, {{GameState.player_name}}... Alun-alun terasa sepi sekali hari ini. Aku biasa main kejar-kejaran dengan Mila di dekat sumur batu dan Pohon Induk sini.
+elif GameState.story_stage >= 12
+	Lina: Hai, {{GameState.player_name}}! Lihat daun Pohon Induk di atas sana, sore-sore warnanya cakep sekali. Meski kemarin aku sempat merasa pendarnya agak meredup sebentar.
+else
+	Lina: Hai, {{GameState.player_name}}! Angin di sekitar sumur alun-alun hari ini sejuk sekali, ya. Aku paling suka duduk di bawah bayangan Pohon Induk begini.
+- Di mana tempat terbaik buat istirahat?
+	Lina: Kalau capek habis keliling atau bertarung, istirahat saja di gubukmu atau mampir ke Penginapan Daun Emas milik Bu Rina.
+	if GameState.story_stage >= 8 and GameState.story_stage <= 11
+		Lina: Ibu juga bilang, kalau kamu lapar dan kedai sedang penuh, mampir saja ke rumah kami. Roti panggang Ibu selalu lebih enak dimakan bareng-bareng.
 	=> more
-- Mau ikut berpetualang?
-	Lina: Ibu bilang aku tidak boleh ikut ke hutan. Jadi ceritakan semuanya padaku nanti, ya!
+- Kamu tidak mau ikut berjalan keluar desa?
+	if GameState.story_stage >= 8 and GameState.story_stage <= 11
+		Lina: Ibu melarang keras aku mendekati gerbang selatan, dan aku mengerti kenapa. Pita merah Mila di tanganmu itu... bikin aku ikut merasa harus lebih berani, walau aku cuma bisa bantu jaga desa dari sini.
+	elif GameState.story_stage >= 17
+		Lina: Ibu masih belum boleh aku jauh-jauh dari Desa Lumina. Tapi kamu sudah sampai Kota Lumina, ya? Katanya lentera di sana seribu jumlahnya, benar sebagus itu?
+	else
+		Lina: Ibu bilang aku belum boleh lewat gerbang hutan. Jadi kalau kamu melihat tempat bagus di luar sana, ceritakan semuanya padaku nanti, ya!
 	=> more
+- Apa yang warga desa bicarakan soal kabar terakhir? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
 - Sampai nanti, Lina.
-	Lina: Sampai nanti! Jangan lupa ceritanya, ya!
+	Lina: Sampai nanti! Jangan lupa ceritamu saat pulang nanti, ya!
 	=> END
 
 ~ more
-Lina: Ngobrol apa lagi, {{GameState.player_name}}?
-- Di mana aku bisa istirahat?
-	Lina: Kalau lelah bertarung, istirahatlah di rumahmu atau di Penginapan Daun Emas.
+Lina: Mau ngobrol apa lagi, {{GameState.player_name}}?
+- Di mana tempat terbaik buat istirahat?
+	Lina: Kalau capek habis keliling atau bertarung, istirahat saja di gubukmu atau mampir ke Penginapan Daun Emas milik Bu Rina.
+	if GameState.story_stage >= 8 and GameState.story_stage <= 11
+		Lina: Ibu juga bilang, kalau kamu lapar dan kedai sedang penuh, mampir saja ke rumah kami. Roti panggang Ibu selalu lebih enak dimakan bareng-bareng.
 	=> more
-- Mau ikut berpetualang?
-	Lina: Ibu bilang aku tidak boleh ikut ke hutan. Jadi ceritakan semuanya padaku nanti, ya!
+- Kamu tidak mau ikut berjalan keluar desa?
+	if GameState.story_stage >= 8 and GameState.story_stage <= 11
+		Lina: Ibu melarang keras aku mendekati gerbang selatan, dan aku mengerti kenapa. Pita merah Mila di tanganmu itu... bikin aku ikut merasa harus lebih berani, walau aku cuma bisa bantu jaga desa dari sini.
+	elif GameState.story_stage >= 17
+		Lina: Ibu masih belum boleh aku jauh-jauh dari Desa Lumina. Tapi kamu sudah sampai Kota Lumina, ya? Katanya lentera di sana seribu jumlahnya, benar sebagus itu?
+	else
+		Lina: Ibu bilang aku belum boleh lewat gerbang hutan. Jadi kalau kamu melihat tempat bagus di luar sana, ceritakan semuanya padaku nanti, ya!
 	=> more
+- Apa yang warga desa bicarakan soal kabar terakhir? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
 - Sampai nanti, Lina.
-	Lina: Sampai nanti! Jangan lupa ceritanya, ya!
+	Lina: Sampai nanti! Jangan lupa ceritamu saat pulang nanti, ya!
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Lina: Kios Bu Sari penuh lagi sejak kontrak Galih. Dia jadi lebih tenang, tapi aku dengar dia masih menanggung banyak rasa bersalah.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Lina: Jalan tikus timur ditutup. Katanya hutan selatan jadi lebih aman, walau Galih harus bayar denda. Aku harap warga membantu dia.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Lina: Bunga dan herba di tepi desa kelihatan lebih segar. Nimas pasti lega, tapi botol kaca makin susah dicari.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Lina: Surat wajib militer tidak lagi memaksa. Teman-temanku tidak lagi berbisik cemas di sumur, dan aku bersyukur itu.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Lina: Selembar ringkasan dari Akademi sampai di desa. Warga membaca sambil mengomel, tapi menurutku lebih baik tahu daripada menebak-nebak.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Lina: Aku sempat mengintip buku panduan perawatan lentera Pendeta Elian di bengkel Pak Besi! Senang banget lihat pelita dekat sumur terang lagi tanpa tunggu kurir kota, asal kita jaga baik-baik supaya penjarah liar tidak mendekat.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Lina: Katanya lentera di Kota Lumina sekarang terang terus karena dirawat Katedral dan Akademi dan pencuri serpihan sudah jauh. Cuma di Desa Lumina, kalau pelita tepi jalan mulai redup, kami harus menunggu jadwal kurir kuota datang pekan depan.
+=> more

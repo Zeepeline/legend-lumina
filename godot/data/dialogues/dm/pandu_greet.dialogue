@@ -1,0 +1,92 @@
+~ start
+if GameState.story_stage >= 18
+	Nahkoda Pandu: Kabar dari Arsip Akademi sampai juga ke papan dermaga ini, {{GameState.player_name}}. Pantas saja sekoci gelap kemarin buru-buru menarik jangkar ke tengah laut; ternyata peti-peti yang mereka angkut benar-benar menguras urat kristal benua ini.
+elif GameState.story_stage >= 17
+	Nahkoda Pandu: Kudengar kamu sudah bersiap menembus Kota Lumina. Kalau sempat bertemu orang Dewan atau Akademi, bilang bahwa di dermaga selatan ini, lentera suar kami ikut berkedip tiap malam meski minyaknya penuh.
+elif GameState.story_stage >= 14
+	Nahkoda Pandu: Tarik napas dalam-dalam, Nak. Akhirnya angin di dua dermaga kayu ini kembali berbau asin laut, bukan bau besi busuk dari hulu Rawa Senja! Tadi pagi Kakap Teluk mulai kelihatan lagi di bawah papan dermaga.
+else
+	Nahkoda Pandu: Angin teluk hari ini berat, bau besi basah. Tiga bulan lalu sekali tebar jala di ujung dermaga kayu ini masih dapat sekeranjang Kakap Teluk, sekarang ikan pun minggir jauh ke tengah.
+- Bagaimana keadaan air teluk dan nelayan sekarang?
+	if GameState.story_stage >= 18
+		Nahkoda Pandu: Sejak nama dermaga ini ikut terseret dalam catatan penyelundupan kristal ke kapal timur, aku sudah menutup palang kayu dermaga selatan dari sekoci tanpa surat resmi.
+		Nahkoda Pandu: Berat memang, apalagi harga gandum dan pajak tambat perahu belum turun, tapi nelayan Desa Pesisir lebih baik makan ikan rebus daripada ikut menjual nyala benua sendiri.
+	elif GameState.story_stage >= 14
+		Nahkoda Pandu: Siapa pun yang menghentikan sumber racun di hulu Rawa Senja, warga Desa Pesisir berutang budi padanya. Rak jemur ikan kembali terisi, dan garam barteran buat Bu Prapti sama Juragan Mahesa bisa jalan lagi.
+		Nahkoda Pandu: Tapi jujur saja, utang kayu perbaikan perahu kami masih panjang. Itu sebabnya malam-malam aku masih berat menolak uang sandar dari sekoci luar di dermaga selatan, walau perasaanku makin tidak tenang melihat muatan peti mereka.
+	else
+		Nahkoda Pandu: Air dari hulu Rawa Senja turun membawa bau busuk, kadang yang nyangkut di jala malah bangkai berlendir ungu. Awalnya aku sempat curiga hulu di arah Desa Lumina ada apa-apa.
+		Nahkoda Pandu: Utang kayu perbaikan perahu menumpuk, sementara orang kota cuma nagih kiriman garam. Memang garam bisa mengenyangkan perut nelayan? Kadang di malam gelap kami terpaksa terima uang sandar dari sekoci luar, asal warga sini masih bisa beli beras.
+	Nahkoda Pandu: Sehari-hari kami juga melepas Perahu Layar Teluk pengangkut garam laut dan ikan kering menyusuri pesisir ke muara Rawa Senja. Kalau di tepi tanjung kamu melihat Suar Pantai darurat dinyalakan awak, tandanya perahu sedang tertahan bahaya di perairan dan butuh pertolongan segera.
+	=> more
+- Ada kabar dari kapal Benua Timur atau Balai Dewan?
+	Nahkoda Pandu: Laporanku soal racun teluk sudah dua bulan mangkrak di meja Wakil Dewan Widya. Yang justru rajin muncul lewat teropongku di garis cakrawala adalah kapal layar besar dari jalur Teluk Karang, rombongan utusan Benua Timur, Duta Soraya.
+	if GameState.story_stage >= 18
+		Nahkoda Pandu: Setelah Arsip Akademi terbongkar, semua potongan teka-teki di laut ini jadi terang. Kapal Duta Soraya bukan cuma membeli garam dan rempah, melainkan memburu serpihan kristal untuk menambal krisis cahaya di negerinya sendiri.
+		Nahkoda Pandu: Aku sudah mencatat nomor lambung dan jadwal sandar semua sekoci gelap yang pernah melintas di Teluk Karang. Jika Dewan atau Ratu Wali akhirnya mau mendengar, buku catatan pelaut tua ini siap kubuka.
+	elif GameState.story_stage >= 14
+		Nahkoda Pandu: Kelasi Benua Timur yang sempat singgah menambal lambung perahu bercerita saat mabuk, katanya di negeri mereka batu-batu cahaya sudah meredup satu per satu dan pelabuhan mereka mulai gelap.
+		Nahkoda Pandu: Pantas saudagar timur rela bayar gila-gilaan untuk tiap serpihan kristal dari benua kita. Kalau laut kita baru saja pulih tapi kristalnya dikuras habis, aku takut badai yang lebih besar sedang menunggu di seberang sana.
+	else
+		Nahkoda Pandu: Semalam kelasi timur yang mabuk cerita padaku, katanya di negeri mereka batu-batu cahaya sudah meredup satu per satu. Pantas saudagar mereka bayar gila-gilaan buat tiap serpihan kristal dari sini.
+	=> more
+- Bagaimana kabar dermaga dan laut setelah keputusan kita? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Terima kasih kabarnya, Nahkoda.
+	Nahkoda Pandu: Hati-hati melangkah di papan dermaga. Kalau angin barat mulai dingin sebelum waktunya, itu tandanya laut sedang menyimpan sesuatu.
+	=> END
+
+~ more
+Nahkoda Pandu: Ada kabar lain dari darat yang ingin kamu bagi di dermaga ini?
+- Bagaimana kabar dermaga dan laut setelah keputusan kita? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Bagaimana keadaan air teluk dan nelayan sekarang?
+	if GameState.story_stage >= 18
+		Nahkoda Pandu: Sejak nama dermaga ini ikut terseret dalam catatan penyelundupan kristal ke kapal timur, aku sudah menutup palang kayu dermaga selatan dari sekoci tanpa surat resmi.
+		Nahkoda Pandu: Berat memang, apalagi harga gandum dan pajak tambat perahu belum turun, tapi nelayan Desa Pesisir lebih baik makan ikan rebus daripada ikut menjual nyala benua sendiri.
+	elif GameState.story_stage >= 14
+		Nahkoda Pandu: Siapa pun yang menghentikan sumber racun di hulu Rawa Senja, warga Desa Pesisir berutang budi padanya. Rak jemur ikan kembali terisi, dan garam barteran buat Bu Prapti sama Juragan Mahesa bisa jalan lagi.
+		Nahkoda Pandu: Tapi jujur saja, utang kayu perbaikan perahu kami masih panjang. Itu sebabnya malam-malam aku masih berat menolak uang sandar dari sekoci luar di dermaga selatan, walau perasaanku makin tidak tenang melihat muatan peti mereka.
+	else
+		Nahkoda Pandu: Air dari hulu Rawa Senja turun membawa bau busuk, kadang yang nyangkut di jala malah bangkai berlendir ungu. Awalnya aku sempat curiga hulu di arah Desa Lumina ada apa-apa.
+		Nahkoda Pandu: Utang kayu perbaikan perahu menumpuk, sementara orang kota cuma nagih kiriman garam. Memang garam bisa mengenyangkan perut nelayan? Kadang di malam gelap kami terpaksa terima uang sandar dari sekoci luar, asal warga sini masih bisa beli beras.
+	Nahkoda Pandu: Sehari-hari kami juga melepas Perahu Layar Teluk pengangkut garam laut dan ikan kering menyusuri pesisir ke muara Rawa Senja. Kalau di tepi tanjung kamu melihat Suar Pantai darurat dinyalakan awak, tandanya perahu sedang tertahan bahaya di perairan dan butuh pertolongan segera.
+	=> more
+- Ada kabar dari kapal Benua Timur atau Balai Dewan?
+	Nahkoda Pandu: Laporanku soal racun teluk sudah dua bulan mangkrak di meja Wakil Dewan Widya. Yang justru rajin muncul lewat teropongku di garis cakrawala adalah kapal layar besar dari jalur Teluk Karang, rombongan utusan Benua Timur, Duta Soraya.
+	if GameState.story_stage >= 18
+		Nahkoda Pandu: Setelah Arsip Akademi terbongkar, semua potongan teka-teki di laut ini jadi terang. Kapal Duta Soraya bukan cuma membeli garam dan rempah, melainkan memburu serpihan kristal untuk menambal krisis cahaya di negerinya sendiri.
+		Nahkoda Pandu: Aku sudah mencatat nomor lambung dan jadwal sandar semua sekoci gelap yang pernah melintas di Teluk Karang. Jika Dewan atau Ratu Wali akhirnya mau mendengar, buku catatan pelaut tua ini siap kubuka.
+	elif GameState.story_stage >= 14
+		Nahkoda Pandu: Kelasi Benua Timur yang sempat singgah menambal lambung perahu bercerita saat mabuk, katanya di negeri mereka batu-batu cahaya sudah meredup satu per satu dan pelabuhan mereka mulai gelap.
+		Nahkoda Pandu: Pantas saudagar timur rela bayar gila-gilaan untuk tiap serpihan kristal dari benua kita. Kalau laut kita baru saja pulih tapi kristalnya dikuras habis, aku takut badai yang lebih besar sedang menunggu di seberang sana.
+	else
+		Nahkoda Pandu: Semalam kelasi timur yang mabuk cerita padaku, katanya di negeri mereka batu-batu cahaya sudah meredup satu per satu. Pantas saudagar mereka bayar gila-gilaan buat tiap serpihan kristal dari sini.
+	=> more
+- Terima kasih kabarnya, Nahkoda.
+	Nahkoda Pandu: Hati-hati melangkah di papan dermaga. Kalau angin barat mulai dingin sebelum waktunya, itu tandanya laut sedang menyimpan sesuatu.
+	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Nahkoda Pandu: Sejak peti kristal gelap disita dan palang dermaga selatan dikunci rapat, tak ada lagi sekoci asing melintas tengah malam. Air teluk makin jernih dan keranjang Kakap Teluk penuh lagi, walau tiga perahu kami masih menunggu kayu tambal dari darat.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Nahkoda Pandu: Kayu perbaikan perahu dan peti obat dari kapal Duta Soraya sudah mendarat di dermaga, dan salinan manifes Benua Timur sudah diantar ke Akademi Cahaya. Aku masih berat hati melepas dua peti itu berlayar, jadi penjagaan pantai di sini tidak kukendurkan sedikit pun.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Nahkoda Pandu: Subsidi tepung dari kota membuat harga beras di dermaga stabil bulan ini, tapi nelayan yang pulang larut sempat melihat sekoci kecil menjemput satu peti bercap kuningan dari arah muara.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Nahkoda Pandu: Salut pada Kapten Bratasena yang berani membongkar peti bercap kuningan di depan saksi gerbang. Beberapa tengkulak kota sempat menahan panjar ikan gara-gara pinjaman Serikat dibekukan, tapi muara kami akhirnya bersih dari perahu gelap.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Nahkoda Pandu: Reformasi wajib militer sukarela dari Pangeran Cakra melegakan seluruh kampung nelayan ini. Anak-anak muda pesisir tetap bisa turun melaut menggantikan lengan tua kami tanpa takut ditarik paksa ke barak Benteng Sendaru di tenggara.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Nahkoda Pandu: Pesanan ikan asap dan garam awet untuk ransum Benteng Sendaru bikin tungku pengasapan menyala dari subuh sampai petang. Memang laris dibayar, tapi pungutan cukai pesisir yang naik membuat hasil bersih nelayan tetap pas-pasan.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Nahkoda Pandu: Nelayan dermaga sini sepakat menyisihkan beberapa keranjang ikan asap untuk iuran koperasi Balai Tapak Senja. Selama Balai tetap merdeka dan mau cepat turun tiap kali slime atau monster muara mengganggu Sungai Senja, warga pesisir tidak keberatan ikut menanggung bekal mereka.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Nahkoda Pandu: Regu Balai berpiagam dan Garnisun memang membuat jembatan utama Sungai Senja jauh lebih aman bagi gerobak ikan menuju kota. Namun untuk muara selatan yang jauh dari jalan besar, kami harus berjaga lebih lama sendiri karena prioritas Balai sekarang bergeser ke perbatasan.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Nahkoda Pandu: Salinan panduan perawatan lentera dari Pendeta Elian langsung kupakai memperbaiki lentera suar di ujung dermaga Desa Pesisir! Nelayan tak lagi cemas menanti kiriman kota saat kabut teluk turun, meski kami mengunci rapat sisa serpihan agar tak dicuri sekoci penjarah liar.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Nahkoda Pandu: Sekoci penjarah serpihan memang tidak lagi berani berkeliaran dekat teluk sejak Katedral dan Akademi mengunci stok pusat. Hanya saja bagi Desa Pesisir yang jauh di ujung selatan, menunggu giliran kuota kurir kota untuk mengganti suar dermaga terasa sangat panjang.
+=> more

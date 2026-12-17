@@ -1,23 +1,75 @@
 ~ start
-Darma: Kamu mau jalan jauh? Kelihatan dari bekalmu.
-- Jalan ke Gua Batu?
-	Darma: Kalau mau ke Gua Batu atau Puncak Beku, ikuti saja papan petunjuk di jalan utama Padang Angin.
+if GameState.story_stage >= 18
+	Darma: Kabar dari Kota Lumina ternyata merambat sampai ke persimpangan Padang Angin, {{GameState.player_name}}. Pagi tadi Lintang dari Balai Pemburu mampir memeriksa bekas roda di pinggir jalan batu, mukanya serius betul.
+elif GameState.story_stage >= 17
+	Darma: Ramai sekali pelancong dan kafilah yang lewat persimpangan ini ke arah utara sejak kemarin. Kamu juga hendak menuju Jalan Raya Lama dan Kota Lumina, {{GameState.player_name}}?
+elif GameState.story_stage >= 14
+	Darma: Angin dari utara terasa lebih dingin dari biasanya hari ini. Kamu baru turun dari Puncak Beku atau mau menyeberang ke jalan raya, {{GameState.player_name}}?
+elif GameState.story_stage >= 12
+	Darma: Kamu mau ke arah Gua Batu, ya? Kelihatan dari bekalmu. Hati-hati, sejak kemarin aku merasa tanah di bawah papan petunjuk ini bergetar pelan tiap malam.
+else
+	Darma: Kamu mau menempuh jalan jauh? Kelihatan jelas dari ransel dan sepatumu.
+- Jalan ke Gua Batu dan Puncak Beku lewat mana?
+	Darma: Dari persimpangan Padang Angin ini tinggal ikuti papan petunjuk kayu di jalan utama. Ke timur lurus menuju Gua Batu, sedangkan ke utara menanjak ke Puncak Beku.
+	if GameState.story_stage >= 18
+		Darma: Kalau melihat Lintang membawa tabung peta di dekat tiang kayu itu, sapa saja. Sejak Arsip Akademi dibuka, dia makin teliti melacak arah lari monster dari tambang timur dan mencocokkannya dengan jalur kafilah.
+	elif GameState.story_stage >= 12
+		Darma: Kalau melihat pengintai bertabung peta di sekitar persimpangan, itu Lintang dari Balai Pemburu. Dia belakangan rajin mencatat arah lari kawanan monster dari timur.
 	=> more
-- Bisa percaya papannya?
-	Darma: Papan itu jarang bohong. Beda dengan peta buatan Wati, hehe.
+- Memangnya papan petunjuk di sini bisa dipercaya?
+	Darma: Papan kayu itu sudah kutancapkan ulang tiap musim angin kencang, jadi jarang bohong. Beda jauh sama peta corat-coret buatan Wati yang bikin orang mutar-mutar ke rumpun bunga pemakan, hehe.
+	if GameState.story_stage >= 18
+		Darma: Cuma memang, setelah nama jalur timur ikut terbongkar di kota, gerobak tanpa bendera yang biasanya menyelinap lewat jalan tikus kini mulai memutar jauh lewat bukit berbatu. Jejak tapal kudanya tetap kelihatan jelas kalau kamu jeli memeriksa tanah basah.
+	elif GameState.story_stage >= 17
+		Darma: Yang perlu kamu perhatikan kalau mau ke utara, patroli Garnisun di Jalan Raya Lama sedang diperketat. Ikuti saja jalan utama biar tidak dikira kurir gelap oleh prajurit gerbang.
+	elif GameState.story_stage >= 14
+		Darma: Cuma memang belakangan kafilah dari jalur kota makin sering melintas malam hari tanpa lewat jalan utama. Kalau lihat jejak roda keluar jalur, itu pasti jalan tikus mereka.
 	=> more
-- Terima kasih, Darma.
-	Darma: Sama-sama. Jangan lupa bawa air.
+- Apa kabar jalur yang kamu jaga setelah keputusan di kota? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Terima kasih infonya, Darma.
+	Darma: Sama-sama. Jangan lupa cek kantong air sebelum meninggalkan padang rumput ini.
 	=> END
 
 ~ more
-Darma: Ada lagi yang mau kamu tahu?
-- Jalan ke Gua Batu?
-	Darma: Kalau mau ke Gua Batu atau Puncak Beku, ikuti saja papan petunjuk di jalan utama Padang Angin.
+Darma: Ada lagi arah atau kabar padang yang mau kamu tahu?
+- Jalan ke Gua Batu dan Puncak Beku lewat mana?
+	Darma: Dari persimpangan Padang Angin ini tinggal ikuti papan petunjuk kayu di jalan utama. Ke timur lurus menuju Gua Batu, sedangkan ke utara menanjak ke Puncak Beku.
+	if GameState.story_stage >= 18
+		Darma: Kalau melihat Lintang membawa tabung peta di dekat tiang kayu itu, sapa saja. Sejak Arsip Akademi dibuka, dia makin teliti melacak arah lari monster dari tambang timur dan mencocokkannya dengan jalur kafilah.
+	elif GameState.story_stage >= 12
+		Darma: Kalau melihat pengintai bertabung peta di sekitar persimpangan, itu Lintang dari Balai Pemburu. Dia belakangan rajin mencatat arah lari kawanan monster dari timur.
 	=> more
-- Bisa percaya papannya?
-	Darma: Papan itu jarang bohong. Beda dengan peta buatan Wati, hehe.
+- Memangnya papan petunjuk di sini bisa dipercaya?
+	Darma: Papan kayu itu sudah kutancapkan ulang tiap musim angin kencang, jadi jarang bohong. Beda jauh sama peta corat-coret buatan Wati yang bikin orang mutar-mutar ke rumpun bunga pemakan, hehe.
+	if GameState.story_stage >= 18
+		Darma: Cuma memang, setelah nama jalur timur ikut terbongkar di kota, gerobak tanpa bendera yang biasanya menyelinap lewat jalan tikus kini mulai memutar jauh lewat bukit berbatu. Jejak tapal kudanya tetap kelihatan jelas kalau kamu jeli memeriksa tanah basah.
+	elif GameState.story_stage >= 17
+		Darma: Yang perlu kamu perhatikan kalau mau ke utara, patroli Garnisun di Jalan Raya Lama sedang diperketat. Ikuti saja jalan utama biar tidak dikira kurir gelap oleh prajurit gerbang.
+	elif GameState.story_stage >= 14
+		Darma: Cuma memang belakangan kafilah dari jalur kota makin sering melintas malam hari tanpa lewat jalan utama. Kalau lihat jejak roda keluar jalur, itu pasti jalan tikus mereka.
 	=> more
-- Terima kasih, Darma.
-	Darma: Sama-sama. Jangan lupa bawa air.
+- Apa kabar jalur yang kamu jaga setelah keputusan di kota? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Terima kasih infonya, Darma.
+	Darma: Sama-sama. Jangan lupa cek kantong air sebelum meninggalkan padang rumput ini.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Darma: Kafilah garam dan perkakas kembali lewat teratur sejak kontrak terbatas Galih. Tapi jejak sepatu orang luar di tepi hutan makin sering kulihat, jadi aku mencatat tiap kali.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Darma: Sejak jalan tikus timur disegel, gerobak tak berbendera hampir hilang dari jalur ini. Jalanan lebih tenang, meski pemeriksaan surat jalan membuat kusir sering mengomel.
+elif GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Darma: Bisik-bisik soal peti bertanda yang terlacak sampai Ibu Kota juga sampai ke papan petunjuk ini. Pengelana makin hati-hati bicara soal muatan.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Darma: Salinan ringkas buku data Akademi sempat beredar sampai sini. Pengelana jadi lebih paham kenapa lentera dan batu di jalur ini sering redup, dan mereka tidak lagi menebak-nebak.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Darma: Katanya Akademi dan Istana memilih menjaga ketenangan dengan protokol tertutup. Jalur tetap tertib, tapi pengelana sering bertanya kenapa tidak ada pengumuman jelas.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Darma: Barisan ransum dan prajurit melintas menuju Benteng Sendaru di tenggara, dan papan penunjuk ini sering jadi tempat mereka bertanya arah. Jalan aman, tapi antre pos pemeriksaan makin panjang.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Darma: Sejak Balai Tapak Senja memilih koperasi mandiri, Lintang dan pemburu Balai makin sering singgah dekat papan petunjuk ini membawa kabar cepat bagi gerobak desa. Zirah mereka memang penuh tambalan, tapi respons mereka di jalur samping tetap paling gesit.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Darma: Regu Balai berpiagam kini sering melintas teratur bersama patroli Garnisun menuju arah utara berbaja lengkap. Poros utamanya memang rapi, cuma pelancong yang memutar ke jalur desa selatan mengeluh bantuan Balai sekarang lebih lama tiba.
+=> more

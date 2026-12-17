@@ -1,0 +1,4 @@
+interface:
+  display_name: "Orchestra Lumina"
+  short_description: "Koordinasi agen T3 untuk Legenda Lumina"
+  default_prompt: "Gunakan $orchestra untuk membagi tugas Legenda Lumina dan meninjau hasilnya."

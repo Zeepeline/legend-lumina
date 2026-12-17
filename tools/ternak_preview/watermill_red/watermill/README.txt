@@ -1,0 +1,4 @@
+Watermill • 352 × 304 px • 28 warna + transparansi
+Salin folder watermill ke root proyek Godot 4. Tambahkan watermill.tscn ke map dengan Y Sort aktif. Titik asal di bawah tangga. Letakkan sungai di sisi kanan bangunan. Sembunyikan Ripples jika perlu. Dinding dan roda memakai collision layer 1. Tidak ada interior atau interaksi pintu.
+Kecepatan roda di Inspector melalui Frames Per Second. Nilai negatif membalik arah dan 0 menghentikan roda. Default 12,5 fps. Satu loop 24 frame mewakili 45 derajat karena delapan jari-jari identik. Satu putaran penuh memakan waktu 15,36 detik.
+Aseprite Indexed • 6 layer. Wheel bergerak. Lima layer lain memakai linked cels. PNG gabungan dan art/wheel.png memakai frame pertama. Godot memakai art/rotation.png dengan 6 kolom × 4 baris. Saat ekspor ulang, gunakan area x 218, y 168, lebar 128, tinggi 128 untuk setiap frame Wheel. Layer lain memakai kanvas penuh.

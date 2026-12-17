@@ -7,15 +7,31 @@ const CRYSTAL_TEX: Texture2D = preload("res://assets/art/interior/int_lumina_cry
 const SHIMMER_SHADER: Shader = preload("res://systems/world/shimmer_glow.gdshader")
 const REDRAW_STEP: float = 1.0 / 15.0
 
+static var _shared_trace_crystal_mat: ShaderMaterial = null
+
 var _time: float = 0.0
 var _redraw_accum: float = 0.0
 var _collected: bool = false
 var _crystal_spr: Sprite2D = null
 
 
+static func _get_shared_crystal_material() -> ShaderMaterial:
+	if _shared_trace_crystal_mat == null:
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = SHIMMER_SHADER
+		mat.set_shader_parameter(&"shine_color", Color(1.0, 0.98, 0.78, 1.0))
+		mat.set_shader_parameter(&"shine_strength", 0.80)
+		mat.set_shader_parameter(&"cycle_seconds", 2.2)
+		mat.set_shader_parameter(&"band_width", 0.24)
+		mat.set_shader_parameter(&"pulse_strength", 0.20)
+		_shared_trace_crystal_mat = mat
+	return _shared_trace_crystal_mat
+
+
 func _ready() -> void:
 	name = "LightTrace"
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	material = NightLightFx.unshaded_material()
 	collision_layer = 0
 	collision_mask = 2
 	monitoring = true
@@ -32,14 +48,7 @@ func _ready() -> void:
 	_crystal_spr.texture = CRYSTAL_TEX
 	_crystal_spr.position = Vector2(0.0, -14.0)
 	_crystal_spr.modulate = Color(1.0, 0.90, 0.42, 0.96)
-	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = SHIMMER_SHADER
-	mat.set_shader_parameter(&"shine_color", Color(1.0, 0.98, 0.78, 1.0))
-	mat.set_shader_parameter(&"shine_strength", 0.80)
-	mat.set_shader_parameter(&"cycle_seconds", 2.2)
-	mat.set_shader_parameter(&"band_width", 0.24)
-	mat.set_shader_parameter(&"pulse_strength", 0.20)
-	_crystal_spr.material = mat
+	_crystal_spr.material = _get_shared_crystal_material()
 	add_child(_crystal_spr)
 
 	var inter: Interactable = Interactable.new()
@@ -64,7 +73,9 @@ func _process(delta: float) -> void:
 	if _collected:
 		set_process(false)
 		return
-	_time += delta
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	_time = fmod(_time + delta, 3600.0)
 	_redraw_accum += delta
 	if _redraw_accum < REDRAW_STEP:
 		return

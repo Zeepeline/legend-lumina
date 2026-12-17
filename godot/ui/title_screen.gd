@@ -2,8 +2,13 @@ class_name TitleScreen
 extends Control
 
 const MC_PIXEL_SKIN: String = "hero_arka_v7"
-const HERO_TEX: Texture2D = preload("res://assets/rig/hero_arka_v7/sheet.png")
-const CURSOR_TEX: Texture2D = preload("res://assets/art/ui/grimoire_cursor.png")
+const HERO_TEX: Texture2D = preload("res://assets/art/hero/arka_idle_ref64.png")
+const CURSOR_TEX: Texture2D = preload("res://assets/art/ui/ivory_hud/ivory_cursor.png")
+const IVORY_BTN_NORM_TEX: Texture2D = preload("res://assets/art/ui/ivory_hud/ivory_btn_parchment.png")
+const IVORY_BTN_HOVER_TEX: Texture2D = preload("res://assets/art/ui/ivory_hud/ivory_btn_parchment_hover.png")
+const IVORY_BTN_PRESS_TEX: Texture2D = preload("res://assets/art/ui/ivory_hud/ivory_btn_parchment_pressed.png")
+const TITLE_CORNER_TEX: Texture2D = preload("res://assets/art/ui/ivory_hud/title_corner_ivory.png")
+const LEAF_COUNT: int = 6
 const DOUBLE_CLICK_MS: int = 420
 ## Hero select card row: CharSelectPanel min width 440 minus its 4+4 margin.
 const CHAR_ROW_INNER_W: float = 432.0
@@ -11,9 +16,9 @@ const CHAR_CARD_GAP: float = 5.0
 const CHAR_CARD_MAX_W: float = 76.0
 const CHAR_STAGE_MAX_W: float = 62.0
 const COL_MUTED: Color = Color(0.32, 0.24, 0.22, 1.0)
-const COL_BTN_GOLD: Color = Color(0.98, 0.91, 0.66, 1.0)
-const COL_BTN_NORMAL: Color = Color(0.96, 0.92, 0.84, 1.0)
-const COL_BTN_DISABLED: Color = Color(0.78, 0.74, 0.80, 0.82)
+const COL_BTN_GOLD: Color = Color(0.145, 0.102, 0.086, 1.0)
+const COL_BTN_NORMAL: Color = Color(0.196, 0.145, 0.129, 1.0)
+const COL_BTN_DISABLED: Color = Color(0.490, 0.445, 0.415, 0.85)
 const COL_WARN_CONFIRM: Color = Color(0.665, 0.165, 0.140, 1.0)
 const TWEEN_DUR: float = 0.13
 const FIREFLY_COUNT: int = 18
@@ -31,8 +36,49 @@ const BLOCKED_GAMEPLAY_ACTIONS: Array[StringName] = [
 	&"heal",
 ]
 
+const SUBTITLE_TEXT: String = "Kisah Pengelana Benua Lumina"
+
+## Pemetaan nama resmi seluruh 21 wilayah aktif Benua Lumina + interior (selaras kanon).
+const LOCATION_NAMES: Dictionary = {
+	&"village": "Desa Lumina",
+	&"desa_pertanian": "Desa Pertanian",
+	&"desa_rempah": "Desa Rempah",
+	&"desa_ternak": "Desa Ternak",
+	&"desa_pesisir": "Desa Pesisir",
+	&"kgate": "Gerbang Kota Lumina",
+	&"kpasar": "Distrik Pasar",
+	&"kpermukiman": "Distrik Permukiman",
+	&"kakademi": "Distrik Akademi",
+	&"kbawah": "Kota Bawah",
+	&"ibu_kota": "Ibu Kota Kerajaan",
+	&"training_glade": "Arena Latihan Desa",
+	&"forest": "Hutan Lumina",
+	&"deepwood": "Hutan Dalam",
+	&"river": "Jalur Sungai Senja",
+	&"lake": "Danau Cermin",
+	&"meadow": "Padang Angin",
+	&"cave": "Gua Batu",
+	&"swamp": "Rawa Senja",
+	&"snow": "Puncak Beku",
+	&"road": "Jalan Raya Lama",
+	&"home": "Rumah Markas",
+	&"home_gallery": "Loteng Koleksi Markas",
+	&"inn": "Penginapan Daun Emas",
+	&"elderhome": "Rumah Pohon Tetua",
+	&"linahome": "Rumah Lina",
+	&"temple": "Kuil Penjaga Cahaya",
+	&"kinn": "Penginapan Seribu Lentera",
+	&"arsip": "Arsip Akademi Cahaya",
+	&"cathedral_hall": "Aula Katedral Lumina",
+	&"arena": "Gelanggang Uji Tempur",
+	&"balai_dewan": "Balai Dewan Kota Lumina",
+	&"garnisun_hall": "Markas Garnisun Gerbang",
+	&"clinic_kitchen": "Klinik & Dapur Herbal Kota",
+}
+
 @onready var banner_plank: PanelContainer = %BannerPlank
 @onready var banner_box: VBoxContainer = %BannerBox
+@onready var sub_label: Label = get_node_or_null("%SubLabel") as Label
 @onready var ambient_fx: Control = %AmbientFx
 @onready var journey_pill: PanelContainer = %JourneyPill
 @onready var journey_label: Label = %JourneyLabel
@@ -68,7 +114,8 @@ var _last_card_click_ms: int = 0
 var save_dir_override: String = ""
 var _t: float = 0.0
 var _redraw_accum: float = 0.0
-var _face_atlas: AtlasTexture = null
+var _parallax_off: Vector2 = Vector2.ZERO
+var _face_atlas: Texture2D = null
 var _panel_tween: Tween = null
 var _menu_cursors: Dictionary = {}
 var _char_cards: Array[Button] = []
@@ -78,51 +125,26 @@ var _char_card_sbs_norm: Array[StyleBox] = []
 var _char_card_sbs_sel: Array[StyleBox] = []
 
 
+func _make_ivory_btn_sb(tex: Texture2D, mod: Color = Color.WHITE, top_pad: float = 4.0, bot_pad: float = 4.0) -> StyleBoxTexture:
+	var sb: StyleBoxTexture = StyleBoxTexture.new()
+	sb.texture = tex
+	sb.texture_margin_left = 6.0
+	sb.texture_margin_top = 5.0
+	sb.texture_margin_right = 6.0
+	sb.texture_margin_bottom = 6.0
+	sb.content_margin_left = 18.0
+	sb.content_margin_top = top_pad
+	sb.content_margin_right = 8.0
+	sb.content_margin_bottom = bot_pad
+	sb.modulate_color = mod
+	return sb
+
+
 func _setup_modern_menu_buttons() -> void:
-	var sb_norm: StyleBoxFlat = StyleBoxFlat.new()
-	sb_norm.bg_color = Color(0.08, 0.06, 0.11, 0.52)
-	sb_norm.border_color = Color(0.92, 0.84, 0.66, 0.22)
-	sb_norm.set_border_width_all(1)
-	sb_norm.set_corner_radius_all(3)
-	sb_norm.content_margin_left = 18.0
-	sb_norm.content_margin_top = 4.0
-	sb_norm.content_margin_right = 8.0
-	sb_norm.content_margin_bottom = 4.0
-
-	var sb_dis: StyleBoxFlat = StyleBoxFlat.new()
-	sb_dis.bg_color = Color(0.08, 0.06, 0.11, 0.42)
-	sb_dis.border_color = Color(0.76, 0.72, 0.78, 0.16)
-	sb_dis.set_border_width_all(1)
-	sb_dis.set_corner_radius_all(3)
-	sb_dis.content_margin_left = 18.0
-	sb_dis.content_margin_top = 4.0
-	sb_dis.content_margin_right = 8.0
-	sb_dis.content_margin_bottom = 4.0
-
-	var sb_focus: StorybookStyleBox = StorybookStyleBox.create(&"hud_dark", 91, Color(0.165, 0.262, 0.294, 0.94))
-	sb_focus.ink_color = Color(0.925, 0.780, 0.431, 0.96)
-	sb_focus.inner_ink_color = Color(0.945, 0.875, 0.735, 0.46)
-	sb_focus.edge_color = Color(0.075, 0.130, 0.155, 0.30)
-	sb_focus.rim_color = Color(0.118, 0.196, 0.224, 0.94)
-	sb_focus.corner_radius = 3.4
-	sb_focus.wobble_amp = 0.36
-	sb_focus.content_margin_left = 18.0
-	sb_focus.content_margin_top = 4.0
-	sb_focus.content_margin_right = 8.0
-	sb_focus.content_margin_bottom = 4.0
-
-	var sb_press: StorybookStyleBox = StorybookStyleBox.create(&"hud_dark", 92, Color(0.224, 0.341, 0.376, 0.96))
-	sb_press.ink_color = Color(0.980, 0.902, 0.659, 1.0)
-	sb_press.inner_ink_color = Color(0.965, 0.910, 0.760, 0.60)
-	sb_press.edge_color = Color(0.100, 0.175, 0.200, 0.32)
-	sb_press.rim_color = Color(0.160, 0.255, 0.285, 0.96)
-	sb_press.draw_shadow = false
-	sb_press.corner_radius = 3.4
-	sb_press.wobble_amp = 0.36
-	sb_press.content_margin_left = 18.0
-	sb_press.content_margin_top = 5.0
-	sb_press.content_margin_right = 8.0
-	sb_press.content_margin_bottom = 3.0
+	var sb_norm: StyleBoxTexture = _make_ivory_btn_sb(IVORY_BTN_NORM_TEX, Color.WHITE, 4.0, 4.0)
+	var sb_dis: StyleBoxTexture = _make_ivory_btn_sb(IVORY_BTN_NORM_TEX, Color(0.68, 0.65, 0.70, 0.78), 4.0, 4.0)
+	var sb_focus: StyleBoxTexture = _make_ivory_btn_sb(IVORY_BTN_HOVER_TEX, Color.WHITE, 4.0, 4.0)
+	var sb_press: StyleBoxTexture = _make_ivory_btn_sb(IVORY_BTN_PRESS_TEX, Color.WHITE, 5.0, 3.0)
 
 	var btns: Array[Button] = [continue_btn, new_game_btn, slots_btn, quit_btn]
 	for b: Button in btns:
@@ -140,12 +162,12 @@ func _setup_modern_menu_buttons() -> void:
 		b.add_theme_color_override("font_pressed_color", COL_BTN_GOLD)
 		b.add_theme_color_override("font_hover_pressed_color", COL_BTN_GOLD)
 		b.add_theme_color_override("font_disabled_color", COL_BTN_DISABLED)
-		b.add_theme_font_size_override("font_size", 9)
+		b.add_theme_font_size_override("font_size", 11)
 
 		var cur: TextureRect = TextureRect.new()
 		cur.name = "CursorIcon"
 		cur.texture = CURSOR_TEX
-		cur.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		cur.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		cur.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cur.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		cur.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -203,13 +225,39 @@ static func format_slot_header(slot: int, info: Dictionary) -> String:
 	return "Slot %d · %s · Lv.%d%s" % [slot, p_name, lv, bak_tag]
 
 
+## Mengembalikan nama tampilan lokasi kanonik untuk 21 wilayah aktif & interior tanpa en-dash.
+static func location_display_name(map_path: String) -> String:
+	var stem: String = map_path.get_file().get_basename().strip_edges()
+	if stem.is_empty():
+		return "Desa Lumina"
+	var sid: StringName = StringName(stem)
+	if LOCATION_NAMES.has(sid):
+		return str(LOCATION_NAMES[sid])
+	var raw_name: String = SaveService.map_display_name(map_path)
+	if raw_name == "Desa Peternakan":
+		return "Desa Ternak"
+	return raw_name.replace("\u2013", "-")
+
+
+static func _resolve_slot_location(info: Dictionary) -> String:
+	var loc_path: String = str(info.get("location", ""))
+	if not loc_path.is_empty():
+		var stem_id: StringName = StringName(loc_path.get_file().get_basename().strip_edges())
+		if LOCATION_NAMES.has(stem_id):
+			return str(LOCATION_NAMES[stem_id])
+	var loc: String = str(info.get("location_name", "")).replace("\u2013", "-")
+	if loc == "Desa Peternakan":
+		return "Desa Ternak"
+	if not loc.is_empty():
+		return loc
+	return location_display_name(loc_path if not loc_path.is_empty() else GameStateStore.DEFAULT_MAP)
+
+
 ## Memformat baris detail lokasi, waktu dunia, emas, dan durasi main kartu slot simpanan.
 static func format_slot_details(info: Dictionary) -> String:
 	if not bool(info.get("exists", false)):
-		return "Siap memulai petualangan baru"
-	var loc: String = str(info.get("location_name", ""))
-	if loc.is_empty():
-		loc = SaveService.map_display_name(str(info.get("location", GameStateStore.DEFAULT_MAP)))
+		return "Siap memulai perjalanan baru"
+	var loc: String = _resolve_slot_location(info)
 	var w_day: int = maxi(1, int(info.get("world_day", 1)))
 	var w_hour: float = float(info.get("world_hour", 9.0))
 	var hr: int = clampi(int(floorf(w_hour)), 0, 23)
@@ -223,9 +271,7 @@ static func format_slot_details(info: Dictionary) -> String:
 static func format_continue_subtext(slot: int, info: Dictionary) -> String:
 	if slot <= 0 or not bool(info.get("exists", false)):
 		return ""
-	var loc: String = str(info.get("location_name", ""))
-	if loc.is_empty():
-		loc = SaveService.map_display_name(str(info.get("location", GameStateStore.DEFAULT_MAP)))
+	var loc: String = _resolve_slot_location(info)
 	var w_day: int = maxi(1, int(info.get("world_day", 1)))
 	var w_hour: float = float(info.get("world_hour", 9.0))
 	var hr: int = clampi(int(floorf(w_hour)), 0, 23)
@@ -233,8 +279,15 @@ static func format_continue_subtext(slot: int, info: Dictionary) -> String:
 	return "Slot %d · %s · H%d %02d:%02d" % [slot, loc, w_day, hr, mn]
 
 
-func _make_portrait_atlas_for_preset(preset_id: StringName) -> AtlasTexture:
+func _make_portrait_atlas_for_preset(preset_id: StringName) -> Texture2D:
 	var skin_name: String = GameStateStore.get_hero_skin_for_preset(preset_id)
+	var v2_tex: Texture2D = V2Portrait.for_skin(skin_name)
+	if v2_tex == null:
+		var app: CharacterAppearance = GameStateStore.default_appearance_for(preset_id)
+		if app != null:
+			v2_tex = V2Portrait.for_player(app, skin_name == MC_PIXEL_SKIN)
+	if v2_tex != null:
+		return v2_tex
 	var sheet_tex: Texture2D = GameStateStore.get_hero_sheet_for_skin(skin_name)
 	var at: AtlasTexture = AtlasTexture.new()
 	at.atlas = sheet_tex if sheet_tex != null else HERO_TEX
@@ -261,10 +314,14 @@ func _build_char_select_cards() -> void:
 
 	for i: int in GameStateStore.HERO_PRESETS.size():
 		var preset: Dictionary = GameStateStore.HERO_PRESETS[i]
+		var preset_id: StringName = preset.get("id", GameStateStore.DEFAULT_HERO_PRESET) as StringName
 		var skin_name: String = str(preset.get("skin", MC_PIXEL_SKIN))
 		var short_nm: String = str(preset.get("short_name", preset.get("name", "Arka")))
-		var sheet_tex: Texture2D = GameStateStore.get_hero_sheet_for_skin(skin_name)
-		var idle_rect: Rect2 = PixelKitRig.get_skin_idle_rect(skin_name)
+		var v2_card_tex: Texture2D = V2Portrait.for_skin(skin_name)
+		if v2_card_tex == null:
+			var preset_app: CharacterAppearance = GameStateStore.default_appearance_for(preset_id)
+			if preset_app != null:
+				v2_card_tex = V2Portrait.for_player(preset_app, skin_name == MC_PIXEL_SKIN)
 
 		var sb_norm: StorybookStyleBox = StorybookStyleBox.create(&"slot", 141 + i * 7)
 		sb_norm.draw_shadow = false
@@ -322,7 +379,7 @@ func _build_char_select_cards() -> void:
 		cur.name = "Cursor_%d" % i
 		cur.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cur.texture = CURSOR_TEX
-		cur.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		cur.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		cur.custom_minimum_size = Vector2(9.0, 9.0)
 		cur.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		cur.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -336,6 +393,14 @@ func _build_char_select_cards() -> void:
 		stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage.custom_minimum_size = Vector2(stage_w, 85.0)
 		stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var stage_base_sb: StyleBox = get_theme_stylebox(&"panel", &"SlotPanel")
+		if stage_base_sb != null:
+			var stage_sb: StyleBox = stage_base_sb.duplicate()
+			stage_sb.content_margin_left = 4.0
+			stage_sb.content_margin_right = 4.0
+			stage_sb.content_margin_top = 4.0
+			stage_sb.content_margin_bottom = 4.0
+			stage.add_theme_stylebox_override(&"panel", stage_sb)
 		vbox.add_child(stage)
 
 		var stage_pad: MarginContainer = MarginContainer.new()
@@ -343,20 +408,30 @@ func _build_char_select_cards() -> void:
 		stage_pad.add_theme_constant_override(&"margin_bottom", 2)
 		stage.add_child(stage_pad)
 
-		var fig_at: AtlasTexture = AtlasTexture.new()
-		fig_at.atlas = sheet_tex if sheet_tex != null else HERO_TEX
-		fig_at.region = idle_rect
-
 		var sp_tex: TextureRect = TextureRect.new()
 		sp_tex.name = "Sprite_%d" % i
 		sp_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sp_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sp_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		sp_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		sp_tex.custom_minimum_size = idle_rect.size * 2.0
 		sp_tex.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		sp_tex.size_flags_vertical = Control.SIZE_SHRINK_END
-		sp_tex.texture = fig_at
+		if v2_card_tex != null:
+			var max_port_w: float = maxf(22.0, floorf(stage_w - 8.0))
+			var port_side: float = minf(44.0, max_port_w)
+			sp_tex.custom_minimum_size = Vector2(port_side, port_side)
+			sp_tex.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			sp_tex.texture = v2_card_tex
+		else:
+			var sheet_tex: Texture2D = GameStateStore.get_hero_sheet_for_skin(skin_name)
+			var idle_rect: Rect2 = PixelKitRig.get_skin_idle_rect(skin_name)
+			var fig_at: AtlasTexture = AtlasTexture.new()
+			fig_at.atlas = sheet_tex if sheet_tex != null else HERO_TEX
+			fig_at.region = idle_rect
+			var leg_w: float = minf(idle_rect.size.x * 2.0, maxf(22.0, stage_w - 8.0))
+			var leg_h: float = minf(idle_rect.size.y * 2.0, 74.0)
+			sp_tex.custom_minimum_size = Vector2(leg_w, leg_h)
+			sp_tex.size_flags_vertical = Control.SIZE_SHRINK_END
+			sp_tex.texture = fig_at
 		stage_pad.add_child(sp_tex)
 
 		var nm_lbl: Label = Label.new()
@@ -489,19 +564,22 @@ func _ready() -> void:
 	set_process(false)
 
 	_face_atlas = _make_portrait_atlas_for_preset(GameStateStore.DEFAULT_HERO_PRESET)
+	if mini_face != null:
+		mini_face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		mini_face.texture = _face_atlas
 
 	if ambient_fx != null:
+		ambient_fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ambient_fx.draw.connect(_draw_ambient_fx)
+		if not ambient_fx.resized.is_connected(ambient_fx.queue_redraw):
+			ambient_fx.resized.connect(ambient_fx.queue_redraw)
 	continue_btn.pressed.connect(_on_continue_pressed)
-	new_game_btn.pressed.connect(func() -> void: _show_char_select(0))
+	new_game_btn.pressed.connect(func() -> void: _show_slots("new"))
 	slots_btn.pressed.connect(func() -> void: _show_slots("manage"))
 	quit_btn.pressed.connect(_on_quit_pressed)
 	slots_back_btn.pressed.connect(_on_slots_back_pressed)
-	if char_back_btn != null:
-		char_back_btn.pressed.connect(_on_char_back_pressed)
-	if char_confirm_btn != null:
-		char_confirm_btn.pressed.connect(_on_char_confirm_pressed)
-	_build_char_select_cards()
+	if char_select_panel != null:
+		char_select_panel.visible = false
 	_setup_modern_menu_buttons()
 	if OS.has_feature("web") or OS.has_feature("mobile"):
 		quit_btn.visible = false
@@ -512,6 +590,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if EventsBus.ref != null and EventsBus.ref.touch_controls_toggled.is_connected(_on_touch_toggled):
 		EventsBus.ref.touch_controls_toggled.disconnect(_on_touch_toggled)
+	if ambient_fx != null and ambient_fx.resized.is_connected(ambient_fx.queue_redraw):
+		ambient_fx.resized.disconnect(ambient_fx.queue_redraw)
 	if _panel_tween != null and _panel_tween.is_valid():
 		_panel_tween.kill()
 	_panel_tween = null
@@ -526,15 +606,28 @@ func is_open() -> bool:
 
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = fmod(_t + delta, 3600.0)
 	_redraw_accum += delta
 	if _redraw_accum < AMBIENT_REDRAW_STEP:
 		return
+	var step_dt: float = _redraw_accum
 	_redraw_accum = 0.0
 	if ambient_fx != null:
+		var vp: Viewport = get_viewport()
+		if vp != null and ambient_fx.size.x > 1.0 and ambient_fx.size.y > 1.0:
+			var mp: Vector2 = vp.get_mouse_position()
+			var nx: float = clampf((mp.x / ambient_fx.size.x) - 0.5, -0.5, 0.5)
+			var ny: float = clampf((mp.y / ambient_fx.size.y) - 0.5, -0.5, 0.5)
+			_parallax_off = _parallax_off.lerp(Vector2(nx * 5.0, ny * 3.0), minf(1.0, step_dt * 4.0))
 		ambient_fx.queue_redraw()
 	if banner_box != null:
 		banner_box.position.y = 4.0 + roundf(sin(_t * 1.6) * 1.0)
+
+
+func _halo_base_center() -> Vector2:
+	if banner_plank != null and ambient_fx != null and banner_plank.is_inside_tree() and banner_plank.size.x > 1.0 and banner_plank.size.y > 1.0:
+		return banner_plank.get_global_rect().position + Vector2(30.0, 32.0) - ambient_fx.global_position
+	return Vector2(124.0, 52.0)
 
 
 func _draw_ambient_fx() -> void:
@@ -544,7 +637,10 @@ func _draw_ambient_fx() -> void:
 	var h: float = ambient_fx.size.y
 	if w <= 0.0 or h <= 0.0:
 		return
-	# Tirai gradien gelap-plum kiri ke kanan (20 strip) agar menu kiri terbaca tegas & sisi kanan dunia tetap cerah.
+	var px_off: float = _parallax_off.x
+	var py_off: float = _parallax_off.y
+
+	# 1. Tirai gradien gelap-plum kiri ke kanan agar menu kiri terbaca tegas & sisi kanan dunia tetap cerah.
 	var grad_w: float = minf(w * 0.56, 260.0)
 	var strips: int = 20
 	var strip_w: float = grad_w / float(strips)
@@ -553,23 +649,84 @@ func _draw_ambient_fx() -> void:
 		var g_alpha: float = 0.78 * t_g * t_g
 		ambient_fx.draw_rect(Rect2(float(s_i) * strip_w, 0.0, ceilf(strip_w) + 1.0, h), Color(0.10, 0.075, 0.135, g_alpha))
 
-	# Vignette tepi atas & bawah tipis untuk kedalaman sinematik.
+	# 2. Vignette tepi atas, bawah & kanan tipis untuk kedalaman sinematik.
 	for band: int in 4:
-		var alpha_v: float = 0.20 - float(band) * 0.045
+		var alpha_v: float = 0.22 - float(band) * 0.048
 		var band_col: Color = Color(0.09, 0.07, 0.12, alpha_v)
-		ambient_fx.draw_rect(Rect2(0.0, float(band) * 8.0, w, 8.0), band_col)
-		ambient_fx.draw_rect(Rect2(0.0, h - float(band + 1) * 8.0, w, 8.0), band_col)
+		ambient_fx.draw_rect(Rect2(0.0, float(band) * 7.0, w, 7.0), band_col)
+		ambient_fx.draw_rect(Rect2(0.0, h - float(band + 1) * 7.0, w, 7.0), band_col)
+		ambient_fx.draw_rect(Rect2(w - float(band + 1) * 6.0, 0.0, 6.0, h), Color(0.09, 0.07, 0.12, alpha_v * 0.65))
 
-	# 18 partikel kunang-kunang cahaya Lumina melayang pelan ke atas secara deterministik.
+	# 3. Berkas sinar hangat miring (Golden Hour God Rays) dari kanan atas.
+	for r_i: int in 3:
+		var ray_phase: float = sin(_t * 0.45 + float(r_i) * 1.9)
+		var rx: float = w * (0.58 + float(r_i) * 0.15) + ray_phase * 8.0 + px_off * 1.4
+		var rw: float = 22.0 + float(r_i) * 8.0
+		var r_alpha: float = (0.048 + 0.018 * absf(ray_phase))
+		var ray_pts: PackedVector2Array = PackedVector2Array([
+			Vector2(rx, 0.0),
+			Vector2(rx + rw, 0.0),
+			Vector2(rx - 54.0 + rw * 1.35, h),
+			Vector2(rx - 54.0, h),
+		])
+		ambient_fx.draw_colored_polygon(ray_pts, Color(1.0, 0.91, 0.68, r_alpha))
+
+	# 4. Pendar halus biru-emas di balik emblem Kristal Lumina (kiri atas).
+	if not (banner_plank != null and not banner_plank.visible):
+		var halo_pulse: float = 0.72 + 0.28 * sin(_t * 1.7)
+		var halo_c: Vector2 = _halo_base_center() + Vector2(px_off * 0.4, py_off * 0.4)
+		ambient_fx.draw_circle(halo_c, 36.0, Color(0.43, 0.83, 1.0, 0.055 * halo_pulse))
+		ambient_fx.draw_circle(halo_c, 18.0, Color(0.96, 0.85, 0.56, 0.075 * halo_pulse))
+
+	# 5. Partikel kunang-kunang emas & serpihan cahaya Kristal Lumina melayang pelan.
 	for i: int in FIREFLY_COUNT:
 		var seed_f: float = float(i) * 1.37 + 0.5
-		var spd_y: float = 6.0 + fmod(seed_f * 3.1, 7.0)
-		var px: float = fmod(seed_f * 97.0, w) + sin(_t * 0.9 + seed_f) * 8.0
-		var py: float = h - fmod(seed_f * 53.0 + _t * spd_y, h)
+		var spd_y: float = 5.5 + fmod(seed_f * 3.1, 6.5)
+		var px: float = fmod(seed_f * 97.0, w) + sin(_t * 0.9 + seed_f) * 8.0 + px_off * (0.6 + float(i % 3) * 0.35)
+		var py: float = h - fmod(seed_f * 53.0 + _t * spd_y, h) + py_off * 0.5
 		var twinkle: float = 0.35 + 0.65 * absf(sin(_t * 1.8 + seed_f * 2.3))
 		var core_sz: float = 2.0 if (i % 3 == 0) else 1.0
-		ambient_fx.draw_rect(Rect2(floorf(px) - 1.0, floorf(py) - 1.0, core_sz + 2.0, core_sz + 2.0), Color(1.0, 0.78, 0.36, twinkle * 0.28))
-		ambient_fx.draw_rect(Rect2(floorf(px), floorf(py), core_sz, core_sz), Color(1.0, 0.92, 0.62, twinkle * 0.90))
+		var is_crystal: bool = (i % 4 == 0)
+		var glow_col: Color = Color(0.43, 0.83, 1.0, twinkle * 0.30) if is_crystal else Color(1.0, 0.78, 0.36, twinkle * 0.28)
+		var core_col: Color = Color(0.84, 0.98, 1.0, twinkle * 0.92) if is_crystal else Color(1.0, 0.92, 0.62, twinkle * 0.90)
+		ambient_fx.draw_rect(Rect2(floorf(px) - 1.0, floorf(py) - 1.0, core_sz + 2.0, core_sz + 2.0), glow_col)
+		ambient_fx.draw_rect(Rect2(floorf(px), floorf(py), core_sz, core_sz), core_col)
+
+	# 6. Daun / kelopak hangat melayang mengikuti angin dari kanan atas ke kiri bawah.
+	for l_i: int in LEAF_COUNT:
+		var lf: float = float(l_i) * 2.13 + 1.1
+		var lx: float = w - fmod(lf * 73.0 + _t * (14.0 + float(l_i % 3) * 4.0), w + 24.0) + 12.0 + px_off
+		var ly: float = fmod(lf * 41.0 + _t * (7.0 + float(l_i % 2) * 3.0), h + 16.0) - 8.0 + sin(_t * 2.2 + lf) * 4.0
+		var lcol: Color = Color(0.76, 0.84, 0.44, 0.78) if (l_i % 2 == 0) else Color(0.95, 0.78, 0.46, 0.74)
+		ambient_fx.draw_rect(Rect2(floorf(lx), floorf(ly), 2.0, 1.0), lcol)
+		ambient_fx.draw_rect(Rect2(floorf(lx) + 1.0, floorf(ly) + 1.0, 2.0, 1.0), lcol.darkened(0.22))
+
+	# 7. Bingkai sudut batu gading & filigri emas di 4 pojok layar (diegetic RPG cover frame).
+	var m: float = 5.0
+	var line_col: Color = Color(0.87, 0.77, 0.56, 0.42)
+	var line_sh: Color = Color(0.114, 0.082, 0.098, 0.48)
+	var c_sz: float = 26.0
+	# Garis rambut tipis penghubung antar sudut
+	ambient_fx.draw_line(Vector2(m + c_sz - 2.0, m + 1.5), Vector2(w - m - c_sz + 2.0, m + 1.5), line_sh, 1.0)
+	ambient_fx.draw_line(Vector2(m + c_sz - 2.0, m + 0.5), Vector2(w - m - c_sz + 2.0, m + 0.5), line_col, 1.0)
+	ambient_fx.draw_line(Vector2(m + c_sz - 2.0, h - m - 0.5), Vector2(w - m - c_sz + 2.0, h - m - 0.5), line_sh, 1.0)
+	ambient_fx.draw_line(Vector2(m + c_sz - 2.0, h - m - 1.5), Vector2(w - m - c_sz + 2.0, h - m - 1.5), line_col, 1.0)
+	ambient_fx.draw_line(Vector2(m + 0.5, m + c_sz - 2.0), Vector2(m + 0.5, h - m - c_sz + 2.0), line_col, 1.0)
+	ambient_fx.draw_line(Vector2(w - m - 0.5, m + c_sz - 2.0), Vector2(w - m - 0.5, h - m - c_sz + 2.0), line_col, 1.0)
+
+	if TITLE_CORNER_TEX != null:
+		# Kiri Atas (TL)
+		ambient_fx.draw_texture_rect(TITLE_CORNER_TEX, Rect2(m, m, c_sz, c_sz), false)
+		# Kanan Atas (TR — mirror X)
+		ambient_fx.draw_set_transform(Vector2(w - m, m), 0.0, Vector2(-1.0, 1.0))
+		ambient_fx.draw_texture_rect(TITLE_CORNER_TEX, Rect2(0.0, 0.0, c_sz, c_sz), false)
+		# Kiri Bawah (BL — mirror Y)
+		ambient_fx.draw_set_transform(Vector2(m, h - m), 0.0, Vector2(1.0, -1.0))
+		ambient_fx.draw_texture_rect(TITLE_CORNER_TEX, Rect2(0.0, 0.0, c_sz, c_sz), false)
+		# Kanan Bawah (BR — mirror X+Y)
+		ambient_fx.draw_set_transform(Vector2(w - m, h - m), 0.0, Vector2(-1.0, -1.0))
+		ambient_fx.draw_texture_rect(TITLE_CORNER_TEX, Rect2(0.0, 0.0, c_sz, c_sz), false)
+		ambient_fx.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -685,6 +842,7 @@ func _focus_slot_button() -> void:
 
 
 func open_title() -> void:
+	HitStop.cancel()
 	visible = true
 	if get_tree() != null:
 		get_tree().paused = false
@@ -774,6 +932,7 @@ func _tween_panel_in(ctrl: Control) -> void:
 	ctrl.modulate.a = 0.0
 	_panel_tween = create_tween()
 	_panel_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_panel_tween.set_ignore_time_scale(true)
 	_panel_tween.tween_property(ctrl, "modulate:a", 1.0, TWEEN_DUR).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
@@ -784,6 +943,8 @@ func _show_main() -> void:
 	_pending_new_slot = 0
 	if banner_plank != null:
 		banner_plank.visible = true
+	if sub_label != null:
+		sub_label.text = SUBTITLE_TEXT
 	if char_select_panel != null:
 		char_select_panel.visible = false
 	main_panel.visible = true
@@ -795,10 +956,11 @@ func _show_main() -> void:
 		continue_btn.disabled = false
 		continue_btn.text = "%s (Slot %d · Lv.%d)" % [tr("ui_title_continue"), latest, int(info.get("level", 1))]
 		continue_btn.add_theme_color_override("font_color", COL_BTN_GOLD)
-		journey_pill.visible = true
-		journey_label.text = format_continue_subtext(latest, info)
+		journey_pill.visible = false
+		journey_label.text = ""
 		if mini_face != null:
 			var p_id: StringName = StringName(str(info.get("hero_preset_id", String(GameStateStore.DEFAULT_HERO_PRESET))))
+			mini_face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			mini_face.texture = _make_portrait_atlas_for_preset(p_id)
 	else:
 		continue_btn.disabled = true
@@ -819,10 +981,7 @@ func _show_main() -> void:
 
 
 func _on_slots_back_pressed() -> void:
-	if _slot_mode == "new" and _came_from_char_select:
-		_show_char_select(0)
-	else:
-		_show_main()
+	_show_main()
 
 
 func _show_slots(mode: String) -> void:
@@ -832,14 +991,15 @@ func _show_slots(mode: String) -> void:
 	_confirm_delete_slot = 0
 	_confirm_overwrite_slot = 0
 	if banner_plank != null:
-		banner_plank.visible = true
+		banner_plank.visible = false
+	if sub_label != null:
+		sub_label.text = SUBTITLE_TEXT
 	if char_select_panel != null:
 		char_select_panel.visible = false
 	main_panel.visible = false
 	slots_panel.visible = true
 	if mode == "new":
-		var hero_nm: String = str(GameStateStore.get_hero_preset(_selected_hero_preset).get("name", "Arka"))
-		slots_title.text = "%s · %s" % [tr("ui_title_pick_new_slot"), hero_nm]
+		slots_title.text = tr("ui_title_pick_new_slot")
 	else:
 		slots_title.text = tr("ui_title_slots")
 	slots_back_btn.text = tr("ui_back")
@@ -954,7 +1114,7 @@ func _rebuild_slots() -> void:
 				new_b.text = tr("ui_slot_start_here")
 				new_b.custom_minimum_size = Vector2(76, 20)
 				new_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				new_b.pressed.connect(func() -> void: _show_char_select(slot_num))
+				new_b.pressed.connect(func() -> void: start_new_game_in_slot(slot_num))
 				row.add_child(new_b)
 
 		slots_box.add_child(card)
@@ -1009,7 +1169,7 @@ func start_new_game_in_slot(slot: int, hero_preset: StringName = &"") -> void:
 		GameStateStore.ref.reset()
 		GameStateStore.ref.set_hero_preset(chosen_preset)
 		GameStateStore.ref.flags["prolog_started"] = true
-		GameStateStore.ref.current_map = "res://maps/river.tscn"
+		GameStateStore.ref.current_map = "res://maps/village.tscn"
 	var sdir: String = _active_save_dir()
 	if SaveService.ref != null:
 		if sdir == SaveService.DEFAULT_SAVE_DIR:

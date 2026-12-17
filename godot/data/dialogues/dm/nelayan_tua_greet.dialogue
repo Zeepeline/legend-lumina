@@ -1,0 +1,65 @@
+~ start
+if GameState.story_stage >= 18
+	Nelayan Tua: Duduk pelan di papan dermaga, Nak. Sejak kabar dari Arsip Akademi sampai ke Desa Pesisir dan Nahkoda Pandu menurunkan palang dermaga selatan, malam di teluk ini akhirnya sepi lagi dari derit dayung sekoci gelap.
+elif GameState.story_stage >= 17
+	Nelayan Tua: Pelan-pelan jalannya, Nak. Air teluk memang sudah bening lagi, tapi semalam lentera suar di ujung dermaga selatan berkedip redup meski minyaknya masih penuh. Laut seperti sedang memberi tanda.
+elif GameState.story_stage >= 14
+	Nelayan Tua: Pelan-pelan jalannya, Nak. Lihat air di bawah tiang dermaga ini, akhirnya bening lagi! Bayangan Kakap Teluk mulai balik berteduh di sini.
+else
+	Nelayan Tua: Pelan-pelan jalannya di papan dermaga. Ikan yang tersisa di teluk ini sudah gampang kaget, apalagi air dari hulu sedang keruh dan bau logam.
+- Ikan apa yang biasa dipancing di sini?
+	if GameState.story_stage >= 18
+		Nelayan Tua: Kakap teluk akhirnya berani mendekat lagi sampai ke bawah tiang kayu ini. Kemarin kapal layar besar Benua Timur di dekat Teluk Karang menarik jangkar menjauh setelah Nahkoda Pandu menolak sekoci tanpa surat resmi.
+		Nelayan Tua: Kami para nelayan tua tahu betul, kalau urat batu cahaya di dasar daratan dan laut terus dikuras, ikan tidak akan betah tinggal di teluk mana pun.
+	elif GameState.story_stage >= 17
+		Nelayan Tua: Kakap teluk sudah kembali ke papan dermaga, cuma tiap tengah malam mereka masih buyar setiap kali lentera sekoci kecil merapat diam-diam ke dermaga selatan menuju arah kapal layar Benua Timur.
+		Nelayan Tua: Aku tahu Nahkoda Pandu berat menolak uang sandar demi kayu perahu warga, tapi kalau ikan terus ketakutan, dapur nelayan juga yang merugi.
+	elif GameState.story_stage >= 14
+		Nelayan Tua: Kakap teluk paling suka berteduh di bawah papan kayu ini. Dua bulan kemarin mereka menyingkir semua gara-gara air kotor dari Rawa Senja, baru hari-hari ini mau menggigit umpan lagi.
+		Nelayan Tua: Cuma anehnya, pas malam sepi aku sering melihat lentera sekoci kecil merapat ke dermaga selatan menuju arah kapal layar besar Benua Timur. Ikan-ikan langsung kabur lagi tiap sekoci itu lewat.
+	else
+		Nelayan Tua: Kakap teluk. Biasanya mereka berteduh di bawah papan dermaga ini, makanya aku tidak pernah pindah tempat. Tapi belakangan lebih sering dapat ranting berlendir ungu terbawa arus dari Rawa Senja.
+	=> more
+- Boleh aku ikut memancing di ujung dermaga?
+	Nelayan Tua: Boleh sekali. Lempar kail dari ujung papan dermaga, lalu tarik tepat saat jarumnya masuk warna emas. Jangan buru-buru, laut paling tidak suka orang yang tidak sabaran.
+	=> more
+- Bagaimana air dan tangkapan setelah kabar terbaru? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Aku lanjut jalan dulu, Kek.
+	Nelayan Tua: Ya, hati-hati, papan dermaga paling ujung itu agak licin kena cipratan ombak.
+	=> END
+
+~ more
+Nelayan Tua: Masih penasaran dengan air teluk ini?
+- Ikan apa yang biasa dipancing di sini?
+	if GameState.story_stage >= 18
+		Nelayan Tua: Kakap teluk akhirnya berani mendekat lagi sampai ke bawah tiang kayu ini. Kemarin kapal layar besar Benua Timur di dekat Teluk Karang menarik jangkar menjauh setelah Nahkoda Pandu menolak sekoci tanpa surat resmi.
+		Nelayan Tua: Kami para nelayan tua tahu betul, kalau urat batu cahaya di dasar daratan dan laut terus dikuras, ikan tidak akan betah tinggal di teluk mana pun.
+	elif GameState.story_stage >= 17
+		Nelayan Tua: Kakap teluk sudah kembali ke papan dermaga, cuma tiap tengah malam mereka masih buyar setiap kali lentera sekoci kecil merapat diam-diam ke dermaga selatan menuju arah kapal layar Benua Timur.
+		Nelayan Tua: Aku tahu Nahkoda Pandu berat menolak uang sandar demi kayu perahu warga, tapi kalau ikan terus ketakutan, dapur nelayan juga yang merugi.
+	elif GameState.story_stage >= 14
+		Nelayan Tua: Kakap teluk paling suka berteduh di bawah papan kayu ini. Dua bulan kemarin mereka menyingkir semua gara-gara air kotor dari Rawa Senja, baru hari-hari ini mau menggigit umpan lagi.
+		Nelayan Tua: Cuma anehnya, pas malam sepi aku sering melihat lentera sekoci kecil merapat ke dermaga selatan menuju arah kapal layar besar Benua Timur. Ikan-ikan langsung kabur lagi tiap sekoci itu lewat.
+	else
+		Nelayan Tua: Kakap teluk. Biasanya mereka berteduh di bawah papan dermaga ini, makanya aku tidak pernah pindah tempat. Tapi belakangan lebih sering dapat ranting berlendir ungu terbawa arus dari Rawa Senja.
+	=> more
+- Boleh aku ikut memancing di ujung dermaga?
+	Nelayan Tua: Boleh sekali. Lempar kail dari ujung papan dermaga, lalu tarik tepat saat jarumnya masuk warna emas. Jangan buru-buru, laut paling tidak suka orang yang tidak sabaran.
+	=> more
+- Bagaimana air dan tangkapan setelah kabar terbaru? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Aku lanjut jalan dulu, Kek.
+	Nelayan Tua: Ya, hati-hati, papan dermaga paling ujung itu agak licin kena cipratan ombak.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Nelayan Tua: Airnya lebih jernih sejak sekoci malam tak lagi lewat. Ikan kembali mendekat ke dermaga ini, dan kakek tua ini senang bisa pulang dengan keranjang penuh.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Nelayan Tua: Kayu perahu dan obat dari timur sudah mendarat di dermaga. Dua peti kristal itu memang telanjur berlayar, tapi setidaknya kami tidak lagi menutup mata soal pelabuhan seberang.
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Nelayan Tua: Jalan tikus timur ditutup, dan sekoci gelap yang dulu sering kulihat lewat tengah malam hampir hilang. Tidurku lebih nyenyak.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Nelayan Tua: Pesanan ikan asap untuk ransum Benteng Sendaru di tepian Rawa Senja membuat dermaga ramai dari subuh. Tangkapan laris, tapi cukai ikut naik dan kakek tua ini tetap saja pas-pasan.
+=> more

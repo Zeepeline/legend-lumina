@@ -8,17 +8,76 @@ const TEX_CRATE_SMALL: Texture2D = preload("res://assets/art/props/prop_crate_sm
 const TEX_ROCK_RIVER: Texture2D = preload("res://assets/art/nature/rock_river.png")
 const TEX_CAVE_CRYSTAL: Texture2D = preload("res://assets/art/props/prop_cave_crystal.png")
 const TEX_CITY_BOARD: Texture2D = preload("res://assets/art/props/gpt_city_board.png")
+const TEX_SACK_GRAIN: Texture2D = preload("res://assets/art/props/city/city_sack_grain.png")
+const TEX_SACK_CLOSED: Texture2D = preload("res://assets/art/props/city/city_sack_closed.png")
+const TEX_CRATE_APPLES: Texture2D = preload("res://assets/art/props/city/city_crate_apples.png")
+const TEX_SPICE_SHELF: Texture2D = preload("res://assets/art/props/city/city_spice_shelf.png")
+const TEX_FABRIC_BOLTS: Texture2D = preload("res://assets/art/props/city/city_fabric_bolts.png")
+const TEX_TRAY_FISH: Texture2D = preload("res://assets/art/props/city/city_tray_fish.png")
+const TEX_POTTERY_SET: Texture2D = preload("res://assets/art/props/city/city_pottery_set.png")
+const TEX_BRASS_SCALES: Texture2D = preload("res://assets/art/props/city/city_brass_scales.png")
 const SHIMMER_SHADER: Shader = preload("res://systems/world/shimmer_glow.gdshader")
 
-## Pos Persinggahan Jasa Kereta Kafilah (Fast Travel in-world) di 4 pemukiman utama (di road ada NPC KusirKafilah).
+## Pos Persinggahan Jasa Kereta Kafilah (Fast Travel in-world) di 9 wilayah pemukiman (di road ada NPC KusirKafilah).
 const CARAVAN_POSTS: Dictionary = {
-	&"village": {"pos": Vector2(552.0, 892.0), "title": "Pos Kafilah Desa Lumina"},
-	&"meadow": {"pos": Vector2(366.0, 392.0), "title": "Pos Kafilah Desa Kincir"},
-	&"kgate": {"pos": Vector2(1420.0, 588.0), "title": "Pos Kafilah Gerbang Kota"},
+	&"village": {"pos": Vector2(488.0, 856.0), "title": "Pos Kafilah Desa Lumina"},
+	&"meadow": {"pos": Vector2(366.0, 392.0), "title": "Pos Kafilah Padang Angin"},
+	&"kgate": {"pos": Vector2(1524.0, 576.0), "title": "Pos Kafilah Gerbang Kota"},
 	&"kpasar": {"pos": Vector2(748.0, 916.0), "title": "Pos Kafilah Pasar Lumina"},
+	&"desa_pertanian": {"pos": Vector2(1632.0, 824.0), "title": "Pos Kafilah Desa Pertanian"},
+	&"desa_rempah": {"pos": Vector2(848.0, 968.0), "title": "Pos Kafilah Desa Rempah"},
+	&"desa_ternak": {"pos": Vector2(976.0, 1120.0), "title": "Pos Kafilah Desa Ternak"},
+	&"desa_pesisir": {"pos": Vector2(904.0, 672.0), "title": "Pos Kafilah Desa Pesisir"},
+	&"ibu_kota": {"pos": Vector2(1968.0, 2784.0), "title": "Pos Kafilah Ibu Kota Kerajaan"},
 }
 
-## Papan Rekor & Tantangan Gelanggang Distrik Bawah.
+## Lapak & meja niaga toko regional mandiri (tanpa merusak dialog NPC tokoh pilar).
+const REGIONAL_SHOPS: Dictionary = {
+	&"desa_pertanian": {
+		"shop_id": &"desa_pertanian_shop",
+		"title_key": "ui_shop_desa_pertanian",
+		"pos": Vector2(1584.0, 824.0),
+		"label": "Lapak Lumbung Padi",
+		"tex_kind": "grain",
+	},
+	&"desa_rempah": {
+		"shop_id": &"desa_rempah_shop",
+		"title_key": "ui_shop_desa_rempah",
+		"pos": Vector2(1476.0, 844.0),
+		"label": "Lapak Kebun Rempah",
+		"tex_kind": "spice",
+	},
+	&"desa_ternak": {
+		"shop_id": &"desa_ternak_shop",
+		"title_key": "ui_shop_desa_ternak",
+		"pos": Vector2(1584.0, 1140.0),
+		"label": "Lapak Padang Ternak",
+		"tex_kind": "livestock",
+	},
+	&"desa_pesisir": {
+		"shop_id": &"desa_pesisir_shop",
+		"title_key": "ui_shop_desa_pesisir",
+		"pos": Vector2(948.0, 872.0),
+		"label": "Lapak Dermaga Garam",
+		"tex_kind": "coastal",
+	},
+	&"kakademi": {
+		"shop_id": &"academy_shop",
+		"title_key": "ui_shop_academy",
+		"pos": Vector2(480.0, 260.0),
+		"label": "Meja Bekal Akademi",
+		"tex_kind": "academy",
+	},
+	&"ibu_kota": {
+		"shop_id": &"capital_market",
+		"title_key": "ui_shop_capital",
+		"pos": Vector2(2880.0, 1840.0),
+		"label": "Meja Niaga Balai Pasar",
+		"tex_kind": "capital",
+	},
+}
+
+## Papan Rekor & Tantangan Gelanggang Kota Bawah.
 const ARENA_BOARDS: Dictionary = {
 	&"kbawah": {"pos": Vector2(672.0, 742.0), "title": "Papan Rekor Gelanggang"},
 }
@@ -36,7 +95,7 @@ const REGIONAL_CLUE_PROPS: Dictionary = {
 	&"road": {
 		"node_name": "RoadSupplyCart",
 		"clue_id": "road_supply_cart",
-		"title": "Karung Pangan Desa Kincir",
+		"title": "Karung Pangan Padang Angin",
 		"pos": Vector2(486.0, 1180.0),
 		"tex_kind": "crate",
 		"radius": 28.0,
@@ -60,13 +119,13 @@ const REGIONAL_CLUE_PROPS: Dictionary = {
 }
 
 const LANDMARK_INSPECT: Dictionary = {
-	"PasarBakery": ["Toko Roti Pasar Lumina", "Aroma gandum panggang dari Desa Kincir selalu menguar dari oven bata toko roti tertua di Pasar Lumina."],
+	"PasarBakery": ["Toko Roti Pasar Lumina", "Aroma gandum panggang dari Padang Angin selalu menguar dari oven bata toko roti tertua di Pasar Lumina."],
 	"LuminaCathedral": ["Katedral Cahaya Lumina", "Katedral megah tempat warga berdoa dan menyimpan catatan suci Penjaga Cahaya."],
 	"NobleManor": ["Manor Bangsawan Utara", "Kediaman keluarga bangsawan tua yang dahulu membiayai pembangunan tembok Kota Lumina."],
-	"ArenaHall": ["Gelanggang Pertarungan Lumina", "Pintu gerbang Gelanggang tempat para petarung menguji teknik di hadapan warga Distrik Bawah."],
+	"ArenaHall": ["Gelanggang Pertarungan Lumina", "Pintu gerbang Gelanggang tempat para petarung menguji teknik di hadapan warga Kota Bawah."],
 	"EastMausoleum": ["Makam Kehormatan Timur", "Makam tenang bagi para pahlawan penjaga gerbang yang gugur menjaga kedamaian kota."],
 	"Gatehouse": ["Gerbang Seribu Lentera", "Gerbang utama Kota Lumina yang tak pernah padam lenteranya siang maupun malam."],
-	"AcadDragonStatueW": ["Patung Naga Penjaga Akademi", "Patung batu tua lambang kebijaksanaan yang telah berdiri sejak Akademi Sihir didirikan."],
+	"AcadDragonStatueW": ["Patung Naga Penjaga Akademi", "Patung batu tua lambang kebijaksanaan yang telah berdiri sejak Akademi Cahaya didirikan."],
 }
 
 ## Klaster guci & peti tebas aman di halaman belakang kota (bebas jalan, pintu, & NPC).
@@ -133,8 +192,9 @@ static func attach_to_region(chunk: Node2D, rid: StringName) -> int:
 			child.add_child(stall_rig)
 			bound += 1
 
-		if lower_name.contains("well") or tex_path.contains("sp_b_well") or tex_path.contains("sp_b_covered_well"):
-			_add_env_area(child, "well", unique_id, "Sumur", "", 36.0, Vector2(0.0, -8.0))
+		var new_well: bool = tex_path.contains("/village_utilities/well_")
+		if lower_name.contains("well") or lower_name.contains("sumur") or tex_path.contains("sp_b_well") or tex_path.contains("sp_b_covered_well") or new_well:
+			_add_env_area(child, "well", unique_id, "Sumur", "", 52.0 if new_well else 36.0, Vector2(0.0, 10.0) if new_well else Vector2(0.0, -8.0))
 			bound += 1
 		elif lower_name.contains("fountain") or lower_name.contains("starpond") or tex_path.contains("fountain") or tex_path.contains("star_pond"):
 			_add_env_area(child, "fountain", unique_id, "Air Mancur", "", 54.0, Vector2(0.0, -14.0))
@@ -191,10 +251,14 @@ static func attach_to_region(chunk: Node2D, rid: StringName) -> int:
 		if _spawn_regional_clue(ysorted, cfg):
 			bound += 1
 
-	# 4) Pasang Pos Jasa Kereta Kafilah (Fast Travel in-world) & Papan Rekor Gelanggang (idempoten)
+	# 4) Pasang Pos Jasa Kereta Kafilah (Fast Travel in-world), Lapak Toko Regional, & Papan Rekor Gelanggang (idempoten)
 	if CARAVAN_POSTS.has(rid):
 		var ccfg: Dictionary = CARAVAN_POSTS[rid] as Dictionary
-		if _spawn_utility_post(ysorted, "CaravanPost_%s" % String(rid), ccfg["pos"] as Vector2, TEX_SIGNPOST, Vector2(0.0, -11.0), "caravan", "caravan_%s" % String(rid), str(ccfg["title"]), 26.0):
+		if _spawn_caravan_post(ysorted, rid, ccfg):
+			bound += 1
+	if REGIONAL_SHOPS.has(rid):
+		var scfg: Dictionary = REGIONAL_SHOPS[rid] as Dictionary
+		if _spawn_regional_shop(ysorted, rid, scfg):
 			bound += 1
 	if ARENA_BOARDS.has(rid):
 		var acfg: Dictionary = ARENA_BOARDS[rid] as Dictionary
@@ -252,7 +316,128 @@ static func attach_to_region(chunk: Node2D, rid: StringName) -> int:
 		chunk.add_child(wall_patrol)
 		bound += wall_patrol.get_guard_count()
 
+	# 12) Burung liar: pipit di desa & padang, kepodang di hutan, kuntul & cekakak di danau
+	if WildBirdDatabase.SPOTS.has(rid) and ysorted.get_node_or_null("WildBirds") == null:
+		var birds: WildBirds = WildBirds.new()
+		birds.name = "WildBirds"
+		birds.configure(rid)
+		ysorted.add_child(birds)
+		bound += 1
+
+	# 13) Sistem semak/rumput tersibak pada peta luar mandiri (jika belum terpasang di BenuaWorld)
+	if FoliageRustleSystem.ref == null and chunk.get_node_or_null("FoliageRustleSystem") == null:
+		var rustle_sys: FoliageRustleSystem = FoliageRustleSystem.new()
+		chunk.add_child(rustle_sys)
+		bound += 1
+
 	return bound
+
+
+static func _spawn_caravan_post(ysorted: Node, rid: StringName, ccfg: Dictionary) -> bool:
+	var nname: String = "CaravanPost_%s" % String(rid)
+	if ysorted.get_node_or_null(nname) != null:
+		return false
+	var body: StaticBody2D = StaticBody2D.new()
+	body.name = nname
+	body.position = ccfg["pos"] as Vector2
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var bcs: CollisionShape2D = CollisionShape2D.new()
+	var bsh: RectangleShape2D = RectangleShape2D.new()
+	bsh.size = Vector2(14.0, 8.0)
+	bcs.shape = bsh
+	bcs.position = Vector2(0.0, -3.0)
+	body.add_child(bcs)
+
+	var spr: Sprite2D = Sprite2D.new()
+	spr.name = "Sprite2D"
+	spr.texture = TEX_SIGNPOST
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.offset = Vector2(0.0, -11.0)
+	body.add_child(spr)
+
+	var bag: Sprite2D = Sprite2D.new()
+	bag.name = "PostPack"
+	bag.texture = TEX_SACK_CLOSED
+	bag.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bag.position = Vector2(7.0, 2.0)
+	bag.offset = Vector2(0.0, -6.0)
+	bag.scale = Vector2(0.85, 0.85)
+	body.add_child(bag)
+
+	_add_env_area(body, "caravan", "caravan_%s" % String(rid), str(ccfg["title"]), "", 26.0, Vector2(0.0, -4.0))
+	ysorted.add_child(body)
+	return true
+
+
+static func _spawn_regional_shop(ysorted: Node, rid: StringName, scfg: Dictionary) -> bool:
+	var nname: String = "RegionalShop_%s" % String(rid)
+	if ysorted.get_node_or_null(nname) != null:
+		return false
+	var body: StaticBody2D = StaticBody2D.new()
+	body.name = nname
+	body.position = scfg["pos"] as Vector2
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var bcs: CollisionShape2D = CollisionShape2D.new()
+	var bsh: RectangleShape2D = RectangleShape2D.new()
+	bsh.size = Vector2(16.0, 8.0)
+	bcs.shape = bsh
+	bcs.position = Vector2(0.0, -3.0)
+	body.add_child(bcs)
+
+	var main_tex: Texture2D = TEX_CRATE_APPLES
+	var side_tex: Texture2D = TEX_BRASS_SCALES
+	var tkind: String = str(scfg.get("tex_kind", "capital"))
+	match tkind:
+		"grain":
+			main_tex = TEX_SACK_GRAIN
+			side_tex = TEX_CRATE_APPLES
+		"spice":
+			main_tex = TEX_SPICE_SHELF
+			side_tex = TEX_POTTERY_SET
+		"livestock":
+			main_tex = TEX_FABRIC_BOLTS
+			side_tex = TEX_SACK_CLOSED
+		"coastal":
+			main_tex = TEX_TRAY_FISH
+			side_tex = TEX_SACK_CLOSED
+		"academy":
+			main_tex = TEX_POTTERY_SET
+			side_tex = TEX_BRASS_SCALES
+		_:
+			main_tex = TEX_CRATE_APPLES
+			side_tex = TEX_BRASS_SCALES
+
+	var spr: Sprite2D = Sprite2D.new()
+	spr.name = "Sprite2D"
+	spr.texture = main_tex
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.position = Vector2(-4.0, 0.0)
+	spr.offset = Vector2(0.0, -8.0)
+	body.add_child(spr)
+
+	var side_spr: Sprite2D = Sprite2D.new()
+	side_spr.name = "SideGoods"
+	side_spr.texture = side_tex
+	side_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	side_spr.position = Vector2(6.0, 1.0)
+	side_spr.offset = Vector2(0.0, -7.0)
+	body.add_child(side_spr)
+
+	var area: WorldPropInteractable = WorldPropInteractable.new()
+	area.name = "EnvInteractable"
+	area.position = Vector2(0.0, -4.0)
+	area.configure_shop(
+		scfg["shop_id"] as StringName,
+		str(scfg["title_key"]),
+		"shop_%s" % String(rid),
+		str(scfg["label"]),
+		28.0
+	)
+	body.add_child(area)
+	ysorted.add_child(body)
+	return true
 
 
 static func _spawn_utility_post(
@@ -362,6 +547,8 @@ static func _spawn_regional_clue(ysorted: Node, cfg: Dictionary) -> bool:
 
 
 static func _find_first_sprite(node: Node) -> Sprite2D:
+	if node is LayeredBuilding:
+		return (node as LayeredBuilding).get_body_sprite()
 	var spr: Sprite2D = node as Sprite2D
 	if spr == null:
 		spr = node.get_node_or_null("Sprite2D") as Sprite2D
@@ -371,11 +558,7 @@ static func _find_first_sprite(node: Node) -> Sprite2D:
 
 
 static func _extract_sprite_tex_path(node: Node) -> String:
-	var spr: Sprite2D = node as Sprite2D
-	if spr == null:
-		spr = node.get_node_or_null("Sprite2D") as Sprite2D
-	if spr == null:
-		spr = node.get_node_or_null("Sprite") as Sprite2D
+	var spr: Sprite2D = _find_first_sprite(node)
 	if spr != null and spr.texture != null:
 		if spr.texture is AtlasTexture and (spr.texture as AtlasTexture).atlas != null:
 			return (spr.texture as AtlasTexture).atlas.resource_path

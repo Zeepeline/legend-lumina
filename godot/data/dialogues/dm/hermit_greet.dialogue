@@ -1,23 +1,77 @@
 ~ start
-Pertapa Sura: ...Jarang ada yang sampai sejauh ini. Kabutnya tidak membuatmu tersesat?
-- Ada apa di rawa ini?
-	Pertapa Sura: Kabut Rawa Senja menyimpan jejak sihir kuno Morgath. Aku bisa merasakannya di tulang.
+if GameState.story_stage >= 18
+	Pertapa Sura: Jadi gulungan Arsip Akademi akhirnya terbuka di tanganmu, {{GameState.player_name}}. Pengusiran Morgath dahulu ternyata hanya pucuk dari luka yang lebih tua, sementara tambang dan peti kristal liar terus menguras napas akar di bawah benua.
+elif GameState.story_stage >= 17
+	Pertapa Sura: Tatapanmu berubah sejak terakhir kali melintas rawa ini. Berarti Tetua Bram akhirnya menanggalkan beban enam belas tahunnya dan menceritakan soal Selene padamu.
+elif GameState.story_stage >= 14
+	Pertapa Sura: Kabut Rawa Senja mulai terbelah, dan bau racun hitam di aliran air pelan-pelan surut. Morgath sudah berhenti, {{GameState.player_name}}... namun suara dari bawah akar yang ia igaukan belum ikut tertidur.
+elif GameState.story_stage >= 13
+	Pertapa Sura: Langkahmu akhirnya menembus kabut sampai ke pondok ini. Aku mencium sihir racun Morgath makin pekat sejak fajar, dan kepingan lencana kuningan di sakumu itu terasa dingin bergetar di udara rawa.
+else
+	Pertapa Sura: ...Jarang ada pelancong yang sanggup sampai sejauh ini tanpa tersesat. Kabut Rawa Senja tidak memutar langkahmu?
+- Apa yang sebenarnya terjadi di Rawa Senja?
+	if GameState.story_stage >= 18
+		Pertapa Sura: Kini semuanya saling mengait. Racun Morgath sudah reda dan air Sungai Senja berangsur pulih bagi nelayan Desa Pesisir, tetapi pengurasan serpihan kristal oleh jaringan saudagar membuat urat tanah di rawa sampai Benteng Sendaru makin dingin dan rapuh.
+	elif GameState.story_stage >= 14
+		Pertapa Sura: Racun yang dulu menghitamkan Sungai Senja sampai ke teluk Desa Pesisir berasal dari ritual Morgath di jantung rawa ini. Aliran air mulai pulih, tetapi hawa dingin di tanah tenggara, bahkan sampai Benteng Sendaru yang terbengkalai, menandakan akar benua masih gelisah.
+	else
+		Pertapa Sura: Kabut Rawa Senja ini menyimpan jejak sihir terlarang Morgath, mantan murid Akademi Cahaya yang dahulu diusir Rektor Seno dan Tetua Bram. Aku bisa merasakannya di tulang.
+		Pertapa Sura: Racunnya meresap ke aliran Sungai Senja dan membuat jamur serta roh rawa berubah beringas. Kita harus menghentikannya sebelum seluruh hilir mati.
 	=> more
-- Apa yang harus kusiapkan?
-	Pertapa Sura: Pastikan zirah dan senjatamu sudah siap. Rawa ini tidak memaafkan yang lengah.
+- Apa yang harus kusiapkan sebelum masuk lebih dalam?
+	Pertapa Sura: Pastikan zirah, senjata, dan obat penawarmu sudah siap, lebih baik lagi kalau membawa ramuan murni dari peramu seperti Nimas di Desa Rempah.
+	Pertapa Sura: Jangan biarkan Jamur Rawa atau Roh Api Kecil mengepungmu di pematang sempit. Rawa ini tidak pernah memaafkan orang yang lengah atau kehabisan napas di lumpur.
 	=> more
-- Aku pergi dulu.
-	Pertapa Sura: Pergilah. Jangan menoleh kalau kabut memanggil namamu.
+- Kamu mengenali kepingan lencana kuningan yang kubawa? [if GameState.story_stage >= 13 /]
+	Pertapa Sura: Ukiran segi delapan pada kuningan kusam itu tidak mungkin keliru. Itu kepingan lencana Ordo Penjaga Cahaya milik Selene, Penjaga Cahaya terakhir yang menghilang enam belas tahun silam.
+	Pertapa Sura: Jangan salah sangka, benda itu bukan jimat pembuat keajaiban. Ia hanya kunci dan tanda amanah Ordo. Jika kamu ingin mengerti mengapa Morgath mengigau tentang suara dari bawah akar, ikuti jejak Selene ke Puncak Beku di utara dan Kuil di tengah Danau Cermin.
+	if GameState.story_stage >= 17
+		Pertapa Sura: Sekarang kamu sudah tahu asal lencana itu dari mulut Bram sendiri. Bawa kebenarannya ke Rektor Seno di Akademi Cahaya; selama orang-orang di Ibu Kota sibuk berebut pajak dan peti kristal, penjaga akar tidak boleh lagi bekerja dalam diam.
+	=> more
+- Apakah urat tanah di rawa merasakan dampak keputusan di kota dan dermaga selatan? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Aku pergi dulu, Pertapa Sura.
+	Pertapa Sura: Pergilah dengan langkah mantap. Jangan menoleh kalau kabut di belakangmu berbisik memanggil namamu.
 	=> END
 
 ~ more
-Pertapa Sura: ...Ada lagi?
-- Ada apa di rawa ini?
-	Pertapa Sura: Kabut Rawa Senja menyimpan jejak sihir kuno Morgath. Aku bisa merasakannya di tulang.
+Pertapa Sura: ...Ada lagi yang membebani pikiranmu?
+- Apakah urat tanah di rawa merasakan dampak keputusan di kota dan dermaga selatan? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Apa yang sebenarnya terjadi di Rawa Senja?
+	if GameState.story_stage >= 18
+		Pertapa Sura: Kini semuanya saling mengait. Racun Morgath sudah reda dan air Sungai Senja berangsur pulih bagi nelayan Desa Pesisir, tetapi pengurasan serpihan kristal oleh jaringan saudagar membuat urat tanah di rawa sampai Benteng Sendaru makin dingin dan rapuh.
+	elif GameState.story_stage >= 14
+		Pertapa Sura: Racun yang dulu menghitamkan Sungai Senja sampai ke teluk Desa Pesisir berasal dari ritual Morgath di jantung rawa ini. Aliran air mulai pulih, tetapi hawa dingin di tanah tenggara, bahkan sampai Benteng Sendaru yang terbengkalai, menandakan akar benua masih gelisah.
+	else
+		Pertapa Sura: Kabut Rawa Senja ini menyimpan jejak sihir terlarang Morgath, mantan murid Akademi Cahaya yang dahulu diusir Rektor Seno dan Tetua Bram. Aku bisa merasakannya di tulang.
+		Pertapa Sura: Racunnya meresap ke aliran Sungai Senja dan membuat jamur serta roh rawa berubah beringas. Kita harus menghentikannya sebelum seluruh hilir mati.
 	=> more
-- Apa yang harus kusiapkan?
-	Pertapa Sura: Pastikan zirah dan senjatamu sudah siap. Rawa ini tidak memaafkan yang lengah.
+- Apa yang harus kusiapkan sebelum masuk lebih dalam?
+	Pertapa Sura: Pastikan zirah, senjata, dan obat penawarmu sudah siap, lebih baik lagi kalau membawa ramuan murni dari peramu seperti Nimas di Desa Rempah.
+	Pertapa Sura: Jangan biarkan Jamur Rawa atau Roh Api Kecil mengepungmu di pematang sempit. Rawa ini tidak pernah memaafkan orang yang lengah atau kehabisan napas di lumpur.
 	=> more
-- Aku pergi dulu.
-	Pertapa Sura: Pergilah. Jangan menoleh kalau kabut memanggil namamu.
+- Kamu mengenali kepingan lencana kuningan yang kubawa? [if GameState.story_stage >= 13 /]
+	Pertapa Sura: Ukiran segi delapan pada kuningan kusam itu tidak mungkin keliru. Itu kepingan lencana Ordo Penjaga Cahaya milik Selene, Penjaga Cahaya terakhir yang menghilang enam belas tahun silam.
+	Pertapa Sura: Jangan salah sangka, benda itu bukan jimat pembuat keajaiban. Ia hanya kunci dan tanda amanah Ordo. Jika kamu ingin mengerti mengapa Morgath mengigau tentang suara dari bawah akar, ikuti jejak Selene ke Puncak Beku di utara dan Kuil di tengah Danau Cermin.
+	if GameState.story_stage >= 17
+		Pertapa Sura: Sekarang kamu sudah tahu asal lencana itu dari mulut Bram sendiri. Bawa kebenarannya ke Rektor Seno di Akademi Cahaya; selama orang-orang di Ibu Kota sibuk berebut pajak dan peti kristal, penjaga akar tidak boleh lagi bekerja dalam diam.
+	=> more
+- Aku pergi dulu, Pertapa Sura.
+	Pertapa Sura: Pergilah dengan langkah mantap. Jangan menoleh kalau kabut di belakangmu berbisik memanggil namamu.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Pertapa Sura: Hawa dingin dari urat rawa mulai melunak sejak panen liar di lereng Desa Rempah dan muatan dermaga selatan dihentikan. Aku dengar Nimas kehilangan pasokan botol kaca dari makelar dan sebagian catatan Benua Timur tertahan, tetapi bagi akar tanah yang hampir retak, menyetop luka lebih dulu bukan pilihan sia-sia.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Pertapa Sura: Lumpur tenggara masih terasa sedikit dingin karena dua peti kristal tetap berlayar dan lereng kebun Nimas harus pulih lebih pelan. Aku tidak mencela keputusan itu; catatan sepuluh tahun mercusuar Benua Timur dari Duta Soraya setidaknya memberi Akademi pegangan nyata agar tidak terus meraba dalam kabut.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Pertapa Sura: Kabar terbukanya buku data Kinanti sampai juga lewat peramu dan pemburu yang melintas pematang rawa. Dua hari gaduh di pasar memang berat ditanggung, namun lebih baik warga biasa tahu pijakan di bawah kaki mereka rapuh daripada dibiarkan tidur nyenyak sampai lumpur menelan tumit.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Pertapa Sura: Rektor Seno dan Istana memilih protokol senyap agar pasar tidak rusuh dan rak arsip terdalam bisa dibuka bagi tim peneliti. Ketenangan itu memang menolong untuk sementara, tetapi rahasia yang terlalu lama dikunci di menara batu sering membuat orang lupa menjaga akar di bawah kaki sendiri.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Pertapa Sura: Akhirnya panduan merawat lentera dan membaca retakan akar dibagikan terbuka ke lima desa, bukan dikunci di balik bangku Katedral! Aku sengaja menyelipkan tanda paku segel mana yang tidak boleh dicongkel paksa; biar saja Uskup Vaelen cemas soal pemburu liar, desa yang paham tanahnya sendiri jauh lebih susah ditipu.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Pertapa Sura: Kuakui penjarah liar yang dulu suka mengais serpihan dekat jalur kuil dan rawa kini berkurang sejak Katedral mengunci stok bersama Akademi. Tapi lihat harganya: orang-orang di lima desa luar sekarang harus duduk manis menunggu kurir kuota dari kota hanya untuk menyalakan pelita di depan pintu mereka sendiri.
+=> more

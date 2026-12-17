@@ -10,6 +10,7 @@ const SHIMMER_SHADER: Shader = preload("res://systems/world/shimmer_glow.gdshade
 const OBJECT_SHADOW_SHADER: Shader = preload("res://systems/world/interior_object_shadow.gdshader")
 const SHADOW_COLOR_WARM: Color = Color(0.06, 0.03, 0.02, 0.62)
 const SHADOW_COLOR_COOL: Color = Color(0.04, 0.05, 0.10, 0.56)
+const LIGHT_FLICKER_STEP: float = 0.05
 const PROP_SHADOW_PATHS: Dictionary = {
 	"inn": "res://assets/art/interior/shadows/inn_props.png",
 	"home": "res://assets/art/interior/shadows/home_props.png",
@@ -35,13 +36,16 @@ class InteriorFlamesLayer extends Node2D:
 	var redraw_acc: float = 0.0
 
 	func _process(delta: float) -> void:
+		if not is_finite(delta) or delta <= 0.0:
+			return
+		t_acc = fmod(t_acc + delta, 3600.0)
 		if flames.is_empty() and steams.is_empty() and motes.is_empty():
 			return
-		t_acc += delta
 		redraw_acc += delta
 		if redraw_acc >= 0.05:
 			redraw_acc = 0.0
-			queue_redraw()
+			if DisplayServer.get_name() != "headless":
+				queue_redraw()
 
 	func _draw() -> void:
 		for m: Dictionary in motes:
@@ -92,19 +96,21 @@ var _shadow_light_positions: Array[Vector2] = []
 var _flames_layer: InteriorFlamesLayer = null
 var _add_mat: CanvasItemMaterial = null
 var _shadow_mat: ShaderMaterial = null
+var _t_acc: float = 0.0
+var _flicker_acc: float = 0.0
 
 
 func _ready() -> void:
 	name = "InteriorAtmosphere"
 	z_index = 55
 	z_as_relative = false
-	_add_mat = CanvasItemMaterial.new()
-	_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_add_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_add_mat = NightLightFx.additive_light_material()
 	if EventsBus.ref != null:
-		EventsBus.ref.map_changed.connect(_on_map_changed)
-		EventsBus.ref.time_of_day_changed.connect(_on_time_changed)
-		if EventsBus.ref.has_signal(&"visual_quality_changed"):
+		if not EventsBus.ref.map_changed.is_connected(_on_map_changed):
+			EventsBus.ref.map_changed.connect(_on_map_changed)
+		if not EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
+			EventsBus.ref.time_of_day_changed.connect(_on_time_changed)
+		if EventsBus.ref.has_signal(&"visual_quality_changed") and not EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
 			EventsBus.ref.visual_quality_changed.connect(_on_quality_changed)
 	call_deferred(&"_rebuild")
 
@@ -131,10 +137,17 @@ func _on_quality_changed(_high: bool) -> void:
 	call_deferred(&"_rebuild")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	_t_acc = fmod(_t_acc + delta, 3600.0)
 	if _lights.is_empty():
 		return
-	var t: float = float(Time.get_ticks_msec()) * 0.006
+	_flicker_acc += delta
+	if _flicker_acc < LIGHT_FLICKER_STEP:
+		return
+	_flicker_acc = 0.0
+	var t: float = _t_acc * 6.0
 	for entry: Dictionary in _lights:
 		var lt: PointLight2D = entry["light"] as PointLight2D
 		var glow: Sprite2D = entry["glow"] as Sprite2D
@@ -206,28 +219,34 @@ func _rebuild() -> void:
 	_flames_layer.name = "InteriorFlames"
 	_flames_layer.z_index = 4
 	_flames_layer.z_as_relative = false
+	_flames_layer.set_process(DisplayServer.get_name() != "headless")
 	add_child(_flames_layer)
 	_add_object_shadow_layers(map_file)
 
 	match map_file:
 		"inn":
-			# Tavern Desa Lumina (480x320) — pusat cahaya tepat di inti api/lentera masing-masing objek
-			_add_warm_light(Vector2(117.0, 66.0), Color(1.0, 0.62, 0.24, 1.0), 1.35, 0.85, Vector2(0.36, 0.30), 0.22, 0.4, true)
+			# Tavern Desa Lumina (480x320) - pusat cahaya tepat di inti api/lentera masing-masing objek
+			var inn_grief: bool = gs.story_stage >= 8 and gs.story_stage <= 11
+			var inn_e_mult: float = 0.94 if inn_grief else 1.0
+			_add_warm_light(Vector2(117.0, 66.0), Color(1.0, 0.62, 0.24, 1.0), 1.35, 0.85 * inn_e_mult, Vector2(0.36, 0.30), 0.22, 0.4, true)
 			_add_flame(Vector2(117.0, 66.0), 0.4, true)
-			_add_warm_light(Vector2(124.0, 124.4), Color(1.0, 0.76, 0.38, 1.0), 1.10, 0.58, Vector2(0.28, 0.24), 0.16, 1.1, true)
+			_add_warm_light(Vector2(124.0, 124.4), Color(1.0, 0.76, 0.38, 1.0), 1.10, 0.58 * inn_e_mult, Vector2(0.28, 0.24), 0.16, 1.1, true)
 			_add_flame(Vector2(124.0, 124.4), 1.1, false)
-			_add_warm_light(Vector2(390.0, 108.4), Color(1.0, 0.76, 0.38, 1.0), 1.15, 0.60, Vector2(0.28, 0.24), 0.16, 1.7, true)
+			_add_warm_light(Vector2(390.0, 108.4), Color(1.0, 0.76, 0.38, 1.0), 1.15, 0.60 * inn_e_mult, Vector2(0.28, 0.24), 0.16, 1.7, true)
 			_add_flame(Vector2(390.0, 108.4), 1.7, false)
-			_add_warm_light(Vector2(57.0, 192.4), Color(1.0, 0.76, 0.38, 1.0), 1.10, 0.56, Vector2(0.26, 0.22), 0.14, 2.3, true)
+			_add_warm_light(Vector2(57.0, 192.4), Color(1.0, 0.76, 0.38, 1.0), 1.10, 0.56 * inn_e_mult, Vector2(0.26, 0.22), 0.14, 2.3, true)
 			_add_flame(Vector2(57.0, 192.4), 2.3, false)
-			_add_warm_light(Vector2(158.0, 253.4), Color(1.0, 0.76, 0.38, 1.0), 1.25, 0.64, Vector2(0.28, 0.24), 0.15, 2.9, true)
+			_add_warm_light(Vector2(158.0, 253.4), Color(1.0, 0.76, 0.38, 1.0), 1.25, 0.64 * inn_e_mult, Vector2(0.28, 0.24), 0.15, 2.9, true)
 			_add_flame(Vector2(158.0, 253.4), 2.9, false)
-			_add_warm_light(Vector2(338.0, 183.4), Color(1.0, 0.76, 0.38, 1.0), 1.25, 0.64, Vector2(0.28, 0.24), 0.15, 3.5, true)
+			_add_warm_light(Vector2(338.0, 183.4), Color(1.0, 0.76, 0.38, 1.0), 1.25, 0.64 * inn_e_mult, Vector2(0.28, 0.24), 0.15, 3.5, true)
 			_add_flame(Vector2(338.0, 183.4), 3.5, false)
-			_add_warm_light(Vector2(426.0, 197.4), Color(1.0, 0.74, 0.36, 1.0), 1.05, 0.52, Vector2(0.24, 0.20), 0.14, 4.1, false)
+			_add_warm_light(Vector2(426.0, 197.4), Color(1.0, 0.74, 0.36, 1.0), 1.05, 0.52 * inn_e_mult, Vector2(0.24, 0.20), 0.14, 4.1, false)
 			_add_flame(Vector2(426.0, 197.4), 4.1, false)
-			_add_warm_light(Vector2(424.0, 257.4), Color(1.0, 0.74, 0.36, 1.0), 1.05, 0.52, Vector2(0.24, 0.20), 0.14, 4.7, false)
+			_add_warm_light(Vector2(424.0, 257.4), Color(1.0, 0.74, 0.36, 1.0), 1.05, 0.52 * inn_e_mult, Vector2(0.24, 0.20), 0.14, 4.7, false)
 			_add_flame(Vector2(424.0, 257.4), 4.7, false)
+			if inn_grief:
+				# Cahaya kecil hangat lilin kenangan Mila di pojok konter Bu Rina
+				_add_warm_light(Vector2(270.0, 88.0), Color(1.0, 0.78, 0.36, 1.0), 0.55, 0.42, Vector2(0.16, 0.14), 0.15, 0.9, false)
 			# Uap hangat kuali sup di konter saji & kuali dapur + debu hangat melayang
 			_add_steam(Vector2(196.0, 86.0), 0.2, 5.0)
 			_add_steam(Vector2(61.0, 55.0), 0.65, 4.0)
@@ -280,6 +299,8 @@ func _rebuild() -> void:
 			# Rumah Tetua Desa (320x224)
 			_add_warm_light(Vector2(42.0, 64.2), Color(1.0, 0.62, 0.24, 1.0), 1.25, 0.86, Vector2(0.34, 0.28), 0.22, 0.5, true)
 			_add_flame(Vector2(42.0, 64.2), 0.5, true)
+			_add_steam(Vector2(42.0, 58.0), 0.4, 3.2)
+			_add_dust_motes(Rect2(36.0, 52.0, 248.0, 136.0), 7, 419)
 			_add_warm_light(Vector2(272.0, 38.4), Color(1.0, 0.78, 0.40, 1.0), 1.05, 0.54, Vector2(0.26, 0.22), 0.16, 1.5, true)
 			_add_flame(Vector2(272.0, 38.4), 1.5, false)
 			_add_warm_light(Vector2(177.5, 118.5), Color(1.0, 0.76, 0.38, 1.0), 1.15, 0.60, Vector2(0.28, 0.24), 0.16, 2.1, true)
@@ -311,7 +332,9 @@ func _rebuild() -> void:
 
 		"temple":
 			# Kuil Penjaga Cahaya (320x256)
-			_add_warm_light(Vector2(160.0, 86.0), Color(0.62, 0.92, 1.0, 1.0), 1.55, 0.76, Vector2(0.46, 0.40), 0.22, 0.5, true, true)
+			var altar_e: float = 0.84 if gs.story_stage >= 15 else 0.76
+			_add_warm_light(Vector2(160.0, 86.0), Color(0.62, 0.92, 1.0, 1.0), 1.55, altar_e, Vector2(0.46, 0.40), 0.22, 0.5, true, true)
+			_add_dust_motes(Rect2(44.0, 64.0, 232.0, 148.0), 8, 523)
 			_add_warm_light(Vector2(108.0, 73.7), Color(1.0, 0.72, 0.30, 1.0), 1.05, 0.62, Vector2(0.26, 0.22), 0.18, 1.2, true)
 			_add_flame(Vector2(108.0, 73.7), 1.2, false)
 			_add_warm_light(Vector2(211.0, 73.7), Color(1.0, 0.72, 0.30, 1.0), 1.05, 0.62, Vector2(0.26, 0.22), 0.18, 2.4, true)
@@ -335,6 +358,8 @@ func _rebuild() -> void:
 			_add_warm_light(Vector2(72.0, 166.4), Color(1.0, 0.74, 0.36, 1.0), 1.10, 0.60, Vector2(0.26, 0.22), 0.16, 1.9, true)
 			_add_flame(Vector2(72.0, 166.4), 1.9, false)
 			_add_warm_light(Vector2(160.0, 108.0), Color(1.0, 0.76, 0.38, 1.0), 1.05, 0.42, Vector2(0.24, 0.20), 0.10, 2.7, false)
+			_add_steam(Vector2(146.0, 100.0), 0.35, 4.0)
+			_add_dust_motes(Rect2(36.0, 56.0, 248.0, 152.0), 8, 613)
 			_add_window_light_and_shaft(Vector2(46.0, 44.0), Vector2(44.0, 72.0), 0.28, 0.22, 0.90, 0.46)
 			_add_window_light_and_shaft(Vector2(268.0, 44.0), Vector2(44.0, 72.0), 0.28, 0.22, 0.90, 0.46)
 			_add_occluders_safe([
@@ -345,6 +370,7 @@ func _rebuild() -> void:
 
 		"arsip":
 			# Arsip & Perpustakaan Kota (320x256)
+			_add_dust_motes(Rect2(40.0, 60.0, 240.0, 148.0), 8, 739)
 			_add_warm_light(Vector2(140.0, 38.4), Color(1.0, 0.78, 0.40, 1.0), 1.05, 0.54, Vector2(0.26, 0.22), 0.16, 0.5, true)
 			_add_flame(Vector2(140.0, 38.4), 0.5, false)
 			_add_warm_light(Vector2(179.0, 38.4), Color(1.0, 0.78, 0.40, 1.0), 1.05, 0.54, Vector2(0.26, 0.22), 0.16, 1.6, true)
@@ -380,6 +406,7 @@ func _rebuild() -> void:
 
 		"cathedral_hall":
 			# Aula Katedral Kota (320x256)
+			_add_dust_motes(Rect2(44.0, 62.0, 232.0, 148.0), 8, 821)
 			_add_warm_light(Vector2(160.0, 88.0), Color(0.76, 0.94, 1.0, 1.0), 1.45, 0.66, Vector2(0.42, 0.36), 0.20, 1.4, true, true)
 			_add_warm_light(Vector2(94.0, 69.7), Color(1.0, 0.74, 0.32, 1.0), 1.15, 0.64, Vector2(0.28, 0.24), 0.18, 0.7, true)
 			_add_flame(Vector2(94.0, 69.7), 0.7, false)
@@ -401,6 +428,8 @@ func _rebuild() -> void:
 			# Klinik & Dapur Umum (320x256)
 			_add_warm_light(Vector2(38.0, 64.2), Color(1.0, 0.62, 0.24, 1.0), 1.25, 0.86, Vector2(0.34, 0.28), 0.22, 0.5, true)
 			_add_flame(Vector2(38.0, 64.2), 0.5, true)
+			_add_steam(Vector2(38.0, 58.0), 0.25, 3.6)
+			_add_dust_motes(Rect2(40.0, 58.0, 236.0, 148.0), 6, 907)
 			_add_warm_light(Vector2(154.0, 38.4), Color(1.0, 0.78, 0.40, 1.0), 1.15, 0.58, Vector2(0.28, 0.24), 0.16, 1.7, true)
 			_add_flame(Vector2(154.0, 38.4), 1.7, false)
 			_add_warm_light(Vector2(79.0, 169.4), Color(1.0, 0.76, 0.38, 1.0), 1.05, 0.54, Vector2(0.24, 0.20), 0.14, 2.5, true)

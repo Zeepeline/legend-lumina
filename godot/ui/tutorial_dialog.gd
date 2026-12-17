@@ -46,6 +46,13 @@ class CrossButton extends Button:
 		draw_line(center - Vector2(4, 4), center + Vector2(4, 4), color, 2.0, false)
 		draw_line(center + Vector2(-4, 4), center + Vector2(4, -4), color, 2.0, false)
 
+func _enter_tree() -> void:
+	if _panel != null and not _panel.minimum_size_changed.is_connected(_on_panel_minimum_size_changed):
+		_panel.minimum_size_changed.connect(_on_panel_minimum_size_changed)
+	if _panel != null and not resized.is_connected(_layout):
+		resized.connect(_layout)
+
+
 func _ready() -> void:
 	name = "TutorialDialog"
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -54,8 +61,15 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	_build()
-	_panel.minimum_size_changed.connect(func() -> void: _layout.call_deferred())
-	resized.connect(_layout)
+	if not _panel.minimum_size_changed.is_connected(_on_panel_minimum_size_changed):
+		_panel.minimum_size_changed.connect(_on_panel_minimum_size_changed)
+	if not resized.is_connected(_layout):
+		resized.connect(_layout)
+
+
+func _on_panel_minimum_size_changed() -> void:
+	_layout.call_deferred()
+
 
 func open_lesson(id: StringName, device_override: String = "") -> bool:
 	if Lessons.lesson(id).is_empty():
@@ -76,19 +90,26 @@ func open_lesson(id: StringName, device_override: String = "") -> bool:
 	_step.text = Lessons.text("tutorial_step") % int(Lessons.lesson(id)["number"])
 	_body.text = Lessons.text("tutorial_" + String(id) + "_body")
 	_tip.text = Lessons.text("tutorial_" + String(id) + "_tip")
-	_snapshot.call("configure", id, screenshot)
+	var will_capture_live: bool = (
+		screenshot == null
+		and DisplayServer.get_name() != "headless"
+		and get_tree() != null
+		and get_tree().get_first_node_in_group(&"player") != null
+	)
+	_snapshot.call("configure", id, screenshot, will_capture_live)
 	_caption.text = Lessons.text("tutorial_capture") if screenshot != null else Lessons.text("tutorial_illustration")
 	_refresh_controls()
 	visible = true
-	var touch: Node = get_tree().root.find_child("TouchControls", true, false)
+	var touch: Node = get_tree().root.find_child("TouchControls", true, false) if get_tree() != null else null
 	if touch != null and touch.has_method(&"release_all_inputs"):
 		touch.call(&"release_all_inputs")
-	if not get_tree().paused:
+	HitStop.cancel()
+	if get_tree() != null and not get_tree().paused:
 		_owns_pause = true
 		get_tree().paused = true
 	_layout()
 	_settle_layout(_open_seq)
-	if not was_open and DisplayServer.get_name() != "headless":
+	if will_capture_live:
 		# Render satu frame dunia yang bersih, sebelum lapisan panduan ikut tergambar.
 		_disconnect_pending_capture()
 		modulate.a = 0.0
@@ -126,9 +147,14 @@ func close_lesson() -> void:
 	closed.emit()
 
 func _exit_tree() -> void:
+	HitStop.cancel()
 	if _open_tween != null and _open_tween.is_valid():
 		_open_tween.kill()
 		_open_tween = null
+	if resized.is_connected(_layout):
+		resized.disconnect(_layout)
+	if _panel != null and _panel.minimum_size_changed.is_connected(_on_panel_minimum_size_changed):
+		_panel.minimum_size_changed.disconnect(_on_panel_minimum_size_changed)
 	_disconnect_pending_capture()
 	_restore_capture_ui()
 	_open_seq += 1
@@ -179,29 +205,53 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _capture_world() -> Texture2D:
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or get_viewport() == null:
 		return null
-	var image: Image = get_viewport().get_texture().get_image()
+	var vp_tex: ViewportTexture = get_viewport().get_texture()
+	if vp_tex == null:
+		return null
+	var image: Image = vp_tex.get_image()
 	if image == null or image.is_empty():
 		return null
+	var img_w: int = image.get_width()
+	var img_h: int = image.get_height()
+	if img_w < 2 or img_h < 2:
+		return null
 	var viewport_size: Vector2 = get_viewport_rect().size
-	var ratio: Vector2 = Vector2(image.get_size()) / viewport_size
+	if viewport_size.x < 1.0 or viewport_size.y < 1.0:
+		return null
+	var ratio: Vector2 = Vector2(float(img_w) / viewport_size.x, float(img_h) / viewport_size.y)
 	var point: Vector2 = viewport_size * 0.5
 	var player: Node2D = SceneService.ref.get_current_player() if SceneService.ref != null else null
+	if not is_instance_valid(player) and get_tree() != null:
+		player = get_tree().get_first_node_in_group(&"player") as Node2D
 	if is_instance_valid(player):
-		point = player.get_global_transform_with_canvas().origin - Vector2(0, 22)
-	var extent: Vector2i = Vector2i(mini(image.get_width(), roundi(208.0 * ratio.x)), mini(image.get_height(), roundi(128.0 * ratio.y)))
-	var origin: Vector2i = Vector2i(point * ratio) - extent / 2
-	origin.x = clampi(origin.x, 0, image.get_width() - extent.x)
-	origin.y = clampi(origin.y, 0, image.get_height() - extent.y)
-	return ImageTexture.create_from_image(image.get_region(Rect2i(origin, extent)))
+		var candidate: Vector2 = player.get_global_transform_with_canvas().origin - Vector2(0.0, 22.0)
+		if candidate.is_finite():
+			point = candidate
+	var ext_w: int = clampi(roundi(208.0 * ratio.x), 1, img_w)
+	var ext_h: int = clampi(roundi(128.0 * ratio.y), 1, img_h)
+	var top_left: Vector2i = Vector2i(roundi(point.x * ratio.x) - ext_w / 2, roundi(point.y * ratio.y) - ext_h / 2)
+	top_left.x = clampi(top_left.x, 0, maxi(0, img_w - ext_w))
+	top_left.y = clampi(top_left.y, 0, maxi(0, img_h - ext_h))
+	var extent: Vector2i = Vector2i(clampi(ext_w, 1, img_w - top_left.x), clampi(ext_h, 1, img_h - top_left.y))
+	if extent.x <= 0 or extent.y <= 0:
+		return null
+	var sub: Image = image.get_region(Rect2i(top_left, extent))
+	if sub == null or sub.is_empty():
+		return null
+	return ImageTexture.create_from_image(sub)
 
 func _capture_ready(sequence: int) -> void:
+	_pending_capture_cb = Callable()
 	if sequence != _open_seq or not visible:
 		return
 	var screenshot: Texture2D = _capture_world()
 	_restore_capture_ui()
-	_snapshot.call("configure", lesson_id, screenshot)
+	if screenshot != null:
+		_snapshot.call("configure", lesson_id, screenshot, false)
+	else:
+		_snapshot.call("configure", lesson_id, null, false)
 	_caption.text = Lessons.text("tutorial_capture") if screenshot != null else Lessons.text("tutorial_illustration")
 	modulate.a = 1.0
 
@@ -239,17 +289,17 @@ func _build() -> void:
 	var base_panel_sb: StyleBox = THEME.get_stylebox(&"panel", &"PanelContainer") if THEME != null else null
 	if base_panel_sb != null:
 		var panel_sb: StyleBox = base_panel_sb.duplicate()
-		panel_sb.content_margin_left = 10.0
-		panel_sb.content_margin_right = 10.0
-		panel_sb.content_margin_top = 8.0
-		panel_sb.content_margin_bottom = 8.0
+		panel_sb.content_margin_left = 16.0
+		panel_sb.content_margin_right = 14.0
+		panel_sb.content_margin_top = 12.0
+		panel_sb.content_margin_bottom = 13.0
 		_panel.add_theme_stylebox_override(&"panel", panel_sb)
 	add_child(_panel)
 	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override(&"margin_left", 10)
-	margin.add_theme_constant_override(&"margin_right", 10)
-	margin.add_theme_constant_override(&"margin_top", 8)
-	margin.add_theme_constant_override(&"margin_bottom", 8)
+	margin.add_theme_constant_override(&"margin_left", 0)
+	margin.add_theme_constant_override(&"margin_right", 0)
+	margin.add_theme_constant_override(&"margin_top", 0)
+	margin.add_theme_constant_override(&"margin_bottom", 0)
 	_panel.add_child(margin)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 6)
@@ -301,7 +351,7 @@ func _build() -> void:
 	_grid = GridContainer.new()
 	_grid.columns = 2
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_grid.add_theme_constant_override(&"h_separation", 12)
+	_grid.add_theme_constant_override(&"h_separation", 10)
 	_grid.add_theme_constant_override(&"v_separation", 7)
 	scroll_pad.add_child(_grid)
 	var picture: VBoxContainer = VBoxContainer.new()
@@ -319,7 +369,7 @@ func _build() -> void:
 	details.add_theme_constant_override(&"separation", 4)
 	_grid.add_child(details)
 	_body = _label("", 10)
-	_body.custom_minimum_size.x = 172.0
+	_body.custom_minimum_size.x = 156.0
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(_body)
@@ -328,7 +378,7 @@ func _build() -> void:
 	_controls.add_theme_constant_override(&"separation", 3)
 	details.add_child(_controls)
 	_tip = _label("", 9)
-	_tip.custom_minimum_size.x = 172.0
+	_tip.custom_minimum_size.x = 156.0
 	_tip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip.add_theme_color_override(&"font_color", Color("725333"))
@@ -355,40 +405,36 @@ func _refresh_controls() -> void:
 		row.add_theme_constant_override(&"separation", 6)
 		_controls.add_child(row)
 		var badge: PanelContainer = PanelContainer.new()
-		badge.theme_type_variation = &"SlotPanel"
-		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		if _badge_sb == null and THEME != null:
-			var base_slot_sb: StyleBox = THEME.get_stylebox(&"panel", &"SlotPanel")
-			if base_slot_sb != null:
-				_badge_sb = base_slot_sb.duplicate()
-				_badge_sb.content_margin_left = 4.0
-				_badge_sb.content_margin_right = 4.0
-				_badge_sb.content_margin_top = 2.0
-				_badge_sb.content_margin_bottom = 2.0
+		badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		if _badge_sb == null:
+			var keycap_sb: StorybookStyleBox = StorybookStyleBox.create(&"button", 91)
+			keycap_sb.draw_shadow = false
+			keycap_sb.content_margin_left = 8.0
+			keycap_sb.content_margin_right = 8.0
+			keycap_sb.content_margin_top = 5.0
+			keycap_sb.content_margin_bottom = 7.0
+			_badge_sb = keycap_sb
 		if _badge_sb != null:
 			badge.add_theme_stylebox_override(&"panel", _badge_sb)
 		row.add_child(badge)
-		var badge_pad: MarginContainer = MarginContainer.new()
-		badge_pad.add_theme_constant_override(&"margin_left", 6)
-		badge_pad.add_theme_constant_override(&"margin_right", 6)
-		badge_pad.add_theme_constant_override(&"margin_top", 2)
-		badge_pad.add_theme_constant_override(&"margin_bottom", 2)
-		badge.add_child(badge_pad)
 		var binding: Label = _label(Lessons.binding(action, device), 9)
 		binding.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		binding.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		binding.autowrap_mode = TextServer.AUTOWRAP_OFF
-		binding.custom_minimum_size.x = 68.0
-		badge_pad.add_child(binding)
+		binding.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		binding.custom_minimum_size = Vector2(64.0, 0.0)
+		badge.add_child(binding)
 		var explanation: Label = _label(Lessons.text("tutorial_action_" + action), 9)
-		explanation.custom_minimum_size.x = 80.0
+		explanation.custom_minimum_size.x = 76.0
 		explanation.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		explanation.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(explanation)
-	var footer_txt: String = Lessons.text("tutorial_footer_" + device)
-	if device == "pad" and footer_txt.contains("%s"):
-		footer_txt = footer_txt % [Lessons.pad_button(JOY_BUTTON_A), Lessons.pad_button(JOY_BUTTON_B)]
+	var footer_key: String = "pad" if (device == "pad" or device == "xbox" or device == "ps") else device
+	var norm_key: String = "kb" if footer_key == "keyboard" else footer_key
+	var footer_txt: String = Lessons.text("tutorial_footer_" + norm_key)
+	if footer_key == "pad" and footer_txt.contains("%s"):
+		var pad_fam: String = device if (device == "xbox" or device == "ps") else ""
+		footer_txt = footer_txt % [Lessons.pad_button(JOY_BUTTON_A, pad_fam), Lessons.pad_button(JOY_BUTTON_B, pad_fam)]
 	_footer.text = footer_txt
 	_tip.text = Lessons.text("tutorial_" + String(lesson_id) + "_tip")
 	if lesson_id == &"move" and device == "touch":
@@ -402,10 +448,12 @@ func _layout() -> void:
 		floorf(minf(440.0, viewport_size.x - 16.0)),
 		floorf(minf(248.0, viewport_size.y - 12.0))
 	)
-	_grid.columns = 1 if panel_size.x < 390.0 else 2
-	_scroll.custom_minimum_size.y = floorf(maxf(128.0, panel_size.y - 88.0))
+	_grid.columns = 1 if panel_size.x < 400.0 else 2
+	_scroll.custom_minimum_size.y = floorf(maxf(128.0, panel_size.y - 84.0))
 	_panel.size = panel_size
 	_panel.position = ((viewport_size - panel_size) * 0.5).floor()
+	if _close != null:
+		_close.position = _close.position.floor()
 
 func _settle_layout(sequence: int) -> void:
 	for iteration: int in range(3):
@@ -421,8 +469,8 @@ func _play_open_tween() -> void:
 		_open_tween = null
 	if _panel == null:
 		return
-	var sz: Vector2 = _panel.size if (_panel.size.x > 0.0 and _panel.size.y > 0.0) else _panel.custom_minimum_size
-	_panel.pivot_offset = sz * 0.5
+	_panel.pivot_offset = Vector2.ZERO
+	_panel.pivot_offset_ratio = Vector2(0.5, 0.5)
 	if DisplayServer.get_name() == "headless" or not is_inside_tree():
 		_panel.scale = Vector2.ONE
 		_panel.modulate.a = 1.0
@@ -431,6 +479,7 @@ func _play_open_tween() -> void:
 	_panel.modulate.a = 0.0
 	_open_tween = create_tween()
 	_open_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_open_tween.set_ignore_time_scale(true)
 	_open_tween.set_parallel(true)
 	_open_tween.tween_property(_panel, "scale", Vector2.ONE, TWEEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_open_tween.tween_property(_panel, "modulate:a", 1.0, TWEEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -450,14 +499,9 @@ func _setup_close_button_feedback() -> void:
 func _refresh_close_btn_visual() -> void:
 	if _close == null:
 		return
-	var sz: Vector2 = _close.size if (_close.size.x > 0.0 and _close.size.y > 0.0) else Vector2(20.0, 20.0)
-	_close.pivot_offset = sz * 0.5
-	if _close.button_pressed:
-		_close.scale = Vector2(0.92, 0.92)
-	elif _close.is_hovered() or _close.has_focus():
-		_close.scale = Vector2(1.06, 1.06)
-	else:
-		_close.scale = Vector2.ONE
+	_close.pivot_offset = Vector2.ZERO
+	_close.pivot_offset_ratio = Vector2(0.5, 0.5)
+	_close.scale = Vector2.ONE
 	_close.queue_redraw()
 
 func _process(delta: float) -> void:

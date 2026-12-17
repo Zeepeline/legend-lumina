@@ -370,7 +370,7 @@ variant = "big_dark"
 position = Vector2(857.4861, 91.74936)
 collision_mask = 0
 script = ExtResource("19_apt7r")
-variant = "tall_dark"
+variant = "pine"
 
 [node name="NatTree_8" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_p0rfp")]
 position = Vector2(898.0927, 102.42467)
@@ -382,7 +382,7 @@ variant = "tall_dark"
 position = Vector2(890.6871, 46.819958)
 collision_mask = 0
 script = ExtResource("19_apt7r")
-variant = "tall_dark"
+variant = "pine"
 
 [node name="NatTree_10" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_p0rfp")]
 position = Vector2(1187.7893, 80.31315)
@@ -394,7 +394,7 @@ variant = "tall_dark"
 position = Vector2(1145.3992, 52.02372)
 collision_mask = 0
 script = ExtResource("19_apt7r")
-variant = "tall_dark"
+variant = "pine"
 
 [node name="NatTree_12" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_p0rfp")]
 position = Vector2(288.72537, 292.73627)
@@ -451,7 +451,7 @@ variant = "big_dark"
 position = Vector2(643.2679, 533.2575)
 collision_mask = 0
 script = ExtResource("19_apt7r")
-variant = "tall_dark"
+variant = "willow"
 
 [node name="NatTree_28" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_p0rfp")]
 position = Vector2(69.40452, 636.2599)
@@ -463,19 +463,19 @@ variant = "big_dark"
 position = Vector2(118.20305, 641.9611)
 collision_mask = 0
 script = ExtResource("19_apt7r")
-variant = "big_dark"
+variant = "willow"
 
 [node name="NatTree_30" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_p0rfp")]
 position = Vector2(196.16997, 647.66644)
 collision_mask = 0
 script = ExtResource("19_apt7r")
-variant = "big_dark"
+variant = "willow"
 
 [node name="NatTree_31" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_p0rfp")]
 position = Vector2(497.4752, 595.54877)
 collision_mask = 0
 script = ExtResource("19_apt7r")
-variant = "big_dark"
+variant = "willow"
 
 [node name="NatTree_33" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_p0rfp")]
 position = Vector2(301.18692, 744.90814)
@@ -500,7 +500,7 @@ variant = "tall_dark"
 position = Vector2(1179.1277, 705.7993)
 collision_mask = 0
 script = ExtResource("19_apt7r")
-variant = "tall_dark"
+variant = "willow"
 
 [node name="NatTree_38" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_p0rfp")]
 position = Vector2(58.870533, 866.0667)

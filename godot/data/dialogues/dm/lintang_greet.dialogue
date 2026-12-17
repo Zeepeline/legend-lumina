@@ -1,0 +1,85 @@
+~ start
+if GameState.story_stage >= 18
+	Lintang: Surat sandi Kinanti dari Akademi baru sampai di tanganku pagi ini, {{GameState.player_name}}. Ternyata catatan peta sarangku, lumut Nimas, sampai jalur peti gelap di timur memang tersambung sampai catatan Arsip Akademi.
+elif GameState.story_stage >= 17
+	Lintang: Kamu menuju Kota Lumina lewat Jalan Raya Lama? Hati-hati, belakangan bukan cuma monster yang gelisah, tapi gerobak pajak gandum dari Desa Pertanian juga makin sering dikawal ketat orang-orang asing.
+elif GameState.story_stage >= 14
+	Lintang: Bandul anginku sedikit lebih tenang hari ini; getaran dari arah Rawa Senja dan lereng utara agak mereda. Tapi jangan keburu lengah; jejak serigala dan perampok di perbatasan Padang Angin serta jalur kafilah timur masih ramai.
+else
+	Lintang: Jangan injak lumpur di kirimu, itu bekas cakar serigala yang lari ke selatan subuh tadi. Anehnya, mereka bukan mengejar mangsa, tapi kabur dari arah timur laut.
+	Lintang: Aku Lintang, pengintai Peringkat Perak dari Balai Pemburu Tapak Senja. Kalau kamu mau menyeberang ke Gua Batu atau turun ke Rawa Senja, berhenti sebentar, karena peta lamamu sudah tak lagi akurat.
+- Kenapa pola migrasi monster di sini berubah?
+	Lintang: Sudah tiga bulan aku menggambar ulang rute mereka di tabung petaku. Tiap kali tambang di timur laut makin sering digali dan urat kristal di tanah mendingin, kawanan monster bergeser persis mengikuti jalur angkutan kristal dari Desa Ternak ke selatan hingga tepian Benteng Sendaru.
+	Lintang: Peta sarang utuhnya sengaja kutahan dari papan umum Balai supaya pemburu liar tak menjarah habis hutan. Tapi aku juga tak sepenuhnya suci; demi biaya tinta dan bekal pos, aku menjual jadwal jam aman jalan raya ke kafilah swasta tanpa pernah menanyakan apa isi peti di gerobak mereka.
+	if GameState.story_stage >= 18
+		Lintang: Setelah Kinanti membuka salinan daftar muatan Arsip, aku berhenti menjual jadwal ke makelar Serikat. Ternyata peti-peti gelap itu dicampur di bawah karung gandum Desa Pertanian agar lolos dari pos pajak dan melesat ke dermaga timur.
+	=> more
+- Ada tip Bestiarium untuk monster di Gua Batu atau Rawa Senja?
+	Lintang: Di Gua Batu, jangan pernah adu tenaga dari depan melawan Golem Batu. Cangkang batunya tebal, tapi ayunannya lambat. Pancing pukulannya, guling ke sisi belakang saat ia memulihkan kuda-kuda, lalu pecahkan pertahanannya dengan hantaman berat. Waspadai juga bola bara Slime Bara dan peti mencurigakan di sudut gelap.
+	Lintang: Kalau turun ke Rawa Senja, Jamur Rawa selalu bergerak bergerombol mengepung dari samping, sementara Tanaman Liar dan Lentera Liar mengunci celah sempit. Pancing satu dua saja ke tanah lapang, potong serangan jarak jauhnya lebih dulu, dan jangan sampai staminamu habis di tengah kepungan.
+	=> more
+- Kamu melacak seluruh jalur Padang Angin sendirian?
+	Lintang: Mana sanggup sendirian; di lapangan kami saling menjaga lewat jejak. Aku bertukar kode torehan batang kayu dengan Pemburu Raka di perbatasan hutan, mencocokkan tanggal layunya lumut lumen bersama Nimas di Desa Rempah, lalu mengirim salinan sketsaku ke Kinanti di Akademi.
+	Lintang: Dari Balai Pemburu, Pemburu Dirga kadang turun memeriksa jalur ini tiap senja sambil membawa kabar soal anomali gua. Pekan lalu malah ada pemuda bernama Cakra yang mengaku juru ukur jalan; terlalu sopan untuk orang jalanan, tapi cepat sekali tangkap saat kuajari membaca jejak roda gerobak gelap yang muatannya tak wajar.
+	if GameState.story_stage >= 17
+		Lintang: Kalau kamu bertemu Ketua Baskara atau Kinanti di Kota Lumina, sampaikan padanya bahwa pos pengintai Padang Angin tetap menyala. Jejak baru apa pun dari arah Benteng Sendaru akan langsung kukirim lewat kurir Balai.
+	=> more
+- Ada saran memakai Set Pemanah Rimba dan Busur Panjang?
+	Lintang: Set Pemanah Rimba dirancang ringan tanpa gesekan logam supaya kamu bisa terus menjaga jarak sambil bergerak lincah di semak. Dengan Busur Panjang, jangan berhenti di dua lesatan; jaga irama sampai ketukan ke-3 untuk melepas teknik kipas Tembakan Tiga Panah yang ampuh memukul mundur kawanan monster sebelum mereka sempat mengepung.
+	Lintang: Kalau suatu hari kamu berhasil mendapatkan atau menempa Busur Angin Lumina, rawat baik-baik. Tarikan talinya menampung hembusan angin sehingga anak panah melesat lebih cepat, jangkauannya lebih jauh, dan kipas panahnya sanggup memecah barisan musuh tanpa cepat menguras stamina.
+	=> more
+- Bagaimana perubahan jalur dan patroli setelah keputusan kita? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Terima kasih catatannya, Lintang. Aku lanjut jalan.
+	Lintang: Jaga langkah begitu melewati jembatan timur, karena perampok dan tanaman liar mulai berani mendekat ke pinggir jalan. Kalau melihat jejak cakar baru atau batu berurat dingin, temui aku lagi di persimpangan ini.
+	=> END
+
+~ more
+Lintang: Bandul anginku masih tenang. Ada catatan jalur lain yang ingin kamu tanyakan?
+- Bagaimana perubahan jalur dan patroli setelah keputusan kita? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Kenapa pola migrasi monster di sini berubah?
+	Lintang: Sudah tiga bulan aku menggambar ulang rute mereka di tabung petaku. Tiap kali tambang di timur laut makin sering digali dan urat kristal di tanah mendingin, kawanan monster bergeser persis mengikuti jalur angkutan kristal dari Desa Ternak ke selatan hingga tepian Benteng Sendaru.
+	Lintang: Peta sarang utuhnya sengaja kutahan dari papan umum Balai supaya pemburu liar tak menjarah habis hutan. Tapi aku juga tak sepenuhnya suci; demi biaya tinta dan bekal pos, aku menjual jadwal jam aman jalan raya ke kafilah swasta tanpa pernah menanyakan apa isi peti di gerobak mereka.
+	if GameState.story_stage >= 18
+		Lintang: Setelah Kinanti membuka salinan daftar muatan Arsip, aku berhenti menjual jadwal ke makelar Serikat. Ternyata peti-peti gelap itu dicampur di bawah karung gandum Desa Pertanian agar lolos dari pos pajak dan melesat ke dermaga timur.
+	=> more
+- Ada tip Bestiarium untuk monster di Gua Batu atau Rawa Senja?
+	Lintang: Di Gua Batu, jangan pernah adu tenaga dari depan melawan Golem Batu. Cangkang batunya tebal, tapi ayunannya lambat. Pancing pukulannya, guling ke sisi belakang saat ia memulihkan kuda-kuda, lalu pecahkan pertahanannya dengan hantaman berat. Waspadai juga bola bara Slime Bara dan peti mencurigakan di sudut gelap.
+	Lintang: Kalau turun ke Rawa Senja, Jamur Rawa selalu bergerak bergerombol mengepung dari samping, sementara Tanaman Liar dan Lentera Liar mengunci celah sempit. Pancing satu dua saja ke tanah lapang, potong serangan jarak jauhnya lebih dulu, dan jangan sampai staminamu habis di tengah kepungan.
+	=> more
+- Kamu melacak seluruh jalur Padang Angin sendirian?
+	Lintang: Mana sanggup sendirian; di lapangan kami saling menjaga lewat jejak. Aku bertukar kode torehan batang kayu dengan Pemburu Raka di perbatasan hutan, mencocokkan tanggal layunya lumut lumen bersama Nimas di Desa Rempah, lalu mengirim salinan sketsaku ke Kinanti di Akademi.
+	Lintang: Dari Balai Pemburu, Pemburu Dirga kadang turun memeriksa jalur ini tiap senja sambil membawa kabar soal anomali gua. Pekan lalu malah ada pemuda bernama Cakra yang mengaku juru ukur jalan; terlalu sopan untuk orang jalanan, tapi cepat sekali tangkap saat kuajari membaca jejak roda gerobak gelap yang muatannya tak wajar.
+	if GameState.story_stage >= 17
+		Lintang: Kalau kamu bertemu Ketua Baskara atau Kinanti di Kota Lumina, sampaikan padanya bahwa pos pengintai Padang Angin tetap menyala. Jejak baru apa pun dari arah Benteng Sendaru akan langsung kukirim lewat kurir Balai.
+	=> more
+- Ada saran memakai Set Pemanah Rimba dan Busur Panjang?
+	Lintang: Set Pemanah Rimba dirancang ringan tanpa gesekan logam supaya kamu bisa terus menjaga jarak sambil bergerak lincah di semak. Dengan Busur Panjang, jangan berhenti di dua lesatan; jaga irama sampai ketukan ke-3 untuk melepas teknik kipas Tembakan Tiga Panah yang ampuh memukul mundur kawanan monster sebelum mereka sempat mengepung.
+	Lintang: Kalau suatu hari kamu berhasil mendapatkan atau menempa Busur Angin Lumina, rawat baik-baik. Tarikan talinya menampung hembusan angin sehingga anak panah melesat lebih cepat, jangkauannya lebih jauh, dan kipas panahnya sanggup memecah barisan musuh tanpa cepat menguras stamina.
+	=> more
+- Terima kasih catatannya, Lintang. Aku lanjut jalan.
+	Lintang: Jaga langkah begitu melewati jembatan timur, karena perampok dan tanaman liar mulai berani mendekat ke pinggir jalan. Kalau melihat jejak cakar baru atau batu berurat dingin, temui aku lagi di persimpangan ini.
+	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Lintang: Arus kafilah dari desa selatan ke Padang Angin memang kembali normal lewat kontrak terbatas Galih, tapi catatan pengintaianku menunjukkan jejak sepatu pengumpul luar makin sering muncul di tepi Hutan Lumina. Aku dan Pemburu Raka menambah giliran ronda di sana.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Lintang: Sejak Kapten Bratasena menyegel jalan tikus timur dekat Desa Ternak, pergerakan kawanan serigala di koridor ini mulai tenang kembali. Jalur resmi jauh lebih mudah kupetakan tanpa selisih gerobak gelap tengah malam.
+elif GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Lintang: Jejak peti bertanda lumut yang tembus sampai catatan Ibu Kota menguatkan peta migrasi yang kukirim ke Kinanti. Beberapa preman makelar sempat mengintai di dekat pos jalan raya, jadi kusuruh pemburu Balai selalu berpatroli berpasangan.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Lintang: Penertiban panen liar di kebun Nimas dan penyitaan di dermaga selatan cepat terasa dampaknya; kepodang hutan dan satwa tepian sungai tidak lagi gelisah sepanjang malam. Memang botol kaca di pasar menipis, tapi hutan akhirnya bisa bernapas.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Lintang: Salinan manifes Benua Timur yang masuk ke Akademi ikut membantu kami membaca kapan kapal dan gerobak pesisir bergerak. Lereng rempah memang pulih lebih lambat, jadi aku menambah pos pantau dekat jalur menuju Teluk Karang.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Lintang: Setelah Kinanti dan Pangeran Cakra membuka buku data tandingan ke publik, aku tak perlu lagi menulis kode rahasia di tabung petaku. Peta titik rawan paku segel sekarang bisa dipakai terbuka oleh seluruh anggota Balai Pemburu.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Lintang: Protokol tertutup Akademi memang membuat jalur kafilah tenang tanpa kabar simpang siur. Tetap saja, aku masih bertukar catatan lapangan langsung dengan Kinanti di luar edaran resmi supaya pemburu di jalan tidak melangkah buta.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Lintang: Karena Balai tetap mandiri lewat koperasi lima desa, tiap kali aku dan Pemburu Raka mengirim kode bahaya dari Padang Angin atau tepi rimba, regu Balai langsung bergerak tanpa menunggu izin barak. Memang jatah panah baru dan tali busur di posku harus dihemat ketat, tapi jalur desa tetap terpantau hidup.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Lintang: Dukungan Piagam Garnisun membuat pos pantau di jalur utara lebih rapi dan anak panah baja tidak lagi langka di tabungku. Hanya saja, karena regu Balai kini memprioritaskan perbatasan, catatan serigala dari desa-desa selatan sering menumpuk dua hari sebelum ada yang sempat turun.
+=> more

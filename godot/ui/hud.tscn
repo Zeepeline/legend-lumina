@@ -1,4 +1,4 @@
-[gd_scene load_steps=33 format=3]
+[gd_scene load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://ui/spellbar.gd" id="2_spell"]
@@ -9,19 +9,20 @@
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_bag.png" id="7_bag"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_map.png" id="8_map"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_gear.png" id="9_gear"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/ic_scroll.png" id="10_scroll"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_hud_scroll.png" id="10_scroll"]
 [ext_resource type="Script" path="res://ui/storybook_style_box.gd" id="11_sb"]
 [ext_resource type="Script" path="res://ui/grimoire_dotted_rule.gd" id="12_grule"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ivory_hp_crest.png" id="13_icheart"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_hud_sta.png" id="14_icleaf"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_hud_mp.png" id="15_icstar"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/grimoire_ic_menu.png" id="16_icmenu"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_hud_menu.png" id="16_icmenu"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/grimoire_vine_tl.png" id="17_vinetl"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_holy.png" id="18_icholy"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/ic_roll.png" id="19_icroll"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ic_quick_activity.png" id="19_icroll"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_hud_potion.png" id="20_icpot"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_hud_coin.png" id="21_iccoin"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ivory_boss_crest.png" id="22_bosscrest"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_key_e.png" id="23_keye"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_face"]
 atlas = ExtResource("5_hero")
@@ -40,10 +41,10 @@ corner_radius = 4.0
 wobble_amp = 0.0
 
 [sub_resource type="StyleBox" id="StyleBoxTexture_clock_ivory"]
-content_margin_left = 7.0
-content_margin_top = 3.0
-content_margin_right = 7.0
-content_margin_bottom = 5.0
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 7.0
 script = ExtResource("11_sb")
 variant = &"button"
 ink_seed = 75
@@ -88,10 +89,10 @@ wobble_amp = 0.0
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_flat"]
 
 [sub_resource type="StyleBox" id="StyleBox_quest_ribbon"]
-content_margin_left = 8.0
-content_margin_top = 3.0
-content_margin_right = 8.0
-content_margin_bottom = 4.0
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
 script = ExtResource("11_sb")
 variant = &"hud_dark"
 ink_seed = 76
@@ -101,9 +102,9 @@ wobble_amp = 0.0
 
 [sub_resource type="StyleBox" id="StyleBox_region_banner"]
 content_margin_left = 12.0
-content_margin_top = 5.0
+content_margin_top = 6.0
 content_margin_right = 12.0
-content_margin_bottom = 5.0
+content_margin_bottom = 7.0
 script = ExtResource("11_sb")
 variant = &"hud_dark"
 ink_seed = 85
@@ -113,9 +114,9 @@ wobble_amp = 0.0
 
 [sub_resource type="StyleBox" id="StyleBox_boss_panel"]
 content_margin_left = 10.0
-content_margin_top = 4.0
+content_margin_top = 6.0
 content_margin_right = 10.0
-content_margin_bottom = 5.0
+content_margin_bottom = 6.0
 script = ExtResource("11_sb")
 variant = &"hud_dark"
 ink_seed = 84
@@ -138,7 +139,7 @@ layout_mode = 0
 offset_left = 8.0
 offset_top = 6.0
 offset_right = 134.0
-offset_bottom = 44.0
+offset_bottom = 48.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxEmpty_flat")
 
@@ -266,13 +267,12 @@ mouse_filter = 2
 
 [node name="StarIcon" type="TextureRect" parent="StatsPanel/HBox/VBox/MpRow"]
 texture_filter = 1
-custom_minimum_size = Vector2(8, 8)
+custom_minimum_size = Vector2(12, 12)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 texture = ExtResource("15_icstar")
-expand_mode = 1
-stretch_mode = 5
+stretch_mode = 3
 
 [node name="MpBar" type="Control" parent="StatsPanel/HBox/VBox/MpRow"]
 custom_minimum_size = Vector2(76, 8)
@@ -335,9 +335,9 @@ mouse_filter = 2
 [node name="PotionBuffRow" type="HBoxContainer" parent="."]
 layout_mode = 0
 offset_left = 8.0
-offset_top = 46.0
+offset_top = 50.0
 offset_right = 138.0
-offset_bottom = 62.0
+offset_bottom = 66.0
 mouse_filter = 2
 theme_override_constants/separation = 5
 
@@ -427,7 +427,7 @@ theme_override_constants/separation = 3
 
 [node name="TimeIcon" type="Control" parent="ClockRow/ClockPlank/TimeGroup"]
 texture_filter = 1
-custom_minimum_size = Vector2(7, 9)
+custom_minimum_size = Vector2(12, 12)
 layout_mode = 2
 size_flags_vertical = 4
 script = ExtResource("4_icon")
@@ -468,8 +468,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("16_icmenu")
-expand_mode = 1
-stretch_mode = 5
+stretch_mode = 3
 
 [node name="QuickBar" type="VBoxContainer" parent="."]
 visible = false
@@ -557,7 +556,7 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -134.0
+offset_left = -166.0
 offset_top = 74.0
 offset_right = -8.0
 offset_bottom = 94.0
@@ -588,13 +587,12 @@ text = "3"
 
 [node name="QuestIcon" type="TextureRect" parent="TopRightCapsule/HBox"]
 texture_filter = 1
-custom_minimum_size = Vector2(9, 9)
+custom_minimum_size = Vector2(12, 12)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 texture = ExtResource("10_scroll")
-expand_mode = 1
-stretch_mode = 5
+stretch_mode = 3
 
 [node name="QuestArrowIcon" type="Control" parent="TopRightCapsule/HBox"]
 visible = false
@@ -629,7 +627,7 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -166.0
+offset_left = -194.0
 offset_top = 98.0
 offset_right = -8.0
 offset_bottom = 142.0
@@ -647,6 +645,7 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"HeadLabel"
+theme_override_font_sizes/font_size = 9
 text = "MISI"
 clip_text = true
 text_overrun_behavior = 3
@@ -671,7 +670,7 @@ script = ExtResource("12_grule")
 dot_seed = 77
 
 [node name="QuestDescLabel" type="Label" parent="QuestCard/VBox"]
-custom_minimum_size = Vector2(138, 0)
+custom_minimum_size = Vector2(164, 0)
 layout_mode = 2
 text = "-"
 autowrap_mode = 3
@@ -845,10 +844,25 @@ grow_vertical = 0
 mouse_filter = 2
 theme_type_variation = &"GrimoireDarkPanel"
 
-[node name="PromptLabel" type="Label" parent="PromptPanel"]
+[node name="PromptRow" type="HBoxContainer" parent="PromptPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="PromptGlyph" type="TextureRect" parent="PromptPanel/PromptRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("23_keye")
+stretch_mode = 3
+
+[node name="PromptLabel" type="Label" parent="PromptPanel/PromptRow"]
 layout_mode = 2
 theme_type_variation = &"LightLabel"
-text = "[E] Bicara"
+text = "Bicara"
 horizontal_alignment = 1
 vertical_alignment = 1
 

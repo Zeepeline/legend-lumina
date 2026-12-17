@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://d3lmicm8bgq7g"
+path="res://.godot/imported/bm3_akar_dan_dermaga.dialogue-1be3cbbbf8c3a5e3da8edb458d30b98c.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/quests/bm3_akar_dan_dermaga.dialogue"
+dest_files=["res://.godot/imported/bm3_akar_dan_dermaga.dialogue-1be3cbbbf8c3a5e3da8edb458d30b98c.tres"]
+
+[params]
+
+defaults=true

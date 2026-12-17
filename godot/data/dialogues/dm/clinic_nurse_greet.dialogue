@@ -1,29 +1,57 @@
 ~ start
-Perawat Sari: Wah, mukamu pucat. Sudah makan belum? Jangan bohong, kelihatan kok.
-- Tempat apa ini?
-	Perawat Sari: Klinik Timur dan Dapur Herbal meracik obat dan kuah hangat untuk warga Permukiman dan pekerja Distrik Bawah.
+if GameState.story_stage >= 18
+	Perawat Kenanga: Duduk sebentar, mukamu tegang sekali. Minggu ini sudah tiga kuli gudang Pasar Raya datang dengan demam dingin setelah mengangkat peti batu tertentu. Kamu tidak ikut sakit, kan?
+elif GameState.story_stage >= 14
+	Perawat Kenanga: Syukurlah keluhan warga yang jatuh sakit karena air keruh dari selatan sudah jauh berkurang. Tapi mukamu masih agak pucat, sudah makan belum?
+else
+	Perawat Kenanga: Wah, mukamu pucat. Sudah makan belum? Jangan bohong, kelihatan kok dari caramu berdiri.
+- Tempat apa ini sebenarnya?
+	Perawat Kenanga: Klinik Timur dan Dapur Herbal meracik obat demam dan kuah hangat untuk warga Permukiman maupun pekerja Kota Bawah.
+	Perawat Kenanga: Belakangan stok daun saga dan sari lumut lumen dari kebun Nimas di Desa Rempah makin susah dicari, katanya banyak diborong makelar kota dan barak Panglima Gandewa. Untung Kang Jati sering bantu mencarikan ramuan pengganti lewat jalur lorong bawah.
 	=> more
-- Boleh pakai dapurnya?
-	Perawat Sari: Kompor dapur herbal boleh kamu pakai untuk memasak bekal perjalanan.
+- Boleh aku pakai kompor dapurnya?
+	Perawat Kenanga: Kompor dapur herbal boleh kamu pakai untuk memasak bekal perjalanan. Pakai secukupnya, dan sisakan rempah untuk panci warga sore nanti, ya.
 	=> more
-- Aku lelah sekali.
-	Perawat Sari: Berbaringlah sebentar di ranjang pemulihan. Aku tidak akan menagih, janji.
+- Aku lelah sekali, boleh istirahat?
+	Perawat Kenanga: Berbaringlah sebentar di ranjang pemulihan. Aku tidak akan menagih biaya apa pun, janji. Di kota yang semua harganya naik, istirahat yang layak harusnya tetap gratis.
 	=> more
-- Aku baik-baik saja.
-	Perawat Sari: Hmm, kupegang janjimu. Jangan lupa minum air.
+- Bagaimana persediaan obat dan keadaan warga di klinik sekarang? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Aku baik-baik saja, terima kasih.
+	Perawat Kenanga: Hmm, kupegang janjimu. Jangan lupa minum air hangat, dan jangan memaksakan badan sendirian di luar tembok.
 	=> END
 
 ~ more
-Perawat Sari: Ada yang sakit lagi?
-- Tempat apa ini?
-	Perawat Sari: Klinik Timur dan Dapur Herbal meracik obat dan kuah hangat untuk warga Permukiman dan pekerja Distrik Bawah.
+Perawat Kenanga: Ada bagian badan yang masih terasa pegal atau sakit?
+- Bagaimana persediaan obat dan keadaan warga di klinik sekarang? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Tempat apa ini sebenarnya?
+	Perawat Kenanga: Klinik Timur dan Dapur Herbal meracik obat demam dan kuah hangat untuk warga Permukiman maupun pekerja Kota Bawah.
+	Perawat Kenanga: Belakangan stok daun saga dan sari lumut lumen dari kebun Nimas di Desa Rempah makin susah dicari, katanya banyak diborong makelar kota dan barak Panglima Gandewa. Untung Kang Jati sering bantu mencarikan ramuan pengganti lewat jalur lorong bawah.
 	=> more
-- Boleh pakai dapurnya?
-	Perawat Sari: Kompor dapur herbal boleh kamu pakai untuk memasak bekal perjalanan.
+- Boleh aku pakai kompor dapurnya?
+	Perawat Kenanga: Kompor dapur herbal boleh kamu pakai untuk memasak bekal perjalanan. Pakai secukupnya, dan sisakan rempah untuk panci warga sore nanti, ya.
 	=> more
-- Aku lelah sekali.
-	Perawat Sari: Berbaringlah sebentar di ranjang pemulihan. Aku tidak akan menagih, janji.
+- Aku lelah sekali, boleh istirahat?
+	Perawat Kenanga: Berbaringlah sebentar di ranjang pemulihan. Aku tidak akan menagih biaya apa pun, janji. Di kota yang semua harganya naik, istirahat yang layak harusnya tetap gratis.
 	=> more
-- Aku baik-baik saja.
-	Perawat Sari: Hmm, kupegang janjimu. Jangan lupa minum air.
+- Aku baik-baik saja, terima kasih.
+	Perawat Kenanga: Hmm, kupegang janjimu. Jangan lupa minum air hangat, dan jangan memaksakan badan sendirian di luar tembok.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Perawat Kenanga: Kabar dari kebun Nimas melegakan sekali: lereng lumut lumen berhenti rusak sejak panen liar dihentikan. Hanya saja, gara-gara makelar kota memutus kiriman botol kaca dan sebagian pasokan obat dari kapal timur ditarik pulang, aku harus menakar ulang tiap botol sirup demam di rak belakang dengan ekstra hemat.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Perawat Kenanga: Peti obat demam dan herba dari dermaga Nahkoda Pandu sudah diturunkan penuh ke gudang Klinik Timur, jadi malam ini tidak ada pasien yang terpaksa pulang dengan tangan kosong. Aku dengar lereng kebun Nimas harus pulih lebih lambat karena dua peti kristal tetap berlayar, tetapi jujur saja, tambahan obat itu menyelamatkan banyak pekerja pelabuhan dan Kota Bawah pekan ini.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Perawat Kenanga: Waktu buku data Kinanti ditempel terbuka, dua hari pertama klinikku penuh warga yang sesak napas karena panik dan kurang tidur mendengar kabar paku segel. Untungnya sekarang mereka jauh lebih tenang; paling tidak para kuli gudang jadi tahu mengapa mereka kena demam dingin dan mau memakai sarung kain tebal sebelum menyentuh peti batu.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Perawat Kenanga: Untung pasar tidak sempat rusuh memborong minyak dan bahan obat, jadi panci kuah hangat di dapur klinik tetap mengepul lancar tiap sore. Cuma hatiku agak pedih saat kuli Pasar Raya datang dengan jari membiru dan bertanya kenapa udara gudang makin dingin, sementara aku tidak bisa menjawab selain menyuruh mereka banyak istirahat.
+if GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Perawat Kenanga: Sejak karung gandum dari ladang Bu Prapti mengalir ke dapur Guru Lestari bersama Kang Jati, antrean anak-anak yang datang ke klinik karena lemas dan masuk angin langsung berkurang separuh. Urusan surat Dewan memang jadi makin ribut di atas sana, tapi buatku perut warga yang terisi tetap obat paling manjur.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Perawat Kenanga: Perajin Kota Bawah dan lima desa kini bisa merawat sendiri pelita dekat dapur serta klinik memakai panduan Pendeta Elian, jadi jumlah warga yang terpeleset atau menggigil di lorong gelap berkurang banyak. Aku cuma berpesan pada mereka agar memakai sarung tangan tebal dan mengunci rapat sisa serpihan dari orang tak dikenal.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Perawat Kenanga: Lentera di sepanjang jalan Permukiman sampai tangga utama klinik menyala paling stabil sejak dirawat terpusat oleh Katedral dan Akademi, dan pasien luka akibat bentrok dengan pencuri serpihan hampir hilang. Hanya saja, warga dari desa luar yang mampir berobat mengeluh pelita di kampung mereka makin sering menunggu jadwal kuota kota.
+=> more

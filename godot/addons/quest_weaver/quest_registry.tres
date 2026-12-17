@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="QuestRegistry" format=3]
+
+[ext_resource type="Script" path="res://addons/quest_weaver/core/quest_registry.gd" id="1_3vag5"]
+
+[resource]
+script = ExtResource("1_3vag5")
+quest_path_map = {
+&"bm1_karung_tak_bernomor": "res://data/quests_weaver/karung_tak_bernomor.quest",
+&"bm2_rantai_kristal": "res://data/quests_weaver/tapal_jalan_sunyi.quest",
+&"bm3_segel_ekologi": "res://data/quests_weaver/akar_dan_dermaga.quest",
+&"bm_nota_cap_kuningan": "res://data/quests_weaver/nota_cap_kuningan.quest",
+&"bm_buku_tandingan": "res://data/quests_weaver/buku_tandingan.quest",
+&"bm_gerbang_sendaru": "res://data/quests_weaver/gerbang_sendaru.quest",
+&"bm_balai_tapak_senja": "res://data/quests_weaver/balai_tapak_senja.quest",
+&"bm_lentera_kuil_retakan": "res://data/quests_weaver/lentera_kuil_retakan.quest"
+}
+metadata/_custom_type_script = "res://addons/quest_weaver/core/quest_registry.gd"

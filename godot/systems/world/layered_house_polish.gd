@@ -5,6 +5,7 @@ extends RefCounted
 ## `HouseCottage`, `CityInn`, `AcadMainHall`). Memakai helper publik `BuildingGroundPolish` secara read-only.
 
 static var _apron_cache: Dictionary = {}
+static var _roof_eave_cache: Dictionary = {}
 
 
 class _ShadowDrawNode extends Node2D:
@@ -17,6 +18,94 @@ class _ShadowDrawNode extends Node2D:
 			draw_rect(shadow_rects[i], shadow_cols[i])
 
 
+## Tetesan air hujan mikro (3-5 tetes 1x2 px + percikan 1 px di tanah) dari tepi bawah atap 50°.
+## 0% CPU saat cerah, di luar layar, atau Mode Hemat (set_process(false) & visible = false).
+class _RoofRainDrips extends Node2D:
+	const COL_DROP_TOP: Color = Color(0.74, 0.89, 1.0, 0.80)
+	const COL_DROP_TIP: Color = Color(0.92, 0.98, 1.0, 0.92)
+	const COL_SPLASH: Color = Color(0.88, 0.96, 1.0, 0.72)
+
+	var _xs: PackedFloat32Array = PackedFloat32Array()
+	var _y0s: PackedFloat32Array = PackedFloat32Array()
+	var _y1s: PackedFloat32Array = PackedFloat32Array()
+	var _phases: PackedFloat32Array = PackedFloat32Array()
+	var _rates: PackedFloat32Array = PackedFloat32Array()
+	var _active: bool = false
+
+	func configure(eave_x0: float, eave_x1: float, eave_y: float, ground_y: float, seed_v: int) -> void:
+		name = "RoofRainDrips"
+		z_index = 8
+		var span: float = maxf(16.0, eave_x1 - eave_x0)
+		var cnt: int = 3 + (absi(seed_v) % 3) # 3..5 tetes per bangunan
+		_xs.resize(cnt)
+		_y0s.resize(cnt)
+		_y1s.resize(cnt)
+		_phases.resize(cnt)
+		_rates.resize(cnt)
+		var fall_dist: float = maxf(18.0, ground_y - eave_y)
+		for i: int in cnt:
+			var frac: float = (float(i) + 0.5) / float(cnt)
+			var h1: int = BuildingGroundPolish.hash2(i * 17, seed_v, 31)
+			var h2: int = BuildingGroundPolish.hash2(i * 29, seed_v, 53)
+			var jitter_x: float = float((h1 % 7) - 3)
+			_xs[i] = roundf(clampf(eave_x0 + span * frac + jitter_x, eave_x0 + 3.0, eave_x1 - 3.0))
+			_y0s[i] = roundf(eave_y + float(h2 % 3) - 1.0)
+			_y1s[i] = roundf(ground_y + float((h1 >> 3) % 3))
+			_phases[i] = float(h2 % 100) / 100.0
+			var fall_speed: float = 74.0 + float(h1 % 26)
+			_rates[i] = clampf(fall_speed / (fall_dist + 26.0), 0.72, 1.45)
+		visible = false
+		set_process(false)
+
+	func set_active(on: bool) -> void:
+		if _active == on:
+			return
+		_active = on
+		visible = on
+		set_process(on)
+		if on:
+			queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not is_finite(delta) or delta <= 0.0:
+			return
+		if WeatherOverlay.ref == null or not WeatherOverlay.ref.is_raining_active():
+			set_active(false)
+			return
+		var cnt: int = _phases.size()
+		for i: int in cnt:
+			var p: float = _phases[i] + delta * _rates[i]
+			if p >= 1.0:
+				p = fposmod(p, 1.0)
+			_phases[i] = p
+		queue_redraw()
+
+	func _draw() -> void:
+		if not _active:
+			return
+		var cnt: int = _xs.size()
+		for i: int in cnt:
+			var p: float = _phases[i]
+			var x: float = _xs[i]
+			var y0: float = _y0s[i]
+			var y1: float = _y1s[i]
+			if p < 0.12:
+				# Butiran kecil menggantung di ujung talang atap sebelum jatuh
+				draw_rect(Rect2(x, y0, 1.0, 1.0), COL_DROP_TIP)
+			elif p < 0.84:
+				# Tetes 1x2 px jatuh vertikal dengan percepatan ringan
+				var t: float = (p - 0.12) / 0.72
+				var y_cur: float = roundf(lerpf(y0, y1 - 1.0, t * t * 0.55 + t * 0.45))
+				draw_rect(Rect2(x, y_cur, 1.0, 1.0), COL_DROP_TOP)
+				draw_rect(Rect2(x, y_cur + 1.0, 1.0, 1.0), COL_DROP_TIP)
+			else:
+				# Percikan mikro 1 px saat menyentuh tanah
+				var st: float = (p - 0.84) / 0.16
+				var sy: float = y1 - (1.0 if st < 0.55 else 0.0)
+				draw_rect(Rect2(x - 1.0, sy, 1.0, 1.0), COL_SPLASH)
+				draw_rect(Rect2(x + 1.0, sy, 1.0, 1.0), COL_SPLASH)
+
+
 class _HouseMicroAnimRig extends Node2D:
 	const STEP_SEC: float = 0.22
 	var anim_sprites: Array[Sprite2D] = []
@@ -24,6 +113,7 @@ class _HouseMicroAnimRig extends Node2D:
 	var bob_base_pos: Array[Vector2] = []
 	var daytime_only_sprites: Array[Sprite2D] = []
 	var lantern_glow_sprites: Array[Sprite2D] = []
+	var rain_drips: _RoofRainDrips = null
 	var _accum: float = 0.0
 	var _tick: int = 0
 	var _on_screen: bool = true
@@ -39,8 +129,10 @@ class _HouseMicroAnimRig extends Node2D:
 		_vis = VisibleOnScreenNotifier2D.new()
 		_vis.name = "MicroAnimVis"
 		_vis.rect = Rect2(-180.0, -300.0, 360.0, 340.0)
-		_vis.screen_entered.connect(_on_screen_entered)
-		_vis.screen_exited.connect(_on_screen_exited)
+		if not _vis.screen_entered.is_connected(_on_screen_entered):
+			_vis.screen_entered.connect(_on_screen_entered)
+		if not _vis.screen_exited.is_connected(_on_screen_exited):
+			_vis.screen_exited.connect(_on_screen_exited)
 		add_child(_vis)
 		_on_screen = _vis.is_on_screen()
 		_high_quality = GameStateStore.ref == null or GameStateStore.ref.visual_quality_high
@@ -56,6 +148,11 @@ class _HouseMicroAnimRig extends Node2D:
 		_sync_active()
 
 	func _exit_tree() -> void:
+		if _vis != null and is_instance_valid(_vis):
+			if _vis.screen_entered.is_connected(_on_screen_entered):
+				_vis.screen_entered.disconnect(_on_screen_entered)
+			if _vis.screen_exited.is_connected(_on_screen_exited):
+				_vis.screen_exited.disconnect(_on_screen_exited)
 		if EventsBus.ref != null:
 			if EventsBus.ref.has_signal(&"visual_quality_changed") and EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
 				EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
@@ -65,6 +162,8 @@ class _HouseMicroAnimRig extends Node2D:
 				EventsBus.ref.weather_changed.disconnect(_on_weather_changed)
 
 	func _process(delta: float) -> void:
+		if not is_finite(delta) or delta <= 0.0:
+			return
 		_accum += delta
 		if _accum < STEP_SEC:
 			return
@@ -103,10 +202,14 @@ class _HouseMicroAnimRig extends Node2D:
 			if is_instance_valid(gl):
 				gl.visible = _night_k > 0.02 and _high_quality
 				gl.modulate.a = _night_k * 0.34
+		_sync_active()
 
 	func _sync_active() -> void:
 		visible = _high_quality
 		set_process(_high_quality and _on_screen and not anim_sprites.is_empty())
+		if rain_drips != null and is_instance_valid(rain_drips):
+			var raining_now: bool = WeatherOverlay.ref != null and WeatherOverlay.ref.is_raining_active()
+			rain_drips.set_active(raining_now and _high_quality and _on_screen)
 
 	func _apply_frame() -> void:
 		for i: int in anim_sprites.size():
@@ -203,7 +306,7 @@ static func attach(lb: LayeredBuilding) -> void:
 		smk.configure(false)
 		lb.add_child(smk)
 		smk.name = "ChimneySmokeRig" if ci == 0 else ("ChimneySmokeRig_%d" % ci)
-		smk.z_index = 6
+		smk.z_index = 8
 
 	# 5. BuildingMicroAnimRig (lentera beranda + rumput goyang + kupu-kupu)
 	var mrig: _HouseMicroAnimRig = _HouseMicroAnimRig.new()
@@ -224,10 +327,59 @@ static func attach(lb: LayeredBuilding) -> void:
 		mrig.lantern_glow_sprites.append(gl)
 	if not sway_pts.is_empty():
 		_add_anim_sprite(mrig, BuildingGroundPolish.BUTTERFLY_TEX, 4, sway_pts[0] + Vector2(6.0, -12.0), true, true)
+	var roof_sp: Sprite2D = lb.get_roof_sprite()
+	if roof_sp != null and roof_sp.texture != null:
+		var eave: Vector3 = _resolve_roof_eave_local(roof_sp, lb.is_flipped_h, lx0, lx1, lwy - 22.0)
+		var drips: _RoofRainDrips = _RoofRainDrips.new()
+		drips.configure(eave.x, eave.y, eave.z, lay1 + 2.0, seed_base)
+		mrig.add_child(drips)
+		mrig.rain_drips = drips
 	if mrig.get_child_count() > 0 or not mrig.anim_sprites.is_empty():
 		lb.add_child(mrig)
 	else:
 		mrig.free()
+
+
+## Mengembalikan (eave_x0, eave_x1, eave_y) tepi bawah atap 50° dalam koordinat lokal LayeredBuilding.
+static func _resolve_roof_eave_local(
+	roof_sp: Sprite2D,
+	flipped_h: bool,
+	fallback_x0: float,
+	fallback_x1: float,
+	fallback_y: float
+) -> Vector3:
+	var tex: Texture2D = roof_sp.texture
+	if tex == null:
+		return Vector3(fallback_x0, fallback_x1, fallback_y)
+	var tex_sz: Vector2 = tex.get_size()
+	var key: String = tex.resource_path
+	var used: Rect2i = Rect2i()
+	if not key.is_empty() and _roof_eave_cache.has(key):
+		used = _roof_eave_cache[key] as Rect2i
+	else:
+		var img: Image = tex.get_image()
+		if img != null:
+			if img.is_compressed():
+				img.decompress()
+			used = img.get_used_rect()
+		if not key.is_empty():
+			_roof_eave_cache[key] = used
+	if used.size.x <= 4 or used.size.y <= 4:
+		return Vector3(fallback_x0, fallback_x1, fallback_y)
+	var sx: float = absf(roof_sp.scale.x)
+	var sy: float = absf(roof_sp.scale.y)
+	var tl: Vector2 = roof_sp.position + roof_sp.offset * Vector2(sx, sy) - (tex_sz * 0.5 * Vector2(sx, sy) if roof_sp.centered else Vector2.ZERO)
+	var ux0: float = float(used.position.x)
+	var ux1: float = float(used.end.x)
+	if flipped_h:
+		ux0 = tex_sz.x - float(used.end.x)
+		ux1 = tex_sz.x - float(used.position.x)
+	var ex0: float = tl.x + ux0 * sx + 4.0
+	var ex1: float = tl.x + ux1 * sx - 4.0
+	var ey: float = tl.y + float(used.end.y - 2) * sy
+	if ex1 <= ex0 + 8.0:
+		return Vector3(fallback_x0, fallback_x1, fallback_y)
+	return Vector3(ex0, ex1, ey)
 
 
 static func _build_contact_shadows(

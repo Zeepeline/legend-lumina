@@ -424,12 +424,18 @@ static func _build_kgate(ts: TileSet, buildings: Dictionary) -> void:
 	_add_wall_run_v(ysorted, root, "GateWallSideE", 1862.0, 24.0, 668.0)
 
 	# Pohon hijau & cemara mengapit jalan masuk luar gerbang selatan
-	for pp: Vector2 in [
-		Vector2(1170, 795), Vector2(1110, 845), Vector2(1210, 860),
-		Vector2(1430, 795), Vector2(1490, 845), Vector2(1390, 860),
-		Vector2(1010, 815), Vector2(1590, 815),
+	for gp: Array in [
+		[Vector2(1170, 795), false], [Vector2(1110, 845), false], [Vector2(1210, 860), true],
+		[Vector2(1430, 795), false], [Vector2(1490, 845), false], [Vector2(1390, 860), true],
+		[Vector2(1010, 815), false], [Vector2(1590, 815), false],
 	]:
-		MapBuilderHelper.add_prop(ysorted, root, "GatePine_%d_%d" % [int(pp.x), int(pp.y)], "res://assets/art/nature/tree_pine.png", pp, Vector2(20, 12))
+		var pp: Vector2 = gp[0] as Vector2
+		var is_young_pine: bool = bool(gp[1])
+		var pine_name: String = "GatePine_%d_%d" % [int(pp.x), int(pp.y)]
+		MapBuilderHelper.add_tree(ysorted, root, pine_name, pp, "pine", is_young_pine)
+		var pine_node: SproutTree = ysorted.get_node_or_null(pine_name) as SproutTree
+		if pine_node != null:
+			pine_node.choppable = false
 
 	# === SISI BARAT DALAM GERBANG (3 baris rapi mengikuti blueprint!) ===
 	# Baris Atas Barat (y=178): Townhouse luas kiri + gudang halaman tengah + 2 ruko berdempet kanan
@@ -739,10 +745,7 @@ static func _build_kpasar(ts: TileSet, buildings: Dictionary) -> void:
 		["PasarSW1_a", Vector2(136, 876), {"base_variant": 5, "wing_mode": 0, "roof_color": 3, "awning_color": 2}],
 		["PasarSW1_b", Vector2(194, 876), {"base_variant": 8, "wing_mode": 0, "roof_color": 1, "awning_color": 4, "shop_sign": 1}],
 		["PasarSW1_c", Vector2(252, 876), {"base_variant": 9, "wing_mode": 0, "roof_color": 4, "awning_color": 1}],
-		# SW-3 (104..282, y=1100): 3 ruko berdempet
-		["PasarSW3_a", Vector2(136, 1100), {"base_variant": 6, "wing_mode": 0, "roof_color": 1, "awning_color": 5}],
-		["PasarSW3_b", Vector2(196, 1100), {"base_variant": 5, "wing_mode": 0, "roof_color": 2, "awning_color": 2}],
-		["PasarSW3_c", Vector2(252, 1100), {"base_variant": 9, "wing_mode": 0, "roof_color": 4, "awning_color": 3}],
+		# SW-3 (104..282, y=1100): dikosongkan — sudut tembok PasarCornerSW melintas di sini
 		# SW-4 (332..508, y=1100): Apotek (PasarApothecary di bawah)
 		# SW-5 (554..694, y=1100): 2 ruko berdempet
 		["PasarSW5_a", Vector2(592, 1100), {"base_variant": 7, "wing_mode": 0, "roof_color": 2, "awning_color": 1}],
@@ -756,10 +759,7 @@ static func _build_kpasar(ts: TileSet, buildings: Dictionary) -> void:
 		["PasarSE3_a", Vector2(944, 1100), {"base_variant": 8, "wing_mode": 0, "roof_color": 1, "awning_color": 2}],
 		["PasarSE3_b", Vector2(1008, 1100), {"base_variant": 7, "wing_mode": 0, "roof_color": 2, "awning_color": 5, "flip_h": true}],
 		# SE-4 (1092..1268, y=1100): Toko Kota (PasarShop di bawah)
-		# SE-5 (1318..1496, y=1100): 3 ruko berdempet
-		["PasarSE5_a", Vector2(1348, 1100), {"base_variant": 9, "wing_mode": 0, "roof_color": 4, "awning_color": 1}],
-		["PasarSE5_b", Vector2(1404, 1100), {"base_variant": 5, "wing_mode": 0, "roof_color": 1, "awning_color": 2}],
-		["PasarSE5_c", Vector2(1464, 1100), {"base_variant": 6, "wing_mode": 0, "roof_color": 3, "awning_color": 3, "flip_h": true}],
+		# SE-5 (1318..1496, y=1100): dikosongkan — sudut tembok PasarCornerSE melintas di sini
 	]
 	for mp: Array in mod_pasar:
 		_add_modular_house(ysorted, root, mp[0], mp[1], mp[2])

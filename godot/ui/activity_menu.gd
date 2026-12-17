@@ -3,6 +3,7 @@ extends PanelContainer
 signal selected(id: String)
 const Clips: GDScript = preload("res://assets/rig_3d_v2/gerak/klip.gd")
 const TABS: Array[String] = ["santai", "harian", "kerja", "kerja2", "jelajah"]
+const OPEN_TWEEN_DUR: float = 0.14
 
 const TAB_HINTS: Dictionary = {
 	"santai": "Pose istirahat ringan yang bisa kamu coba kapan saja di desa atau alam.",
@@ -27,6 +28,8 @@ var _choices: GridContainer = null
 var _choices_scroll: ScrollContainer = null
 var _page: String = "santai"
 var _hint: Label = null
+var _open_tween: Tween = null
+var _bound_viewport: Viewport = null
 
 
 static func _clean_tr(key: String, fallback: String = "") -> String:
@@ -45,7 +48,7 @@ func _button(key: String, parent: Container, callback: Callable) -> Button:
 	var button: Button = Button.new()
 	button.text = _clean_tr(key)
 	button.custom_minimum_size.y = 21
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(callback)
 	parent.add_child(button)
@@ -57,11 +60,14 @@ func _ready() -> void:
 	hide()
 	z_index = 24
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	pivot_offset = Vector2.ZERO
+	pivot_offset_ratio = Vector2(0.5, 0.5)
+	_bind_viewport_resize()
 	var pad: MarginContainer = MarginContainer.new()
-	pad.add_theme_constant_override(&"margin_left", 8)
-	pad.add_theme_constant_override(&"margin_right", 8)
-	pad.add_theme_constant_override(&"margin_top", 6)
-	pad.add_theme_constant_override(&"margin_bottom", 6)
+	pad.add_theme_constant_override(&"margin_left", 6)
+	pad.add_theme_constant_override(&"margin_right", 6)
+	pad.add_theme_constant_override(&"margin_top", 5)
+	pad.add_theme_constant_override(&"margin_bottom", 5)
 	add_child(pad)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 4)
@@ -74,6 +80,7 @@ func _ready() -> void:
 		tab.toggle_mode = true
 	_choices_scroll = ScrollContainer.new()
 	_choices_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_choices_scroll.follow_focus = true
 	_choices_scroll.custom_minimum_size = Vector2(288.0, 96.0)
 	_choices_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(_choices_scroll)
@@ -96,14 +103,83 @@ func _ready() -> void:
 	_button("motion_close", footer, hide)
 
 
+func _exit_tree() -> void:
+	if _open_tween != null and _open_tween.is_valid():
+		_open_tween.kill()
+	_open_tween = null
+	_unbind_viewport_resize()
+
+
+func _bind_viewport_resize() -> void:
+	var vp: Viewport = get_viewport() if is_inside_tree() else null
+	if vp == _bound_viewport:
+		return
+	_unbind_viewport_resize()
+	if vp != null:
+		if not vp.size_changed.is_connected(_recenter):
+			vp.size_changed.connect(_recenter)
+		_bound_viewport = vp
+
+
+func _unbind_viewport_resize() -> void:
+	if _bound_viewport != null and is_instance_valid(_bound_viewport):
+		if _bound_viewport.size_changed.is_connected(_recenter):
+			_bound_viewport.size_changed.disconnect(_recenter)
+	_bound_viewport = null
+
+
 func open() -> void:
+	HitStop.cancel()
+	_bind_viewport_resize()
+	pivot_offset = Vector2.ZERO
+	pivot_offset_ratio = Vector2(0.5, 0.5)
 	_show_tab(_page)
 	show()
+	_recenter()
 	call_deferred(&"_recenter")
+	_focus_first_active_button()
+	_play_open_tween()
+
+
+func _play_open_tween() -> void:
+	if _open_tween != null and _open_tween.is_valid():
+		_open_tween.kill()
+	_open_tween = null
+	pivot_offset = Vector2.ZERO
+	pivot_offset_ratio = Vector2(0.5, 0.5)
+	if not is_inside_tree() or DisplayServer.get_name() == "headless":
+		scale = Vector2.ONE
+		modulate.a = 1.0
+		return
+	scale = Vector2(0.95, 0.95)
+	modulate.a = 0.0
+	_open_tween = create_tween()
+	_open_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_open_tween.set_ignore_time_scale(true)
+	_open_tween.set_parallel(true)
+	_open_tween.tween_property(self, "scale", Vector2.ONE, OPEN_TWEEN_DUR).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_open_tween.tween_property(self, "modulate:a", 1.0, OPEN_TWEEN_DUR).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _focus_first_active_button() -> void:
+	if not is_inside_tree() or not is_visible_in_tree():
+		return
+	if _choices != null:
+		for child: Node in _choices.get_children():
+			var btn: Button = child as Button
+			if btn != null and btn.visible and not btn.disabled:
+				btn.grab_focus()
+				return
+	if _tabs != null:
+		for i: int in _tabs.get_child_count():
+			var tab_btn: Button = _tabs.get_child(i) as Button
+			if tab_btn != null and tab_btn.visible and not tab_btn.disabled and tab_btn.button_pressed:
+				tab_btn.grab_focus()
+				return
 
 
 func _recenter() -> void:
-	var area: Vector2 = get_parent_area_size()
+	var area: Vector2 = get_viewport_rect().size if is_inside_tree() else get_parent_area_size()
 	if area.x < 10.0 or area.y < 10.0:
 		area = Vector2(480.0, 270.0)
 	var min_sz: Vector2 = get_combined_minimum_size()
@@ -115,13 +191,41 @@ func _recenter() -> void:
 	)
 
 
+func _apply_tab_style(tab_btn: Button, is_cur: bool) -> void:
+	if tab_btn == null:
+		return
+	if is_cur:
+		tab_btn.theme_type_variation = &""
+		var sb_act: StorybookStyleBox = StorybookStyleBox.create(&"slot_sel", 95)
+		sb_act.draw_shadow = false
+		sb_act.content_margin_left = 8.0
+		sb_act.content_margin_right = 8.0
+		sb_act.content_margin_top = 3.0
+		sb_act.content_margin_bottom = 5.0
+		for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			tab_btn.add_theme_stylebox_override(st, sb_act)
+		tab_btn.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
+		var ink: Color = Color(0.137, 0.110, 0.102, 1.0)
+		tab_btn.add_theme_color_override(&"font_color", ink)
+		tab_btn.add_theme_color_override(&"font_hover_color", ink)
+		tab_btn.add_theme_color_override(&"font_focus_color", ink)
+		tab_btn.add_theme_color_override(&"font_pressed_color", ink)
+		tab_btn.add_theme_color_override(&"font_hover_pressed_color", ink)
+	else:
+		for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+			tab_btn.remove_theme_stylebox_override(st)
+		for col_k: StringName in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color", &"font_hover_pressed_color"]:
+			tab_btn.remove_theme_color_override(col_k)
+		tab_btn.theme_type_variation = &"Button"
+
+
 func _show_tab(page: String) -> void:
 	_page = page
 	for i: int in TABS.size():
 		var tab_btn: Button = _tabs.get_child(i) as Button
 		var is_cur: bool = TABS[i] == page
 		tab_btn.set_pressed_no_signal(is_cur)
-		tab_btn.theme_type_variation = &"PrimaryButton" if is_cur else &"Button"
+		_apply_tab_style(tab_btn, is_cur)
 	for child: Node in _choices.get_children():
 		_choices.remove_child(child)
 		child.queue_free()
@@ -139,6 +243,8 @@ func _show_tab(page: String) -> void:
 	custom_minimum_size = Vector2(308.0, 0.0)
 	_recenter()
 	call_deferred(&"_recenter")
+	if is_inside_tree() and is_visible_in_tree() and get_viewport().gui_get_focus_owner() == null:
+		_focus_first_active_button()
 
 
 func _select(id: String) -> void:

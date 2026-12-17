@@ -1,0 +1,57 @@
+~ start
+if GameState.story_stage >= 17
+	Pemburu Dirga: Napasmu lebih tertata dibanding pertama kali kita berpapasan di gerbang, {{GameState.player_name}}. Bagus, karena jalur kafilah di luar tembok sedang tidak ramah bagi pemburu yang lamban.
+else
+	Pemburu Dirga: Kuda-kudamu waktu menarik napas masih terbaca setengah detik terlalu lambat. Kalau kebiasaan itu kamu bawa masuk Gua Batu atau bertemu monster bermata kristal, tidak ada yang sempat menarikmu keluar.
+- Kenapa di gagang Pedang Besarmu terikat tiga lencana patah?
+	Pemburu Dirga: Tiga rekan satu regu yang dulu turun bersamaku ke lorong tambang tua; semua tumbang gara-gara jadwal galian dipercepat tanpa peringatan. Sejak hari itu, gelar Taring Surya cuma terasa seperti pengingat utang nyawa.
+	Pemburu Dirga: Orang-orang Balai mengira aku bersih dari urusan kota. Kenyataannya, aku diam-diam mengambil kontrak pembersihan senyap dari Saudagar Prawira dan menyalurkan upahnya lewat Kang Jati untuk menafkahi keluarga tiga rekanku itu. Kotor? Mungkin. Tapi anak mereka butuh makan, bukan pidato moral.
+	=> more
+- Menurutmu apa kunci bertahan di Peringkat Surya?
+	Pemburu Dirga: Jangan pernah jatuh cinta cuma pada satu irama ayunan. Aku memikul Pedang Besar dan Zirah Besar karena tugas utamaku mematahkan serangan bos di garis depan, tapi pemburu yang panjang umur selalu paham jarak dari lima gaya senjata: Pedang, Kapak, Tombak, Palu Perang, dan Tangan Kosong, serta menghargai tempo Pemanah Rimba dan Penyihir Agung yang menutup celah dari jauh.
+	Pemburu Dirga: Perakit Lingga bisa menempa bilah paling tajam di Gerbang Kota, tapi yang menentukan hidup-mati tetap matamu membaca celah sebelum lawan bergerak. Kapan-kapan kalau Yuda sudah berhenti ceroboh, aku ingin melihat kalian berdua berlatih lebih rapat.
+	=> more
+- Kamu juga mengamati anomali monster dan jalur kafilah di luar kota?
+	Pemburu Dirga: Setiap sisik retak dari buruan aneh kusisihkan buat Kinanti di Akademi. Gadis itu jauh lebih jujur daripada pejabat yang duduk manis di belakang Bendahara Dananjaya atau Panglima Gandewa. Belakangan monster liar makin sering membuntuti gerobak peti kristal di jalan tikus timur sampai pinggiran Benteng Sendaru.
+	Pemburu Dirga: Kalau soal obat luka, aku cuma percaya salep asli dari Nimas di Desa Rempah. Ramuan encer dari pasar kota tidak mempan menutup luka cakar makhluk yang tersentuh kabut kristal.
+	=> more
+- Bagaimana situasi lapangan dan jalur kafilah setelah langkah kita kemarin? [if GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Akan kuperbaiki kuda-kudaku, Dirga.
+	Pemburu Dirga: Buktikan di lapangan, bukan di halaman batu ini. Senja nanti aku menyusuri Jalan Raya Lama. Jangan sampai langkahmu tertinggal kalau kita bertemu di luar gerbang.
+	=> END
+
+~ more
+Pemburu Dirga: Masih ada hal lain yang ingin kamu uji dariku sebelum berangkat?
+- Bagaimana situasi lapangan dan jalur kafilah setelah langkah kita kemarin? [if GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Kenapa di gagang Pedang Besarmu terikat tiga lencana patah?
+	Pemburu Dirga: Tiga rekan satu regu yang dulu turun bersamaku ke lorong tambang tua; semua tumbang gara-gara jadwal galian dipercepat tanpa peringatan. Sejak hari itu, gelar Taring Surya cuma terasa seperti pengingat utang nyawa.
+	Pemburu Dirga: Orang-orang Balai mengira aku bersih dari urusan kota. Kenyataannya, aku diam-diam mengambil kontrak pembersihan senyap dari Saudagar Prawira dan menyalurkan upahnya lewat Kang Jati untuk menafkahi keluarga tiga rekanku itu. Kotor? Mungkin. Tapi anak mereka butuh makan, bukan pidato moral.
+	=> more
+- Menurutmu apa kunci bertahan di Peringkat Surya?
+	Pemburu Dirga: Jangan pernah jatuh cinta cuma pada satu irama ayunan. Aku memikul Pedang Besar dan Zirah Besar karena tugas utamaku mematahkan serangan bos di garis depan, tapi pemburu yang panjang umur selalu paham jarak dari lima gaya senjata: Pedang, Kapak, Tombak, Palu Perang, dan Tangan Kosong, serta menghargai tempo Pemanah Rimba dan Penyihir Agung yang menutup celah dari jauh.
+	Pemburu Dirga: Perakit Lingga bisa menempa bilah paling tajam di Gerbang Kota, tapi yang menentukan hidup-mati tetap matamu membaca celah sebelum lawan bergerak. Kapan-kapan kalau Yuda sudah berhenti ceroboh, aku ingin melihat kalian berdua berlatih lebih rapat.
+	=> more
+- Kamu juga mengamati anomali monster dan jalur kafilah di luar kota?
+	Pemburu Dirga: Setiap sisik retak dari buruan aneh kusisihkan buat Kinanti di Akademi. Gadis itu jauh lebih jujur daripada pejabat yang duduk manis di belakang Bendahara Dananjaya atau Panglima Gandewa. Belakangan monster liar makin sering membuntuti gerobak peti kristal di jalan tikus timur sampai pinggiran Benteng Sendaru.
+	Pemburu Dirga: Kalau soal obat luka, aku cuma percaya salep asli dari Nimas di Desa Rempah. Ramuan encer dari pasar kota tidak mempan menutup luka cakar makhluk yang tersentuh kabut kristal.
+	=> more
+- Akan kuperbaiki kuda-kudaku, Dirga.
+	Pemburu Dirga: Buktikan di lapangan, bukan di halaman batu ini. Senja nanti aku menyusuri Jalan Raya Lama. Jangan sampai langkahmu tertinggal kalau kita bertemu di luar gerbang.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Pemburu Dirga: Palang besi Kapten Bratasena di jalan tikus timur memotong jalur kurir gelap dalam semalam. Memang kafilah biasa sekarang mengantre panjang di pos pemeriksaan dan Galih harus menanggung denda makelar, tapi paling tidak aku tak lagi sering memungut mayat pengawal murahan di sela tebing batu.
+elif GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Pemburu Dirga: Menabur serbuk lumut lumen untuk melacak peti terakhir sampai ke gudang transit dan nota bayangan Bendahara Dananjaya itu kerja rapi tanpa perlu membakar kandang desa. Imbasnya, Prawira langsung memutus kontrak bawah tanah yang biasa kupakai menyantuni keluarga tiga rekanku; merepotkan, tapi aku bisa mencari buruan lain yang lebih bersih lewat papan Balai.
+if GameState.get_flag("bm_nota_bratasena_buka", false)
+	Pemburu Dirga: Kapten Bratasena membongkar peti bercap kuningan di depan orang banyak, dan balasan Serikat langsung terasa lewat harga batu asah serta perbekalan yang melonjak. Biaya hidup di gerbang memang makin pedih, tapi gerbang yang punya taring masih jauh lebih aman buat kami yang keluar masuk setiap senja.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Pemburu Dirga: Kereta baja dan ransum Panglima Gandewa memang menebalkan barisan Benteng Sendaru dengan cepat. Cuma di lapangan aku melihat sendiri desa-desa pinggir kehilangan tenaga muda karena tarikan logistiknya; monster yang tercecer di luar jalan utama tetap jatuh ke pundak pemburu Balai buat dibersihkan.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Pemburu Dirga: Mempertahankan Balai lewat koperasi desa artinya kami harus merawat bilah lama lebih telaten dan tidur lebih singkat kalau gelombang monster naik bersamaan. Tapi aku lebih suka berdiri di bawah atap yang sempit bersama warga yang jujur daripada menerima baja baru sambil diikat rantai perintah barak.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Pemburu Dirga: Baja baru dan gaji tetap dari Piagam Garnisun memang menekan jumlah pemula yang tumbang karena zirah rapuh di poros utara, itu fakta yang tidak bisa kusangkal. Cuma aku sudah bilang pada Baskara dan Bratasena: di luar jadwal pos perbatasan, kakiku tetap akan turun memeriksa jalur desa yang tertunda.
+=> more

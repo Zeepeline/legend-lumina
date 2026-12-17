@@ -15,16 +15,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_hunter_name",
 		"board_ids": [&"board_village"],
 		"offer_lines": [
-			"Pemburu lain melihat jejak gerombolan bandit di Hutan Dalam. Kalau dibiarkan, jalur selatan desa tak akan aman.",
-			"Maukah kau mencari markas mereka dan menumbangkan Kapten Bandit?",
+			"Jejak roda gerobak Bandit Penjarah mengarah masuk ke Hutan Dalam. Kalau markas mereka dibiarkan utuh, jalur selatan desa dan kafilah pangan tidak akan pernah tenang.",
+			"Aku bisa menahan pengintai luar di pinggir rimba sementara kamu menyergap Kapten Bandit di dalam. Siap berangkat?",
 		],
 		"progress_lines": [
-			"Jejak Kapten Bandit mengarah jauh ke Hutan Dalam di selatan. Siapkan ramuan sebelum masuk terlalu dalam.",
+			"Jejak Kapten Bandit masih mengarah ke relung Hutan Dalam di selatan. Pastikan ramuanmu cukup sebelum masuk terlalu jauh.",
 		],
 		"turnin_lines": [
-			"Kerja luar biasa! Hutan selatan akhirnya bisa bernapas lega berkat keberanianmu.",
-			"Terimalah imbalan ini — warga desa dan para pemburu berhutang budi padamu.",
+			"Jalur hutan selatan akhirnya bisa dilalui lagi tanpa rasa waswas. Kerja sama kita hari ini menyelamatkan banyak warga.",
+			"Ambillah upah dan ramuan ini. Simpan juga surat kontrak makelar yang kamu temukan itu, Tetua Bram perlu melihat lambangnya.",
 		],
+		"lore_note": "Benang Merah Rantai Kristal - Komplotan Bandit Penjarah ini bukan sekadar perampok lumbung, melainkan tangan kotor makelar jalur selatan yang memburu serpihan kristal dari tambang tua.",
 	},
 	{
 		"id": &"q_stone_cave",
@@ -39,16 +40,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_smith_name",
 		"board_ids": [&"board_village", &"board_city"],
 		"offer_lines": [
-			"Gema berat dari Gua Batu timur laut Padang Angin membuat para penambang enggan mendekat.",
-			"Jika kau sanggup menundukkan Golem Kristal di dalamnya, aku akan memberimu upah dan bijih besi terbaik.",
+			"Sudah sepekan para penambang bijih di timur laut Padang Angin mundur dari mulut Gua Batu. Katanya penambang liar terus mencongkel urat kristal di dalam sampai Golem Purba penjaga lorong ikut mengamuk.",
+			"Kalau kamu bisa masuk ke relung dalam dan menenangkan Golem Purba itu supaya jalur bijih terbuka lagi, aku siapkan upah serta bijih besi pilihanku.",
 		],
 		"progress_lines": [
-			"Golem Kristal bersembunyi di relung terdalam Gua Batu. Jaga stamina untuk menghindari hempasan batunya!",
+			"Golem Purba menjaga ruang terdalam Gua Batu. Perhatikan sela ayunan batunya, jangan paksakan menyerang saat ia menghantam tanah.",
 		],
 		"turnin_lines": [
-			"Gema Gua Batu benar-benar reda! Senjatamu memang tak sia-sia ditempa.",
-			"Ini upahmu beserta bijih pilihan dari bengkelku.",
+			"Getaran dari arah Gua Batu sudah jauh mereda, penambang akhirnya berani mendekat lagi. Senjatamu memang tidak sia-sia aku tempa.",
+			"Ini upahmu dan dua bijih besi terbaik dari bengkel. Kalau kamu menemukan ukiran lama di dinding gua itu, coba tanyakan pada Tetua Bram.",
 		],
+		"lore_note": "Benang Merah Rahasia Segel & Kristal - Golem Purba di Gua Batu adalah penjaga tua peninggalan Ordo yang mengamuk setiap kali urat kristal paku segel dicongkel penambang liar.",
 	},
 	{
 		"id": &"q_swamp_shadow",
@@ -63,16 +65,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_hermit_name",
 		"board_ids": [&"board_city", &"board_dewan"],
 		"offer_lines": [
-			"Kabut beracun di Rawa Senja kian pekat sejak Penyihir Morgath menanamkan sihir gelapnya di sana.",
-			"Bersediakah kau menembus rawa dan mematahkan cengkeraman Morgath?",
+			"Kabut pekat di Rawa Senja bukan uap air biasa. Bekas murid Akademi bernama Morgath menumpahkan sihir terlarang di sini sampai air Sungai Senja menghitam ke hilir.",
+			"Aku sudah menandai pijakan tanah yang aman menuju sarangnya. Kalau kamu bersedia menghentikan Morgath di jantung rawa, aku bantu arahkan jalannya.",
 		],
 		"progress_lines": [
-			"Penyihir Morgath berdiam di jantung Rawa Senja. Bawa ramuan penawar dan waspadai serangannya dari jarak jauh.",
+			"Morgath berdiam di bagian terdalam Rawa Senja. Bawa ramuan penawar dan jangan berdiri diam saat kabut ungunya menyebar.",
 		],
 		"turnin_lines": [
-			"Udara rawa terasa jauh lebih ringan kini. Kau telah menjaga keseimbangan alam selatan.",
-			"Terimalah emas dan Ramuan Mana ini untuk perjalananmu berikutnya.",
+			"Angin rawa mulai bersih lagi, dan lumut di tepi air tidak lagi layu secepat kemarin. Terima kasih sudah mau turun tangan bersama.",
+			"Ambillah koin dan Eter ini. Ingat baik-baik igauan Morgath soal suara dari bawah akar, lalu bawa kepingan lencana kuninganmu itu untuk ditelusuri lebih jauh.",
 		],
+		"lore_note": "Benang Merah Rahasia Segel & Ekologi - Kabut racun Morgath di Rawa Senja merusak aliran Sungai Senja hingga muara Desa Pesisir dan berkaitan langsung dengan pengusirannya dari Akademi Cahaya.",
 	},
 	{
 		"id": &"q_frozen_peak",
@@ -87,16 +90,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_nila_name",
 		"board_ids": [&"board_city", &"board_dewan"],
 		"offer_lines": [
-			"Badai salju di Puncak Beku tak lagi wajar. Naga Es Kryos terus mengamuk di dataran tinggi utara.",
-			"Hanya petarung berpengalaman yang sanggup menenangkannya. Maukah kau menerima tugas berat ini?",
+			"Badai salju di Puncak Beku memburuk sejak getaran bawah tanah mengusik tidur Naga Es Kryos. Makhluk itu bukan buas tanpa sebab, ia cuma gelisah saat urat kristal utara ikut mendingin.",
+			"Aku harus menjaga pos bawah agar longsoran tidak menutup jalur kafilah. Maukah kamu naik ke puncak untuk menenangkan Kryos?",
 		],
 		"progress_lines": [
-			"Naga Es Kryos bersarang di ketinggian Puncak Beku. Api dan kelincahan berguling akan sangat membantu.",
+			"Kryos berdiam di pelataran tertinggi Puncak Beku. Jurus api dan langkah guling yang cepat akan banyak menolong menghadapi embusan esnya.",
 		],
 		"turnin_lines": [
-			"Badai di puncak akhirnya mereda! Nama dan keberanianmu akan dikenang para penjaga utara.",
-			"Terimalah imbalan kehormatan ini, petualang.",
+			"Langit puncak akhirnya tenang lagi, kafilah utara bisa melintas tanpa takut badai dadakan. Kerja kerasmu hari ini benar-benar membantu pos jaga kami.",
+			"Ambillah imbalan dan Ramuan Besar ini untuk bekal perjalananmu selanjutnya. Relief obor di atas sana jelas bukan pahatan sembarangan.",
 		],
+		"lore_note": "Benang Merah Rahasia Segel & Ekologi - Getaran bawah akar dari selatan membangunkan Naga Es Kryos di Puncak Beku, tempat relief obor kuno merekam sosok Selene bersama kunci lencana Ordo.",
 	},
 	{
 		"id": &"q_city_lumina",
@@ -111,16 +115,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_sardi",
 		"board_ids": [&"board_village"],
 		"offer_lines": [
-			"Jalan Raya Lama di utara membawa pengelana langsung ke Gerbang Seribu Lentera — Kota Lumina!",
-			"Datanglah ke Gerbang Kota atau Pasar Lumina dan lapor padaku jika sudah tiba di sana.",
+			"Kalau kamu hendak ke utara, susuri Jalan Raya Lama sampai Gerbang Seribu Lentera di Kota Lumina. Di sana ada pos Kapten Bratasena, Balai Pemburu Tapak Senja, dan Distrik Pasar yang ramai.",
+			"Sekali kamu tiba di Gerbang Kota atau Pasar Lumina, sempatkan melapor padaku supaya aku tahu jalur utara masih bisa ditembus pelancong.",
 		],
 		"progress_lines": [
-			"Susuri Jalan Raya Lama ke utara melewati Danau Cermin untuk mencapai Gerbang Kota Lumina.",
+			"Ikuti Jalan Raya Lama ke utara melewati persimpangan Danau Cermin hingga tiba di Gerbang Kota Lumina.",
 		],
 		"turnin_lines": [
-			"Selamat datang di Kota Lumina! Tak semua pendatang berhasil melewati jalan raya dengan selamat.",
-			"Ambillah bekal penyambutan ini untuk menjelajahi kelima distrik kota.",
+			"Syukurlah kamu sampai ke Kota Lumina dengan selamat. Belakangan ini banyak gerobak barang mengeluh soal monster gelisah di sepanjang jalan raya.",
+			"Ambillah bekal jalan ini untuk keliling lima distrik kota, dari Pasar sampai Akademi dan Kota Bawah.",
 		],
+		"lore_note": "Benang Merah Pangan & Jalur Dagang - Jalan Raya Lama menyambungkan lima desa selatan dengan Gerbang Kota Lumina, pos Kapten Bratasena, Balai Pemburu Tapak Senja, dan Distrik Pasar.",
 	},
 	{
 		"id": &"sq_bandit_hutan",
@@ -135,16 +140,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_merc",
 		"board_ids": [&"board_city"],
 		"offer_lines": [
-			"Kontrak bayaran kelas atas! Dua ancaman besar masih menguasai Hutan Dalam: Kapten Bandit dan Ratu Jamur.",
-			"Tumbangkan keduanya dan aku jamin bayarannya sepadan dengan risikomu.",
+			"Ada kontrak bayaran tinggi dari para pemilik gerobak jalur selatan. Dua ancaman di Hutan Dalam belum juga beres: Kapten Bandit dan Ratu Jamur.",
+			"Kami kekurangan orang yang hafal medan selatan. Kalau kamu sanggup membereskan keduanya, bayarannya cair penuh tanpa potongan.",
 		],
 		"progress_lines": [
-			"Pastikan baik Kapten Bandit maupun Ratu Jamur di Hutan Dalam sudah tumbang sebelum menagih kontrak ini.",
+			"Kontrak ini baru bisa dicairkan setelah Kapten Bandit dan Ratu Jamur di Hutan Dalam sama-sama tumbang.",
 		],
 		"turnin_lines": [
-			"Dua target besar sekaligus tumbang bersih! Kalau kau mau bergabung dengan barak bayaran, pintuku selalu terbuka.",
-			"Ini bayaran kontrakmu — lunas sampai keping terakhir!",
+			"Dua target berat beres tanpa bikin keributan baru di gerbang. Para kusir jalur selatan bisa bernapas lega minggu ini.",
+			"Ini bayaran kontrakmu, lunas sampai keping terakhir beserta satu Ramuan Besar.",
 		],
+		"lore_note": "Benang Merah Rantai Kristal & Ekologi - Jalur kayu selatan lumpuh oleh dua gangguan sekaligus: markas Bandit Penjarah dan Ratu Jamur yang makin agresif di rimba terdalam.",
 	},
 	{
 		"id": &"sq_master_skills",
@@ -160,16 +166,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_acad_guru",
 		"board_ids": [&"board_dewan"],
 		"offer_lines": [
-			"Seni sihir Lumina tersebar di tangan para guru di Rawa Senja, Puncak Beku, Distrik Bawah, dan Akademi ini.",
-			"Pelajarilah sekurang-kurangnya tiga jurus sihir dan kembalilah padaku sebagai bukti ketekunanmu.",
+			"Banyak murid mengira ilmu resonansi hanya ada di rak buku Akademi Cahaya. Padahal para praktisi di Rawa Senja, Puncak Beku, dan Kota Bawah menyimpan penerapan lapangan yang sama pentingnya.",
+			"Pelajari setidaknya tiga jurus dari para pengajar di penjuru benua, lalu kembali ke sini supaya aku bisa menilai kendalimu.",
 		],
 		"progress_lines": [
-			"Temui para guru jurus di penjuru benua hingga kau menguasai 3 jurus sihir.",
+			"Temui para pengajar jurus di Rawa Senja, Puncak Beku, Kota Bawah, dan Akademi hingga kamu menguasai 3 jurus.",
 		],
 		"turnin_lines": [
-			"Mengagumkan! Aliran mana di sekelilingmu kini terasa jauh lebih matang dan seimbang.",
-			"Terimalah bekal dari Akademi Cahaya ini untuk mengasah jurusmu lebih tinggi lagi.",
+			"Aliran tenagamu jauh lebih tenang dan terukur sekarang. Belajar langsung di lapangan memang lain rasanya daripada sekadar membaca gulungan.",
+			"Terimalah upah riset kecil dan dua botol Eter ini untuk menunjang latihanmu.",
 		],
+		"lore_note": "Benang Merah Rahasia Segel & Ilmu - Pengetahuan resonansi Lumina tersebar dari Akademi Cahaya hingga praktisi lapangan di Rawa Senja, Puncak Beku, dan Kota Bawah.",
 	},
 	# --- 6 Misi Sampingan Interaksi Lingkungan & Kota ---
 	{
@@ -185,16 +192,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_farmer_name",
 		"board_ids": [&"board_village"],
 		"offer_lines": [
-			"Kebun sedang lebat-lebatnya, tapi punggungku mulai pegal! Bisa bantu petik 2 hasil kebun atau kotak herbal, lalu periksa kesegaran air di sumur?",
-			"Cukup dekati petak kebun dan sumur kota lalu tekan [E].",
+			"Kebun sedang masuk masa petik, tapi punggungku mulai kaku sejak pagi. Bisa bantu petik 2 hasil kebun atau kotak herbal, sekalian periksa apakah air sumur masih jernih?",
+			"Cukup dekati petak kebun dan sumur lalu tekan [E].",
 		],
 		"progress_lines": [
-			"Jangan lupa petik 2 tanaman/herbal dan coba timba air segar di sumur dengan [E] ya!",
+			"Jangan lupa petik 2 hasil kebun atau herbal dan timba air di sumur dengan [E], ya.",
 		],
 		"turnin_lines": [
-			"Wah, hasil panennya segar dan air sumur masih jernih! Terima kasih banyak sudah membantu orang tua ini.",
-			"Bawalah emas kecil dan madu hasil kebun ini untuk bekal jalanmu.",
+			"Syukurlah panennya segar dan air sumur masih bening. Belakangan aku agak cemas dengar kabar air di hilir sungai mulai keruh.",
+			"Ini sedikit upah dan dua toples madu kebun untuk bekalmu di jalan.",
 		],
+		"lore_note": "Benang Merah Pangan & Ekologi - Warga Desa Lumina bergantung pada kebun samping dan sumur pusat; kejernihan air desa jadi tanda awal apakah polusi rawa merembes ke tanah.",
 	},
 	{
 		"id": &"sq_herbal_klinik",
@@ -210,16 +218,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_lestari",
 		"board_ids": [&"board_dewan", &"board_city"],
 		"offer_lines": [
-			"Stok daun herbal untuk ramuan penyembuh di klinik mulai menipis karena banyak pekerja yang kelelahan.",
-			"Tolong petikkan 3 ikat herbal segar dari kotak herbal di Klinik Timur, kebun Akademi, atau ladang Desa Lumina.",
+			"Stok daun herbal di klinik Kota Bawah menipis sejak banyak kuli dan warga datang mengeluh demam, sementara kiriman dari Desa Rempah masih tertahan di pasar.",
+			"Bisa bantu petik 3 ikat herbal segar dari kotak herbal di Distrik Permukiman, kebun Akademi, atau ladang Desa Lumina?",
 		],
 		"progress_lines": [
-			"Periksa kotak herbal di Distrik Permukiman, kebun Akademi, atau ladang Desa Lumina hingga terkumpul 3 petikan.",
+			"Periksa kotak herbal di Distrik Permukiman, kebun Akademi, atau ladang Desa Lumina sampai terkumpul 3 ikat.",
 		],
 		"turnin_lines": [
-			"Aroma daunnya masih begitu segar! Ramuan ini akan menolong banyak warga distrik bawah.",
-			"Terimalah imbalan dan dua botol ramuan racikanku sebagai tanda terima kasih.",
+			"Daunnya masih segar sekali. Dengan ini aku dan Kang Jati bisa meracik obat demam cukup untuk warga lorong minggu ini.",
+			"Ambillah upah ini beserta dua botol ramuan racikanku untuk berjaga-jaga di jalan.",
 		],
+		"lore_note": "Benang Merah Pangan & Ekologi - Klinik Kota Bawah pimpinan Guru Lestari kekurangan daun obat karena pasokan rempah dari Desa Rempah makin sering terserap makelar kota dan barak.",
 	},
 	{
 		"id": &"sq_patroli_lentera",
@@ -235,16 +244,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_bratasena",
 		"board_ids": [&"board_city"],
 		"offer_lines": [
-			"Pasukan garnisun sedang sibuk menjaga gerbang dan jalur selatan, sementara beberapa lentera jalan kota perlu diperiksa sumbunya.",
-			"Maukah kau merawat 4 tiang lentera di penjuru Kota Lumina? Dekati tiang lentera lalu tekan [E].",
+			"Belakangan beberapa tiang lentera di dalam kota lebih cepat redup dari biasanya, sementara anak buahku sudah habis terbagi menjaga gerbang dan jalur kafilah.",
+			"Bisa bantu periksa dan rawat 4 tiang lentera di penjuru Kota Lumina? Dekati tiangnya lalu tekan [E].",
 		],
 		"progress_lines": [
-			"Periksa dan rawat 4 lentera jalan di Gerbang Kota, Pasar, Permukiman, atau Distrik Bawah.",
+			"Periksa 4 tiang lentera jalan di Gerbang Kota, Distrik Pasar, Permukiman, atau Kota Bawah.",
 		],
 		"turnin_lines": [
-			"Laporan diterima! Jalanan Kota Lumina akan tetap terang benderang hingga malam larut berkat bantuanmu.",
-			"Hormat garnisun — ini upah patroli dan satu Ramuan Besar untuk perbekalanmu.",
+			"Laporan diterima. Kalau lentera sektor selatan tadi redup lagi terlalu cepat, aku akan teruskan catatannya ke Kinanti di Akademi.",
+			"Ini upah ronda dan satu Ramuan Besar dari persediaan pos jaga.",
 		],
+		"lore_note": "Benang Merah Rantai Kristal & Ilmu - Lentera jalan Kota Lumina cepat meredup beberapa bulan terakhir, membuat Garnisun Kapten Bratasena kewalahan membagi petugas ronda malam.",
 	},
 	{
 		"id": &"sq_ikan_pasar",
@@ -260,16 +270,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_city_merchant",
 		"board_ids": [&"board_market"],
 		"offer_lines": [
-			"Pembeli di Pasar Lumina sedang ramai mencari ikan segar dari Danau Cermin dan Sungai Senja!",
-			"Kalau kau berhasil memancing 2 ekor ikan, kabari aku — bayarannya tinggi dan kuberi bonus ikan bakar!",
+			"Kiriman ikan laut dari Desa Pesisir makin seret bulan ini, jadi pembeli di Pasar Lumina beralih mencari ikan segar dari Danau Cermin dan Sungai Senja.",
+			"Kalau kamu sempat memancing 2 ekor ikan segar, kabari aku. Bayarannya bagus, plus kuberi dua porsi ikan bakar hangat.",
 		],
 		"progress_lines": [
-			"Cari tepian air berpendar di Danau Cermin atau Sungai Senja untuk memancing 2 ikan segar.",
+			"Cari tepian air berpendar di Danau Cermin atau Sungai Senja untuk memancing 2 ekor ikan segar.",
 		],
 		"turnin_lines": [
-			"Tangkapan yang mantap! Langsung laris manis di lapak pasar sore ini.",
-			"Ini bayaranmu dan dua porsi ikan bakar hangat hasil olahan pasar!",
+			"Segar betul ikannya! Lapak sore ini tidak jadi kosong berkat tangkapanmu.",
+			"Ini upahmu bersama dua porsi ikan bakar hangat dari tungku pasar.",
 		],
+		"lore_note": "Benang Merah Pangan & Ekologi - Tangkapan Desa Pesisir menyusut akibat aliran keruh dari Rawa Senja, membuat lapak Pasar Lumina mencari pasokan ikan air tawar dari Danau Cermin dan Sungai Senja.",
 	},
 	{
 		"id": &"sq_jejak_prasasti",
@@ -285,16 +296,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_dewan",
 		"board_ids": [&"board_dewan"],
 		"offer_lines": [
-			"Dewan Kota dan Ruang Arsip sedang mendata ulang Prasasti Lumina Kuno yang tersebar di Danau Cermin, Padang Angin, Jalan Raya Lama, dan Puncak Beku.",
-			"Temukan serta baca minimal 2 batu prasasti berkilau itu lalu laporkan temuanmu padaku.",
+			"Balai Dewan bersama pihak Arsip Akademi sedang mendata ulang Prasasti Lumina Kuno di Danau Cermin, Padang Angin, Jalan Raya Lama, Puncak Beku, dan pedalaman Hutan Dalam.",
+			"Kalau perjalananmu melewati batu prasasti berkilau itu, tolong baca minimal 2 prasasti lalu laporkan isinya ke meja pendataan.",
 		],
 		"progress_lines": [
-			"Batu Prasasti Lumina berpendar biru lembut di Danau Cermin, Padang Angin, Jalan Raya Lama, dan Puncak Beku.",
+			"Batu Prasasti Lumina berpendar biru lembut di Danau Cermin, Padang Angin, Jalan Raya Lama, Puncak Beku, dan Hutan Dalam.",
 		],
 		"turnin_lines": [
-			"Catatan ukiran kuno ini sangat berharga bagi arsip sejarah Kota Lumina!",
-			"Atas nama Dewan Kota, terimalah penghargaan emas dan Ramuan Mana ini.",
+			"Salinan ukiran ini cocok dengan catatan tua di Balai Dewan. Kinanti di Akademi pasti ikut tertarik melihat perbandingan tahunnya.",
+			"Ini imbalan pendataan dan sebotol Eter dari anggaran arsip Dewan Kota.",
 		],
+		"lore_note": "Benang Merah Rahasia Segel & Ilmu - Batu Prasasti Lumina peninggalan zaman Kerajaan Aurel mencatat letak jalur segel kuno, jauh sebelum arsip istana mulai menyegel sejarahnya.",
 	},
 	{
 		"id": &"sq_uji_gelanggang",
@@ -311,16 +323,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_arena_master",
 		"board_ids": [&"board_city", &"board_market"],
 		"offer_lines": [
-			"Gelanggang Pertarungan Distrik Bawah selalu mencari petarung baru yang tajam gerakannya!",
-			"Uji dulu kelincahanmu pada 3 boneka atau sasaran latih di Garnisun/Halaman Latih, atau langsung masuki pintu Gelanggang di belakangku!",
+			"Gelanggang Kota Bawah bukan tempat pamer gaya, di sini orang menguji napas dan kuda-kuda sebelum nekat mengambil kontrak Balai Pemburu Tapak Senja.",
+			"Coba latih pukulanmu pada 3 sasaran latih di halaman Garnisun, atau langsung masuk ke pintu Gelanggang di belakangku.",
 		],
 		"progress_lines": [
-			"Latih seranganmu pada 3 boneka/sasaran latih di Garnisun Kota, atau masuki Gelanggang Pertarungan Distrik Bawah.",
+			"Latih seranganmu pada 3 sasaran latih di Garnisun Kota, atau masuk langsung ke Gelanggang Pertarungan Kota Bawah.",
 		],
 		"turnin_lines": [
-			"Ha! Kuda-kuda yang mantap! Kau memang punya bakat petarung sejati.",
-			"Ambillah hadiah ujian ini — pintu Gelanggang selalu terbuka kapan pun kau ingin mengasah diri!",
+			"Kuda-kudamu lumayan rapi, tidak asal mengayun. Ketua Baskara di Balai Pemburu pun pasti menghargai disiplin seperti ini.",
+			"Ambillah upah uji ketangkasan dan satu Ramuan Besar ini. Pintu Gelanggang terbuka kapan saja kamu ingin mengasah gerak.",
 		],
+		"lore_note": "Benang Merah Balai Pemburu & Kota Bawah - Cap Pengawas Gelanggang Kota Bawah diakui langsung oleh Ketua Baskara di Balai Pemburu Tapak Senja sebagai bukti kesiapan fisik di lapangan.",
 	},
 	# --- 4 Side Quest Naratif Konflik Lokal & Penyelidikan Menuju Bab 6 ---
 	{
@@ -336,16 +349,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_joko_name",
 		"board_ids": [&"board_village", &"board_market"],
 		"offer_lines": [
-			"Angin kincir memang kencang, tapi hatiku sedang panas! Bandit pengacau merusak gandum di padang, lalu pagi tadi tahu-tahu muncul patok batas baru menggeser ladang keluargaku.",
-			"Katanya Darma, petani pendatang di sisi timur sana, dibantu utusan Serikat Dagang. Maukah kau halau 2 bandit pengacau, periksa patok batas di antara ladang kami, dan dengarkan sendiri penjelasan Darma?",
+			"Pajak gandum sudah mencekik, eh bandit pengacau malah menginjak-injak ladang di Padang Angin. Tadi pagi tahu-tahu muncul patok batas baru menggeser tepi kebun keluargaku.",
+			"Kabarnya Darma di sisi timur sana ditekan makelar Serikat Dagang. Bisa bantu halau 2 bandit pengacau, cek patok batas di antara ladang kami, lalu dengarkan sendiri cerita Darma?",
 		],
 		"progress_lines": [
-			"Halau 2 bandit pengacau di Padang Angin, periksa Patok Batas Ladang di timur kincir, lalu ajak Darma bicara agar masalah ini selesai adil.",
+			"Halau 2 bandit pengacau di Padang Angin, periksa Patok Batas Ladang di timur kincir, lalu ajak Darma bicara agar masalah ini tuntas secara adil.",
 		],
 		"turnin_lines": [
-			"Jadi Darma pun sebenarnya tertekan oleh utusan Serikat Dagang Simpang Rantau, dan ia bersedia membagi batas dengan adil?",
-			"Syukurlah... bandit pengacau juga sudah berkurang. Terima kasih sudah menengahi sebelum kami bertengkar! Bawalah upah dan roti gandum hangat dari kincir kami.",
+			"Jadi Darma juga dipaksa makelar Serikat Dagang, dan ia mau merundingkan ulang batasnya secara baik-baik?",
+			"Syukurlah kita tidak jadi ribut antarpetani. Bu Prapti di Desa Pertanian pasti lega mendengarnya. Ambillah upah dan roti gandum hangat dari kincir kami.",
 		],
+		"lore_note": "Benang Merah Pangan & Pajak - Tekanan harga dari makelar Serikat Dagang dan gangguan bandit membuat para petani Padang Angin dan Lumbung Barat nyaris beradu batas demi bertahan hidup.",
 	},
 	{
 		"id": &"sq_dapur_bawah",
@@ -360,16 +374,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_wati_name",
 		"board_ids": [&"board_city", &"board_market"],
 		"offer_lines": [
-			"Kami dengar Dapur Umum Guru Lestari di Kota Bawah mulai kehabisan tepung dan gandum sejak pengiriman dari Padang Angin sering dicegat di Jalan Raya Lama.",
-			"Satu gerobak karung gandum kami tertinggal di pos tengah Jalan Raya Lama. Tolong ambil karung pasokan itu dan antarkan langsung kepada Guru Lestari di Kota Bawah!",
+			"Kami dengar Dapur Umum Guru Lestari di Kota Bawah mulai kehabisan tepung sejak gerobak pangan dari Padang Angin dan Desa Pertanian sering dicegat di Jalan Raya Lama.",
+			"Satu gerobak karung gandum kami tertinggal di pos tengah Jalan Raya Lama. Tolong ambil karung itu dan antarkan langsung ke Guru Lestari di Kota Bawah.",
 		],
 		"progress_lines": [
-			"Periksa karung pasokan Desa Kincir di tengah Jalan Raya Lama (dekat persinggahan kusir), lalu serahkan kepada Guru Lestari di Kota Bawah.",
+			"Ambil karung pasokan Padang Angin di tengah Jalan Raya Lama dekat persinggahan kusir, lalu serahkan pada Guru Lestari di Kota Bawah.",
 		],
 		"turnin_lines": [
-			"Pasokan gandumnya benar-benar sampai ke tangan Guru Lestari? Syukurlah warga Kota Bawah tidak kelaparan malam ini!",
-			"Ini upah perjalanan dan bekal dari Desa Kincir — semoga Jalan Raya Lama segera kembali aman.",
+			"Karung gandumnya benar-benar sampai ke tangan Guru Lestari? Syukurlah warga Kota Bawah bisa makan hangat malam ini.",
+			"Ini upah jalan dan bekal dari petani Padang Angin. Semoga ronda Kapten Bratasena bisa membuat Jalan Raya Lama tenang kembali.",
 		],
+		"lore_note": "Benang Merah Pangan & Pajak - Di tengah penimbunan gudang pasar dan tarikan ransum istana, Dapur Umum Guru Lestari di Kota Bawah bertahan dari kiriman petani Padang Angin dan Desa Pertanian.",
 	},
 	{
 		"id": &"sq_air_sungai_senja",
@@ -384,16 +399,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_teguh_name",
 		"board_ids": [&"board_village", &"board_dewan"],
 		"offer_lines": [
-			"Coba perhatikan arus Sungai Senja akhir-akhir ini... airnya keruh berbau getah gelap dari arah Rawa Senja, dan ikan-ikan menjauh sampai nelayan hilir kesulitan melaut.",
-			"Selama sihir Penyihir Morgath masih meracuni Rawa Senja, sungai ini tak akan pulih. Bila kau sanggup menumpas Morgath lalu memeriksa kejernihan air di tepian sungai sini, kabari aku!",
+			"Lihat warna arus Sungai Senja minggu ini. Airnya keruh dan berbau besi busuk dari arah Rawa Senja, sampai nelayan hilir dekat Desa Pesisir ikut mengeluh ikan pada minggir.",
+			"Selama Morgath masih meracuni Rawa Senja, sungai ini tidak akan pulih. Kalau kamu berhasil menghentikan Morgath lalu mengecek kejernihan air di tepian sini, kabari aku.",
 		],
 		"progress_lines": [
-			"Tumpas Penyihir Morgath di Rawa Senja, lalu periksa kembali kejernihan air di tepian Sungai Senja dekat jembatan tengah.",
+			"Hentikan Morgath di Rawa Senja, lalu periksa kembali kejernihan air di tepian Sungai Senja dekat jembatan tengah.",
 		],
 		"turnin_lines": [
-			"Lihat kilau airnya sekarang! Ikan-ikan kecil sudah kembali berenang ke hilir—kabar ini pasti melegakan para nelayan sampai ke muara.",
-			"Terimalah imbalan, ikan bakar segar, dan Ramuan Mana ini. Sungai Senja berutang besar padamu!",
+			"Lihat sendiri kilau airnya sekarang, ikan kecil sudah berani berenang kembali ke hilir. Nahkoda Pandu di Desa Pesisir pasti ikut lega menerima kabar ini.",
+			"Ambillah imbalan, ikan bakar hangat, dan Eter ini. Terima kasih sudah membantu menyelamatkan air sungai kami.",
 		],
+		"lore_note": "Benang Merah Ekologi - Aliran Sungai Senja menyambungkan hulu Rawa Senja dengan teluk Desa Pesisir; menghentikan racun Morgath memulihkan air sungai sekaligus tangkapan nelayan.",
 	},
 	{
 		"id": &"sq_jejak_serikat",
@@ -408,16 +424,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_bastian",
 		"board_ids": [&"board_city", &"board_market", &"board_dewan"],
 		"offer_lines": [
-			"Pelankan suaramu... sebagai Juru Lelang, aku hafal setiap peti yang masuk Pasar Lumina. Pekan ini beberapa peti berat bersegel Serikat Dagang Simpang Rantau lolos tanpa daftar pajak resmi.",
-			"Aku curiga isinya serpihan kristal dari jalur tambang timur! Periksa peti gelap di sudut timur laut pasar, konfirmasi catatan karavan ke Kapten Bratasena di Gerbang Kota, lalu laporkan ke Petugas Dewan di Balai Dewan!",
+			"Pelankan suaramu sebentar. Sebagai Juru Lelang, aku hafal tiap peti yang masuk Pasar Lumina. Pekan ini ada beberapa peti berat bersegel Serikat Dagang yang lolos tanpa catatan cukai resmi.",
+			"Aku curiga isinya serpihan kristal dari jalur timur. Tolong cek peti gelap di sudut timur laut pasar, cocokkan buku gerbang dengan Kapten Bratasena, lalu laporkan ke Petugas Dewan di Balai Dewan.",
 		],
 		"progress_lines": [
-			"Kumpulkan 3 bukti penyelundupan: periksa Peti Bersegel di sudut timur laut Pasar, tanyai Kapten Bratasena di Gerbang Kota, dan lapor ke Petugas Dewan di Distrik Permukiman.",
+			"Kumpulkan 3 bukti penyelundupan: periksa Peti Bersegel di timur laut Pasar, cocokkan catatan dengan Kapten Bratasena di Gerbang Kota, lalu lapor ke Petugas Dewan di Distrik Permukiman.",
 		],
 		"turnin_lines": [
-			"Lembah Besi ke Simpang Rantau, lalu menuju pelabuhan Teluk Karang... jadi Dewan Kota pun akhirnya mengeluarkan berkas penyelidikan resmi!",
-			"Ambillah imbalan dan serpihan kristal bukti ini. Begitu jalur timur menuju Lembah Besi terbuka, kau sudah memegang kunci untuk membongkar seluruh jaringan mereka!",
+			"Dari jalur timur masuk pasar, lalu mengarah ke pelabuhan pesisir... setidaknya Balai Dewan tidak bisa lagi pura-pura tidak melihat selisih manifes ini.",
+			"Ambillah upah dan satu serpihan kristal bukti ini. Catatan gerbang dan manifes itu akan berguna besar saat kita menelusuri siapa pemesan di ujung jalur timur.",
 		],
+		"lore_note": "Benang Merah Rantai Serpihan Kristal - Peti gelap tak terdaftar di Pasar Lumina menyingkap jalur cepat tanpa bongkar yang mengikat makelar Serikat Dagang, pos gerbang, hingga pelabuhan timur.",
 	},
 	{
 		"id": &"sq_botol_danau",
@@ -432,16 +449,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_gun_name",
 		"board_ids": [&"board_village", &"board_market"],
 		"offer_lines": [
-			"Arus Danau Cermin dan Sungai Senja kerap menghanyutkan botol kaca bersegel lilin berisi catatan tua para pengelana!",
-			"Cobalah memancing dengan tarikan tenang sampai kailmu menyangkut satu Botol Pesan Lore, lalu tunjukkan padaku.",
+			"Arus Danau Cermin dan Sungai Senja sering membawa botol kaca bersegel lilin berisi catatan tua para pengelana dan nelayan lama.",
+			"Kalau kamu memancing dengan tarikan tenang dan kailmu menyangkut satu Botol Pesan, tunjukkan padaku, ya.",
 		],
 		"progress_lines": [
-			"Lempar kail di Danau Cermin atau tepian Sungai Senja. Tarikan tepat di zona emas memperbesar peluang menemukan Botol Pesan!",
+			"Lempar kail di Danau Cermin atau tepian Sungai Senja. Tarikan tepat di zona emas memperbesar peluang mengangkat Botol Pesan.",
 		],
 		"turnin_lines": [
-			"Wah, segel lilinnya masih utuh! Catatan tua semacam ini pantas dipajang di Rak Koleksi Loteng rumahmu.",
-			"Terimalah upah kecil dan ikan bakar hangat hasil tangkapanku pagi ini!",
+			"Wah, segel lilinnya masih utuh! Catatan tua begini sayang kalau dibiarkan tenggelam, cocok dipajang di rak koleksi rumahmu.",
+			"Ini upah kecil dan sepotong ikan bakar hangat hasil tangkapanku pagi tadi.",
 		],
+		"lore_note": "Benang Merah Rahasia Segel & Sejarah - Arus Danau Cermin dan Sungai Senja kerap menghanyutkan botol bersegel lilin berisi catatan pengelana tentang perubahan cuaca dan reruntuhan tua.",
 	},
 	{
 		"id": &"sq_retakan_gua",
@@ -456,16 +474,17 @@ const QUESTS: Array[Dictionary] = [
 		"giver_npc": "npc_smith_name",
 		"board_ids": [&"board_village"],
 		"offer_lines": [
-			"Para penambang lama bercerita ada bongkah batu retak berpendar di sisi barat ruang tengah Gua Batu yang menutupi simpanan bijih tua.",
-			"Kalau kau menebas batu retak itu hingga runtuh dan memeriksa ceruk rahasianya, aku akan memberi imbalan bijih tambahan!",
+			"Penambang tua dulu pernah cerita ada bongkah batu retak berpendar di sisi barat ruang tengah Gua Batu yang menutup ceruk simpanan bijih lama.",
+			"Kalau kamu sempat menebas batu retak itu sampai terbuka dan memeriksa isinya, aku beri tambahan bijih besi untuk bengkelmu.",
 		],
 		"progress_lines": [
 			"Cari batu retak berpendar biru-emas di sisi barat ruang tengah Gua Batu, lalu tebas dua kali sampai runtuh.",
 		],
 		"turnin_lines": [
-			"Jadi kisah ceruk rahasia penambang itu benar adanya! Senjatamu benar-benar teruji membelah batu gua.",
-			"Ini upah emas dan dua bijih besi pilihan untuk kebutuhan tempamu berikutnya.",
+			"Jadi cerita ceruk penambang lama itu bukan omong kosong! Senjatamu memang kuat menembus batu tua.",
+			"Ini upah emas dan dua bijih besi pilihan untuk tempaanmu berikutnya.",
 		],
+		"lore_note": "Benang Merah Tambang Tua - Lorong samping Gua Batu menyimpan ceruk simpanan penambang zaman dulu yang tertutup runtuhan batu retak.",
 	},
 ]
 
@@ -531,6 +550,11 @@ static func get_quest(id: StringName) -> Dictionary:
 		if (q["id"] as StringName) == id:
 			return q
 	return {}
+
+
+static func lore_note_for(quest_id: StringName) -> String:
+	var q: Dictionary = get_quest(quest_id)
+	return str(q.get("lore_note", ""))
 
 
 ## Nama penanda sebelum data bos diselaraskan dengan jurnal.
@@ -740,7 +764,7 @@ static func quests_for_giver(
 		elif not is_done:
 			available_list.append(q)
 		else:
-			# Pemain sudah menyelesaikan target secara organik sebelum melapor — siap diserahkan!
+			# Pemain sudah menyelesaikan target secara organik sebelum melapor - siap diserahkan!
 			ready_list.append(q)
 	return {"ready": ready_list, "available": available_list, "active": active_list}
 
@@ -869,7 +893,7 @@ static func target_regions_for_quest(quest_id: StringName, snapshot: Dictionary 
 		&"sq_patroli_lentera":
 			return [&"kgate", &"kpasar", &"kpermukiman", &"kbawah"]
 		&"sq_ikan_pasar":
-			return [&"lake", &"river"]
+			return [&"lake", &"river", &"desa_pesisir"]
 		&"sq_jejak_prasasti":
 			var fl: Dictionary = snapshot.get("flags", {}) as Dictionary
 			var r_targets: Array[StringName] = []

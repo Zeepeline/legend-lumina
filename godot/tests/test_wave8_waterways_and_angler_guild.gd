@@ -76,7 +76,7 @@ func _process(_d: float) -> bool:
 
 	# 3. Asersi ukuran koleksi statis tetap utuh
 	_assert(StoryDatabase.STAGES.size() == 19 and StoryDatabase.LORE_ENTRIES.size() == 11, "StoryDatabase STAGES (19) & LORE_ENTRIES (11) untouched")
-	_assert(AnglerDatabase.SPECIES.size() == 6 and RegionCodexDatabase.ENTRIES.size() == 16, "AnglerDatabase (6) & RegionCodexDatabase (16) untouched")
+	_assert(AnglerDatabase.SPECIES.size() == 7 and RegionCodexDatabase.ENTRIES.size() == 16, "AnglerDatabase (7) & RegionCodexDatabase (16) untouched")
 
 	# 4. Uji pemasangan idempoten WaterwaysBiomeKitSpawner & 0 petak air di lake, river, swamp, road
 	for r_pair: Array in [

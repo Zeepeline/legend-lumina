@@ -1,9 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://ui/world_map.gd" id="1_wmap"]
 [ext_resource type="Script" path="res://ui/world_map_canvas.gd" id="2_canvas"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/seal_close.png" id="3_seal"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ivory_btn_close.png" id="3_seal"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_holy.png" id="4_holy"]
+
+[sub_resource type="StyleBoxEmpty" id="Empty"]
 
 [node name="WorldMapMenu" type="Control"]
 process_mode = 3
@@ -25,7 +27,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.08, 0.06, 0.11, 0.58)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -35,35 +37,71 @@ grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(448, 232)
+theme_override_styles/panel = SubResource("Empty")
 layout_mode = 2
 
 [node name="Margin" type="MarginContainer" parent="Center/Panel"]
 layout_mode = 2
-theme_override_constants/margin_left = 1
-theme_override_constants/margin_top = 3
-theme_override_constants/margin_right = 1
-theme_override_constants/margin_bottom = 1
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
 
-[node name="VBox" type="VBoxContainer" parent="Center/Panel/Margin"]
+[node name="VBox" type="Control" parent="Center/Panel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 3
+mouse_filter = 2
+
+[node name="MapCanvas" type="Control" parent="Center/Panel/Margin/VBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_canvas")
+
+[node name="MapBorder" type="ReferenceRect" parent="Center/Panel/Margin/VBox/MapCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+border_color = Color(0.137, 0.11, 0.102, 0.96)
+editor_only = false
+
+[node name="ToolbarPaper" type="PanelContainer" parent="Center/Panel/Margin/VBox"]
+layout_mode = 1
+anchor_right = 1.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_type_variation = &"GrimoireDarkPanel"
+
+[node name="FooterPaper" type="PanelContainer" parent="Center/Panel/Margin/VBox"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -54.0
+mouse_filter = 2
+theme_type_variation = &"GrimoireDarkPanel"
 
 [node name="Header" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
-layout_mode = 2
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 122.0
+offset_top = 3.0
+offset_right = -4.0
+offset_bottom = 21.0
 theme_override_constants/separation = 2
 
-[node name="ExploreLabel" type="Label" parent="Center/Panel/Margin/VBox/Header"]
-unique_name_in_owner = true
+[node name="Spacer" type="Control" parent="Center/Panel/Margin/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
-text = "Wilayah 1/14 · Seret/Zoom"
-vertical_alignment = 1
-clip_text = true
-text_overrun_behavior = 3
 
 [node name="PoiToggleBtn" type="Button" parent="Center/Panel/Margin/VBox/Header"]
+visible = false
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 17)
 layout_mode = 2
@@ -71,6 +109,7 @@ focus_mode = 0
 text = "POI: On"
 
 [node name="NpcToggleBtn" type="Button" parent="Center/Panel/Margin/VBox/Header"]
+visible = false
 unique_name_in_owner = true
 custom_minimum_size = Vector2(46, 17)
 layout_mode = 2
@@ -78,6 +117,7 @@ focus_mode = 0
 text = "NPC: On"
 
 [node name="PinBtn" type="Button" parent="Center/Panel/Margin/VBox/Header"]
+visible = false
 unique_name_in_owner = true
 custom_minimum_size = Vector2(54, 17)
 layout_mode = 2
@@ -85,6 +125,7 @@ focus_mode = 0
 text = "Pin"
 
 [node name="FocusBtn" type="Button" parent="Center/Panel/Margin/VBox/Header"]
+visible = false
 unique_name_in_owner = true
 custom_minimum_size = Vector2(42, 17)
 layout_mode = 2
@@ -92,6 +133,7 @@ focus_mode = 0
 text = "• Pahlawan"
 
 [node name="FitBtn" type="Button" parent="Center/Panel/Margin/VBox/Header"]
+visible = false
 unique_name_in_owner = true
 custom_minimum_size = Vector2(36, 17)
 layout_mode = 2
@@ -112,29 +154,32 @@ layout_mode = 2
 focus_mode = 0
 text = "+"
 
-[node name="MapCanvas" type="Control" parent="Center/Panel/Margin/VBox"]
-custom_minimum_size = Vector2(416, 134)
+[node name="MapButton" type="Button" parent="Center/Panel/Margin/VBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 18)
 layout_mode = 2
-size_flags_vertical = 3
-script = ExtResource("2_canvas")
-
-[node name="MapBorder" type="ReferenceRect" parent="Center/Panel/Margin/VBox/MapCanvas"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-border_color = Color(0.137, 0.11, 0.102, 0.96)
-editor_only = false
+focus_mode = 0
+text = "Peta"
 
 [node name="LegendRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 11)
-layout_mode = 2
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_right = -4.0
+offset_top = -51.0
+offset_bottom = -39.0
 theme_override_constants/separation = 8
 alignment = 1
+
+[node name="ExploreLabel" type="Label" parent="Center/Panel/Margin/VBox/LegendRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.9, 0.82, 1)
+vertical_alignment = 1
 
 [node name="ItemArka" type="HBoxContainer" parent="Center/Panel/Margin/VBox/LegendRow"]
 layout_mode = 2
@@ -159,7 +204,7 @@ color = Color(0.25, 0.95, 1, 1)
 
 [node name="Lbl" type="Label" parent="Center/Panel/Margin/VBox/LegendRow/ItemArka"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
+theme_override_colors/font_color = Color(0.94, 0.9, 0.82, 1)
 text = "Pahlawan"
 
 [node name="ItemMisi" type="HBoxContainer" parent="Center/Panel/Margin/VBox/LegendRow"]
@@ -185,7 +230,7 @@ color = Color(1, 0.84, 0.2, 1)
 
 [node name="Lbl" type="Label" parent="Center/Panel/Margin/VBox/LegendRow/ItemMisi"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
+theme_override_colors/font_color = Color(0.94, 0.9, 0.82, 1)
 text = "Misi"
 
 [node name="ItemNpc" type="HBoxContainer" parent="Center/Panel/Margin/VBox/LegendRow"]
@@ -211,7 +256,7 @@ color = Color(0.96, 0.78, 0.42, 1)
 
 [node name="Lbl" type="Label" parent="Center/Panel/Margin/VBox/LegendRow/ItemNpc"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
+theme_override_colors/font_color = Color(0.94, 0.9, 0.82, 1)
 text = "NPC"
 
 [node name="ItemPin" type="HBoxContainer" parent="Center/Panel/Margin/VBox/LegendRow"]
@@ -237,7 +282,7 @@ color = Color(0.96, 0.32, 0.26, 1)
 
 [node name="Lbl" type="Label" parent="Center/Panel/Margin/VBox/LegendRow/ItemPin"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
+theme_override_colors/font_color = Color(0.94, 0.9, 0.82, 1)
 text = "Pin"
 
 [node name="ItemAltar" type="HBoxContainer" parent="Center/Panel/Margin/VBox/LegendRow"]
@@ -263,11 +308,18 @@ color = Color(0.52, 0.96, 1, 1)
 
 [node name="Lbl" type="Label" parent="Center/Panel/Margin/VBox/LegendRow/ItemAltar"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
+theme_override_colors/font_color = Color(0.94, 0.9, 0.82, 1)
 text = "Altar"
 
 [node name="Footer" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
-layout_mode = 2
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_right = -4.0
+offset_top = -37.0
+offset_bottom = -2.0
 theme_override_constants/separation = 5
 
 [node name="InfoCard" type="PanelContainer" parent="Center/Panel/Margin/VBox/Footer"]
@@ -291,6 +343,7 @@ max_lines_visible = 2
 text_overrun_behavior = 3
 
 [node name="TeleportBtn" type="Button" parent="Center/Panel/Margin/VBox/Footer"]
+visible = false
 unique_name_in_owner = true
 custom_minimum_size = Vector2(76, 28)
 layout_mode = 2
@@ -303,15 +356,10 @@ icon = ExtResource("4_holy")
 [node name="TitlePlate" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -216.0
-offset_top = -126.0
-offset_right = -78.0
-offset_bottom = -107.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 118.0
+offset_bottom = 22.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"PlankPanel"
@@ -326,17 +374,15 @@ clip_text = true
 text_overrun_behavior = 3
 
 [node name="CloseBtn" type="TextureButton" parent="."]
+visible = false
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = 207.0
-offset_top = -125.0
-offset_right = 227.0
-offset_bottom = -105.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -23.0
+offset_top = 2.0
+offset_right = -3.0
+offset_bottom = 22.0
 grow_horizontal = 2
 grow_vertical = 2
 focus_mode = 0

@@ -1,23 +1,59 @@
 ~ start
-Sekar: Hai! Hai! Kamu petualang, kan? Pedangnya boleh kupegang?
-- Kamu suka apa?
-	Sekar: Aku suka nonton Pak Besi menempa. Percikan apinya keren!
+if GameState.story_stage >= 17
+	Sekar: Kakak! Kakak sudah sampai ke Kota Lumina yang lenteranya seribu itu, ya? Ceritain dong, jalannya selebar lapangan desa nggak?
+elif GameState.story_stage >= 9
+	Sekar: Kakak... kemarin waktu hujan badai dan ribut-ribut di alun-alun, Ibu nyuruh aku sembunyi di bawah meja. Kata Ibu, kakak sama penjaga desa ikut menahan para perampok itu. Terima kasih ya, Kak...
+else
+	Sekar: Hai! Hai! Kamu pengelana yang baru tinggal di desa ini, kan? Senjatanya boleh kulihat sebentar? Janji cuma lihat, nggak kupegang ujungnya!
+- Kamu biasanya suka melakukan apa di desa?
+	Sekar: Aku paling suka nonton Pak Besi menempa dari pinggir bengkel. Percikan apinya terang banget, kayak kunang-kunang warna jingga yang loncat dari bara!
+	Sekar: Kata Pak Besi, dulu dia punya teman sejalur tempa di Gerbang Kota Lumina sana, namanya Bang Lingga. Katanya di kota malah ada pedang yang lebih tinggi dari badanku!
 	=> more
-- Besar nanti mau jadi apa?
-	Sekar: Pandai besi. Atau petualang. Atau dua-duanya!
+- Besar nanti kamu mau jadi apa, Sekar?
+	Sekar: Pandai besi yang bikin pedang super kuat! Atau petualang yang jalan sampai Danau Cermin dan Padang Angin kayak Pemburu Raka. Hmm... boleh nggak kalau jadi dua-duanya?
 	=> more
+- Kamu lihat hal aneh di sekitar desa akhir-akhir ini?
+	if GameState.story_stage >= 12
+		Sekar: Kata kakak-kakak yang main dekat kebun, burung-burung di tepi hutan selatan mulai berkicau lagi sejak banditnya pergi. Tapi kalau malam, cahaya Pohon Induk rasanya agak pelan kedipnya, kayak lagi ngantuk.
+	else
+		Sekar: Kemarin aku ikut Ibu memetik sayur dekat pagar selatan. Aneh banget, biasanya burung di tepi Hutan Lumina ramai berkicau, tapi beberapa hari ini sepi sekali. Malah ada jejak sepatu bot besar di tanah basah dekat semak.
+	=> more
+- Kamu dengar kabar apa dari kakak-kakak dan ibu-ibu akhir-akhir ini? [if GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) /]
+	=> dampak_pilihan
 - Aku pergi dulu, ya.
-	Sekar: Yaaah... Tapi kata Ibu, kalau hujan harus cepat pulang. Jadi aku juga pulang!
+	Sekar: Yaaah... Tapi kata Ibu, kalau awan mulai gelap atau hujan turun harus cepat pulang. Jadi nanti aku juga pulang!
 	=> END
 
 ~ more
-Sekar: Ngobrol lagi, yuk!
-- Kamu suka apa?
-	Sekar: Aku suka nonton Pak Besi menempa. Percikan apinya keren!
+Sekar: Ngobrol lagi, yuk! Aku masih penasaran soal jalanan di luar desa!
+- Kamu biasanya suka melakukan apa di desa?
+	Sekar: Aku paling suka nonton Pak Besi menempa dari pinggir bengkel. Percikan apinya terang banget, kayak kunang-kunang warna jingga yang loncat dari bara!
+	Sekar: Kata Pak Besi, dulu dia punya teman sejalur tempa di Gerbang Kota Lumina sana, namanya Bang Lingga. Katanya di kota malah ada pedang yang lebih tinggi dari badanku!
 	=> more
-- Besar nanti mau jadi apa?
-	Sekar: Pandai besi. Atau petualang. Atau dua-duanya!
+- Besar nanti kamu mau jadi apa, Sekar?
+	Sekar: Pandai besi yang bikin pedang super kuat! Atau petualang yang jalan sampai Danau Cermin dan Padang Angin kayak Pemburu Raka. Hmm... boleh nggak kalau jadi dua-duanya?
 	=> more
+- Kamu lihat hal aneh di sekitar desa akhir-akhir ini?
+	if GameState.story_stage >= 12
+		Sekar: Kata kakak-kakak yang main dekat kebun, burung-burung di tepi hutan selatan mulai berkicau lagi sejak banditnya pergi. Tapi kalau malam, cahaya Pohon Induk rasanya agak pelan kedipnya, kayak lagi ngantuk.
+	else
+		Sekar: Kemarin aku ikut Ibu memetik sayur dekat pagar selatan. Aneh banget, biasanya burung di tepi Hutan Lumina ramai berkicau, tapi beberapa hari ini sepi sekali. Malah ada jejak sepatu bot besar di tanah basah dekat semak.
+	=> more
+- Kamu dengar kabar apa dari kakak-kakak dan ibu-ibu akhir-akhir ini? [if GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) /]
+	=> dampak_pilihan
 - Aku pergi dulu, ya.
-	Sekar: Yaaah... Tapi kata Ibu, kalau hujan harus cepat pulang. Jadi aku juga pulang!
+	Sekar: Yaaah... Tapi kata Ibu, kalau awan mulai gelap atau hujan turun harus cepat pulang. Jadi nanti aku juga pulang!
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Sekar: Ibu bilang ada gandum yang dikirim langsung ke Kota Bawah buat anak-anak di sana. Kalau begitu aku mau berbagi roti juga, biar mereka tidak lapar.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Sekar: Harga tepung tidak naik-naik lagi, jadi Ibu tidak sering mengeluh di dapur. Roti jadi tetap enak.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Sekar: Bunga lentera di dekat pagar mekar lagi waktu senja, cantik sekali! Kata Nimas, lerengnya sedang sembuh.
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Sekar: Kata orang dewasa, gerobak malam yang aneh sudah tidak lewat. Aku tidak takut lagi jalan di dekat hutan sama teman-teman.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Sekar: Kakak-kakak di desa tidak jadi dibawa pergi jadi prajurit. Aku senang, karena nanti siapa yang ajarin aku melempar batu ke sungai?
+=> more

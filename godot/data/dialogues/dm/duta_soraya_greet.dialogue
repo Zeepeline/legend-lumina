@@ -1,0 +1,62 @@
+~ start
+if GameState.story_stage >= 18
+	Duta Soraya: Salam hangat dari seberang laut. Kudengar kamu baru membuka catatan lama di Akademi soal jalur kristal timur. Jangan menatapku seperti melihat pencuri pelita dulu; duduklah dan dengarkan sisi cerita dari pantai yang sudah gelap.
+else
+	Duta Soraya: Salam hangat dari seberang laut. Di ibu kota kalian, senja masih begitu terang oleh lentera. Aku selalu berhenti sebentar di taman ini hanya untuk mengingat seperti apa rupa langit yang tidak ditelan kabut.
+- Mengapa Benua Timur memborong serpihan kristal Lumina?
+	Duta Soraya: Kalian belum pernah melihat kota pelabuhan yang lautnya gelap selama tiga musim. Saat mercusuar kami meredup satu per satu, kabut dan makhluk pesisir langsung merayap mendekati dermaga.
+	Duta Soraya: Jika rumahmu padam di seberang lautan dan tetanggamu menawarkan sumbu pelita dengan harga tinggi, apakah kamu berhenti berdebat dulu, atau langsung membelinya sebelum keluargamu tenggelam dalam gelap?
+	=> more
+- Bagaimana perdagangan kalian dengan Kota Lumina dan pesisir?
+	Duta Soraya: Kami tidak datang dengan tangan kosong. Lewat Bendahara Dananjaya dan Saudagar Prawira, kapal kami membawa baja halus, garam awet, dan obat demam untuk ditukar dengan serpihan kristal serta herba penangkal kabut dari Desa Rempah milik Nimas.
+	Duta Soraya: Para kelasi kami juga sering menepi menambal lambung di dermaga Nahkoda Pandu di Desa Pesisir. Aku tahu pelaut kalian cemas melihat warna air berubah; sejujurnya, di negeriku gejala itu dulu bermula persis seperti itu.
+	=> more
+- Apakah ada yang mau menukar catatan soal redupnya kristal?
+	Duta Soraya: Aku curiga kristal di Lumina perlahan ikut melemah. Aku sudah menitipkan salam pada Rektor Seno dan asisten mudanya, Kinanti, agar kami bisa membandingkan catatan gejala dari dua benua.
+	Duta Soraya: Ratu Wali Nirmala masih sangat berhati-hati membuka arsip istana. Kuharap beliau segera menyadari satu hal sederhana yang dipelajari semua pelaut: gelap tidak pernah berhenti di batas pantai.
+	=> more
+- Di Arsip Akademi, jejak terakhir Selene mengarah ke pelabuhan timur. [if GameState.story_stage >= 18 /]
+	Duta Soraya: ...Kamu menyebut nama itu, dan membawa kepingan lencana kuningan tua bersamamu? Pelaut-pelaut tua di pelabuhan kami masih mengingat kisah seorang Penjaga Cahaya dari barat yang singgah enam belas tahun lalu membawa lencana serupa.
+	Duta Soraya: Ia tidak datang untuk berdagang, melainkan mengukur mengapa batu cahaya di dua benua mulai melemah bersamaan. Jika Rektor Seno dan Kinanti bersedia membuka catatan itu bersama kami, mungkin untuk pertama kalinya barat dan timur tidak perlu saling berebut sumbu terakhir.
+	=> more
+- Bagaimana tanggapan Benua Timur terhadap keputusan terakhir kita? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) /]
+	=> dampak_pilihan
+- Semoga pelayaran pulang nanti aman, Duta.
+	Duta Soraya: Terima kasih, sahabat barat. Jagalah pelita yang masih menyala di benua ini; kalian tidak akan tahu betapa berharganya sebelum ia benar-benar padam.
+	=> END
+
+~ more
+Duta Soraya: Apakah ada kabar dari barat atau timur yang ingin kamu bicarakan?
+- Bagaimana tanggapan Benua Timur terhadap keputusan terakhir kita? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) /]
+	=> dampak_pilihan
+- Mengapa Benua Timur memborong serpihan kristal Lumina?
+	Duta Soraya: Kalian belum pernah melihat kota pelabuhan yang lautnya gelap selama tiga musim. Saat mercusuar kami meredup satu per satu, kabut dan makhluk pesisir langsung merayap mendekati dermaga.
+	Duta Soraya: Jika rumahmu padam di seberang lautan dan tetanggamu menawarkan sumbu pelita dengan harga tinggi, apakah kamu berhenti berdebat dulu, atau langsung membelinya sebelum keluargamu tenggelam dalam gelap?
+	=> more
+- Bagaimana perdagangan kalian dengan Kota Lumina dan pesisir?
+	Duta Soraya: Kami tidak datang dengan tangan kosong. Lewat Bendahara Dananjaya dan Saudagar Prawira, kapal kami membawa baja halus, garam awet, dan obat demam untuk ditukar dengan serpihan kristal serta herba penangkal kabut dari Desa Rempah milik Nimas.
+	Duta Soraya: Para kelasi kami juga sering menepi menambal lambung di dermaga Nahkoda Pandu di Desa Pesisir. Aku tahu pelaut kalian cemas melihat warna air berubah; sejujurnya, di negeriku gejala itu dulu bermula persis seperti itu.
+	=> more
+- Apakah ada yang mau menukar catatan soal redupnya kristal?
+	Duta Soraya: Aku curiga kristal di Lumina perlahan ikut melemah. Aku sudah menitipkan salam pada Rektor Seno dan asisten mudanya, Kinanti, agar kami bisa membandingkan catatan gejala dari dua benua.
+	Duta Soraya: Ratu Wali Nirmala masih sangat berhati-hati membuka arsip istana. Kuharap beliau segera menyadari satu hal sederhana yang dipelajari semua pelaut: gelap tidak pernah berhenti di batas pantai.
+	=> more
+- Di Arsip Akademi, jejak terakhir Selene mengarah ke pelabuhan timur. [if GameState.story_stage >= 18 /]
+	Duta Soraya: ...Kamu menyebut nama itu, dan membawa kepingan lencana kuningan tua bersamamu? Pelaut-pelaut tua di pelabuhan kami masih mengingat kisah seorang Penjaga Cahaya dari barat yang singgah enam belas tahun lalu membawa lencana serupa.
+	Duta Soraya: Ia tidak datang untuk berdagang, melainkan mengukur mengapa batu cahaya di dua benua mulai melemah bersamaan. Jika Rektor Seno dan Kinanti bersedia membuka catatan itu bersama kami, mungkin untuk pertama kalinya barat dan timur tidak perlu saling berebut sumbu terakhir.
+	=> more
+- Semoga pelayaran pulang nanti aman, Duta.
+	Duta Soraya: Terima kasih, sahabat barat. Jagalah pelita yang masih menyala di benua ini; kalian tidak akan tahu betapa berharganya sebelum ia benar-benar padam.
+	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Duta Soraya: Penutupan dermaga selatan dan penyitaan kiriman kristal adalah pukulan berat bagi pelabuhan kami yang sedang gelap, dan aku terpaksa menarik sebagian kapal baja serta obat. Meski begitu, aku tidak bisa menyalahkan pelaut kalian yang memilih menyelamatkan laut dan lerengnya sendiri terlebih dulu.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Duta Soraya: Aku menepati janjiku: kayu perbaikan perahu, obat demam untuk Perawat Kenanga, serta salinan penuh manifes pelayaran Benua Timur sudah kuserahkan. Untuk pertama kalinya, barat dan timur menaruh angka yang sama di atas meja tanpa saling menyembunyikan luka.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Duta Soraya: Publikasi terbuka buku data tandingan Kinanti dan Pangeran Cakra memang memicu riuh singkat di Istana maupun pasar. Namun di negeriku, keterlambatan mengumumkan gejala gelap itulah yang dulu membuat semua orang tidak siap; kalian memilih jalan yang berani.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Duta Soraya: Protokol terkendali bersama Rektor Seno dan Ratu Wali Nirmala membuat pertukaran catatan teknis kedua benua berjalan mulus tanpa gangguan kepanikan. Aku hanya berharap temuan gabungan ini segera dibagikan sebelum kabut datang lebih cepat dari jadwal sidang.
+=> more

@@ -1,0 +1,282 @@
+{
+  "nama": "Gumpal Pasir",
+  "sha256_png": "ce44d430347239906cfc63d1afa3bfc5d13e9301cca64b837bb6d72d8b7b394b",
+  "ukuran": [
+    96,
+    144
+  ],
+  "sel": [
+    24,
+    24
+  ],
+  "palet": {
+    "outline": "#6b5038",
+    "shadow": "#b68a52",
+    "mid": "#d9b57b",
+    "light": "#eed49c",
+    "highlight": "#fff0c5",
+    "eye": "#302a25"
+  },
+  "animasi": [
+    {
+      "nama": "idle",
+      "baris": 0,
+      "frame": 4,
+      "fps": 5
+    },
+    {
+      "nama": "move",
+      "baris": 1,
+      "frame": 4,
+      "fps": 7
+    },
+    {
+      "nama": "wind",
+      "baris": 2,
+      "frame": 4,
+      "fps": 7
+    },
+    {
+      "nama": "atk",
+      "baris": 3,
+      "frame": 4,
+      "fps": 11
+    },
+    {
+      "nama": "hurt",
+      "baris": 4,
+      "frame": 2,
+      "fps": 10
+    },
+    {
+      "nama": "alert",
+      "baris": 5,
+      "frame": 4,
+      "fps": 8
+    }
+  ],
+  "poses": [
+    {
+      "row": 0,
+      "col": 0,
+      "bounds": [
+        2,
+        7,
+        20,
+        21
+      ]
+    },
+    {
+      "row": 0,
+      "col": 1,
+      "bounds": [
+        2,
+        8,
+        20,
+        21
+      ]
+    },
+    {
+      "row": 0,
+      "col": 2,
+      "bounds": [
+        1,
+        8,
+        20,
+        21
+      ]
+    },
+    {
+      "row": 0,
+      "col": 3,
+      "bounds": [
+        2,
+        8,
+        20,
+        21
+      ]
+    },
+    {
+      "row": 1,
+      "col": 0,
+      "bounds": [
+        1,
+        9,
+        21,
+        21
+      ]
+    },
+    {
+      "row": 1,
+      "col": 1,
+      "bounds": [
+        3,
+        4,
+        20,
+        18
+      ]
+    },
+    {
+      "row": 1,
+      "col": 2,
+      "bounds": [
+        2,
+        3,
+        20,
+        17
+      ]
+    },
+    {
+      "row": 1,
+      "col": 3,
+      "bounds": [
+        1,
+        10,
+        21,
+        21
+      ]
+    },
+    {
+      "row": 2,
+      "col": 0,
+      "bounds": [
+        2,
+        8,
+        20,
+        21
+      ]
+    },
+    {
+      "row": 2,
+      "col": 1,
+      "bounds": [
+        1,
+        9,
+        21,
+        21
+      ]
+    },
+    {
+      "row": 2,
+      "col": 2,
+      "bounds": [
+        1,
+        11,
+        21,
+        21
+      ]
+    },
+    {
+      "row": 2,
+      "col": 3,
+      "bounds": [
+        1,
+        11,
+        21,
+        21
+      ]
+    },
+    {
+      "row": 3,
+      "col": 0,
+      "bounds": [
+        3,
+        2,
+        20,
+        17
+      ]
+    },
+    {
+      "row": 3,
+      "col": 1,
+      "bounds": [
+        2,
+        2,
+        20,
+        16
+      ]
+    },
+    {
+      "row": 3,
+      "col": 2,
+      "bounds": [
+        1,
+        11,
+        21,
+        21
+      ]
+    },
+    {
+      "row": 3,
+      "col": 3,
+      "bounds": [
+        2,
+        8,
+        20,
+        21
+      ]
+    },
+    {
+      "row": 4,
+      "col": 0,
+      "bounds": [
+        1,
+        9,
+        21,
+        21
+      ]
+    },
+    {
+      "row": 4,
+      "col": 1,
+      "bounds": [
+        2,
+        7,
+        20,
+        21
+      ]
+    },
+    {
+      "row": 5,
+      "col": 0,
+      "bounds": [
+        2,
+        7,
+        20,
+        21
+      ]
+    },
+    {
+      "row": 5,
+      "col": 1,
+      "bounds": [
+        2,
+        6,
+        20,
+        21
+      ]
+    },
+    {
+      "row": 5,
+      "col": 2,
+      "bounds": [
+        2,
+        7,
+        20,
+        21
+      ]
+    },
+    {
+      "row": 5,
+      "col": 3,
+      "bounds": [
+        2,
+        7,
+        20,
+        21
+      ]
+    }
+  ],
+  "desain": "Konsep builtin imagegen, aset produksi digambar langsung Aseprite MCP pada grid1px dengan6warna, alpha0/255; tanpa resize/rotasi sprite.",
+  "prompt": "Gumpal pasir krem sederhana, dua mata gelap, satu tonjolan dune ke kanan, tanpa anggota tubuh/aksesori, kamera ortogonal elevasi50°, palet pasir terbatas, transparan."
+}

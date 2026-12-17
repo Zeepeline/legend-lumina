@@ -1,0 +1,277 @@
+{
+  "nama": "Tetes Air",
+  "ukuran": [
+    96,
+    144
+  ],
+  "sel": [
+    24,
+    24
+  ],
+  "skala_runtime": 1,
+  "palet": {
+    "outline": "#36565f",
+    "shadow": "#3d839b",
+    "mid": "#64afc3",
+    "light": "#93d5da",
+    "highlight": "#d4eee5",
+    "eye": "#283d46"
+  },
+  "poses": [
+    {
+      "row": 0,
+      "col": 0,
+      "bounds": [
+        4,
+        3,
+        18,
+        21
+      ]
+    },
+    {
+      "row": 0,
+      "col": 1,
+      "bounds": [
+        4,
+        4,
+        18,
+        21
+      ]
+    },
+    {
+      "row": 0,
+      "col": 2,
+      "bounds": [
+        4,
+        4,
+        18,
+        21
+      ]
+    },
+    {
+      "row": 0,
+      "col": 3,
+      "bounds": [
+        4,
+        4,
+        18,
+        21
+      ]
+    },
+    {
+      "row": 1,
+      "col": 0,
+      "bounds": [
+        3,
+        7,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 1,
+      "col": 1,
+      "bounds": [
+        5,
+        2,
+        17,
+        20
+      ]
+    },
+    {
+      "row": 1,
+      "col": 2,
+      "bounds": [
+        4,
+        2,
+        18,
+        20
+      ]
+    },
+    {
+      "row": 1,
+      "col": 3,
+      "bounds": [
+        3,
+        6,
+        18,
+        21
+      ]
+    },
+    {
+      "row": 2,
+      "col": 0,
+      "bounds": [
+        4,
+        4,
+        18,
+        21
+      ]
+    },
+    {
+      "row": 2,
+      "col": 1,
+      "bounds": [
+        3,
+        6,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 2,
+      "col": 2,
+      "bounds": [
+        3,
+        8,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 2,
+      "col": 3,
+      "bounds": [
+        2,
+        9,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 3,
+      "col": 0,
+      "bounds": [
+        5,
+        1,
+        17,
+        17
+      ]
+    },
+    {
+      "row": 3,
+      "col": 1,
+      "bounds": [
+        4,
+        1,
+        18,
+        17
+      ]
+    },
+    {
+      "row": 3,
+      "col": 2,
+      "bounds": [
+        3,
+        9,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 3,
+      "col": 3,
+      "bounds": [
+        4,
+        5,
+        18,
+        21
+      ]
+    },
+    {
+      "row": 4,
+      "col": 0,
+      "bounds": [
+        3,
+        7,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 4,
+      "col": 1,
+      "bounds": [
+        4,
+        3,
+        18,
+        21
+      ]
+    },
+    {
+      "row": 5,
+      "col": 0,
+      "bounds": [
+        4,
+        3,
+        18,
+        21
+      ]
+    },
+    {
+      "row": 5,
+      "col": 1,
+      "bounds": [
+        4,
+        3,
+        18,
+        21
+      ]
+    },
+    {
+      "row": 5,
+      "col": 2,
+      "bounds": [
+        4,
+        3,
+        18,
+        21
+      ]
+    },
+    {
+      "row": 5,
+      "col": 3,
+      "bounds": [
+        4,
+        3,
+        18,
+        21
+      ]
+    }
+  ],
+  "animasi": [
+    [
+      "idle",
+      4,
+      5
+    ],
+    [
+      "move",
+      4,
+      7
+    ],
+    [
+      "wind",
+      4,
+      7
+    ],
+    [
+      "atk",
+      4,
+      11
+    ],
+    [
+      "hurt",
+      2,
+      10
+    ],
+    [
+      "alert",
+      4,
+      8
+    ]
+  ],
+  "sha256_png": "fca60a58c8fd8304ebbc5016d51f1e30eb76c4603885b2f3458ad792fae2bb6c",
+  "konsep": "Builtin imagegen; produksi langsung Aseprite MCP, piksel asli tanpa resize.",
+  "prompt": "A tiny original pixel art RPG enemy 'Tetes Air': one simple plump blue water droplet with two small dark oval eyes, no mouth, limbs, accessories or shadow. A single short pointed curved tip at top, round broad lower body, cyan blue midtone, dark muted teal outline, pale aqua upper highlight, six flat colors maximum. Cute and simple like a slime; silhouette must be a water droplet, not a flame or sphere. Orthographic top-down game camera 50 degree elevation. Transparent background. Logical 24x24 pixel canvas, character about 16px wide by 18px tall, enlarged nearest neighbor hard square pixels, no antialiasing, gradients, texture, dithering or mixed pixel sizes. One centered idle pose, no text. Design reference for a native Aseprite sprite sheet."
+}

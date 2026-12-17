@@ -1,23 +1,63 @@
 ~ start
-Pedagang Kota: Mampir, mampir! Baunya sudah sampai, kan? Itu ikan bakar, masih hangat.
-- Jual apa saja?
-	Pedagang Kota: Distrik Pasar menjual ramuan, ikan bakar, sampai pecahan kristal langka.
+if GameState.story_stage >= 18
+	Pedagang Kota: Mampir, mampir! Pasar hari ini ramai bisik-bisik soal bocornya catatan Arsip Akademi dan peti kristal Serikat Dagang. Sambil ikut menyimak kabar kota, cicipi dulu ikan bakar hangat dari Desa Pesisir!
+elif GameState.story_stage >= 17
+	Pedagang Kota: Mampir, mampir! Lentera pasar semalam sempat berkedip redup dan cukai lapak naik lagi, tapi tungku ikan bakarku tetap mengepul hangat buat pelancong dari selatan!
+elif GameState.story_stage >= 14
+	Pedagang Kota: Mampir, mampir! Syukurlah kiriman Kakap Teluk dari Nahkoda Pandu di Desa Pesisir mulai segar lagi sejak air dari selatan jernih. Baunya sampai sini, kan?
+else
+	Pedagang Kota: Mampir, mampir! Ikan bakarnya masih hangat, meski stok dari pesisir lagi agak seret minggu ini.
+- Jual apa saja di lapakmu?
+	Pedagang Kota: Distrik Pasar menyediakan ramuan perjalanan, ikan bakar, bumbu dapur, sampai pecahan kristal yang masih bisa dipakai rakyat biasa.
+	if GameState.story_stage >= 18
+		Pedagang Kota: Sekarang baru ketahuan kenapa tepung dari Desa Pertanian tertahan dan rempah Nimas makin langka. Gudang besar Serikat sibuk menyisihkan gerobak buat peti kristal, sementara rakyat biasa disuruh menanggung harga pangan dan lampu jalan yang meredup!
+	else
+		Pedagang Kota: Cuma terus terang, pasokan tepung dari Desa Pertanian sering tertahan di gudang besar Serikat Dagang, dan rempah murni dari Nimas makin susah didapat. Jadi harga agak naik sedikit, jangan marah ke pedagang kecil seperti aku, ya.
 	=> more
-- Boleh menawar?
-	Pedagang Kota: Tawar boleh, asal senyum. Pedagang di sini lemah sama senyum.
+- Boleh menawar harganya?
+	Pedagang Kota: Tawar boleh, asal senyum dan tidak bawa-bawa surat pajak Balai Dewan. Cukai lapak bulan ini sudah bikin kepalaku pusing, jadi setidaknya obrolan ramah bikin dagang tetap enak.
+	Pedagang Kota: Kalau mau belanja hemat, mampirlah saat Hari Pasar pekanan! Di hari itu harga beli di lapak turun lima belas persen, ongkos kereta kafilah separuh harga, dan hadiah komisi di papan Balai naik seperempat.
 	=> more
-- Nanti aku kembali.
-	Pedagang Kota: Kutunggu! Kusisihkan yang paling gemuk.
+- Bagaimana pasar dan dagangan setelah kabar-kabar terakhir? [if GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Nanti aku kembali lagi.
+	Pedagang Kota: Kutunggu! Kusisihkan ikan yang paling gemuk buat bekalmu.
 	=> END
 
 ~ more
 Pedagang Kota: Ada lagi? Ikannya keburu dingin, lho.
-- Jual apa saja?
-	Pedagang Kota: Distrik Pasar menjual ramuan, ikan bakar, sampai pecahan kristal langka.
+- Jual apa saja di lapakmu?
+	Pedagang Kota: Distrik Pasar menyediakan ramuan perjalanan, ikan bakar, bumbu dapur, sampai pecahan kristal yang masih bisa dipakai rakyat biasa.
+	if GameState.story_stage >= 18
+		Pedagang Kota: Sekarang baru ketahuan kenapa tepung dari Desa Pertanian tertahan dan rempah Nimas makin langka. Gudang besar Serikat sibuk menyisihkan gerobak buat peti kristal, sementara rakyat biasa disuruh menanggung harga pangan dan lampu jalan yang meredup!
+	else
+		Pedagang Kota: Cuma terus terang, pasokan tepung dari Desa Pertanian sering tertahan di gudang besar Serikat Dagang, dan rempah murni dari Nimas makin susah didapat. Jadi harga agak naik sedikit, jangan marah ke pedagang kecil seperti aku, ya.
 	=> more
-- Boleh menawar?
-	Pedagang Kota: Tawar boleh, asal senyum. Pedagang di sini lemah sama senyum.
+- Boleh menawar harganya?
+	Pedagang Kota: Tawar boleh, asal senyum dan tidak bawa-bawa surat pajak Balai Dewan. Cukai lapak bulan ini sudah bikin kepalaku pusing, jadi setidaknya obrolan ramah bikin dagang tetap enak.
+	Pedagang Kota: Kalau mau belanja hemat, mampirlah saat Hari Pasar pekanan! Di hari itu harga beli di lapak turun lima belas persen, ongkos kereta kafilah separuh harga, dan hadiah komisi di papan Balai naik seperempat.
 	=> more
-- Nanti aku kembali.
-	Pedagang Kota: Kutunggu! Kusisihkan yang paling gemuk.
+- Bagaimana pasar dan dagangan setelah kabar-kabar terakhir? [if GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Nanti aku kembali lagi.
+	Pedagang Kota: Kutunggu! Kusisihkan ikan yang paling gemuk buat bekalmu.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Pedagang Kota: Harga tepung tenang sejak kuota kompromi, jadi pembeli tidak lagi berebut. Tapi pemasok desa masih mengeluh margin mereka tipis.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Pedagang Kota: Ikan pesisir dan herba desa kembali melimpah, tapi harga botol kaca dan barang timur naik gara-gara makelar membalas. Dagangan segar bagus, perkakas jadi mahal.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Pedagang Kota: Terbukanya catatan gudang Serikat membuat pungutan pasar melonggar jadi lima persen, dan stok pangan yang sempat ditahan keluar ke lapak. Ikanku jadi lebih cepat laku.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Pedagang Kota: Subsidi tepung cair dan harga tidak melonjak. Pedagang lega, walau kuli gudang membicarakan peti tertutup yang hilang dari catatan.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Pedagang Kota: Serikat sempat menahan talangan sejak peti kuningan dibongkar di gerbang. Pedagang besar jadi pelit kredit, tapi pedagang kecil seperti aku bayar tunai saja.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Pedagang Kota: Sempat ada yang memborong garam dan minyak lampu setelah buku data Akademi terbuka. Sekarang pembeli sudah tenang, lapakku kembali ramai biasa.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Pedagang Kota: Kusir dari lima desa yang mampir ke lapakku senang iuran koperasi Balai Tapak Senja menjaga barang dagangan mereka aman dari monster di jalan desa. Cuma tukang besi di sebelah bilang pesanan paku dari Balai sedang sangat dihemat.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Pedagang Kota: Sejak Balai Tapak Senja meneken Piagam Garnisun, pembeli dari kalangan pemburu di Pasar Raya jadi lebih sering mampir jajan ikan bakar karena gaji mereka lancar. Hanya saja, kiriman dari desa terpencil kadang sedikit telat karena jadwal kawal Balai banyak terserap ke perbatasan.
+=> more

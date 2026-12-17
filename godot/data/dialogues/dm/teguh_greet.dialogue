@@ -1,23 +1,77 @@
 ~ start
-Pak Teguh: Sst, jangan berisik. Ikannya baru mau makan umpan.
-- Sungai ini dari mana?
-	Pak Teguh: Sungai Senja mengalir jauh dari Puncak Beku sampai bermuara di Rawa Senja.
+if GameState.story_stage >= 18
+	Pak Teguh: Kamu kembali lagi ke tepian jembatan ini, {{GameState.player_name}}? Aku dengar dari para pelintas bahwa catatan di Arsip Akademi sudah terbuka, dan lencana kuningan yang dulu hanyut bersamamu ternyata menyangkut nasib seluruh benua.
+elif GameState.story_stage >= 16
+	Pak Teguh: Wajahmu tampak jauh lebih tenang hari ini, {{GameState.player_name}}. Jangan-jangan kamu akhirnya menemukan jawaban tentang asal lencana kuningan yang dulu tersangkut di bajumu saat terseret Sungai Senja?
+elif GameState.story_stage >= 14
+	Pak Teguh: Air Sungai Senja akhirnya jernih lagi, {{GameState.player_name}}. Bau logam dingin dari arah Rawa Senja sudah surut, dan ikan-ikan mulai berani naik ke lubuk dangkal.
+elif GameState.story_stage >= 12
+	Pak Teguh: Sst, pelan-pelan... Air sungai hari ini terasa dingin tak wajar dan agak keruh di tepian batu. Katanya kabut racun dari Rawa Senja dan galian tambang timur mulai merembes ke aliran ini.
+elif GameState.story_stage >= 3
+	Pak Teguh: Eh, kamu lagi? Waktu pertama kulihat di tepian ini bajumu masih basah kuyup habis terseret arus. Syukurlah wajahmu sekarang jauh lebih segar.
+else
+	Pak Teguh: Sst, jangan berisik dulu. Ikannya baru mau menyentuh umpan di balik batu lumut itu.
+- Sungai ini mengalir dari mana sampai ke mana?
+	Pak Teguh: Sungai Senja mengalir dari mata air perbukitan hulu dan Danau Cermin, lalu dilayari Tongkang Sungai Senja pengangkut kayu gelondong melintasi pinggir hutan menuju Rawa Senja hingga muara timur yang menyambung ke perairan teluk Desa Pesisir.
+	Pak Teguh: Kalau air di hulu mulai berubah bau atau warna, orang pertama yang tahu ya pemancing macam aku ini, awak tongkang kayu, lalu para nelayan di dermaga Nahkoda Pandu sana.
 	=> more
-- Dapat banyak ikan?
-	Pak Teguh: Belum. Kadang aku bayangkan ikan-ikan ini sudah jalan-jalan lebih jauh dariku.
+- Bagaimana kondisi tepi sungai akhir-akhir ini?
+	if GameState.story_stage >= 18
+		Pak Teguh: Airnya sendiri sekarang jernih dan ikan kembali naik ke lubuk. Tapi nelayan dari Desa Pesisir bercerita bahwa masalah belum selesai: sekoci gelap dari timur masih mengincar peti kristal, sementara pajak ikan dan beras makin berat bagi orang pinggiran.
+	elif GameState.story_stage >= 14
+		Pak Teguh: Akhirnya mulai pulih lagi. Pagi ini saja aku sudah melihat kawanan ikan kecil berenang di dekat akar bakung, seolah sungai ini baru bisa menarik napas lega.
+	else
+		Pak Teguh: Lagi sepi tangkapan. Selain airnya kadang membawa bau besi dingin, beberapa hari lalu aku melihat bekas sepatu bot berat di lumpur tepi selatan. Kalau mau melintas ke Desa Lumina di barat atau masuk lebih jauh ke hutan, tetap waspada sama Slime Hutan dan bandit penjarah.
 	=> more
-- Semoga dapat banyak.
-	Pak Teguh: Amin. Sst, umpannya bergerak!
+- Pernah menemukan benda aneh hanyut di sungai ini? [if GameState.story_stage >= 11 /]
+	Pak Teguh: Sesekali ada saja yang terbawa arus dari hulu, mulai dari pecahan lentera sampai potongan kayu berukir.
+	if GameState.story_stage >= 16
+		Pak Teguh: Enam belas tahun bukan waktu yang sebentar untuk sebuah rahasia mengendap di dasar arus, Nak. Dulu aku cuma melihat anak muda basah kuyup dengan lencana kuningan di bajunya; sekarang aku lega kamu sudah tahu ke mana arus itu membawamu.
+	else
+		Pak Teguh: Kalau kamu masih menyimpan kepingan lencana kuningan kusam yang dulu tersangkut di bajumu waktu hanyut, jaga baik-baik. Sungai Senja jarang membawa benda dari hulu tanpa alasan.
+	=> more
+- Bagaimana sungai dan tepiannya setelah kabar terbaru? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) /]
+	=> dampak_pilihan
+- Semoga dapat banyak ikan, Pak Teguh.
+	Pak Teguh: Amin. Hati-hati waktu menyeberang jembatan kayu di depan, papannya masih licin oleh embun.
 	=> END
 
 ~ more
-Pak Teguh: Ada lagi? Pelan-pelan saja.
-- Sungai ini dari mana?
-	Pak Teguh: Sungai Senja mengalir jauh dari Puncak Beku sampai bermuara di Rawa Senja.
+Pak Teguh: Ada lagi yang mau ditanyakan? Pelan-pelan saja, biar ikannya tidak kabur.
+- Sungai ini mengalir dari mana sampai ke mana?
+	Pak Teguh: Sungai Senja mengalir dari mata air perbukitan hulu dan Danau Cermin, lalu dilayari Tongkang Sungai Senja pengangkut kayu gelondong melintasi pinggir hutan menuju Rawa Senja hingga muara timur yang menyambung ke perairan teluk Desa Pesisir.
+	Pak Teguh: Kalau air di hulu mulai berubah bau atau warna, orang pertama yang tahu ya pemancing macam aku ini, awak tongkang kayu, lalu para nelayan di dermaga Nahkoda Pandu sana.
 	=> more
-- Dapat banyak ikan?
-	Pak Teguh: Belum. Kadang aku bayangkan ikan-ikan ini sudah jalan-jalan lebih jauh dariku.
+- Bagaimana kondisi tepi sungai akhir-akhir ini?
+	if GameState.story_stage >= 18
+		Pak Teguh: Airnya sendiri sekarang jernih dan ikan kembali naik ke lubuk. Tapi nelayan dari Desa Pesisir bercerita bahwa masalah belum selesai: sekoci gelap dari timur masih mengincar peti kristal, sementara pajak ikan dan beras makin berat bagi orang pinggiran.
+	elif GameState.story_stage >= 14
+		Pak Teguh: Akhirnya mulai pulih lagi. Pagi ini saja aku sudah melihat kawanan ikan kecil berenang di dekat akar bakung, seolah sungai ini baru bisa menarik napas lega.
+	else
+		Pak Teguh: Lagi sepi tangkapan. Selain airnya kadang membawa bau besi dingin, beberapa hari lalu aku melihat bekas sepatu bot berat di lumpur tepi selatan. Kalau mau melintas ke Desa Lumina di barat atau masuk lebih jauh ke hutan, tetap waspada sama Slime Hutan dan bandit penjarah.
 	=> more
-- Semoga dapat banyak.
-	Pak Teguh: Amin. Sst, umpannya bergerak!
+- Pernah menemukan benda aneh hanyut di sungai ini? [if GameState.story_stage >= 11 /]
+	Pak Teguh: Sesekali ada saja yang terbawa arus dari hulu, mulai dari pecahan lentera sampai potongan kayu berukir.
+	if GameState.story_stage >= 16
+		Pak Teguh: Enam belas tahun bukan waktu yang sebentar untuk sebuah rahasia mengendap di dasar arus, Nak. Dulu aku cuma melihat anak muda basah kuyup dengan lencana kuningan di bajunya; sekarang aku lega kamu sudah tahu ke mana arus itu membawamu.
+	else
+		Pak Teguh: Kalau kamu masih menyimpan kepingan lencana kuningan kusam yang dulu tersangkut di bajumu waktu hanyut, jaga baik-baik. Sungai Senja jarang membawa benda dari hulu tanpa alasan.
+	=> more
+- Bagaimana sungai dan tepiannya setelah kabar terbaru? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) /]
+	=> dampak_pilihan
+- Semoga dapat banyak ikan, Pak Teguh.
+	Pak Teguh: Amin. Hati-hati waktu menyeberang jembatan kayu di depan, papannya masih licin oleh embun.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Pak Teguh: Airnya makin jernih sejak palang dermaga selatan ditutup dan panen liar ditertibkan. Tawes Senja lebih berani naik ke hulu sekarang.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Pak Teguh: Salinan catatan pelaut timur sampai ke Akademi, katanya. Aku cuma nelayan sungai, tapi lega melihat rahasia tidak lagi disembunyikan.
+if GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Pak Teguh: Peti bertanda yang terlacak itu mengingatkanku pada peti dingin yang pernah hanyut ke bubu. Sekarang aku berani cerita ke Pengintai Lintang.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Pak Teguh: Sekoci malam tak berbendera sudah jarang terlihat di muara. Dentuman peti berat tengah malam hilang, ikan jadi tenang.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Pak Teguh: Ringkasan buku data Akademi ditempel di dermaga. Warga jadi paham kenapa air kadang berubah warna, tidak lagi menyalahkan nasib.
+=> more

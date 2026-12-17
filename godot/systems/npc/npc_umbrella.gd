@@ -65,22 +65,27 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	var ts: float = Engine.time_scale
+	var eff_dt: float = minf(delta / ts, 0.1) if (is_finite(ts) and ts > 0.001 and ts < 0.99) else delta
 	var target: float = 1.0 if _target_open else 0.0
 	var settled_open: bool = _target_open and _open_ratio >= 0.999
-	_open_ratio = move_toward(_open_ratio, target, delta * 5.8)
+	_open_ratio = move_toward(_open_ratio, target, eff_dt * 5.8)
 	if _open_ratio <= 0.001 and not _target_open:
 		_open_ratio = 0.0
 		visible = false
 		set_process(false)
 		return
 	if settled_open:
-		_redraw_accum += delta
-		if _redraw_accum < REDRAW_STEP:
+		var next_accum: float = _redraw_accum + eff_dt
+		if next_accum < REDRAW_STEP:
+			_redraw_accum = next_accum
 			return
-		_redraw_accum = 0.0
+		_redraw_accum = fmod(next_accum, REDRAW_STEP)
 	else:
 		_redraw_accum = 0.0
-	var t: float = float(Time.get_ticks_msec()) * 0.006 + _phase
+	var t: float = float(posmod(Time.get_ticks_msec(), 3600000)) * 0.006 + _phase
 	_bob_y = roundf(sin(t * 2.2) * 0.9) if _walk_bob > 0.5 else roundf(sin(t * 0.8) * 0.3)
 	scale = Vector2(lerpf(0.28, 1.0, _open_ratio), lerpf(0.55, 1.0, _open_ratio))
 	queue_redraw()
@@ -138,7 +143,7 @@ func _draw() -> void:
 	draw_rect(Rect2(11.0, by, 1.0, 1.0), OUTLINE)
 
 	# Tetesan hujan 1-px menetes dari kedua tepi payung
-	var t: float = float(Time.get_ticks_msec()) * 0.005 + _phase
+	var t: float = float(posmod(Time.get_ticks_msec(), 3600000)) * 0.005 + _phase
 	var p1: float = fmod(t, 1.0)
 	var p2: float = fmod(t + 0.52, 1.0)
 	if p1 < 0.65:

@@ -5,12 +5,12 @@ extends Control
 ## - Kolom kiri: Diagram vertikal 5 pos benua, bilah progres buka, jadwal tiba (+30 mnt), & catatan barter
 ## - Kolom kanan: Kartu pos tujuan & paket barter berikon 1:1 tajam serta navigasi penuh
 
-const SEAL_CLOSE_TEX: Texture2D = preload("res://assets/art/ui/seal_close.png")
+const SEAL_CLOSE_TEX: Texture2D = preload("res://assets/art/ui/ivory_hud/ivory_btn_close.png")
 const IC_MAP: Texture2D = preload("res://assets/art/ui/ic_map.png")
 const IC_COMPASS: Texture2D = preload("res://assets/art/ui/ic_compass.png")
-const IC_COIN: Texture2D = preload("res://assets/art/ui/ic_coin.png")
+const IC_COIN: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_hud_coin.png")
 const IC_LOCK: Texture2D = preload("res://assets/art/ui/ic_lock.png")
-const IC_SUN: Texture2D = preload("res://assets/art/ui/ic_sun.png")
+const IC_SUN: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_hud_sun.png")
 const IC_HOLY: Texture2D = preload("res://assets/art/ui/ic_holy.png")
 const IC_BOOK: Texture2D = preload("res://assets/art/ui/ic_book.png")
 
@@ -26,7 +26,23 @@ const COL_DIVIDER: Color = Color(0.318, 0.259, 0.333, 0.55)
 const COL_BAR_BG: Color = Color(0.227, 0.180, 0.251, 0.94)
 const COL_BAR_BORDER: Color = Color(0.137, 0.110, 0.102, 1.0)
 
-const MODAL_SIZE: Vector2 = Vector2(436.0, 250.0)
+const MODAL_SIZE: Vector2 = Vector2(452.0, 260.0)
+const TWEEN_DUR: float = 0.14
+const FEEDER_VILLAGE_IDS: Array[StringName] = [
+	&"desa_pertanian",
+	&"desa_rempah",
+	&"desa_ternak",
+	&"desa_pesisir",
+]
+const FLEET_CORRIDOR_STOPS: Dictionary = {
+	&"kafilah_poros_barat": [&"village", &"road", &"kgate", &"kpasar"],
+	&"kafilah_lumbung_barat": [&"desa_pertanian", &"village", &"road", &"kgate", &"kpasar"],
+	&"kafilah_kebun_rempah": [&"desa_rempah", &"road", &"kgate", &"kpasar"],
+	&"kafilah_timur_mahesa": [&"desa_pesisir", &"desa_ternak", &"meadow", &"ibu_kota"],
+	&"kafilah_kerajaan": [&"kpasar", &"kgate", &"ibu_kota"],
+	&"tongkang_sungai_senja": [&"village", &"road"],
+	&"perahu_teluk_pesisir": [&"desa_pesisir", &"road"],
+}
 
 static var ref: CaravanModal = null
 
@@ -63,6 +79,7 @@ var _sb_plank_compact: StyleBox = null
 var _sb_parch_compact: StyleBox = null
 var _sb_slot_compact: StyleBox = null
 var _sb_icon_frame: StyleBox = null
+var _sb_side_inset: StyleBoxFlat = null
 
 
 ## Memformat estimasi keberangkatan & waktu tiba (+30 mnt) termasuk penanda lintas hari.
@@ -108,6 +125,20 @@ static func icon_for_stop(stop_id: StringName, is_current: bool, unlocked: bool)
 			return ic_kg if ic_kg != null else IC_BOOK
 		&"kpasar":
 			return IC_COIN
+		&"desa_pertanian":
+			var ic_tan: Texture2D = InventoryMenu.icon_for(&"wheat_sack")
+			return ic_tan if ic_tan != null else IC_MAP
+		&"desa_rempah":
+			var ic_rem: Texture2D = InventoryMenu.icon_for(&"herb")
+			return ic_rem if ic_rem != null else IC_MAP
+		&"desa_ternak":
+			var ic_ter: Texture2D = InventoryMenu.icon_for(&"wool_fleece")
+			return ic_ter if ic_ter != null else IC_MAP
+		&"desa_pesisir":
+			var ic_pes: Texture2D = InventoryMenu.icon_for(&"sea_salt")
+			return ic_pes if ic_pes != null else IC_MAP
+		&"ibu_kota":
+			return IC_COIN
 		_:
 			return IC_MAP
 
@@ -117,6 +148,101 @@ static func trade_status_color(used: bool, can_trade: bool) -> Color:
 	if used:
 		return COL_MUTED
 	return COL_GAIN if can_trade else COL_LOSS
+
+
+## Menyusun lencana permintaan pasar live untuk kartu pos kafilah ({"text": String, "color": Color}).
+static func stop_market_demand_badge(gs: GameStateStore, stop_id: StringName) -> Dictionary:
+	if gs == null or gs.economy_sim == null or stop_id == &"":
+		return {"text": "", "color": COL_MUTED}
+	var econ: WorldEconomySim = gs.economy_sim
+	var flags: Dictionary = gs.flags
+	var inv: Dictionary = gs.inventory
+	var bag_urgent: Array[String] = []
+	var bag_deficit: Array[String] = []
+	var urgent_only: Array[String] = []
+	var deficit_only: Array[String] = []
+	var surplus_list: Array[String] = []
+	for item_id: StringName in WorldEconomySim.TRADE_COMMODITIES:
+		var tag: Dictionary = econ.get_supply_tag(stop_id, item_id, flags)
+		var lvl: int = int(tag.get("level", 0))
+		var is_disr: bool = bool(tag.get("is_disrupted", false))
+		var iname: String = ItemDatabase.display_name(item_id).replace("\u2013", "-").replace("\u2014", "-")
+		if lvl <= -1 or is_disr:
+			var have: int = InventoryLogic.count_item(inv, item_id)
+			var is_urg: bool = lvl <= -2 or is_disr
+			if have > 0:
+				if is_urg:
+					bag_urgent.append("%s! [Tas]" % iname)
+				else:
+					bag_deficit.append("%s [Tas]" % iname)
+			elif is_urg:
+				urgent_only.append("%s!" % iname)
+			else:
+				deficit_only.append(iname)
+		elif lvl >= 1:
+			surplus_list.append(iname)
+
+	var picked: PackedStringArray = PackedStringArray()
+	var has_bag: bool = false
+	var has_urgent: bool = false
+	for s: String in bag_urgent:
+		if picked.size() >= 2:
+			break
+		picked.append(s)
+		has_bag = true
+		has_urgent = true
+	for s: String in bag_deficit:
+		if picked.size() >= 2:
+			break
+		picked.append(s)
+		has_bag = true
+	for s: String in urgent_only:
+		if picked.size() >= 2:
+			break
+		picked.append(s)
+		has_urgent = true
+	for s: String in deficit_only:
+		if picked.size() >= 2:
+			break
+		picked.append(s)
+
+	var mkt_suffix: String = " · Pasar -15%" if gs.is_market_day() else ""
+	if not picked.is_empty():
+		var prefix: String = "Mendesak! Dicari: " if has_urgent else "Dicari: "
+		var badge_col: Color = COL_GAIN if has_bag else (COL_LOSS if has_urgent else COL_GOLD_INK)
+		return {
+			"text": "%s%s%s" % [prefix, ", ".join(picked), mkt_suffix],
+			"color": badge_col,
+		}
+	if not surplus_list.is_empty():
+		var surp_pick: PackedStringArray = PackedStringArray()
+		for sp: String in surplus_list:
+			if surp_pick.size() >= 2:
+				break
+			surp_pick.append(sp)
+		return {
+			"text": "Surplus: %s%s" % [", ".join(surp_pick), mkt_suffix],
+			"color": COL_GOLD_INK if gs.is_market_day() else COL_MUTED,
+		}
+	if gs.is_market_day():
+		return {
+			"text": "Pasar transit stabil · Pasar -15%",
+			"color": COL_GOLD_INK,
+		}
+	return {
+		"text": "Pasar: Pasokan transit stabil",
+		"color": COL_MUTED,
+	}
+
+
+## Mengembalikan daftar jalur cabang desa pemasok yang bermuara ke pos kafilah tertentu.
+static func _feeder_routes_for_hub(hub_stop_id: StringName) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for fid: StringName in FEEDER_VILLAGE_IDS:
+		var fr: Dictionary = CaravanDatabase.feeder_route_for(fid)
+		if not fr.is_empty() and (fr.get("hub_stop_id", &"") as StringName) == hub_stop_id:
+			out.append(fr)
+	return out
 
 
 func _enter_tree() -> void:
@@ -142,9 +268,7 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	name = "CaravanModal"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	anchors_preset = PRESET_FULL_RECT
-	anchor_right = 1.0
-	anchor_bottom = 1.0
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	_cache_compact_styles()
 	_build_ui()
@@ -157,15 +281,33 @@ func _cache_compact_styles() -> void:
 		var base_sb: StyleBox = get_theme_stylebox(st, "Button")
 		if base_sb != null:
 			var dup_sb: StyleBox = base_sb.duplicate()
-			dup_sb.content_margin_left = 4.0
-			dup_sb.content_margin_right = 4.0
-			dup_sb.content_margin_top = 3.0 if st == "pressed" else 2.0
-			dup_sb.content_margin_bottom = 1.0 if st == "pressed" else 2.0
+			dup_sb.content_margin_left = 8.0
+			dup_sb.content_margin_right = 8.0
+			dup_sb.content_margin_top = 5.0 if st == "pressed" else 4.0
+			dup_sb.content_margin_bottom = 4.0 if st == "pressed" else 5.0
 			_compact_btn_styles[st] = dup_sb
-	_sb_plank_compact = _make_compact_sb("PlankPanel", 4.0, 2.0)
-	_sb_parch_compact = _make_compact_sb("ParchmentPanel", 4.0, 3.0)
-	_sb_slot_compact = _make_compact_sb("SlotPanel", 4.0, 2.0)
-	_sb_icon_frame = _make_compact_sb("SlotPanel", 2.0, 2.0)
+	_sb_plank_compact = _make_compact_sb("PlankPanel", 10.0, 5.0)
+	_sb_parch_compact = _make_compact_sb("ParchmentPanel", 16.0, 11.0)
+	_sb_slot_compact = _make_compact_sb("SlotPanel", 14.0, 10.0)
+	var icon_sb: StorybookStyleBox = StorybookStyleBox.create(&"slot_inset", 143)
+	icon_sb.draw_shadow = false
+	icon_sb.content_margin_left = 4.0
+	icon_sb.content_margin_right = 4.0
+	icon_sb.content_margin_top = 4.0
+	icon_sb.content_margin_bottom = 4.0
+	_sb_icon_frame = icon_sb
+	var inset_sb: StyleBoxFlat = StyleBoxFlat.new()
+	inset_sb.bg_color = Color(0.890, 0.845, 0.745, 0.72)
+	inset_sb.border_color = Color(0.490, 0.410, 0.340, 0.55)
+	inset_sb.set_border_width_all(1)
+	inset_sb.set_corner_radius_all(2)
+	inset_sb.corner_detail = 1
+	inset_sb.anti_aliasing = false
+	inset_sb.content_margin_left = 10.0
+	inset_sb.content_margin_top = 7.0
+	inset_sb.content_margin_right = 10.0
+	inset_sb.content_margin_bottom = 7.0
+	_sb_side_inset = inset_sb
 
 
 func _make_compact_sb(variation: String, pad_x: float, pad_y: float) -> StyleBox:
@@ -192,13 +334,21 @@ func _make_card_panel(variation: StringName) -> PanelContainer:
 		var gcard: GrimoireCard = GrimoireCard.new()
 		gcard.highlighted = (variation == &"SlotPanel")
 		gcard.ink_seed = absi(variation.hash()) % 500 + (_list_box.get_child_count() if _list_box != null else 0) * 19
-		gcard.set_card_padding(7.0, 4.5)
+		gcard.set_card_padding(16.0, 11.0)
 		return gcard
 	var card: PanelContainer = PanelContainer.new()
 	card.theme_type_variation = variation
 	var sb: StyleBox = _sb_slot_compact if variation == &"SlotPanel" else _sb_parch_compact
 	if sb != null:
 		card.add_theme_stylebox_override(&"panel", sb)
+	return card
+
+
+func _make_side_inset_card() -> PanelContainer:
+	var card: PanelContainer = PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if _sb_side_inset != null:
+		card.add_theme_stylebox_override(&"panel", _sb_side_inset)
 	return card
 
 
@@ -247,18 +397,14 @@ func _make_plank_header(icon_tex: Texture2D, text_val: String) -> PanelContainer
 func _build_ui() -> void:
 	var dim: ColorRect = ColorRect.new()
 	dim.name = "Dim"
-	dim.anchors_preset = PRESET_FULL_RECT
-	dim.anchor_right = 1.0
-	dim.anchor_bottom = 1.0
 	dim.color = COL_DIM
 	add_child(dim)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var center: CenterContainer = CenterContainer.new()
 	center.name = "Center"
-	center.anchors_preset = PRESET_FULL_RECT
-	center.anchor_right = 1.0
-	center.anchor_bottom = 1.0
 	add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_root = Control.new()
 	_root.name = "Root"
@@ -269,19 +415,19 @@ func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
 	_panel.position = Vector2(0.0, 18.0)
-	_panel.custom_minimum_size = Vector2(436.0, 232.0)
-	_panel.size = Vector2(436.0, 232.0)
+	_panel.custom_minimum_size = Vector2(MODAL_SIZE.x, MODAL_SIZE.y - 18.0)
+	_panel.size = Vector2(MODAL_SIZE.x, MODAL_SIZE.y - 18.0)
 	_root.add_child(_panel)
 
 	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override(&"margin_left", 0)
-	margin.add_theme_constant_override(&"margin_right", 0)
-	margin.add_theme_constant_override(&"margin_top", 2)
-	margin.add_theme_constant_override(&"margin_bottom", 0)
+	margin.add_theme_constant_override(&"margin_left", 2)
+	margin.add_theme_constant_override(&"margin_right", 2)
+	margin.add_theme_constant_override(&"margin_top", 5)
+	margin.add_theme_constant_override(&"margin_bottom", 2)
 	_panel.add_child(margin)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.add_theme_constant_override(&"separation", 4)
+	vbox.add_theme_constant_override(&"separation", 5)
 	margin.add_child(vbox)
 
 	# SubStrip: Kusir + saldo emas + status Hari Pasar / Mode Santai / Durasi
@@ -322,8 +468,8 @@ func _build_ui() -> void:
 	_side_col = _make_card_panel(&"ParchmentPanel")
 	_side_col.name = "SideCol"
 	if _side_col is GrimoireCard:
-		(_side_col as GrimoireCard).set_card_padding(5.0, 3.5)
-	_side_col.custom_minimum_size = Vector2(138.0, 0.0)
+		(_side_col as GrimoireCard).set_card_padding(16.0, 11.0)
+	_side_col.custom_minimum_size = Vector2(162.0, 0.0)
 	_side_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_row.add_child(_side_col)
 
@@ -334,10 +480,18 @@ func _build_ui() -> void:
 	_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_side_col.add_child(_side_scroll)
 
+	var side_pad: MarginContainer = MarginContainer.new()
+	side_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_pad.add_theme_constant_override(&"margin_left", 2)
+	side_pad.add_theme_constant_override(&"margin_right", 6)
+	side_pad.add_theme_constant_override(&"margin_top", 2)
+	side_pad.add_theme_constant_override(&"margin_bottom", 4)
+	_side_scroll.add_child(side_pad)
+
 	_side_box = VBoxContainer.new()
 	_side_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_side_box.add_theme_constant_override(&"separation", 1)
-	_side_scroll.add_child(_side_box)
+	_side_box.add_theme_constant_override(&"separation", 3)
+	side_pad.add_child(_side_box)
 
 	_list_scroll = ScrollContainer.new()
 	_list_scroll.name = "ListScroll"
@@ -346,10 +500,18 @@ func _build_ui() -> void:
 	_list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body_row.add_child(_list_scroll)
 
+	var list_pad: MarginContainer = MarginContainer.new()
+	list_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_pad.add_theme_constant_override(&"margin_left", 0)
+	list_pad.add_theme_constant_override(&"margin_right", 6)
+	list_pad.add_theme_constant_override(&"margin_top", 0)
+	list_pad.add_theme_constant_override(&"margin_bottom", 4)
+	_list_scroll.add_child(list_pad)
+
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_box.add_theme_constant_override(&"separation", 4)
-	_list_scroll.add_child(_list_box)
+	_list_box.add_theme_constant_override(&"separation", 5)
+	list_pad.add_child(_list_box)
 
 	_hint_label = Label.new()
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -396,7 +558,7 @@ func _build_ui() -> void:
 
 	_tab_travel_btn = Button.new()
 	_tab_travel_btn.custom_minimum_size = Vector2(80.0, 19.0)
-	_tab_travel_btn.focus_mode = Control.FOCUS_NONE
+	_tab_travel_btn.focus_mode = Control.FOCUS_ALL
 	_tab_travel_btn.clip_text = true
 	_tab_travel_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_tab_travel_btn.text = tr("ui_caravan_tab_travel")
@@ -405,7 +567,7 @@ func _build_ui() -> void:
 
 	_tab_trade_btn = Button.new()
 	_tab_trade_btn.custom_minimum_size = Vector2(88.0, 19.0)
-	_tab_trade_btn.focus_mode = Control.FOCUS_NONE
+	_tab_trade_btn.focus_mode = Control.FOCUS_ALL
 	_tab_trade_btn.clip_text = true
 	_tab_trade_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_tab_trade_btn.text = tr("ui_caravan_tab_trade")
@@ -417,9 +579,9 @@ func _build_ui() -> void:
 	_gold_plate.theme_type_variation = &"PlankPanel"
 	if _sb_plank_compact != null:
 		_gold_plate.add_theme_stylebox_override(&"panel", _sb_plank_compact)
-	_gold_plate.position = Vector2(325.0, 0.0)
-	_gold_plate.custom_minimum_size = Vector2(78.0, 19.0)
-	_gold_plate.size = Vector2(78.0, 19.0)
+	_gold_plate.position = Vector2(MODAL_SIZE.x - 111.0, 0.0)
+	_gold_plate.custom_minimum_size = Vector2(82.0, 19.0)
+	_gold_plate.size = Vector2(82.0, 19.0)
 	_root.add_child(_gold_plate)
 
 	var gp_hb: HBoxContainer = HBoxContainer.new()
@@ -445,7 +607,7 @@ func _build_ui() -> void:
 
 	var seal_btn: TextureButton = TextureButton.new()
 	seal_btn.name = "CloseBtn"
-	seal_btn.position = Vector2(414.0, 0.0)
+	seal_btn.position = Vector2(MODAL_SIZE.x - 22.0, 0.0)
 	seal_btn.custom_minimum_size = Vector2(20.0, 20.0)
 	seal_btn.size = Vector2(20.0, 20.0)
 	seal_btn.focus_mode = Control.FOCUS_ALL
@@ -456,6 +618,7 @@ func _build_ui() -> void:
 	seal_btn.pressed.connect(close_modal)
 	_root.add_child(seal_btn)
 	_close_btn = seal_btn
+	_setup_close_button_feedback()
 	GrimoireOrnaments.attach_panel_vines(_root, _panel, true)
 
 
@@ -476,6 +639,12 @@ func _play_audio(id: StringName, is_ui: bool = true) -> void:
 		AudioService.ref.play_sfx_id(id)
 
 
+func _play_reject_sfx() -> void:
+	if AudioService.ref == null or AudioServer.get_driver_name() == "Dummy":
+		return
+	AudioService.ref.play_sfx_id(&"ui_click", &"UI", -7.0, 0.72)
+
+
 func _update_hint_text() -> void:
 	if _hint_label == null:
 		return
@@ -489,18 +658,48 @@ func is_open() -> bool:
 
 
 func close_modal() -> void:
-	if not visible:
-		return
-	_play_audio(&"ui_click", true)
 	if _open_tween != null and _open_tween.is_valid():
 		_open_tween.kill()
 		_open_tween = null
 	if _root != null:
 		_root.scale = Vector2.ONE
 		_root.modulate = Color.WHITE
+	_refresh_close_btn_visual()
+	if not visible:
+		return
+	_play_audio(&"ui_click", true)
 	visible = false
 	if get_tree() != null:
 		get_tree().paused = false
+
+
+func _setup_close_button_feedback() -> void:
+	if _close_btn == null:
+		return
+	_close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_close_btn.mouse_entered.connect(_refresh_close_btn_visual)
+	_close_btn.mouse_exited.connect(_refresh_close_btn_visual)
+	_close_btn.focus_entered.connect(_refresh_close_btn_visual)
+	_close_btn.focus_exited.connect(_refresh_close_btn_visual)
+	_close_btn.button_down.connect(_refresh_close_btn_visual)
+	_close_btn.button_up.connect(_refresh_close_btn_visual)
+	_refresh_close_btn_visual()
+
+
+func _refresh_close_btn_visual() -> void:
+	if _close_btn == null:
+		return
+	_close_btn.pivot_offset = Vector2.ZERO
+	_close_btn.pivot_offset_ratio = Vector2(0.5, 0.5)
+	if _close_btn.button_pressed:
+		_close_btn.modulate = Color(0.86, 0.82, 0.78, 1.0)
+		_close_btn.scale = Vector2(0.92, 0.92)
+	elif _close_btn.is_hovered() or _close_btn.has_focus():
+		_close_btn.modulate = Color(1.14, 1.10, 1.04, 1.0)
+		_close_btn.scale = Vector2(1.06, 1.06)
+	else:
+		_close_btn.modulate = Color.WHITE
+		_close_btn.scale = Vector2.ONE
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -510,6 +709,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		close_modal()
 		return
+	if event.is_action_pressed(&"ui_accept"):
+		if _nav_idx >= 0 and _nav_idx < _nav_entries.size():
+			var cur_entry: Dictionary = _nav_entries[_nav_idx]
+			var cur_btn: Button = cur_entry.get("btn", null) as Button
+			var focused_ctrl: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+			if bool(cur_entry.get("locked", false)) and (focused_ctrl == null or focused_ctrl == cur_btn):
+				get_viewport().set_input_as_handled()
+				_play_reject_sfx()
+				return
 	if event.is_action_pressed(&"ui_up") or _is_key_just_pressed(event, KEY_W):
 		get_viewport().set_input_as_handled()
 		_move_nav(-1)
@@ -561,30 +769,80 @@ func _move_nav(delta: int) -> void:
 		_nav_idx = next_idx
 		_play_audio(&"ui_click", true)
 	var target_btn: Button = _nav_entries[_nav_idx].get("btn", null) as Button
-	if target_btn != null and is_instance_valid(target_btn):
+	if target_btn != null and is_instance_valid(target_btn) and is_visible_in_tree():
 		target_btn.grab_focus()
 	var card: Control = _nav_entries[_nav_idx].get("card", null) as Control
 	if card != null:
 		_scroll_list_to_card(card)
 
 
-func _wire_nav_neighbors() -> void:
-	if _nav_entries.size() < 2:
+func _bind_locked_button_feedback(btn: Button) -> void:
+	if btn == null:
 		return
+	btn.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton:
+			var mb: InputEventMouseButton = ev as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				_play_reject_sfx()
+		elif ev is InputEventScreenTouch:
+			var st: InputEventScreenTouch = ev as InputEventScreenTouch
+			if st.pressed:
+				_play_reject_sfx()
+	)
+
+
+func _register_nav_card(btn: Button, card: Control, is_locked: bool) -> void:
+	if btn == null or card == null:
+		return
+	var entry_idx: int = _nav_entries.size()
+	btn.focus_mode = Control.FOCUS_ALL
+	btn.focus_entered.connect(func() -> void:
+		_nav_idx = entry_idx
+		_scroll_list_to_card(card)
+	)
+	if is_locked:
+		_bind_locked_button_feedback(btn)
+	_nav_entries.append({"btn": btn, "card": card, "locked": is_locked})
+
+
+func _wire_nav_neighbors() -> void:
+	var active_tab_btn: Button = _tab_trade_btn if _active_tab == &"trade" else _tab_travel_btn
+	var first_card_btn: Button = (_nav_entries[0].get("btn", null) as Button) if not _nav_entries.is_empty() else null
+	if _tab_travel_btn != null and _tab_trade_btn != null and _close_btn != null:
+		var down_target: Control = first_card_btn if first_card_btn != null else _close_btn
+		_tab_travel_btn.focus_neighbor_left = _tab_travel_btn.get_path_to(_tab_travel_btn)
+		_tab_travel_btn.focus_neighbor_right = _tab_travel_btn.get_path_to(_tab_trade_btn)
+		_tab_travel_btn.focus_neighbor_top = _tab_travel_btn.get_path_to(_tab_travel_btn)
+		_tab_travel_btn.focus_neighbor_bottom = _tab_travel_btn.get_path_to(down_target)
+
+		_tab_trade_btn.focus_neighbor_left = _tab_trade_btn.get_path_to(_tab_travel_btn)
+		_tab_trade_btn.focus_neighbor_right = _tab_trade_btn.get_path_to(_close_btn)
+		_tab_trade_btn.focus_neighbor_top = _tab_trade_btn.get_path_to(_tab_trade_btn)
+		_tab_trade_btn.focus_neighbor_bottom = _tab_trade_btn.get_path_to(down_target)
+
+		_close_btn.focus_neighbor_left = _close_btn.get_path_to(_tab_trade_btn)
+		_close_btn.focus_neighbor_right = _close_btn.get_path_to(_close_btn)
+		_close_btn.focus_neighbor_top = _close_btn.get_path_to(_close_btn)
+		_close_btn.focus_neighbor_bottom = _close_btn.get_path_to(first_card_btn if first_card_btn != null else _tab_trade_btn)
 	for i: int in _nav_entries.size():
 		var b: Button = _nav_entries[i].get("btn", null) as Button
 		if b == null:
 			continue
-		var prev_b: Button = _nav_entries[i - 1].get("btn", null) as Button if i > 0 else b
-		var next_b: Button = _nav_entries[i + 1].get("btn", null) as Button if i + 1 < _nav_entries.size() else b
+		var prev_b: Control = (_nav_entries[i - 1].get("btn", null) as Control) if i > 0 else (active_tab_btn if active_tab_btn != null else b)
+		var next_b: Control = (_nav_entries[i + 1].get("btn", null) as Control) if i + 1 < _nav_entries.size() else b
 		b.focus_neighbor_top = b.get_path_to(prev_b)
 		b.focus_neighbor_bottom = b.get_path_to(next_b)
+		if _close_btn != null:
+			b.focus_neighbor_right = b.get_path_to(_close_btn)
+		if active_tab_btn != null:
+			b.focus_neighbor_left = b.get_path_to(active_tab_btn)
 
 
 func _scroll_list_to_card(card: Control) -> void:
 	if _list_scroll == null or card == null or not is_instance_valid(card) or not card.is_inside_tree():
 		return
 	if card.size.y <= 0.0 or _list_scroll.size.y <= 0.0:
+		_list_scroll.ensure_control_visible(card)
 		return
 	var top_y: float = card.position.y
 	var bot_y: float = top_y + card.size.y
@@ -604,18 +862,50 @@ func _can_open_modal() -> bool:
 		return false
 	if SceneService.ref != null and SceneService.ref.is_busy():
 		return false
+	if StoryManager.ref != null and (StoryManager.ref.is_modal_open() or StoryManager.ref.is_in_cutscene()):
+		return false
 	var ui_layer: Node = get_parent()
 	if ui_layer != null:
 		var ts: CanvasItem = ui_layer.get_node_or_null(^"TitleScreen") as CanvasItem
 		if ts != null and ts.visible:
 			return false
+		var sm: Node = ui_layer.get_node_or_null(^"StoryManager")
+		if sm != null:
+			var cm: CanvasItem = sm.get(&"_choice_modal") as CanvasItem
+			if cm != null and cm.visible:
+				return false
 	return true
+
+
+func open_for_origin(origin_region_id: StringName, driver_name: String = "") -> void:
+	_on_caravan_requested(origin_region_id, driver_name)
+
+
+func open_for_stop(stop_id: StringName, driver_name: String = "") -> void:
+	open_for_origin(stop_id, driver_name)
+
+
+func _transport_sim(gs: GameStateStore) -> Object:
+	if gs == null:
+		return null
+	return gs.get(&"transport_sim") as Object
+
+
+func _economy_sim(gs: GameStateStore) -> Object:
+	if gs == null:
+		return null
+	return gs.get(&"economy_sim") as Object
 
 
 func _on_caravan_requested(origin_region_id: StringName, driver_name: String) -> void:
 	if not _can_open_modal():
 		return
 	var gs: GameStateStore = GameStateStore.ref
+	if gs != null and not CaravanDatabase.is_caravan_service_available(gs):
+		_play_reject_sfx()
+		if EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit(CaravanDatabase.caravan_unavailable_reason(gs))
+		return
 	_origin_id = origin_region_id
 	if _origin_id == &"" and gs != null:
 		_origin_id = WorldLayout.id_from_path(gs.current_map)
@@ -623,10 +913,12 @@ func _on_caravan_requested(origin_region_id: StringName, driver_name: String) ->
 	_active_tab = &"travel"
 	_refresh_subtitle(_driver_name)
 	_update_hint_text()
+	HitStop.cancel()
 	visible = true
 	if get_tree() != null:
 		get_tree().paused = true
 	_play_audio(&"ui_click", true)
+	_refresh_close_btn_visual()
 	_rebuild()
 	_play_open_tween()
 
@@ -637,18 +929,20 @@ func _play_open_tween() -> void:
 		_open_tween = null
 	if _root == null:
 		return
+	_root.pivot_offset = Vector2.ZERO
+	_root.pivot_offset_ratio = Vector2(0.5, 0.5)
 	if DisplayServer.get_name() == "headless" or not is_inside_tree():
 		_root.scale = Vector2.ONE
-		_root.modulate = Color.WHITE
+		_root.modulate.a = 1.0
 		return
-	_root.pivot_offset = MODAL_SIZE * 0.5
-	_root.scale = Vector2(0.94, 0.94)
+	_root.scale = Vector2(0.95, 0.95)
 	_root.modulate.a = 0.0
 	_open_tween = create_tween()
 	_open_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_open_tween.set_ignore_time_scale(true)
 	_open_tween.set_parallel(true)
-	_open_tween.tween_property(_root, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_open_tween.tween_property(_root, "modulate:a", 1.0, 0.12)
+	_open_tween.tween_property(_root, "scale", Vector2.ONE, TWEEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_open_tween.tween_property(_root, "modulate:a", 1.0, TWEEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _refresh_subtitle(driver_name: String = "") -> void:
@@ -699,6 +993,8 @@ func _rebuild() -> void:
 	_nav_idx = -1
 	_clear_children(_side_box)
 	_clear_children(_list_box)
+	if _side_scroll != null:
+		_side_scroll.scroll_vertical = 0
 	if _list_scroll != null:
 		_list_scroll.scroll_vertical = 0
 
@@ -709,6 +1005,8 @@ func _rebuild() -> void:
 
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
+		if _close_btn != null:
+			_close_btn.grab_focus()
 		return
 
 	var stop_entries: Array[Dictionary] = CaravanDatabase.stops_for(_origin_id, gs.visited_maps, gs.relaxed_mode, gs.is_market_day())
@@ -720,11 +1018,27 @@ func _rebuild() -> void:
 		_rebuild_travel_list(gs, stop_entries)
 
 	_wire_nav_neighbors()
-	if not _nav_entries.is_empty():
-		_nav_idx = 0
-		(_nav_entries[0]["btn"] as Button).grab_focus()
-	elif _close_btn != null:
-		_close_btn.grab_focus()
+	var first_active_idx: int = -1
+	for i: int in _nav_entries.size():
+		var cand_btn: Button = _nav_entries[i].get("btn", null) as Button
+		if cand_btn != null and not cand_btn.disabled:
+			first_active_idx = i
+			break
+	if first_active_idx >= 0:
+		_nav_idx = first_active_idx
+		if is_visible_in_tree():
+			var act_btn: Button = _nav_entries[first_active_idx]["btn"] as Button
+			act_btn.grab_focus()
+			var act_card: Control = _nav_entries[first_active_idx].get("card", null) as Control
+			if act_card != null:
+				call_deferred(&"_scroll_list_to_card", act_card)
+	else:
+		_nav_idx = 0 if not _nav_entries.is_empty() else -1
+		var active_tab_btn: Button = _tab_trade_btn if _active_tab == &"trade" else _tab_travel_btn
+		if active_tab_btn != null and not active_tab_btn.disabled and is_visible_in_tree():
+			active_tab_btn.grab_focus()
+		elif _close_btn != null and not _close_btn.disabled and is_visible_in_tree():
+			_close_btn.grab_focus()
 
 
 func _rebuild_side_panel(gs: GameStateStore, stop_entries: Array[Dictionary]) -> void:
@@ -759,12 +1073,14 @@ func _rebuild_side_panel(gs: GameStateStore, stop_entries: Array[Dictionary]) ->
 		r_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r_lbl.clip_text = true
 		r_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		r_lbl.add_theme_font_size_override(&"font_size", 8)
 		r_lbl.text = stop_display_name(sid)
 		r_lbl.add_theme_color_override(&"font_color", COL_ACTIVE_DOT if is_cur else (COL_INK if unlocked else COL_MUTED))
 		r_hb.add_child(r_lbl)
 		route_list.add_child(r_hb)
 
 	var cnt_lbl: Label = Label.new()
+	cnt_lbl.add_theme_font_size_override(&"font_size", 8)
 	cnt_lbl.text = "Pos Terbuka: %d/%d" % [unlocked_cnt, stop_entries.size()]
 	cnt_lbl.add_theme_color_override(&"font_color", COL_MUTED)
 	_side_box.add_child(cnt_lbl)
@@ -786,18 +1102,21 @@ func _rebuild_side_panel(gs: GameStateStore, stop_entries: Array[Dictionary]) ->
 	bar.set_ratios(ratio, ratio)
 	_side_box.add_child(bar)
 
-	var info_card: PanelContainer = _make_card_panel(&"SlotPanel")
-	if info_card is GrimoireCard:
-		(info_card as GrimoireCard).set_card_padding(4.5, 2.5)
+	var info_card: PanelContainer = _make_side_inset_card()
 	_side_box.add_child(info_card)
 
 	var info_vb: VBoxContainer = VBoxContainer.new()
+	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info_vb.add_theme_constant_override(&"separation", 0)
 	info_card.add_child(info_vb)
 
 	if _active_tab == &"trade":
 		var head_l: Label = Label.new()
 		head_l.text = "Catatan Barter"
+		head_l.clip_text = true
+		head_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		head_l.add_theme_font_size_override(&"font_size", 8)
+		head_l.add_theme_constant_override(&"line_spacing", 0)
 		head_l.add_theme_color_override(&"font_color", COL_GOLD_INK)
 		info_vb.add_child(head_l)
 
@@ -805,6 +1124,8 @@ func _rebuild_side_panel(gs: GameStateStore, stop_entries: Array[Dictionary]) ->
 		var body_l: Label = Label.new()
 		body_l.clip_text = true
 		body_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		body_l.add_theme_font_size_override(&"font_size", 8)
+		body_l.add_theme_constant_override(&"line_spacing", 0)
 		body_l.add_theme_color_override(&"font_color", COL_INK)
 		body_l.text = "1x/hari · Total: %d" % done_tr
 		info_vb.add_child(body_l)
@@ -812,6 +1133,8 @@ func _rebuild_side_panel(gs: GameStateStore, stop_entries: Array[Dictionary]) ->
 		var sp_l: Label = Label.new()
 		sp_l.clip_text = true
 		sp_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sp_l.add_theme_font_size_override(&"font_size", 8)
+		sp_l.add_theme_constant_override(&"line_spacing", 0)
 		if gs.is_market_day():
 			sp_l.text = "Lot Spesial hari ini!"
 			sp_l.add_theme_color_override(&"font_color", COL_GAIN)
@@ -822,11 +1145,16 @@ func _rebuild_side_panel(gs: GameStateStore, stop_entries: Array[Dictionary]) ->
 	else:
 		var head_t: Label = Label.new()
 		head_t.text = "Jadwal Kereta"
+		head_t.clip_text = true
+		head_t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		head_t.add_theme_font_size_override(&"font_size", 8)
+		head_t.add_theme_constant_override(&"line_spacing", 0)
 		head_t.add_theme_color_override(&"font_color", COL_GOLD_INK)
 		info_vb.add_child(head_t)
 
 		var eta_l: Label = Label.new()
 		eta_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		eta_l.add_theme_font_size_override(&"font_size", 8)
 		eta_l.add_theme_constant_override(&"line_spacing", 0)
 		eta_l.add_theme_color_override(&"font_color", COL_INK)
 		eta_l.text = format_arrival_preview(gs.world_hour)
@@ -834,6 +1162,7 @@ func _rebuild_side_panel(gs: GameStateStore, stop_entries: Array[Dictionary]) ->
 
 		var note_l: Label = Label.new()
 		note_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note_l.add_theme_font_size_override(&"font_size", 8)
 		note_l.add_theme_constant_override(&"line_spacing", 0)
 		if gs.is_market_day():
 			note_l.text = "Subsidi Hari Pasar (-50%)."
@@ -846,9 +1175,304 @@ func _rebuild_side_panel(gs: GameStateStore, stop_entries: Array[Dictionary]) ->
 			note_l.add_theme_color_override(&"font_color", COL_MUTED)
 		info_vb.add_child(note_l)
 
+	var origin_feeder: Dictionary = CaravanDatabase.feeder_route_for(_origin_id)
+	var origin_spec: String = CaravanDatabase.route_specialty(_origin_id)
+	var origin_summary: String = CaravanTradeDatabase.region_trade_summary(_origin_id)
+	var econ_body: String = origin_spec if not origin_spec.is_empty() else origin_summary
+	var fleet_summary: String = ""
+	var tsim: Object = _transport_sim(gs)
+	if tsim != null and tsim.has_method(&"get_summary_line_for_region"):
+		fleet_summary = str(tsim.call(&"get_summary_line_for_region", _origin_id))
+	if not econ_body.is_empty() or not origin_feeder.is_empty() or not fleet_summary.is_empty():
+		var econ_card: PanelContainer = _make_side_inset_card()
+		_side_box.add_child(econ_card)
+
+		var econ_vb: VBoxContainer = VBoxContainer.new()
+		econ_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		econ_vb.add_theme_constant_override(&"separation", 1)
+		econ_card.add_child(econ_vb)
+
+		var econ_h: Label = Label.new()
+		econ_h.text = "Denyut Niaga"
+		econ_h.clip_text = true
+		econ_h.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		econ_h.add_theme_font_size_override(&"font_size", 8)
+		econ_h.add_theme_constant_override(&"line_spacing", 0)
+		econ_h.add_theme_color_override(&"font_color", COL_GOLD_INK)
+		econ_vb.add_child(econ_h)
+
+		if not fleet_summary.is_empty():
+			var fl_l: Label = Label.new()
+			fl_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			fl_l.add_theme_font_size_override(&"font_size", 8)
+			fl_l.add_theme_constant_override(&"line_spacing", 0)
+			fl_l.add_theme_color_override(&"font_color", COL_LOSS if fleet_summary.find("terhambat") >= 0 or fleet_summary.find("Terhambat") >= 0 or fleet_summary.find("terhadang") >= 0 else COL_GAIN)
+			fl_l.text = fleet_summary
+			econ_vb.add_child(fl_l)
+
+		if not origin_feeder.is_empty():
+			var feed_l: Label = Label.new()
+			feed_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			feed_l.add_theme_font_size_override(&"font_size", 8)
+			feed_l.add_theme_constant_override(&"line_spacing", 0)
+			feed_l.add_theme_color_override(&"font_color", COL_GAIN)
+			feed_l.text = "%s: %s" % [str(origin_feeder.get("steward", "")), str(origin_feeder.get("commodity", ""))]
+			econ_vb.add_child(feed_l)
+
+		if not econ_body.is_empty():
+			var econ_l: Label = Label.new()
+			econ_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			econ_l.add_theme_font_size_override(&"font_size", 8)
+			econ_l.add_theme_constant_override(&"line_spacing", 0)
+			econ_l.add_theme_color_override(&"font_color", COL_INK)
+			econ_l.text = econ_body
+			econ_vb.add_child(econ_l)
+
+	if _active_tab != &"trade":
+		var side_bulletin: String = CaravanTradeDatabase.branch_trade_bulletin(_origin_id, gs).strip_edges()
+		if not side_bulletin.is_empty():
+			var sbul_card: PanelContainer = _make_side_inset_card()
+			sbul_card.name = "BranchTradeBulletinCard"
+			_side_box.add_child(sbul_card)
+
+			var sbul_vb: VBoxContainer = VBoxContainer.new()
+			sbul_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sbul_vb.add_theme_constant_override(&"separation", 1)
+			sbul_card.add_child(sbul_vb)
+
+			var sbul_hd: Label = Label.new()
+			sbul_hd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sbul_hd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sbul_hd.add_theme_font_size_override(&"font_size", 8)
+			sbul_hd.add_theme_constant_override(&"line_spacing", 0)
+			sbul_hd.add_theme_color_override(&"font_color", COL_GOLD_INK)
+			sbul_hd.text = "Buletin Jalur Kafilah"
+			sbul_vb.add_child(sbul_hd)
+
+			var sbul_lbl: Label = Label.new()
+			sbul_lbl.name = "BranchTradeBulletinLabel"
+			sbul_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sbul_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sbul_lbl.add_theme_font_size_override(&"font_size", 8)
+			sbul_lbl.add_theme_constant_override(&"line_spacing", 0)
+			sbul_lbl.add_theme_color_override(&"font_color", COL_INK)
+			sbul_lbl.text = side_bulletin
+			sbul_vb.add_child(sbul_lbl)
+
+
+static func _fleet_connects_to_stop(fleet: Dictionary, stop_id: StringName) -> bool:
+	if stop_id == &"" or fleet.is_empty():
+		return false
+	var orig: StringName = fleet.get("origin", &"") as StringName
+	var dst: StringName = fleet.get("dest", &"") as StringName
+	if stop_id == orig or stop_id == dst:
+		return true
+	var stops_v: Variant = fleet.get("stops", null)
+	if stops_v is Array:
+		for s_v: Variant in (stops_v as Array):
+			if StringName(str(s_v)) == stop_id:
+				return true
+	var fid: StringName = fleet.get("id", &"") as StringName
+	if FLEET_CORRIDOR_STOPS.has(fid):
+		for c_v: Variant in (FLEET_CORRIDOR_STOPS[fid] as Array):
+			if (c_v as StringName) == stop_id:
+				return true
+	var feeder_orig: Dictionary = CaravanDatabase.feeder_route_for(orig)
+	if not feeder_orig.is_empty() and (feeder_orig.get("hub_stop_id", &"") as StringName) == stop_id:
+		return true
+	var feeder_dst: Dictionary = CaravanDatabase.feeder_route_for(dst)
+	if not feeder_dst.is_empty() and (feeder_dst.get("hub_stop_id", &"") as StringName) == stop_id:
+		return true
+	return false
+
+
+static func _fleet_escort_hub_hint(fleet: Dictionary) -> String:
+	var fid: StringName = fleet.get("id", &"") as StringName
+	var orig: StringName = fleet.get("origin", &"") as StringName
+	var dst: StringName = fleet.get("dest", &"") as StringName
+	var labels: PackedStringArray = PackedStringArray()
+	if not CaravanDatabase.get_stop(orig).is_empty():
+		labels.append(stop_display_name(orig))
+	if dst != orig and not CaravanDatabase.get_stop(dst).is_empty():
+		labels.append(stop_display_name(dst))
+	if labels.is_empty() and FLEET_CORRIDOR_STOPS.has(fid):
+		for c_v: Variant in (FLEET_CORRIDOR_STOPS[fid] as Array):
+			var cid: StringName = c_v as StringName
+			var cname: String = stop_display_name(cid)
+			if not labels.has(cname):
+				labels.append(cname)
+			if labels.size() >= 2:
+				break
+	if labels.is_empty() and orig != &"":
+		labels.append(stop_display_name(orig))
+	return " / ".join(labels) if not labels.is_empty() else "Pos Terkait"
+
+
+func _add_disrupted_fleet_card(fleet: Dictionary, can_escort_here: bool = true) -> void:
+	var fleet_id: StringName = fleet.get("id", &"") as StringName
+	if fleet_id == &"":
+		return
+	var fleet_name: String = str(fleet.get("name", String(fleet_id))).replace("\u2013", "-")
+	var origin_reg: StringName = fleet.get("origin", &"") as StringName
+	var dest_reg: StringName = fleet.get("dest", &"") as StringName
+	var preview_gold: int = int(fleet.get("reward_gold", 30))
+
+	var card: PanelContainer = _make_card_panel(&"SlotPanel")
+	if not can_escort_here:
+		card.modulate.a = 0.86
+	_list_box.add_child(card)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 5)
+	card.add_child(row)
+
+	row.add_child(_make_icon_box(IC_COMPASS if can_escort_here else IC_LOCK, 22.0, 16.0))
+
+	var col: VBoxContainer = VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override(&"separation", 1)
+	row.add_child(col)
+
+	var lbl_t: Label = Label.new()
+	lbl_t.theme_type_variation = &"HeadLabel"
+	lbl_t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_t.add_theme_color_override(&"font_color", COL_LOSS if can_escort_here else COL_GOLD_INK)
+	if can_escort_here:
+		lbl_t.text = "Kawal & Lepas Hambatan: %s (+30 mnt · +%dG)" % [fleet_name, preview_gold]
+	else:
+		lbl_t.text = "Kabar Jalur Terhambat: %s" % fleet_name
+	col.add_child(lbl_t)
+
+	var lbl_d: Label = Label.new()
+	lbl_d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_d.add_theme_constant_override(&"line_spacing", 0)
+	lbl_d.add_theme_color_override(&"font_color", COL_INK if can_escort_here else COL_MUTED)
+	if can_escort_here:
+		if origin_reg != &"" and dest_reg != &"":
+			lbl_d.text = "Armada tertahan di jalur %s -> %s. Kawal untuk memulihkan pasokan & bonus muatan." % [
+				stop_display_name(origin_reg),
+				stop_display_name(dest_reg),
+			]
+		else:
+			lbl_d.text = "Armada dagang tertahan di jalur ini. Kawal untuk memulihkan pasokan & bonus muatan."
+	else:
+		var hub_hint: String = _fleet_escort_hub_hint(fleet)
+		if origin_reg != &"" and dest_reg != &"":
+			lbl_d.text = "Tertahan di jalur %s -> %s. Datangi Pos %s untuk mengawal langsung." % [
+				stop_display_name(origin_reg),
+				stop_display_name(dest_reg),
+				hub_hint,
+			]
+		else:
+			lbl_d.text = "Armada sedang terhambat di koridor lain. Datangi Pos %s untuk mengawal." % hub_hint
+	col.add_child(lbl_d)
+
+	var btn: Button = Button.new()
+	btn.custom_minimum_size = Vector2(74.0, 22.0)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_apply_btn_styles(btn)
+	if can_escort_here:
+		btn.text = "Kawal (+%dG)" % preview_gold
+		btn.disabled = false
+		btn.pressed.connect(func() -> void: _on_resolve_disruption(fleet_id, fleet_name))
+		_register_nav_card(btn, card, false)
+	else:
+		btn.text = "Pos Lain"
+		btn.disabled = true
+		_register_nav_card(btn, card, true)
+	row.add_child(btn)
+
+
+func _on_resolve_disruption(fleet_id: StringName, fleet_name: String) -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return
+	var tsim: Object = _transport_sim(gs)
+	if tsim == null or not tsim.has_method(&"resolve_disruption"):
+		return
+	if tsim.has_method(&"get_fleet_state"):
+		var st_var: Variant = tsim.call(&"get_fleet_state", fleet_id)
+		if st_var is Dictionary and not (st_var as Dictionary).is_empty():
+			if not _fleet_connects_to_stop(st_var as Dictionary, _origin_id):
+				_play_reject_sfx()
+				return
+	var econ: Object = _economy_sim(gs)
+	var res_var: Variant = tsim.call(&"resolve_disruption", fleet_id, econ)
+	var res: Dictionary = res_var as Dictionary if res_var is Dictionary else {}
+	if (res.has("ok") and not bool(res.get("ok", false))) or (res.has("resolved") and not bool(res.get("resolved", false))):
+		_rebuild()
+		return
+	_advance_hours_safe(gs, 0.5)
+	var reward_gold: int = int(res.get("reward_gold", 30))
+	if reward_gold > 0:
+		gs.gold += reward_gold
+	var reward_item_raw: String = String(res.get("reward_item", "")).strip_edges()
+	var reward_item: StringName = StringName(reward_item_raw) if not reward_item_raw.is_empty() else &""
+	var reward_qty: int = maxi(1, int(res.get("reward_qty", 1)))
+	var bonus_item_text: String = ""
+	if reward_item != &"":
+		gs.add_item(reward_item, reward_qty)
+		var item_disp: String = ItemDatabase.display_name(reward_item).replace("\u2013", "-")
+		bonus_item_text = " + %s x%d" % [item_disp, reward_qty]
+	_play_audio(&"coin", false)
+	if EventsBus.ref != null:
+		EventsBus.ref.player_stats_changed.emit()
+		var msg: String = str(res.get("message", "")).replace("\u2013", "-")
+		if msg.is_empty():
+			msg = "Hambatan %s berhasil dilepas! Upah kawal +%d G%s." % [fleet_name, reward_gold, bonus_item_text]
+		EventsBus.ref.notification_requested.emit(msg)
+	_refresh_subtitle()
+	_rebuild()
+
 
 func _rebuild_travel_list(gs: GameStateStore, entries: Array[Dictionary]) -> void:
 	var is_mkt: bool = gs.is_market_day()
+	var tsim: Object = _transport_sim(gs)
+	if tsim != null and tsim.has_method(&"get_disrupted_fleets"):
+		var raw_disr: Variant = tsim.call(&"get_disrupted_fleets")
+		if raw_disr is Array:
+			var disr_list: Array = raw_disr as Array
+			var local_fleets: Array[Dictionary] = []
+			var remote_fleets: Array[Dictionary] = []
+			for fl_v: Variant in disr_list:
+				if not (fl_v is Dictionary):
+					continue
+				var fl_d: Dictionary = fl_v as Dictionary
+				if _fleet_connects_to_stop(fl_d, _origin_id):
+					local_fleets.append(fl_d)
+				else:
+					remote_fleets.append(fl_d)
+			if not local_fleets.is_empty():
+				for lfl: Dictionary in local_fleets:
+					_add_disrupted_fleet_card(lfl, true)
+			elif not remote_fleets.is_empty():
+				_add_disrupted_fleet_card(remote_fleets[0], false)
+	var origin_feeder: Dictionary = CaravanDatabase.feeder_route_for(_origin_id)
+	if not origin_feeder.is_empty():
+		var feed_card: PanelContainer = _make_card_panel(&"SlotPanel")
+		_list_box.add_child(feed_card)
+		var f_vb: VBoxContainer = VBoxContainer.new()
+		f_vb.add_theme_constant_override(&"separation", 1)
+		feed_card.add_child(f_vb)
+		var hub_id: StringName = origin_feeder.get("hub_stop_id", &"village") as StringName
+		var f_head: Label = Label.new()
+		f_head.theme_type_variation = &"HeadLabel"
+		f_head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		f_head.text = "Jalur Cabang %s -> %s" % [stop_display_name(_origin_id), stop_display_name(hub_id)]
+		f_vb.add_child(f_head)
+		var f_comm: Label = Label.new()
+		f_comm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		f_comm.add_theme_constant_override(&"line_spacing", 0)
+		f_comm.add_theme_color_override(&"font_color", COL_GAIN)
+		f_comm.text = "%s · %s" % [str(origin_feeder.get("steward", "")), str(origin_feeder.get("commodity", ""))]
+		f_vb.add_child(f_comm)
+		var f_note: Label = Label.new()
+		f_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		f_note.add_theme_constant_override(&"line_spacing", 0)
+		f_note.add_theme_color_override(&"font_color", COL_MUTED)
+		f_note.text = CaravanDatabase.route_specialty(_origin_id)
+		f_vb.add_child(f_note)
+
 	for entry: Dictionary in entries:
 		var st: Dictionary = entry["stop"] as Dictionary
 		var sid: StringName = entry["id"] as StringName
@@ -861,9 +1485,13 @@ func _rebuild_travel_list(gs: GameStateStore, entries: Array[Dictionary]) -> voi
 			card.modulate.a = 0.78
 		_list_box.add_child(card)
 
+		var card_vb: VBoxContainer = VBoxContainer.new()
+		card_vb.add_theme_constant_override(&"separation", 4)
+		card.add_child(card_vb)
+
 		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override(&"separation", 5)
-		card.add_child(row)
+		row.add_theme_constant_override(&"separation", 6)
+		card_vb.add_child(row)
 
 		row.add_child(_make_icon_box(icon_for_stop(sid, is_cur, unlocked), 22.0, 16.0))
 
@@ -879,21 +1507,15 @@ func _rebuild_travel_list(gs: GameStateStore, entries: Array[Dictionary]) -> voi
 		var lbl_t: Label = Label.new()
 		lbl_t.theme_type_variation = &"HeadLabel"
 		lbl_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl_t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl_t.add_theme_font_size_override(&"font_size", 10)
+		lbl_t.add_theme_constant_override(&"line_spacing", 0)
 		lbl_t.text = tr(String(st["name_key"]))
 		top_hb.add_child(lbl_t)
 
 		var pill_txt: String = ""
 		var pill_col: Color = COL_MUTED
-		if is_cur:
-			pill_txt = "[Di Sini]"
-			pill_col = COL_GOLD_INK
-		elif not unlocked:
-			pill_txt = "[Terkunci]"
-			pill_col = COL_LOSS
-		elif fare == 0:
-			pill_txt = "[Gratis]"
-			pill_col = COL_GAIN
-		elif is_mkt:
+		if unlocked and not is_cur and fare > 0 and is_mkt:
 			pill_txt = "[-50%]"
 			pill_col = COL_GOLD_INK
 		if not pill_txt.is_empty():
@@ -915,24 +1537,142 @@ func _rebuild_travel_list(gs: GameStateStore, entries: Array[Dictionary]) -> voi
 		if is_cur:
 			btn.text = "Pos Ini"
 			btn.disabled = true
-			btn.focus_mode = Control.FOCUS_NONE
+			_register_nav_card(btn, card, true)
 		elif not unlocked:
 			btn.text = "Terkunci"
 			btn.disabled = true
-			btn.focus_mode = Control.FOCUS_NONE
+			_register_nav_card(btn, card, true)
 		else:
 			var can_pay: bool = gs.gold >= fare
 			btn.text = "Gratis" if fare == 0 else ("Naik (%dG)" % fare)
 			btn.disabled = not can_pay
-			btn.focus_mode = Control.FOCUS_ALL if can_pay else Control.FOCUS_NONE
 			if can_pay:
 				btn.pressed.connect(func() -> void: travel_to(sid))
-				btn.focus_entered.connect(func() -> void: _scroll_list_to_card(card))
-				_nav_entries.append({"btn": btn, "card": card})
+				_register_nav_card(btn, card, false)
+			else:
+				_register_nav_card(btn, card, true)
 		row.add_child(btn)
+
+		var spec_txt: String = CaravanDatabase.route_specialty(sid)
+		var hub_feeders: Array[Dictionary] = _feeder_routes_for_hub(sid)
+		var demand_badge: Dictionary = stop_market_demand_badge(gs, sid) if unlocked else {}
+		var badge_txt: String = str(demand_badge.get("text", ""))
+		if (unlocked and (not badge_txt.is_empty() or not spec_txt.is_empty())) or not hub_feeders.is_empty():
+			var s_div: GrimoireDottedRule = GrimoireDottedRule.new()
+			s_div.custom_minimum_size = Vector2(0.0, 2.0)
+			s_div.dot_seed = absi(sid.hash()) % 200 + 29
+			card_vb.add_child(s_div)
+
+			var meta_vb: VBoxContainer = VBoxContainer.new()
+			meta_vb.add_theme_constant_override(&"separation", 1)
+			card_vb.add_child(meta_vb)
+
+			if unlocked and not badge_txt.is_empty():
+				var badge_lbl: Label = Label.new()
+				badge_lbl.name = "StopMarketBadge_%s" % String(sid)
+				badge_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				badge_lbl.max_lines_visible = 2
+				badge_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				badge_lbl.add_theme_font_size_override(&"font_size", 8)
+				badge_lbl.add_theme_constant_override(&"line_spacing", 0)
+				badge_lbl.add_theme_color_override(&"font_color", demand_badge.get("color", COL_GOLD_INK) as Color)
+				badge_lbl.text = badge_txt
+				meta_vb.add_child(badge_lbl)
+
+			if unlocked and not spec_txt.is_empty():
+				var spec_lbl: Label = Label.new()
+				spec_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				spec_lbl.add_theme_constant_override(&"line_spacing", 0)
+				spec_lbl.add_theme_color_override(&"font_color", COL_MUTED)
+				spec_lbl.text = spec_txt
+				meta_vb.add_child(spec_lbl)
+
+			for fr: Dictionary in hub_feeders:
+				var f_rid: StringName = fr.get("region_id", &"") as StringName
+				var f_lbl: Label = Label.new()
+				f_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				f_lbl.add_theme_constant_override(&"line_spacing", 0)
+				f_lbl.add_theme_color_override(&"font_color", COL_GAIN if unlocked else COL_MUTED)
+				f_lbl.text = "Cabang %s (%s): %s" % [stop_display_name(f_rid), str(fr.get("steward", "")), str(fr.get("commodity", ""))]
+				meta_vb.add_child(f_lbl)
 
 
 func _rebuild_trade_list(gs: GameStateStore) -> void:
+	var reg_summary: String = CaravanTradeDatabase.region_trade_summary(_origin_id)
+	if not reg_summary.is_empty():
+		var sum_card: PanelContainer = _make_card_panel(&"SlotPanel")
+		_list_box.add_child(sum_card)
+
+		var sum_hb: HBoxContainer = HBoxContainer.new()
+		sum_hb.add_theme_constant_override(&"separation", 5)
+		sum_card.add_child(sum_hb)
+
+		var sum_ic: TextureRect = TextureRect.new()
+		sum_ic.texture = IC_BOOK
+		sum_ic.custom_minimum_size = Vector2(12.0, 12.0)
+		sum_ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		sum_ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		sum_hb.add_child(sum_ic)
+
+		var sum_vb: VBoxContainer = VBoxContainer.new()
+		sum_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sum_vb.add_theme_constant_override(&"separation", 1)
+		sum_hb.add_child(sum_vb)
+
+		var sum_hd: Label = Label.new()
+		sum_hd.theme_type_variation = &"HeadLabel"
+		sum_hd.text = "Arus Ekonomi: %s" % stop_display_name(_origin_id)
+		sum_vb.add_child(sum_hd)
+
+		var sum_lbl: Label = Label.new()
+		sum_lbl.name = "RegionTradeSummary"
+		sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sum_lbl.add_theme_constant_override(&"line_spacing", 0)
+		sum_lbl.add_theme_color_override(&"font_color", COL_INK)
+		sum_lbl.text = reg_summary
+		sum_vb.add_child(sum_lbl)
+
+	var branch_bulletin: String = CaravanTradeDatabase.branch_trade_bulletin(_origin_id, gs).strip_edges()
+	if not branch_bulletin.is_empty():
+		var bul_card: PanelContainer = _make_card_panel(&"SlotPanel")
+		bul_card.name = "BranchTradeBulletinCard"
+		if bul_card is GrimoireCard:
+			(bul_card as GrimoireCard).set_card_padding(14.0, 9.0)
+		_list_box.add_child(bul_card)
+
+		var bul_hb: HBoxContainer = HBoxContainer.new()
+		bul_hb.add_theme_constant_override(&"separation", 5)
+		bul_card.add_child(bul_hb)
+
+		var bul_ic: TextureRect = TextureRect.new()
+		bul_ic.texture = IC_COMPASS
+		bul_ic.custom_minimum_size = Vector2(12.0, 12.0)
+		bul_ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		bul_ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		bul_hb.add_child(bul_ic)
+
+		var bul_vb: VBoxContainer = VBoxContainer.new()
+		bul_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bul_vb.add_theme_constant_override(&"separation", 1)
+		bul_hb.add_child(bul_vb)
+
+		var bul_hd: Label = Label.new()
+		bul_hd.theme_type_variation = &"HeadLabel"
+		bul_hd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bul_hd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bul_hd.add_theme_color_override(&"font_color", COL_GOLD_INK)
+		bul_hd.text = "Buletin Jalur Kafilah"
+		bul_vb.add_child(bul_hd)
+
+		var bul_lbl: Label = Label.new()
+		bul_lbl.name = "BranchTradeBulletinLabel"
+		bul_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bul_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bul_lbl.add_theme_constant_override(&"line_spacing", 0)
+		bul_lbl.add_theme_color_override(&"font_color", COL_INK)
+		bul_lbl.text = branch_bulletin
+		bul_vb.add_child(bul_lbl)
+
 	var offers: Array[Dictionary] = CaravanTradeDatabase.offers_for(_origin_id, gs)
 	for entry: Dictionary in offers:
 		var offer: Dictionary = entry["offer"] as Dictionary
@@ -947,9 +1687,13 @@ func _rebuild_trade_list(gs: GameStateStore) -> void:
 			card.modulate.a = 0.78
 		_list_box.add_child(card)
 
+		var card_vb: VBoxContainer = VBoxContainer.new()
+		card_vb.add_theme_constant_override(&"separation", 4)
+		card.add_child(card_vb)
+
 		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override(&"separation", 5)
-		card.add_child(row)
+		row.add_theme_constant_override(&"separation", 6)
+		card_vb.add_child(row)
 
 		var o_ic: Texture2D = InventoryMenu.icon_for(icon_id)
 		row.add_child(_make_icon_box(o_ic if o_ic != null else IC_COIN, 22.0, 16.0))
@@ -994,18 +1738,35 @@ func _rebuild_trade_list(gs: GameStateStore) -> void:
 		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_apply_btn_styles(btn)
 		btn.text = tr("ui_caravan_trade_done") if used else tr("ui_caravan_trade_btn")
-		btn.disabled = not can_tr
-		btn.focus_mode = Control.FOCUS_ALL if can_tr else Control.FOCUS_NONE
-		if can_tr:
+		var active_trade: bool = (not used) and can_tr
+		btn.disabled = not active_trade
+		if active_trade:
 			btn.pressed.connect(func() -> void: trade_offer(oid))
-			btn.focus_entered.connect(func() -> void: _scroll_list_to_card(card))
-			_nav_entries.append({"btn": btn, "card": card})
+			_register_nav_card(btn, card, false)
+		else:
+			_register_nav_card(btn, card, true)
 		row.add_child(btn)
+
+		var offer_desc: String = CaravanTradeDatabase.offer_description(oid)
+		if not offer_desc.is_empty():
+			var o_div: GrimoireDottedRule = GrimoireDottedRule.new()
+			o_div.custom_minimum_size = Vector2(0.0, 2.0)
+			o_div.dot_seed = absi(oid.hash()) % 200 + 71
+			card_vb.add_child(o_div)
+
+			var desc_lbl: Label = Label.new()
+			desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			desc_lbl.add_theme_constant_override(&"line_spacing", 0)
+			desc_lbl.add_theme_color_override(&"font_color", COL_MUTED)
+			desc_lbl.text = offer_desc
+			card_vb.add_child(desc_lbl)
 
 
 func trade_offer(offer_id: StringName) -> bool:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
+		if _close_btn != null:
+			_close_btn.grab_focus()
 		return false
 	var res: Dictionary = CaravanTradeDatabase.execute_trade(gs, offer_id)
 	if not bool(res.get("ok", false)):
@@ -1018,15 +1779,40 @@ func trade_offer(offer_id: StringName) -> bool:
 	return true
 
 
+func _advance_hours_safe(gs: GameStateStore, dh: float) -> void:
+	if gs == null or dh <= 0.0:
+		return
+	if gs.has_method(&"advance_world_hours"):
+		gs.call(&"advance_world_hours", dh)
+	else:
+		var next_hour: float = gs.world_hour + dh
+		var day_delta: int = int(floor(next_hour / 24.0))
+		gs.world_hour = fposmod(next_hour, 24.0)
+		if day_delta > 0:
+			gs.world_day += day_delta
+			if gs.has_method(&"_on_world_day_advanced"):
+				gs.call(&"_on_world_day_advanced")
+		if gs.has_method(&"advance_world_sim_hours"):
+			gs.call(&"advance_world_sim_hours", dh)
+		if EventsBus.ref != null:
+			if day_delta > 0:
+				EventsBus.ref.day_changed.emit(gs.world_day, gs.day_of_week())
+			EventsBus.ref.time_of_day_changed.emit(gs.world_hour)
+
+
 ## Memproses perjalanan cepat Kereta Kafilah (dipanggil tombol UI maupun suite uji headless).
 func travel_to(dest_id: StringName) -> bool:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
+		if _close_btn != null and is_visible_in_tree():
+			_close_btn.grab_focus()
+		return false
+	if not CaravanDatabase.is_caravan_service_available(gs):
 		return false
 	var st: Dictionary = CaravanDatabase.get_stop(dest_id)
 	if st.is_empty():
 		return false
-	if dest_id == _origin_id or not CaravanDatabase.is_stop_unlocked(dest_id, gs.visited_maps):
+	if dest_id == _origin_id or not CaravanDatabase.is_stop_unlocked(dest_id, gs.visited_maps, gs, _origin_id):
 		return false
 	var fare: int = CaravanDatabase.compute_fare(_origin_id, dest_id, gs.relaxed_mode, gs.is_market_day())
 	if gs.gold < fare:
@@ -1034,16 +1820,9 @@ func travel_to(dest_id: StringName) -> bool:
 			EventsBus.ref.notification_requested.emit(tr("msg_not_enough_gold") % fare)
 		return false
 	gs.gold -= fare
-	var next_hour: float = gs.world_hour + 0.5
-	var day_delta: int = int(floor(next_hour / 24.0))
-	if day_delta > 0:
-		gs.world_day += day_delta
-	gs.world_hour = fposmod(next_hour, 24.0)
+	_advance_hours_safe(gs, 0.5)
 	if EventsBus.ref != null:
 		EventsBus.ref.player_stats_changed.emit()
-		EventsBus.ref.time_of_day_changed.emit(gs.world_hour)
-		if day_delta > 0:
-			EventsBus.ref.day_changed.emit(gs.world_day, gs.day_of_week())
 		EventsBus.ref.notification_requested.emit(tr("msg_caravan_travel") % tr(String(st["name_key"])))
 	close_modal()
 	if SceneService.ref != null and not SceneService.ref.is_busy():

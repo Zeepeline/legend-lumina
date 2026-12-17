@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dunj550s4uxmi"
+path="res://.godot/imported/guild_tantri_greet.dialogue-cd2e71d604cb921e113c42f9b6f45df0.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/guild_tantri_greet.dialogue"
+dest_files=["res://.godot/imported/guild_tantri_greet.dialogue-cd2e71d604cb921e113c42f9b6f45df0.tres"]
+
+[params]
+
+defaults=true

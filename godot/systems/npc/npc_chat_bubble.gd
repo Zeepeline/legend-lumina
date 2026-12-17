@@ -30,6 +30,7 @@ func _ready() -> void:
 	name = "NpcChatBubble"
 	z_index = 26
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	material = NightLightFx.unshaded_material()
 	visible = false
 	set_process(false)
 
@@ -58,7 +59,7 @@ func _inv_cam_scale() -> float:
 	if vp == null:
 		return 1.0
 	var cam: Camera2D = vp.get_camera_2d()
-	if cam == null or cam.zoom.x <= 0.01:
+	if cam == null or not is_finite(cam.zoom.x) or cam.zoom.x <= 0.01:
 		return 1.0
 	return clampf(1.0 / cam.zoom.x, 0.45, 1.0)
 
@@ -148,13 +149,17 @@ func get_current_emote() -> StringName:
 
 
 func _process(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
 	if _time_left <= 0.0:
 		visible = false
 		set_process(false)
 		return
+	var ts: float = Engine.time_scale
+	var eff_dt: float = minf(delta / ts, 0.1) if (is_finite(ts) and ts > 0.001 and ts < 0.99) else delta
 	_time_left -= delta
-	_anim_t += delta
-	_pop_t = minf(1.0, _pop_t + delta * 8.0)
+	_anim_t = fmod(_anim_t + eff_dt, 3600.0)
+	_pop_t = minf(1.0, _pop_t + eff_dt * 8.0)
 	var inv_z: float = _inv_cam_scale()
 	var sc: float = lerpf(0.80, 1.0, 1.0 - pow(1.0 - _pop_t, 3.0)) * inv_z
 	scale = Vector2(sc, sc)

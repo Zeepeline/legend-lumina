@@ -1,11 +1,11 @@
 class_name WorldLayout
 extends RefCounted
-## Peta koordinat global Benua Lumina untuk mode dunia terbuka tanpa jeda (14 wilayah).
+## Koordinat wilayah detail di dalam siluet Benua Lumina yang tersambung medan streaming.
 
 const MAP_DIR: String = "res://maps/"
 
 ## Definisi 14 wilayah luar ruangan dalam koordinat piksel global (0 tumpang-tindih, jalan sejajar).
-const REGIONS: Dictionary = {
+const LEGACY_REGIONS: Dictionary = {
 	&"village": {
 		"id": &"village",
 		"name": "Desa Lumina",
@@ -148,7 +148,64 @@ const REGIONS: Dictionary = {
 	},
 }
 
-## 13 pasang jalan utama antarwilayah (ditampilkan di Peta Benua dan terbuka tanpa jeda).
+static var REGIONS: Dictionary = _build_continent_regions()
+const REGION_BUCKET_SIZE: float = 512.0
+static var _region_buckets: Dictionary = {}
+
+
+static func _build_continent_regions() -> Dictionary:
+	var result: Dictionary = LEGACY_REGIONS.duplicate(true)
+	if ContinentGeography.data().is_empty():
+		return result
+	# Salju tetap tersedia untuk save/portal lama, tetapi bukan wilayah benua baru.
+	result.erase(&"snow")
+	const CITY_DISTRICTS: Array[StringName] = [&"kgate", &"kakademi", &"kbawah", &"kpermukiman"]
+	var kpasar_legacy_pos: Vector2i = (LEGACY_REGIONS[&"kpasar"]["rect"] as Rect2i).position
+	var kpasar_world_pos: Vector2i = Vector2i(
+		(ContinentGeography.region_center("kpasar") - (result[&"kpasar"]["spawn_default"] as Vector2)).snapped(Vector2(16, 16))
+	)
+	for key: Variant in result:
+		var rid: StringName = key
+		var old: Rect2i = result[rid]["rect"]
+		if rid == &"kpasar":
+			result[rid]["rect"] = Rect2i(kpasar_world_pos, old.size)
+		elif rid in CITY_DISTRICTS:
+			# Satukan 5 distrik Kota Lumina rapat tanpa celah terhadap kpasar.
+			var rel_offset: Vector2i = old.position - kpasar_legacy_pos
+			result[rid]["rect"] = Rect2i(kpasar_world_pos + rel_offset, old.size)
+		else:
+			var anchor: Vector2 = result[rid]["spawn_default"]
+			var center: Vector2 = ContinentGeography.region_center(String(rid))
+			result[rid]["rect"] = Rect2i(Vector2i((center - anchor).snapped(Vector2(16, 16))), old.size)
+	var additions: Array[Array] = [
+		[&"desa_pertanian", "Desa Pertanian", "new-west", Vector2i(1792, 1536), Vector2(896, 777), Vector2(1680, 777)],
+		[&"desa_rempah", "Desa Rempah", "new-central", Vector2i(1792, 1536), Vector2(896, 1000)],
+		[&"desa_ternak", "Desa Peternakan", "new-east", Vector2i(2048, 1792), Vector2(1024, 1150)],
+		[&"desa_pesisir", "Desa Pesisir", "new-south", Vector2i(1792, 2048), Vector2(950, 640)],
+		[&"ibu_kota", "Ibu Kota Kerajaan", "capital", Vector2i(4048, 3584), Vector2(2048, 2800)],
+	]
+	for entry: Array in additions:
+		var id: StringName = entry[0]
+		var anchor_pos: Vector2 = entry[4] as Vector2
+		var spawn_pos: Vector2 = (entry[5] as Vector2) if entry.size() > 5 else anchor_pos
+		var pos: Vector2 = ContinentGeography.region_center(str(entry[2])) - anchor_pos
+		result[id] = {"id": id, "name": str(entry[1]), "subtitle": "Benua Lumina", "path": "res://maps/%s.tscn" % id,
+			"rect": Rect2i(Vector2i(pos.snapped(Vector2(16, 16))), entry[3] as Vector2i), "biome": &"village",
+			"color": Color("#a3b47c"), "spawn_default": spawn_pos}
+	return result
+
+
+static func legacy_to_world(point: Vector2, region_id: StringName = &"") -> Vector2:
+	if LEGACY_REGIONS.has(region_id) and REGIONS.has(region_id):
+		return point + Vector2(get_rect(region_id).position - (LEGACY_REGIONS[region_id]["rect"] as Rect2i).position)
+	for key: Variant in LEGACY_REGIONS:
+		var rect: Rect2i = LEGACY_REGIONS[key]["rect"]
+		if Rect2(rect).has_point(point) and REGIONS.has(key):
+			return legacy_to_world(point, key as StringName)
+	return point
+
+
+## Jalan antarwilayah tetap merupakan koneksi logis, dipisahkan oleh medan benua.
 const SEAMLESS_PAIRS: Array[Array] = [
 	[&"village", &"lake"],
 	[&"village", &"meadow"],
@@ -156,22 +213,27 @@ const SEAMLESS_PAIRS: Array[Array] = [
 	[&"forest", &"deepwood"],
 	[&"forest", &"river"],
 	[&"river", &"swamp"],
-	[&"meadow", &"snow"],
 	[&"lake", &"road"],
 	[&"road", &"kgate"],
 	[&"kgate", &"kpasar"],
 	[&"kpasar", &"kakademi"],
 	[&"kpasar", &"kbawah"],
 	[&"kpasar", &"kpermukiman"],
+	[&"road", &"desa_pertanian"],
+	[&"road", &"desa_rempah"],
+	[&"kpermukiman", &"ibu_kota"],
+	[&"ibu_kota", &"desa_ternak"],
+	[&"desa_ternak", &"swamp"],
+	[&"swamp", &"desa_pesisir"],
 ]
 
 ## Penanda khusus di peta benua (Gua Batu & Arena Latihan).
-const SPECIAL_MARKERS: Array[Dictionary] = [
+static var SPECIAL_MARKERS: Array[Dictionary] = [
 	{
 		"id": &"cave",
 		"name": "Gua Batu",
 		"path": "res://maps/cave.tscn",
-		"world_pos": Vector2(5224, 2860),
+		"world_pos": ContinentGeography.region_center("cave"),
 		"color": Color("#8b6b4a"),
 		"icon": "cave",
 	},
@@ -179,26 +241,36 @@ const SPECIAL_MARKERS: Array[Dictionary] = [
 		"id": &"training_glade",
 		"name": "Arena Latihan",
 		"path": "res://maps/training_glade.tscn",
-		"world_pos": Vector2(3182, 3456),
+		"world_pos": ContinentGeography.region_center("training"),
 		"color": Color("#b39b59"),
 		"icon": "arena",
 	},
 ]
 
 const REGION_SERVICES: Dictionary = {
+	&"desa_pertanian": "Ladang · Penggilingan · Lumbung · Sumur",
+	&"desa_rempah": "Kebun Rempah · Sumur",
+	&"desa_ternak": "Padang Ternak · Kandang",
+	&"desa_pesisir": "Tambatan · Pengasapan Ikan",
+	&"ibu_kota": "Kawasan Istana · Plaza Kerajaan",
 	&"village": "Penginapan · Toko · Tempa",
 	&"lake": "Kuil · Pancing",
 	&"meadow": "Toko",
 	&"forest": "Pancing",
 	&"river": "Pancing",
 	&"swamp": "Guru Jurus · Pancing",
-	&"snow": "Guru Jurus",
+	&"kgate": "Garnisun · Balai Pemburu · Pos Kafilah",
 	&"kpasar": "Penginapan · Toko · Tempa",
 	&"kakademi": "Guru Jurus · Arsip",
 	&"kpermukiman": "Katedral · Perbekalan Suci",
 	&"kbawah": "Guru Jurus · Toko · Arena",
 	&"arena": "Arena Tempur",
 }
+
+
+## Wilayah di luar siluet benua tetap dicapai lewat portal pada wilayah gerbangnya.
+static func gateway_region(id: StringName) -> StringName:
+	return &"meadow" if id == &"snow" and not REGIONS.has(id) else id
 
 
 static func services_for(id: StringName) -> String:
@@ -232,22 +304,40 @@ static func is_benua_id(id: StringName) -> bool:
 static func get_region(id: StringName) -> Dictionary:
 	if REGIONS.has(id):
 		return REGIONS[id]
-	return {}
+	# Puncak Beku berdiri sendiri di luar benua, tetapi nama dan ukurannya tetap dipakai UI.
+	return LEGACY_REGIONS.get(id, {})
 
 
 static func get_rect(id: StringName) -> Rect2i:
 	if REGIONS.has(id):
 		return REGIONS[id]["rect"]
-	return Rect2i()
+	return LEGACY_REGIONS[id]["rect"] if LEGACY_REGIONS.has(id) else Rect2i()
 
 
 static func region_at(world_pos: Vector2) -> StringName:
-	for k: Variant in REGIONS.keys():
-		var rid: StringName = k
+	if _region_buckets.is_empty():
+		_build_region_buckets()
+	var cell: Vector2i = Vector2i(floori(world_pos.x / REGION_BUCKET_SIZE), floori(world_pos.y / REGION_BUCKET_SIZE))
+	# Medan/flora menanyakan ini ribuan kali. Periksa hanya wilayah pada petak
+	# terdekat, tanpa membuat salinan keys() dan memindai seluruh benua.
+	for rid: StringName in _region_buckets.get(cell, []):
 		var r: Rect2i = REGIONS[rid]["rect"]
 		if Rect2(r).has_point(world_pos):
 			return rid
 	return &""
+
+
+static func _build_region_buckets() -> void:
+	for key: Variant in REGIONS:
+		var rect: Rect2i = REGIONS[key]["rect"]
+		var first: Vector2i = Vector2i(floori(rect.position.x / REGION_BUCKET_SIZE), floori(rect.position.y / REGION_BUCKET_SIZE))
+		var last: Vector2i = Vector2i(floori((rect.end.x - 1) / REGION_BUCKET_SIZE), floori((rect.end.y - 1) / REGION_BUCKET_SIZE))
+		for y: int in range(first.y, last.y + 1):
+			for x: int in range(first.x, last.x + 1):
+				var cell: Vector2i = Vector2i(x, y)
+				if not _region_buckets.has(cell):
+					_region_buckets[cell] = []
+				(_region_buckets[cell] as Array).append(StringName(key))
 
 
 static func is_seamless_link(a: StringName, b: StringName) -> bool:
@@ -369,6 +459,8 @@ static func is_point_on_shared_edge(rid: StringName, side: String, v: float, pad
 
 
 static func continent_bounds() -> Rect2i:
+	if not ContinentGeography.data().is_empty():
+		return ContinentGeography.bounds()
 	var min_x: int = 2147483647
 	var min_y: int = 2147483647
 	var max_x: int = -2147483647

@@ -58,6 +58,7 @@ var _perfect_dodge_used_in_roll: bool = false
 var combo_momentum: int = 0 ## tumpukan momentum kombo tempur (0..99)
 var combo_momentum_timer: float = 0.0 ## sisa waktu sebelum momentum kombo hangus
 const AIM_RANGE: float = 60.0
+const AIM_RANGE_RANGED: float = 145.0
 
 var invuln_timer: float = 0.0
 var pending_knockback: Vector2 = Vector2.ZERO
@@ -93,11 +94,15 @@ var _last_prompt_text: String = ""
 var _last_prompt_visible: bool = false
 var _focused_interactable: Area2D = null
 var _focus_marker: Polygon2D = null
+var _focus_bob_phase: float = 0.0
+var _torch_flicker_phase: float = 0.0
 var _water_fx: SwimWaterFx = null
 var _water_lift_y: float = 0.0
 var _water_visual_on: bool = false
 var _water_moving: bool = false
 var _safe_land_pos: Vector2 = Vector2.ZERO
+var _chop_query_shape: CircleShape2D = null
+var _chop_query_params: PhysicsShapeQueryParameters2D = null
 
 
 func _ready() -> void:
@@ -131,6 +136,8 @@ func _exit_tree() -> void:
 	if _hurt_recoil_tw != null and _hurt_recoil_tw.is_valid():
 		_hurt_recoil_tw.kill()
 	_hurt_recoil_tw = null
+	_chop_query_params = null
+	_chop_query_shape = null
 	if _cam_rig != null:
 		_cam_rig.reset()
 	if camera != null:
@@ -188,6 +195,8 @@ func _sync_player_shader_pos(force: bool = false) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_finite(delta) and delta > 0.0:
+		_focus_bob_phase = fmod(_focus_bob_phase + delta * 8.0, TAU)
 	activities.tick(self, delta)
 	_sync_player_shader_pos()
 	_update_footsteps()
@@ -212,8 +221,10 @@ func _physics_process(delta: float) -> void:
 		fireball_cooldown = maxf(0.0, fireball_cooldown - delta)
 		cast_anim_t = maxf(0.0, cast_anim_t - delta)
 	if torch_light != null and torch_light.enabled:
+		if is_finite(delta) and delta > 0.0:
+			_torch_flicker_phase = fmod(_torch_flicker_phase + delta * 8.0, TAU)
 		var base_e: float = float(torch_light.get_meta(&"base_energy", 0.85))
-		torch_light.energy = base_e + 0.04 * sin(Time.get_ticks_msec() * 0.008)
+		torch_light.energy = base_e + 0.04 * sin(_torch_flicker_phase)
 	if stamina_delay > 0.0:
 		stamina_delay = maxf(0.0, stamina_delay - delta)
 	if counter_ready_timer > 0.0:
@@ -350,9 +361,10 @@ func _update_footsteps() -> void:
 		return
 	_footstep_distance = fmod(_footstep_distance, stride)
 	var surf: StringName = _surface_underfoot()
-	if AudioService.ref != null:
-		AudioService.ref.play_footstep(surf, is_run)
-	_spawn_surface_step_fx(surf)
+	var biome: StringName = detect_biome_at(global_position)
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_footstep(surf, is_run, biome)
+	_spawn_surface_step_fx(surf, biome)
 
 
 ## Playback that keeps the planted foot moving at `speed` px/s. Only sprinting uses the run cycle,
@@ -533,19 +545,52 @@ func detect_surface_at(world_pos: Vector2, map_context: Node = null) -> StringNa
 	return &"dirt"
 
 
-func _spawn_surface_step_fx(surface: StringName) -> void:
+func detect_biome_at(world_pos: Vector2 = global_position) -> StringName:
+	var world: BenuaWorld = SceneService.ref.get_benua_world() if SceneService.ref != null else null
+	if world == null and get_parent() != null and get_parent().get_parent() is BenuaWorld:
+		world = get_parent().get_parent() as BenuaWorld
+	var rid: StringName = &""
+	if world != null and (world.get_continent_terrain() != null or world.get("_terrain") != null):
+		rid = WorldLayout.region_at(world_pos)
+		if rid == &"" and world.get_continent_terrain() != null:
+			return world.get_continent_terrain().resolved_wild_biome_at(world_pos)
+	if rid == &"" and GameStateStore.ref != null and not GameStateStore.ref.current_map.is_empty():
+		rid = WorldLayout.id_from_path(GameStateStore.ref.current_map)
+	if rid == &"":
+		rid = WorldLayout.region_at(world_pos)
+	match rid:
+		&"snow":
+			return &"pine_highlands"
+		&"deepwood", &"forest", &"training", &"training_glade":
+			return &"woodland"
+		&"swamp":
+			return &"wetland"
+		&"river", &"lake":
+			return &"river_valley"
+		&"meadow", &"desa_ternak", &"desa_pertanian", &"new-west", &"new-east":
+			return &"golden_steppe"
+		&"desa_pesisir", &"new-south":
+			return &"coastal"
+		&"desa_rempah", &"new-central":
+			return &"flower_meadow"
+		_:
+			return &"grassland"
+
+
+func _spawn_surface_step_fx(surface: StringName, biome: StringName = &"") -> void:
 	if DisplayServer.get_name() == "headless" or get_parent() == null:
 		return
 	_step_side_alt = not _step_side_alt
 	var is_run: bool = velocity.length() > move_speed * 1.05
 	var move_dir: Vector2 = velocity.normalized() if velocity.length_squared() > 1.0 else facing
-	FootstepFx.spawn_step(get_parent(), global_position, move_dir, surface, is_run, _step_side_alt)
+	var resolved_biome: StringName = biome if biome != &"" else detect_biome_at(global_position)
+	FootstepFx.spawn_step(get_parent(), global_position, move_dir, surface, is_run, _step_side_alt, resolved_biome)
 
 
 func spawn_roll_dust() -> void:
 	if DisplayServer.get_name() == "headless" or get_parent() == null:
 		return
-	FootstepFx.spawn_dash_burst(get_parent(), global_position, facing, _surface_underfoot())
+	FootstepFx.spawn_dash_burst(get_parent(), global_position, facing, _surface_underfoot(), detect_biome_at(global_position))
 
 
 func is_in_combat() -> bool:
@@ -740,6 +785,7 @@ func play_directional_anim(prefix: String, use_8_dir: bool = false) -> void:
 			_pixel_rig.position = base_pos - push_dir * 2.5
 			if is_inside_tree():
 				_hurt_recoil_tw = _pixel_rig.create_tween()
+				_hurt_recoil_tw.set_ignore_time_scale(true)
 				_hurt_recoil_tw.tween_property(_pixel_rig, "position", base_pos, 0.14)
 		elif prefix == "dead" or prefix == "die":
 			_pixel_rig.playback_speed = 1.0
@@ -891,17 +937,23 @@ func find_chop_target() -> SproutTree:
 	var wpn: WeaponData = current_weapon()
 	if wpn.weapon_type != "axe" or is_in_combat():
 		return null
-	var circle: CircleShape2D = CircleShape2D.new()
-	circle.radius = wpn.hitbox_radius
-	var query: PhysicsShapeQueryParameters2D = PhysicsShapeQueryParameters2D.new()
-	query.shape = circle
-	query.transform = Transform2D(0.0, global_position + Vector2(0.0, -10.0) + facing * wpn.hitbox_reach)
-	query.collision_mask = melee_hitbox.collision_mask
-	query.collide_with_areas = true
-	query.collide_with_bodies = false
+	if _chop_query_shape == null:
+		_chop_query_shape = CircleShape2D.new()
+	if not is_equal_approx(_chop_query_shape.radius, wpn.hitbox_radius):
+		_chop_query_shape.radius = wpn.hitbox_radius
+	if _chop_query_params == null:
+		_chop_query_params = PhysicsShapeQueryParameters2D.new()
+		_chop_query_params.collide_with_areas = true
+		_chop_query_params.collide_with_bodies = false
+	_chop_query_params.shape = _chop_query_shape
+	_chop_query_params.transform = Transform2D(0.0, global_position + Vector2(0.0, -10.0) + facing * wpn.hitbox_reach)
+	_chop_query_params.collision_mask = melee_hitbox.collision_mask
 	var best: SproutTree = null
-	for hit: Dictionary in get_world_2d().direct_space_state.intersect_shape(query, 16):
-		var tree_node: SproutTree = (hit["collider"] as Node).get_parent() as SproutTree
+	for hit: Dictionary in get_world_2d().direct_space_state.intersect_shape(_chop_query_params, 16):
+		var col_node: Node = hit.get("collider") as Node
+		if col_node == null:
+			continue
+		var tree_node: SproutTree = col_node.get_parent() as SproutTree
 		if tree_node == null or not tree_node.is_choppable() or tree_node.is_felled():
 			continue
 		if best == null or tree_node.global_position.distance_squared_to(global_position) < best.global_position.distance_squared_to(global_position):
@@ -951,7 +1003,8 @@ func try_cycle_skill() -> void:
 		return
 	var next_id: StringName = gs.cycle_active_skill()
 	var sk: Dictionary = SkillDatabase.get_skill(next_id)
-	AudioService.ref.play_ui_id(&"ui_click")
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_ui_id(&"ui_click")
 	if not sk.is_empty():
 		EventsBus.ref.notification_requested.emit(tr("msg_active_skill") % tr(String(sk["name_key"])))
 
@@ -965,13 +1018,8 @@ func try_cast_skill() -> bool:
 	if sk.is_empty():
 		sk_id = &"fire"
 		sk = SkillDatabase.get_skill(sk_id)
-	var cost_mp: int = int(sk.get("mp_cost", CombatMath.MP_FIREBALL))
-	if gs.active_archetype_id == &"mist_stalker" and (sk_id == &"venom" or sk_id == &"nova"):
-		cost_mp = maxi(3, cost_mp - 1)
-	var charm_disc: int = gs.charm_mp_discount()
-	if charm_disc > 0:
-		cost_mp = maxi(3, cost_mp - charm_disc)
-	if not gs.spend_mp(cost_mp):
+	var mp_cost: int = gs.effective_skill_mp_cost(sk_id)
+	if not gs.spend_mp(mp_cost):
 		EventsBus.ref.notification_requested.emit(tr("msg_no_mp"))
 		return false
 	fireball_cooldown = 0.50
@@ -981,17 +1029,31 @@ func try_cast_skill() -> bool:
 	var t_mult: float = SkillDatabase.tier_multiplier(tier)
 	var power: float = float(sk.get("base_power", 1.9))
 	var col: Color = sk.get("color", Color(1.0, 0.56, 0.16)) as Color
+	var is_offensive_spell: bool = sk_id != &"heal"
+	var wpn_cast: WeaponData = current_weapon()
+	var wpn_crit: float = wpn_cast.crit_chance if wpn_cast != null else 0.0
+	var spell_crit: float = clampf(gs.total_crit_bonus() + wpn_crit + momentum_crit_bonus(), 0.0, 0.75)
+	var is_counter: bool = is_offensive_spell and consume_counter_ready()
+	if is_counter:
+		spell_crit = 1.0
 
 	if sk_id == &"fire":
 		SlashVfx.spawn_skill_vfx(get_parent(), global_position + Vector2(0.0, -10.0) + facing * 10.0, sk_id, 18.0, col)
+		var fire_hit: Dictionary = CombatMath.compute_magic_hit(gs.total_magic(), 0, power * t_mult, _rng, spell_crit)
+		var fire_dmg: int = int(fire_hit["amount"])
+		if gs.active_archetype_id == &"ember_blade":
+			fire_dmg = roundi(float(fire_dmg) * 1.15)
+		if is_counter:
+			fire_dmg = roundi(float(fire_dmg) * CombatMath.counter_ready_multiplier())
 		var proj: Projectile = PROJECTILE_SCENE.instantiate() as Projectile
 		proj.source = self
 		proj.direction = facing.normalized()
 		proj.speed = 165.0
 		proj.lifetime = 1.15
-		proj.damage = CombatMath.compute_magic_damage(gs.total_magic(), 0, power * t_mult, _rng)
-		if gs.active_archetype_id == &"ember_blade":
-			proj.damage = roundi(float(proj.damage) * 1.15)
+		proj.damage = fire_dmg
+		proj.is_crit = bool(fire_hit["is_crit"])
+		proj.is_heavy_hit = is_counter
+		proj.grants_mp_on_hit = false
 		proj.knockback = 95.0
 		proj.orb_color = col
 		var fire_st: Dictionary = StatusEffects.skill_inflicted_status(&"fire")
@@ -1002,7 +1064,8 @@ func try_cast_skill() -> bool:
 		proj.collision_mask = 5
 		proj.position = global_position + Vector2(0.0, -10.0) + facing * 12.0
 		get_parent().add_child(proj)
-		AudioService.ref.play_sfx_id(&"fireball")
+		if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+			AudioService.ref.play_sfx_id(&"fireball")
 		return true
 
 	var rad: float = float(sk.get("radius", 60.0)) * (1.0 + 0.1 * float(tier - 1))
@@ -1012,15 +1075,18 @@ func try_cast_skill() -> bool:
 		var heal_amt: int = maxi(15, roundi(float(gs.total_max_hp()) * 0.24 * t_mult) + roundi(float(gs.total_magic()) * 1.2))
 		var gained: int = gs.heal_player(heal_amt)
 		gs.clear_all_statuses()
-		AudioService.ref.play_sfx_id(&"heal")
+		if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+			AudioService.ref.play_sfx_id(&"heal")
 		if get_parent() != null:
 			PlayerFeedbackFx.spawn_flask_heal(get_parent(), self)
 		if gained > 0:
 			DamageNumber.spawn_styled(get_parent(), global_position, "+%d HP" % gained, &"heal")
 		return true
 
-	AudioService.ref.play_sfx_id(&"fireball")
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_sfx_id(&"fireball")
 	var sk_elem: StringName = &"freeze" if sk_id == &"nova" else (&"poison" if sk_id == &"venom" else (&"holy" if sk_id == &"holy" else &""))
+	var hit_any_enemy: bool = false
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		if not (node is EnemyBase):
 			continue
@@ -1032,17 +1098,26 @@ func try_cast_skill() -> bool:
 		if d > rad + extra_r:
 			continue
 		var def_val: int = en.data.defense if en.data != null else 0
-		var dmg: int = CombatMath.compute_magic_damage(gs.total_magic(), def_val, power * t_mult, _rng)
+		var hit: Dictionary = CombatMath.compute_magic_hit(gs.total_magic(), def_val, power * t_mult, _rng, spell_crit)
+		var dmg: int = int(hit["amount"])
 		var is_spirit_bonus: bool = sk_id == &"holy" and en.data != null and (en.data.id == &"ghost" or en.data.id == &"wisp")
 		if is_spirit_bonus:
 			dmg = roundi(float(dmg) * 2.5)
+		if is_counter:
+			dmg = roundi(float(dmg) * CombatMath.counter_ready_multiplier())
+		var hit_crit: bool = bool(hit["is_crit"]) or is_spirit_bonus
 		var push_dir: Vector2 = (en.global_position - global_position).normalized()
 		if push_dir.length_squared() < 0.01:
 			push_dir = facing
-		en.apply_direct_damage(dmg, is_spirit_bonus, push_dir * 90.0, "", sk_elem)
+		var prev_hp: int = en.hp
+		en.apply_direct_damage(dmg, hit_crit, push_dir * 90.0, "", sk_elem)
+		if en.hp < prev_hp:
+			hit_any_enemy = true
 		var sk_st: Dictionary = StatusEffects.skill_inflicted_status(sk_id)
 		if not sk_st.is_empty() and en.hp > 0:
 			en.apply_status(sk_st["id"] as StringName, float(sk_st["duration"]))
+	if hit_any_enemy:
+		register_combat_hit()
 	return true
 
 
@@ -1070,7 +1145,8 @@ func try_heal() -> bool:
 	var gained: int = GameStateStore.ref.use_flask()
 	if gained > 0:
 		activities.start(self, "kerja2_minum", false, 1.45)
-		AudioService.ref.play_sfx_id(&"heal")
+		if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+			AudioService.ref.play_sfx_id(&"heal")
 		if get_parent() != null:
 			PlayerFeedbackFx.spawn_flask_heal(get_parent(), self)
 		DamageNumber.spawn_styled(get_parent(), global_position, "+%d HP" % gained, &"heal")
@@ -1287,14 +1363,27 @@ func try_trigger_perfect_dodge(force_trigger: bool = false) -> bool:
 			if sm != null and (sm.is_in(&"Attack") or sm.is_in(&"Windup")):
 				danger = true
 				break
-	if not danger and get_parent() != null:
-		for ch: Node in get_parent().get_children():
-			if not (ch is Projectile) or not is_instance_valid(ch) or ch.is_queued_for_deletion():
-				continue
-			var proj: Projectile = ch as Projectile
-			if proj.source != self and proj.global_position.distance_to(global_position) <= 36.0:
-				danger = true
-				break
+	if not danger:
+		var checked_proj_ids: Dictionary = {}
+		if is_inside_tree():
+			for p_node: Node in get_tree().get_nodes_in_group(&"enemy_projectiles"):
+				if not (p_node is Projectile) or not is_instance_valid(p_node) or p_node.is_queued_for_deletion():
+					continue
+				var proj_g: Projectile = p_node as Projectile
+				checked_proj_ids[proj_g.get_instance_id()] = true
+				if proj_g.source != self and proj_g.global_position.distance_to(global_position) <= 36.0:
+					danger = true
+					break
+		if not danger and get_parent() != null:
+			for ch: Node in get_parent().get_children():
+				if not (ch is Projectile) or not is_instance_valid(ch) or ch.is_queued_for_deletion():
+					continue
+				var proj: Projectile = ch as Projectile
+				if checked_proj_ids.has(proj.get_instance_id()):
+					continue
+				if proj.source != self and proj.global_position.distance_to(global_position) <= 36.0:
+					danger = true
+					break
 	if not danger:
 		return false
 	_perfect_dodge_used_in_roll = true
@@ -1310,7 +1399,7 @@ func try_trigger_perfect_dodge(force_trigger: bool = false) -> bool:
 	if get_parent() != null:
 		PlayerFeedbackFx.spawn_perfect_dodge_fx(get_parent(), global_position, facing)
 		DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -18.0), "ELAK SEMPURNA!", Color(0.58, 0.94, 1.0))
-	if AudioService.ref != null:
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"perfect_dodge")
 	return true
 
@@ -1349,7 +1438,7 @@ func fire_bow_arrow(step: int) -> void:
 			0,
 			step,
 			wpn.damage_mult,
-			crit_total,
+			1.0 if counter_boost else crit_total,
 			_rng
 		)
 		var dmg_amt: int = int(dmg_res["amount"])
@@ -1360,7 +1449,7 @@ func fire_bow_arrow(step: int) -> void:
 		var is_crit_shot: bool = bool(dmg_res["is_crit"])
 		if counter_boost:
 			is_crit_shot = true
-			dmg_amt = roundi(float(dmg_amt) * 1.40)
+			dmg_amt = roundi(float(dmg_amt) * CombatMath.counter_ready_multiplier())
 		var proj: Projectile = PROJECTILE_SCENE.instantiate() as Projectile
 		proj.source = self
 		proj.kind = &"arrow"
@@ -1370,8 +1459,9 @@ func fire_bow_arrow(step: int) -> void:
 		proj.lifetime = arrow_life
 		proj.damage = dmg_amt
 		proj.is_crit = is_crit_shot
+		proj.grants_mp_on_hit = true
 		proj.knockback = wpn.knockback * CombatMath.combo_knockback_multiplier(step)
-		proj.weapon_type = "spear"
+		proj.weapon_type = "bow"
 		proj.weapon_id = wpn.id
 		proj.combo_stage = clampi(step, 1, 3)
 		proj.is_heavy_hit = is_volley or counter_boost
@@ -1389,7 +1479,7 @@ func fire_bow_arrow(step: int) -> void:
 		shake_camera(2.2, 0.09)
 	else:
 		shake_camera(0.85, 0.05)
-	if AudioService.ref != null:
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"bow_shoot")
 
 
@@ -1428,7 +1518,7 @@ func fire_staff_bolt(step: int) -> void:
 			0,
 			step,
 			wpn.damage_mult,
-			crit_total,
+			1.0 if counter_boost else crit_total,
 			_rng
 		)
 		var dmg_amt: int = int(dmg_res["amount"])
@@ -1439,7 +1529,7 @@ func fire_staff_bolt(step: int) -> void:
 		var is_crit_bolt: bool = bool(dmg_res["is_crit"])
 		if counter_boost:
 			is_crit_bolt = true
-			dmg_amt = roundi(float(dmg_amt) * 1.40)
+			dmg_amt = roundi(float(dmg_amt) * CombatMath.counter_ready_multiplier())
 		var proj: Projectile = PROJECTILE_SCENE.instantiate() as Projectile
 		proj.source = self
 		proj.kind = bolt_kind
@@ -1449,6 +1539,7 @@ func fire_staff_bolt(step: int) -> void:
 		proj.lifetime = bolt_life
 		proj.damage = dmg_amt
 		proj.is_crit = is_crit_bolt
+		proj.grants_mp_on_hit = true
 		proj.knockback = wpn.knockback * CombatMath.combo_knockback_multiplier(step)
 		proj.weapon_type = "staff"
 		proj.weapon_id = wpn.id
@@ -1470,7 +1561,7 @@ func fire_staff_bolt(step: int) -> void:
 		shake_camera(2.6, 0.10)
 	else:
 		shake_camera(0.80, 0.05)
-	if AudioService.ref != null:
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"staff_cast")
 
 
@@ -1482,15 +1573,28 @@ func fire_piercing_gale_arrow() -> void:
 	var wpn: WeaponData = current_weapon()
 	var shot_dir: Vector2 = facing.normalized() if facing.length_squared() > 0.01 else Vector2.DOWN
 	var atk: int = gs.total_attack() if gs != null else 10
-	var dmg_res: Dictionary = CombatMath.compute_charge_damage(atk, 0, wpn.damage_mult, _rng)
+	var crit_bonus: float = gs.total_crit_bonus() if gs != null else 0.0
+	var counter_boost: bool = consume_counter_ready()
+	var charge_crit: float = 1.0 if counter_boost else clampf(0.12 + wpn.crit_chance + crit_bonus + momentum_crit_bonus(), 0.22, 0.90)
+	var dmg_res: Dictionary = CombatMath.compute_charge_damage(atk, 0, wpn.damage_mult, _rng, charge_crit)
 	var dmg_amt: int = roundi(float(dmg_res["amount"]) * 1.05)
+	if gs != null and gs.active_archetype_id == &"ember_blade":
+		dmg_amt = roundi(float(dmg_amt) * 1.15)
 	var is_crit_hit: bool = bool(dmg_res["is_crit"])
-	if not is_crit_hit and momentum_crit_bonus() > 0.0 and _rng.randf() < momentum_crit_bonus():
+	if counter_boost:
 		is_crit_hit = true
-		dmg_amt = roundi(float(dmg_amt) * 1.5)
-	if consume_counter_ready():
-		is_crit_hit = true
-		dmg_amt = roundi(float(dmg_amt) * 1.40)
+		dmg_amt = roundi(float(dmg_amt) * CombatMath.counter_ready_multiplier())
+	var spin_host: CanvasItem = self if (_pixel_rig != null and is_instance_valid(_pixel_rig)) else null
+	SlashVfx.spawn_charge_spin(get_parent(), global_position + Vector2(0.0, -10.0), spin_host, "bow", wpn.id)
+	var status_id: StringName = &""
+	var status_dur: float = 0.0
+	if gs != null:
+		if gs.fire_blade_timer > 0.0:
+			status_id = &"burn"
+			status_dur = 3.0
+		elif ForgeRuneDatabase.equipped_weapon_rune_id(gs) == &"rune_ember":
+			status_id = &"burn"
+			status_dur = 3.2
 	var proj: Projectile = PROJECTILE_SCENE.instantiate() as Projectile
 	proj.source = self
 	proj.kind = &"piercing_arrow"
@@ -1501,6 +1605,8 @@ func fire_piercing_gale_arrow() -> void:
 	proj.damage = dmg_amt
 	proj.is_crit = is_crit_hit
 	proj.element_id = &"wind"
+	proj.status_effect = status_id
+	proj.status_duration = status_dur
 	proj.weapon_type = "bow"
 	proj.weapon_id = wpn.id
 	proj.combo_stage = 4
@@ -1517,7 +1623,7 @@ func fire_piercing_gale_arrow() -> void:
 	punch_camera(-shot_dir, 4.2)
 	shake_camera(2.8, 0.12)
 	DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -16.0), "PANAH BADAI!", Color(0.55, 0.98, 0.92))
-	if AudioService.ref != null:
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"piercing_shot")
 
 
@@ -1529,17 +1635,29 @@ func fire_arcane_nova_burst() -> void:
 	var wpn: WeaponData = current_weapon()
 	var base_dir: Vector2 = facing.normalized() if facing.length_squared() > 0.01 else Vector2.DOWN
 	var base_dmg: int = roundi(float(gs.total_magic()) * 1.45 + float(gs.total_attack()) * 0.45) if gs != null else 18
+	if gs != null and gs.active_archetype_id == &"ember_blade":
+		base_dmg = roundi(float(base_dmg) * 1.15)
 	var crit_total: float = clampf(wpn.crit_chance + (gs.total_crit_bonus() if gs != null else 0.0) + momentum_crit_bonus(), 0.0, 0.85)
 	var counter_boost: bool = consume_counter_ready()
+	var spin_host: CanvasItem = self if (_pixel_rig != null and is_instance_valid(_pixel_rig)) else null
+	SlashVfx.spawn_charge_spin(get_parent(), global_position + Vector2(0.0, -10.0), spin_host, "staff", wpn.id)
+	var status_id: StringName = &""
+	var status_dur: float = 0.0
+	if gs != null:
+		if gs.fire_blade_timer > 0.0:
+			status_id = &"burn"
+			status_dur = 3.0
+		elif ForgeRuneDatabase.equipped_weapon_rune_id(gs) == &"rune_ember":
+			status_id = &"burn"
+			status_dur = 3.2
 	var angles_deg: PackedFloat32Array = PackedFloat32Array([0.0, 60.0, 120.0, 180.0, 240.0, 300.0])
 	for ang_deg: float in angles_deg:
 		var shot_dir: Vector2 = base_dir.rotated(deg_to_rad(ang_deg)).normalized()
 		var variance: float = 1.0 + _rng.randf_range(-0.06, 0.06)
-		var is_crit_hit: bool = _rng.randf() < crit_total
+		var is_crit_hit: bool = counter_boost or _rng.randf() < crit_total
 		var dmg_amt: int = maxi(2, roundi(float(base_dmg) * variance * (1.5 if is_crit_hit else 1.0)))
 		if counter_boost:
-			is_crit_hit = true
-			dmg_amt = roundi(float(dmg_amt) * 1.40)
+			dmg_amt = roundi(float(dmg_amt) * CombatMath.counter_ready_multiplier())
 		var proj: Projectile = PROJECTILE_SCENE.instantiate() as Projectile
 		proj.source = self
 		proj.kind = &"arcane_orb"
@@ -1550,6 +1668,8 @@ func fire_arcane_nova_burst() -> void:
 		proj.damage = dmg_amt
 		proj.is_crit = is_crit_hit
 		proj.element_id = &"holy"
+		proj.status_effect = status_id
+		proj.status_duration = status_dur
 		proj.weapon_type = "staff"
 		proj.weapon_id = wpn.id
 		proj.combo_stage = 4
@@ -1565,7 +1685,7 @@ func fire_arcane_nova_burst() -> void:
 		proj.global_position = global_position + Vector2(0.0, -10.0) + shot_dir * 12.0
 	add_camera_trauma(0.55, 2.4)
 	DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -16.0), "NOVA CAHAYA!", Color(0.95, 0.86, 1.0))
-	if AudioService.ref != null:
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"arcane_nova")
 
 
@@ -1581,7 +1701,7 @@ func activate_heavy_cleave_hitbox() -> void:
 		EnvImpactVfx.spawn_ground_reaction(get_parent(), global_position + facing * 14.0, facing, true)
 		DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -16.0), "HANTAMAN GEMPA!", Color(1.0, 0.78, 0.32))
 	shake_camera(4.0, 0.16)
-	if AudioService.ref != null:
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"heavy_cleave")
 
 
@@ -1607,7 +1727,8 @@ func activate_melee_hitbox(step: int, area_radius: float = 0.0) -> void:
 	var is_heavy_slam_finisher: bool = chain_move_id in [&"ragam_palu_4", &"ragam_kapak_4", &"ragam_tombak_4"]
 	var is_heavy_weapon_step: bool = (resolved_wtype == "hammer" or resolved_wtype == "axe") and step >= 3
 	melee_hitbox.is_heavy_hit = area_radius > 0.0 or step >= 4 or is_heavy_slam_finisher or is_heavy_weapon_step
-	var crit_total: float = clampf(wpn.crit_chance + (GameStateStore.ref.total_crit_bonus() if GameStateStore.ref != null else 0.0) + momentum_crit_bonus(), 0.0, 0.85)
+	var counter_boost: bool = consume_counter_ready()
+	var crit_total: float = 1.0 if counter_boost else clampf(wpn.crit_chance + (GameStateStore.ref.total_crit_bonus() if GameStateStore.ref != null else 0.0) + momentum_crit_bonus(), 0.0, 0.85)
 	var dmg_res: Dictionary = CombatMath.compute_damage(
 		GameStateStore.ref.total_attack(),
 		0,
@@ -1616,13 +1737,13 @@ func activate_melee_hitbox(step: int, area_radius: float = 0.0) -> void:
 		crit_total,
 		_rng
 	)
-	melee_hitbox.damage = dmg_res["amount"]
+	melee_hitbox.damage = int(dmg_res["amount"])
 	if step >= 3 and GameStateStore.ref != null and GameStateStore.ref.active_archetype_id == &"ember_blade":
 		melee_hitbox.damage = roundi(float(melee_hitbox.damage) * 1.15)
-	melee_hitbox.is_crit = dmg_res["is_crit"]
-	if consume_counter_ready():
+	melee_hitbox.is_crit = bool(dmg_res["is_crit"])
+	if counter_boost:
 		melee_hitbox.is_crit = true
-		melee_hitbox.damage = roundi(float(melee_hitbox.damage) * 1.40)
+		melee_hitbox.damage = roundi(float(melee_hitbox.damage) * CombatMath.counter_ready_multiplier())
 		melee_hitbox.is_heavy_hit = true
 	melee_hitbox.knockback = wpn.knockback * CombatMath.combo_knockback_multiplier(step)
 	melee_hitbox.element_id = &"holy" if (not equipped_empty and wpn.id == &"crystal_sword") else &""
@@ -1659,35 +1780,43 @@ func activate_spin_hitbox() -> void:
 	melee_hitbox.combo_stage = 3
 	melee_hitbox.is_heavy_hit = true
 	melee_hitbox.push_direction = Vector2.ZERO # Putaran mendorong secara radial dari pemain.
+	var gs: GameStateStore = GameStateStore.ref
 	var wpn: WeaponData = current_weapon()
-	var equipped_empty: bool = GameStateStore.ref != null and GameStateStore.ref.equipped_weapon_id == &""
+	var equipped_empty: bool = gs != null and gs.equipped_weapon_id == &""
 	melee_hitbox.weapon_type = "unarmed" if equipped_empty else wpn.weapon_type
 	melee_hitbox.weapon_id = &"" if equipped_empty else wpn.id
+	var atk: int = gs.total_attack() if gs != null else 10
+	var crit_bonus: float = gs.total_crit_bonus() if gs != null else 0.0
+	var counter_boost: bool = consume_counter_ready()
+	var charge_crit: float = 1.0 if counter_boost else clampf(0.12 + wpn.crit_chance + crit_bonus + momentum_crit_bonus(), 0.22, 0.90)
 	var dmg_res: Dictionary = CombatMath.compute_charge_damage(
-		GameStateStore.ref.total_attack(),
+		atk,
 		0,
 		wpn.damage_mult,
-		_rng
+		_rng,
+		charge_crit
 	)
-	melee_hitbox.damage = dmg_res["amount"]
-	if GameStateStore.ref != null and GameStateStore.ref.active_archetype_id == &"ember_blade":
+	melee_hitbox.damage = int(dmg_res["amount"])
+	if gs != null and gs.active_archetype_id == &"ember_blade":
 		melee_hitbox.damage = roundi(float(melee_hitbox.damage) * 1.15)
-	melee_hitbox.is_crit = dmg_res["is_crit"]
-	if not melee_hitbox.is_crit and momentum_crit_bonus() > 0.0 and _rng.randf() < momentum_crit_bonus():
+	melee_hitbox.is_crit = bool(dmg_res["is_crit"])
+	if counter_boost:
 		melee_hitbox.is_crit = true
-		melee_hitbox.damage = roundi(float(melee_hitbox.damage) * 1.5)
-	if consume_counter_ready():
-		melee_hitbox.is_crit = true
-		melee_hitbox.damage = roundi(float(melee_hitbox.damage) * 1.40)
+		melee_hitbox.damage = roundi(float(melee_hitbox.damage) * CombatMath.counter_ready_multiplier())
 		melee_hitbox.is_heavy_hit = true
 	melee_hitbox.knockback = wpn.knockback * 2.0
 	melee_hitbox.element_id = &"holy" if (not equipped_empty and wpn.id == &"crystal_sword") else &""
 	melee_hitbox.status_effect = &""
 	melee_hitbox.status_duration = 0.0
-	if GameStateStore.ref != null and GameStateStore.ref.fire_blade_timer > 0.0:
-		melee_hitbox.element_id = &"fire"
-		melee_hitbox.status_effect = &"burn"
-		melee_hitbox.status_duration = 3.0
+	if GameStateStore.ref != null:
+		if GameStateStore.ref.fire_blade_timer > 0.0:
+			melee_hitbox.element_id = &"fire"
+			melee_hitbox.status_effect = &"burn"
+			melee_hitbox.status_duration = 3.0
+		elif ForgeRuneDatabase.equipped_weapon_rune_id(GameStateStore.ref) == &"rune_ember":
+			melee_hitbox.element_id = &"fire"
+			melee_hitbox.status_effect = &"burn"
+			melee_hitbox.status_duration = 3.2
 	var shape_circle: CircleShape2D = melee_shape.shape as CircleShape2D
 	if shape_circle != null:
 		shape_circle.radius = 36.0
@@ -1754,7 +1883,7 @@ func grant_melee_mp_on_hit(is_crit_hit: bool, target_pos: Vector2) -> int:
 	var gained: int = gs.restore_mp(want)
 	if gained > 0 and get_parent() != null:
 		SlashVfx.spawn_mp_siphon(get_parent(), target_pos, self, gained)
-		if gained >= 3 or gs.mp <= int(float(gs.max_mp) * 0.65):
+		if gained >= 3 or gs.mp <= int(float(gs.total_max_mp()) * 0.65):
 			DamageNumber.spawn_styled(get_parent(), global_position + Vector2(0.0, -14.0), "+%d MP" % gained, &"mp")
 	return gained
 
@@ -1835,7 +1964,7 @@ func _resolve_combo_style_family() -> StringName:
 
 
 func _play_combo_step_sfx(step: int) -> void:
-	if AudioService.ref == null:
+	if AudioService.ref == null or AudioServer.get_driver_name() == "Dummy":
 		return
 	var style_fam: StringName = _resolve_combo_style_family()
 	if step >= 4:
@@ -1980,13 +2109,18 @@ func snap_camera() -> void:
 	_smoothing_restore_frames = 2
 
 
-## Bidik bantu: arah ke musuh hidup terdekat dalam AIM_RANGE. Bila ada arah masukan, hanya musuh dalam ±70° dari
-## arah itu yang dipertimbangkan (pemain tetap bisa memilih sasaran). Mengembalikan Vector2.ZERO bila tidak ada.
+## Bidik bantu: arah ke musuh hidup terdekat dalam AIM_RANGE (atau AIM_RANGE_RANGED untuk busur/tongkat).
+## Bila ada arah masukan, hanya musuh dalam ±70° dari arah itu yang dipertimbangkan (pemain tetap bisa memilih sasaran).
+## Mengembalikan Vector2.ZERO bila tidak ada.
 func aim_assist_dir(input_dir: Vector2) -> Vector2:
 	if GameStateStore.ref == null or not GameStateStore.ref.aim_assist:
 		return Vector2.ZERO
 	var best: Vector2 = Vector2.ZERO
 	var best_d: float = AIM_RANGE
+	if GameStateStore.ref.equipped_weapon_id != &"":
+		var wpn: WeaponData = current_weapon()
+		if wpn != null and (wpn.weapon_type == "bow" or wpn.weapon_type == "staff"):
+			best_d = AIM_RANGE_RANGED
 	var from: Vector2 = global_position + Vector2(0.0, -8.0)
 	for n: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var e: Node2D = n as Node2D
@@ -2148,13 +2282,18 @@ func _apply_skin(skin_id: StringName) -> void:
 
 
 func _setup_focus_marker() -> void:
-	if DisplayServer.get_name() == "headless":
-		return
+	_ensure_focus_marker()
+
+
+func _ensure_focus_marker() -> Polygon2D:
+	if _focus_marker != null and is_instance_valid(_focus_marker):
+		return _focus_marker
 	_focus_marker = Polygon2D.new()
 	_focus_marker.name = "InteractFocusMarker"
 	_focus_marker.top_level = true
 	_focus_marker.z_index = 90
 	_focus_marker.color = Color(1.0, 0.90, 0.42, 0.92)
+	_focus_marker.material = NightLightFx.unshaded_material()
 	_focus_marker.polygon = PackedVector2Array([
 		Vector2(-3.5, -5.0),
 		Vector2(3.5, -5.0),
@@ -2162,20 +2301,20 @@ func _setup_focus_marker() -> void:
 	])
 	_focus_marker.visible = false
 	add_child(_focus_marker)
+	return _focus_marker
 
 
 func _update_focus_marker() -> void:
-	if _focus_marker == null:
-		return
 	if _is_sitting or _focused_interactable == null or not is_instance_valid(_focused_interactable) or not _focused_interactable.is_visible_in_tree():
-		_focus_marker.visible = false
+		if _focus_marker != null:
+			_focus_marker.visible = false
 		return
-	var bob: float = sin(Time.get_ticks_msec() * 0.008) * 1.8
+	_ensure_focus_marker()
 	var y_off: float = -22.0
 	var p: Node = _focused_interactable.get_parent()
 	if p is NpcActor:
 		y_off = -38.0
-	_focus_marker.global_position = _focused_interactable.global_position + Vector2(0.0, y_off + bob)
+	_focus_marker.global_position = (_focused_interactable.global_position + Vector2(0.0, y_off + sin(_focus_bob_phase) * 1.8)).round()
 	_focus_marker.visible = true
 
 
@@ -2217,6 +2356,8 @@ func _interactable_priority(area: Area2D) -> int:
 			continue
 		if (
 			cand is ChestProp
+			or (cand is BiomeForageNode and not (cand as BiomeForageNode).is_harvested())
+			or (not (cand is BiomeForageNode) and cand.is_in_group(&"biome_forage_nodes"))
 			or cand is FishingSpot
 			or cand is LightShrine
 			or cand is LightTrace
@@ -2346,7 +2487,8 @@ func _on_hurtbox_hurt(hitbox: Hitbox) -> void:
 		_rng
 	)
 	GameStateStore.ref.damage_player(dmg)
-	AudioService.ref.play_sfx_id(&"hit")
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		AudioService.ref.play_sfx_id(&"hit")
 	DamageNumber.spawn_styled(get_parent(), global_position, "-%d" % dmg, &"player_hit")
 	if GameStateStore.ref.hp > 0 and hitbox.status_effect != &"":
 		GameStateStore.ref.apply_status(hitbox.status_effect, hitbox.status_duration)
@@ -2386,7 +2528,7 @@ func reply_in_dialogue() -> void:
 		var token: int = activities.serial
 		_pixel_rig.playback_speed = 1.35
 		_pixel_rig.restart("kerja_bicara")
-		await get_tree().create_timer(Activities.Clips.duration("kerja_bicara") / 1.35, false).timeout
+		await get_tree().create_timer(Activities.Clips.duration("kerja_bicara") / 1.35, false, false, true).timeout
 		if is_inside_tree() and activities.serial == token and state_machine.is_in(&"Locked") and _pixel_rig.current_action == "kerja_bicara":
 			play_directional_anim("idle", false)
 	else:

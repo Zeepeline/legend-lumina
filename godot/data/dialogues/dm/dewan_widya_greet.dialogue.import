@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://chepm7lus4r51"
+path="res://.godot/imported/dewan_widya_greet.dialogue-88b1e7b3a570d8d024cf0275de4aca9f.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/dewan_widya_greet.dialogue"
+dest_files=["res://.godot/imported/dewan_widya_greet.dialogue-88b1e7b3a570d8d024cf0275de4aca9f.tres"]
+
+[params]
+
+defaults=true

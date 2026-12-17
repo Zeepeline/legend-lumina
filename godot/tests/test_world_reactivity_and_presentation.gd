@@ -225,11 +225,6 @@ func _test_permanent_mila_grave_and_story_pixel_props() -> void:
 	var spring_n: Node = host.get_node_or_null("ReflectionSpring")
 	_assert(spring_n != null and spring_n.get_node_or_null("Sprite2D") != null and not _has_non_beacon_polygon(spring_n), "ReflectionSpring uses pixel Sprite2D (no Polygon2D placeholder)")
 
-	gs.flags["ch1a_wood_taken"] = []
-	sm.call("_spawn_ch1a_firewood")
-	var wood_n: Node = host.get_node_or_null("FirewoodBundle_0")
-	_assert(wood_n != null and wood_n.get_node_or_null("Sprite2D") != null and not _has_non_beacon_polygon(wood_n), "FirewoodBundle uses pixel Sprite2D")
-
 	sm.call("_spawn_ch1b_rest_spot")
 	var rest_n: Node = host.get_node_or_null("Ch1BRestSpot")
 	_assert(rest_n != null and rest_n.get_node_or_null("Sprite2D") != null and not _has_non_beacon_polygon(rest_n), "Ch1BRestSpot uses pixel Sprite2D")

@@ -18,14 +18,14 @@ const OUT_AUDIT_POSES: String = "/Users/herlambang/.gemini/antigravity/brain/648
 const BIND_PIV: Array[Vector3] = [
 	Vector3( 0.0, 14.5,  0.00), # 0 torso (root)
 	Vector3( 0.0, 26.6, -0.15), # 1 head (neck pivot)
-	Vector3(-4.65, 24.1, -0.10),# 2 armL_up (shoulder L)
-	Vector3(-5.30, 18.2, -0.10),# 3 armL_lo (elbow L)
-	Vector3( 4.65, 24.1, -0.10),# 4 armR_up (shoulder R)
-	Vector3( 5.30, 18.2, -0.10),# 5 armR_lo (elbow R)
-	Vector3(-2.32, 13.4,  0.00),# 6 legL_up (hip L)
-	Vector3(-2.32,  7.4,  0.00),# 7 legL_lo (knee L)
-	Vector3( 2.32, 13.4,  0.00),# 8 legR_up (hip R)
-	Vector3( 2.32,  7.4,  0.00),# 9 legR_lo (knee R)
+	Vector3(-4.45, 23.8, -0.32),# 2 armL_up (shoulder L)
+	Vector3(-4.95, 18.2, -0.32),# 3 armL_lo (elbow L)
+	Vector3( 4.45, 23.8, -0.32),# 4 armR_up (shoulder R)
+	Vector3( 4.95, 18.2, -0.32),# 5 armR_lo (elbow R)
+	Vector3(-2.28, 13.4,  0.00),# 6 legL_up (hip L)
+	Vector3(-2.28,  7.4,  0.08),# 7 legL_lo (knee L)
+	Vector3( 2.28, 13.4,  0.00),# 8 legR_up (hip R)
+	Vector3( 2.28,  7.4,  0.08),# 9 legR_lo (knee R)
 ]
 
 const COL_SKIN_BASE: Color = Color(246.0 / 255.0, 198.0 / 255.0, 156.0 / 255.0, 1.0)
@@ -136,8 +136,8 @@ func _build_head() -> void:
 	var segs: int = 32
 	var n_v: int = 22
 	var rings: Array = []
-	var y_mid: float = 33.15
-	var y_half: float = 5.75
+	var y_mid: float = 32.85
+	var y_half: float = 5.38
 
 	for ri: int in range(n_v + 1):
 		var t: float = float(ri) / float(n_v) # 0 = chin, 1 = crown
@@ -149,12 +149,12 @@ func _build_head() -> void:
 		var y: float = y_mid + sgn * pow(absf(sin_p), 0.90) * y_half
 		var radial: float = pow(maxf(0.001, cos_p), 0.84)
 
-		# Rahang & pipi lembut (tidak terlalu sempit seperti biji ek!)
-		var jaw_taper: float = 1.0 if t >= 0.36 else lerpf(0.76, 1.0, smoothstep(0.02, 0.36, t))
-		var rx: float = 5.42 * radial * jaw_taper
-		var rz_front: float = 5.15 * radial * lerpf(0.82, 1.0, smoothstep(0.0, 0.34, t))
-		var rz_back: float  = 5.50 * radial * lerpf(0.76, 1.0, smoothstep(0.0, 0.40, t))
-		var z_shift: float = lerpf(0.32, -0.20, smoothstep(0.06, 0.65, t))
+		# Rahang & dagu lebih tegas-ramping manis pada 35 deg (tidak bulat melebar!)
+		var jaw_taper: float = 1.0 if t >= 0.38 else lerpf(0.74, 1.0, smoothstep(0.02, 0.38, t))
+		var rx: float = 5.06 * radial * jaw_taper
+		var rz_front: float = 4.92 * radial * lerpf(0.84, 1.0, smoothstep(0.0, 0.34, t))
+		var rz_back: float  = 5.20 * radial * lerpf(0.76, 1.0, smoothstep(0.0, 0.40, t))
+		var z_shift: float = lerpf(0.38, -0.20, smoothstep(0.06, 0.65, t))
 
 		var pts: Array = []
 		for si: int in range(segs):
@@ -166,11 +166,11 @@ func _build_head() -> void:
 			var pz: float = z_shift + rz * cz
 			if cz > 0.20:
 				var front_w: float = pow(cz, 2.6)
-				# Hidung mungil lembut di profil W (y ~ 30.8, x = 0)
-				var nose_w: float = exp(-pow(px / 0.90, 2.0)) * exp(-pow((y - 30.85) / 0.85, 2.0))
-				pz += nose_w * 0.72 * front_w
+				# Hidung mungil 1px jelas di profil W (y ~ 30.5, x = 0)
+				var nose_w: float = exp(-pow(px / 0.90, 2.0)) * exp(-pow((y - 30.50) / 0.78, 2.0))
+				pz += nose_w * 0.74 * front_w
 				# Dagu lembut (y ~ 28.0) agar garis rahang-dagu di W terbaca alami
-				var chin_w: float = exp(-pow(px / 1.65, 2.0)) * exp(-pow((y - 28.15) / 0.95, 2.0))
+				var chin_w: float = exp(-pow(px / 1.75, 2.0)) * exp(-pow((y - 28.15) / 0.95, 2.0))
 				pz += chin_w * 0.28 * front_w
 				# Pipi membulat manis
 				var cheek_l: float = exp(-pow((px + 2.85) / 1.55, 2.0)) * exp(-pow((y - 30.2) / 1.45, 2.0))
@@ -188,20 +188,20 @@ func _build_head() -> void:
 
 
 func _build_ear(side: float) -> void:
-	# Telinga membulat natural menempel rapi di sisi kepala (y = 30.3..32.9)
+	# Telinga kompak halus tepat di ketinggian mata (menyembul 1 px tipis di S/N, bebas bentuk telinga elf!)
 	var segs: int = 12
 	var n_v: int = 8
 	var rings: Array = []
-	var cx: float = side * 5.20
+	var cx: float = side * 4.88
 	var cy: float = 31.45
-	var cz: float = -0.35
+	var cz: float = -0.78
 
 	for ri: int in range(n_v + 1):
 		var t: float = float(ri) / float(n_v)
 		var phi: float = lerpf(-PI * 0.45, PI * 0.45, t)
-		var y: float = cy + sin(phi) * 1.35
+		var y: float = cy + sin(phi) * 1.08
 		var cp: float = cos(phi)
-		var rx: float = 0.74 * cp
+		var rx: float = 0.68 * cp
 		var rz: float = 0.92 * cp
 		var pts: Array = []
 		for si: int in range(segs):
@@ -209,7 +209,7 @@ func _build_ear(side: float) -> void:
 			pts.append(Vector3(cx + rx * sin(th), y, cz + rz * cos(th)))
 		rings.append({"pts": pts, "b0": 1, "w0": 1.0, "b1": 0, "w1": 0.0, "cap_drop": 0.03, "cap_rise": 0.03})
 
-	_build_loft_rings(rings, segs, 1, true, true)
+	_build_loft_rings(rings, segs, 6, true, true)
 
 
 func _build_neck() -> void:
@@ -238,23 +238,23 @@ func _build_neck() -> void:
 
 
 func _build_torso() -> void:
-	# Torso atletis sehat berisi (bukan kurus!), bahu melandai 38° organik & pelvis menyatu mulus ke paha
+	# Torso berlekuk anatomi organik S-curve (dada membusung, pinggang meramping + lumbar cekung, bokong bulat tegas!)
 	var segs: int = 28
 	var specs: Array = [
 		# [y, rx, rz_front, rz_back, z_off]
-		[11.9, 1.35, 1.45, 1.50, -0.05], # pangkal selangkangan halus
-		[12.7, 3.65, 2.32, 2.48, -0.06], # dasar pelvis menyatu lembut dengan paha atas
-		[13.8, 4.25, 2.68, 2.95, -0.08], # pinggul bawah (flush dgn pangkal paha!)
-		[15.2, 4.30, 2.74, 3.05, -0.10], # pinggul utama + bokong lembut
-		[16.7, 3.92, 2.55, 2.74, -0.15], # transisi ke pinggang
-		[18.2, 3.62, 2.44, 2.48, -0.18], # pinggang sehat berisi
-		[19.8, 3.92, 2.62, 2.56, -0.14], # rusuk bawah
-		[21.4, 4.30, 2.90, 2.76, -0.08], # dada bawah
-		[22.8, 4.58, 3.04, 2.86, -0.06], # dada utama bidang sehat
-		[23.9, 4.48, 2.82, 2.78, -0.10], # garis klavikula
-		[24.8, 3.72, 2.48, 2.52, -0.16], # lereng bahu melandai halus 38°
-		[25.5, 2.75, 2.15, 2.20, -0.20], # trapezius atas
-		[26.1, 2.02, 1.92, 1.96, -0.24], # sambung mulus ke leher
+		[11.9, 1.20, 1.35, 1.55, -0.08], # pangkal selangkangan halus
+		[12.7, 3.35, 2.15, 2.55, -0.10], # dasar pelvis mulus menyambung paha
+		[13.8, 3.85, 2.40, 2.76, -0.12], # puncak bokong bulat halus bebas sudut di W/NW!
+		[15.2, 3.76, 2.38, 2.76, -0.12], # pinggul atas
+		[16.7, 3.22, 2.18, 2.40, -0.14], # transisi masuk ke pinggang
+		[18.2, 3.02, 2.12, 2.12, -0.08], # pinggang meramping + cekungan punggung bawah (lumbar)!
+		[19.8, 3.46, 2.46, 2.40,  0.02], # rusuk bawah
+		[21.4, 3.92, 2.94, 2.72,  0.12], # dada bawah atletis halus di depan lengan (W/SW)
+		[22.8, 4.10, 3.02, 2.86,  0.10], # dada utama bidang + punggung atas melengkung
+		[23.9, 3.90, 2.74, 2.74,  0.00], # garis klavikula
+		[24.8, 3.12, 2.36, 2.42, -0.12], # lereng bahu trapezius melandai halus (tidak kotak!)
+		[25.5, 2.38, 2.04, 2.10, -0.18], # trapezius atas
+		[26.1, 1.88, 1.84, 1.88, -0.22], # sambung mulus ke leher
 	]
 	var rings: Array = []
 	for sp_var: Variant in specs:
@@ -268,12 +268,16 @@ func _build_torso() -> void:
 			var rz: float = rzf if cz >= 0.0 else rzb
 			var px: float = rx * sx
 			var pz: float = z0 + rz * cz
-			if cz > 0.3 and y >= 20.5 and y <= 23.8:
-				var pec: float = exp(-pow((absf(px) - 1.65) / 1.35, 2.0)) * exp(-pow((y - 22.2) / 1.20, 2.0))
-				pz += pec * 0.22 * cz
-			if cz < -0.5 and y >= 15.0 and y <= 23.2:
+			if cz > 0.25 and y >= 20.4 and y <= 23.8:
+				var pec: float = exp(-pow((absf(px) - 1.55) / 1.35, 2.0)) * exp(-pow((y - 22.0) / 1.25, 2.0))
+				pz += pec * 0.20 * cz
+			if cz < -0.25 and y >= 12.8 and y <= 15.8:
+				# Dua gundukan glute lembut agar bokong bulat alami di W/NW/N (tanpa lancip!)
+				var glute: float = exp(-pow((absf(px) - 1.45) / 1.45, 2.0)) * exp(-pow((y - 14.0) / 1.20, 2.0))
+				pz += glute * 0.05 * cz
+			if cz < -0.5 and y >= 15.2 and y <= 23.2:
 				var spine_g: float = exp(-pow(px / 0.85, 2.0))
-				pz += spine_g * 0.14
+				pz += spine_g * 0.16
 			pts.append(Vector3(px, y, pz))
 		rings.append({"pts": pts, "b0": 0, "w0": 1.0, "b1": 0, "w1": 0.0, "cap_drop": 0.14, "cap_rise": 0.08})
 
@@ -281,25 +285,25 @@ func _build_torso() -> void:
 
 
 func _build_arm(side: float, b_up: int, b_lo: int, part_id: int) -> void:
-	# Lengan & tangan berisi sehat & kokoh (bukan kurus/tipis/blur di 2D!), tetap halus & natural seperti manusia!
+	# Tangan mitten chibi (r≈1.5) agar terbaca 3-4 px saat lengan diangkat; lengan & tangan kokoh proporsional (tetap solid 3-4 px & bebas termakan outline saat memakai outfit modular!)
 	var segs: int = 18
 	# [y, cx_off, z_off, rx, rz, w_lo, w_torso]
 	var specs: Array = [
-		[10.65, 5.55,  0.28, 0.78, 0.96, 1.00, 0.00], # ujung jari membulat padat (terbaca tegas 3px di 2D!)
-		[11.30, 5.60,  0.30, 0.98, 1.24, 1.00, 0.00], # jari-jari terpadu berisi
-		[12.05, 5.62,  0.26, 1.08, 1.34, 1.00, 0.00], # telapak bawah kokoh & jelas
-		[12.80, 5.56,  0.20, 1.08, 1.34, 1.00, 0.00], # telapak atas
-		[13.55, 5.45,  0.12, 1.04, 1.14, 1.00, 0.00], # pergelangan tangan solid (tidak mengecil tipis!)
-		[14.60, 5.38,  0.04, 1.22, 1.26, 1.00, 0.00], # lengan bawah
-		[16.00, 5.30, -0.02, 1.38, 1.40, 0.95, 0.00], # otot lengan bawah berisi
-		[17.40, 5.24, -0.08, 1.38, 1.40, 0.75, 0.00], # bawah siku
-		[18.20, 5.20, -0.10, 1.35, 1.38, 0.50, 0.00], # sendi siku halus
-		[19.40, 5.14, -0.10, 1.42, 1.45, 0.18, 0.00], # atas siku
-		[21.00, 5.02, -0.10, 1.52, 1.55, 0.00, 0.00], # bisep/trisep sehat berisi
-		[22.40, 4.84, -0.10, 1.60, 1.60, 0.00, 0.14], # deltoid bawah
-		[23.50, 4.42, -0.10, 1.65, 1.60, 0.00, 0.42], # deltoid melandai halus
-		[24.35, 3.72, -0.12, 1.45, 1.42, 0.00, 0.72], # menyatu penuh ke lereng bahu
-		[24.85, 3.05, -0.14, 1.10, 1.10, 0.00, 0.92], # jangkar dalam klavikula
+		[10.45, 5.00,  0.14, 1.40, 1.46, 1.00, 0.00], # ujung jari bulat solid
+		[11.30, 5.18,  0.14, 1.80, 1.82, 1.00, 0.00], # kepalan bawah kokoh
+		[12.15, 5.24,  0.08, 1.88, 1.90, 1.00, 0.00], # telapak bawah kokoh
+		[12.95, 5.22,  0.00, 1.74, 1.76, 1.00, 0.00], # telapak atas
+		[13.70, 5.14, -0.08, 1.42, 1.46, 1.00, 0.00], # pergelangan tangan solid (tidak menipis!)
+		[14.70, 5.10, -0.18, 1.50, 1.52, 1.00, 0.00], # lengan bawah
+		[16.05, 5.04, -0.26, 1.52, 1.54, 0.95, 0.00], # otot lengan bawah
+		[17.40, 5.00, -0.30, 1.46, 1.48, 0.75, 0.00], # bawah siku
+		[18.20, 4.95, -0.32, 1.42, 1.44, 0.50, 0.00], # sendi siku
+		[19.40, 4.86, -0.32, 1.42, 1.44, 0.18, 0.00], # atas siku
+		[21.00, 4.74, -0.30, 1.44, 1.46, 0.00, 0.00], # bisep/trisep
+		[22.40, 4.50, -0.28, 1.38, 1.38, 0.00, 0.14], # deltoid bawah
+		[23.45, 4.05, -0.28, 1.40, 1.38, 0.00, 0.42], # deltoid melandai halus
+		[24.30, 3.35, -0.26, 1.26, 1.24, 0.00, 0.72], # menyatu penuh ke lereng bahu
+		[24.80, 2.70, -0.24, 0.96, 0.98, 0.00, 0.92], # jangkar dalam klavikula
 	]
 
 	var rings: Array = []
@@ -328,13 +332,13 @@ func _build_arm(side: float, b_up: int, b_lo: int, part_id: int) -> void:
 
 	_build_loft_rings(rings, segs, part_id, true, true)
 
-	# Ibu jari membulat rapi & proporsional di sisi depan-dalam telapak
+	# Ibu jari membulat rapi & jelas di sisi dalam telapak (terbaca di S/N!)
 	var t_segs: int = 10
 	var t_specs: Array = [
-		[11.75, 5.18, 1.36, 0.36, 0.36],
-		[12.20, 5.22, 1.32, 0.44, 0.44],
-		[12.68, 5.34, 1.12, 0.48, 0.48],
-		[13.10, 5.45, 0.80, 0.50, 0.50],
+		[11.75, 4.56, 1.04, 0.36, 0.36],
+		[12.20, 4.62, 1.02, 0.44, 0.44],
+		[12.68, 4.76, 0.86, 0.46, 0.46],
+		[13.10, 4.92, 0.58, 0.46, 0.46],
 	]
 	var t_rings: Array = []
 	for sp_var: Variant in t_specs:
@@ -350,21 +354,21 @@ func _build_arm(side: float, b_up: int, b_lo: int, part_id: int) -> void:
 
 
 func _build_leg(side: float, b_up: int, b_lo: int, part_id: int) -> void:
-	# Kaki atletis berisi & kokoh (bukan kurus/tipis di 2D Walk/Run!), paha-lutut-betis-pergelangan solid!
+	# Kaki atletis berlekuk S-curve organik (paha depan, cekungan belakang lutut, betis belakang melengkung, pergelangan ramping!)
 	var segs: int = 20
 	# [y, cx_off, z_off, rx, rz_front, rz_back, w_lo, w_torso]
 	var specs: Array = [
-		[ 1.60, 2.34, -0.05, 1.22, 1.26, 1.28, 1.00, 0.00], # pergelangan bawah solid
-		[ 2.50, 2.34, -0.08, 1.22, 1.24, 1.28, 1.00, 0.00], # pergelangan kokoh tidak tipis!
-		[ 3.80, 2.34, -0.14, 1.36, 1.34, 1.48, 1.00, 0.00], # betis bawah
-		[ 5.30, 2.34, -0.22, 1.46, 1.42, 1.72, 0.95, 0.00], # puncak otot betis berisi
-		[ 6.50, 2.32, -0.12, 1.46, 1.46, 1.56, 0.75, 0.00], # bawah lutut
-		[ 7.45, 2.32,  0.02, 1.50, 1.58, 1.50, 0.50, 0.00], # lutut kokoh
-		[ 8.80, 2.32,  0.04, 1.66, 1.74, 1.68, 0.16, 0.00], # paha bawah
-		[10.60, 2.32,  0.02, 1.88, 1.96, 1.94, 0.00, 0.00], # paha tengah berisi
-		[12.20, 2.32, -0.02, 2.04, 2.10, 2.16, 0.00, 0.18], # paha atas
-		[13.45, 2.24, -0.06, 2.16, 2.20, 2.32, 0.00, 0.50], # transisi pinggul mulus
-		[14.65, 1.98, -0.08, 2.15, 2.18, 2.30, 0.00, 0.85], # menyatu mulus ke pelvis
+		[ 1.60, 2.40, -0.14, 1.04, 1.08, 1.06, 1.00, 0.00], # pergelangan bawah ramping
+		[ 2.50, 2.40, -0.18, 1.06, 1.10, 1.12, 1.00, 0.00], # pergelangan ramping tegas
+		[ 3.80, 2.38, -0.22, 1.20, 1.18, 1.44, 1.00, 0.00], # betis bawah melengkung keluar di belakang
+		[ 5.20, 2.36, -0.24, 1.32, 1.26, 1.60, 0.95, 0.00], # puncak otot betis melengkung di profil W/NW!
+		[ 6.45, 2.34, -0.08, 1.28, 1.36, 1.34, 0.75, 0.00], # bawah lutut
+		[ 7.45, 2.32,  0.14, 1.34, 1.48, 1.22, 0.50, 0.00], # lutut (tempurung depan + cekungan belakang!)
+		[ 8.90, 2.32,  0.18, 1.52, 1.72, 1.50, 0.16, 0.00], # paha bawah melengkung ke depan
+		[10.70, 2.32,  0.14, 1.70, 1.94, 1.78, 0.00, 0.00], # paha tengah berisi
+		[12.20, 2.30,  0.00, 1.86, 2.02, 2.10, 0.00, 0.18], # paha atas menyambung ke bokong
+		[13.45, 2.22, -0.14, 1.98, 2.08, 2.38, 0.00, 0.50], # transisi pinggul-bokong
+		[14.65, 1.98, -0.18, 2.00, 2.06, 2.34, 0.00, 0.85], # menyatu penuh ke pelvis
 	]
 
 	var rings: Array = []
@@ -388,21 +392,21 @@ func _build_leg(side: float, b_up: int, b_lo: int, part_id: int) -> void:
 
 	_build_loft_rings(rings, segs, part_id, false, true)
 
-	# TELAPAK KAKI MANUSIA KOKOH & MENAPAK DATAR (lebar solid sesuai kaki berisi, tumit + punggung kaki natural!)
+	# TELAPAK KAKI MELEBAR KELUAR & MENAPAK DATAR (persis pijakan stabil pada referensi!)
 	var f_segs: int = 20
-	var foot_yaw: float = side * 0.16 # ±9° alami saat berdiri
+	var foot_yaw: float = side * 0.28 # ±16° flare keluar natural saat berdiri
 	var cyaw: float = cos(foot_yaw)
 	var syaw: float = sin(foot_yaw)
-	var fx0: float = side * 2.38
-	var fz0: float = 0.0
+	var fx0: float = side * 2.52
+	var fz0: float = -0.08
 	# [y, z_center, rx, rz_front, rz_back]
 	var f_specs: Array = [
-		[0.00,  0.84, 1.44, 2.48, 2.06], # tapak datar penuh menapak tanah y=0!
-		[0.34,  0.86, 1.52, 2.52, 2.10], # tepi bawah kaki padat
-		[0.82,  0.74, 1.46, 2.26, 1.94], # punggung jari kaki membulat
-		[1.28,  0.40, 1.34, 1.74, 1.64], # punggung kaki tengah (instep melandai halus!)
-		[1.70,  0.08, 1.26, 1.36, 1.36], # transisi pergelangan
-		[2.15, -0.05, 1.22, 1.26, 1.28], # menyatu penuh ke betis
+		[0.00,  0.92, 1.66, 2.58, 2.02], # tapak datar lebar menapak tanah y=0!
+		[0.36,  0.94, 1.72, 2.60, 2.06], # tepi bawah kaki padat
+		[0.82,  0.78, 1.56, 2.30, 1.90], # punggung jari kaki
+		[1.28,  0.42, 1.36, 1.74, 1.60], # punggung kaki tengah
+		[1.70,  0.08, 1.24, 1.34, 1.32], # transisi pergelangan
+		[2.15, -0.05, 1.18, 1.22, 1.24], # menyatu penuh ke betis
 	]
 	var f_rings: Array = []
 	for sp_var: Variant in f_specs:

@@ -11,3 +11,5 @@ defense_bonus = 3
 max_hp_bonus = 10
 price = 55
 sell_price = 28
+visual_item = &"top_leather_vest"
+visual_color = "brown"

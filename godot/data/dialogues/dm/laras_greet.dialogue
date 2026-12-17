@@ -1,23 +1,53 @@
 ~ start
-Bu Laras: Wah, mukamu kusut sekali. Perjalanan berat, ya?
-- Masih ada kamar?
-	Bu Laras: Selamat datang di Penginapan Seribu Lentera! Ranjang hangat di dalam siap memulihkan tenagamu sampai pagi.
+if GameState.story_stage >= 18
+	Bu Laras: Wah, mukamu kusut sekali. Semalam meja sudut penuh tamu dari utara dan orang Akademi yang bicara berbisik-bisik. Duduklah dulu, di sini tidak ada yang menyuruhmu berdebat.
+elif GameState.world_hour >= 19.0 or GameState.world_hour < 5.0
+	Bu Laras: Masuk, masuk, angin malam kota lagi tajam. Teh jahe di meja masih mengepul, dan ranjang di dalam masih hangat.
+else
+	Bu Laras: Wah, mukamu kusut sekali. Perjalanan dari selatan berat, ya?
+- Masih ada kamar untuk istirahat?
+	Bu Laras: Selamat datang di Penginapan Seribu Lentera! Ranjang hangat di dalam selalu siap memulihkan tenagamu sampai pagi.
+	Bu Laras: Kalau mau mendengar denyut asli kota ini, duduklah di ruang makan sore atau malam. Kadang kusir kafilah timur dari tempat Juragan Mahesa mampir sambil mengeluh kuda beban mereka makin gelisah.
 	=> more
-- Ada minuman hangat?
+- Ada minuman hangat atau kabar dari para tamu?
 	Bu Laras: Teh jahe di meja itu gratis untuk tamu. Minum selagi panas.
+	Bu Laras: Jangan bilang siapa-siapa, tapi Wakil Dewan Widya kadang mampir larut malam minum teh di pojok sana cuma supaya bisa mendengar keluhan warga tanpa saringan juru tulis. Kang Jati dari Kota Bawah juga sesekali titip kabar lewat pintu belakang.
 	=> more
-- Itu saja, Bu.
-	Bu Laras: Istirahatlah. Besok mukamu pasti lebih cerah.
+- Apa yang ramai dibicarakan tamu penginapan setelah keputusan di kota? [if GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Itu saja, Bu Laras.
+	Bu Laras: Istirahatlah yang cukup. Besok pagi pundakmu pasti terasa lebih ringan.
 	=> END
 
 ~ more
-Bu Laras: Ada lagi yang kamu perlukan?
-- Masih ada kamar?
-	Bu Laras: Selamat datang di Penginapan Seribu Lentera! Ranjang hangat di dalam siap memulihkan tenagamu sampai pagi.
+Bu Laras: Ada lagi yang kamu perlukan, Nak?
+- Apa yang ramai dibicarakan tamu penginapan setelah keputusan di kota? [if GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Masih ada kamar untuk istirahat?
+	Bu Laras: Selamat datang di Penginapan Seribu Lentera! Ranjang hangat di dalam selalu siap memulihkan tenagamu sampai pagi.
+	Bu Laras: Kalau mau mendengar denyut asli kota ini, duduklah di ruang makan sore atau malam. Kadang kusir kafilah timur dari tempat Juragan Mahesa mampir sambil mengeluh kuda beban mereka makin gelisah.
 	=> more
-- Ada minuman hangat?
+- Ada minuman hangat atau kabar dari para tamu?
 	Bu Laras: Teh jahe di meja itu gratis untuk tamu. Minum selagi panas.
+	Bu Laras: Jangan bilang siapa-siapa, tapi Wakil Dewan Widya kadang mampir larut malam minum teh di pojok sana cuma supaya bisa mendengar keluhan warga tanpa saringan juru tulis. Kang Jati dari Kota Bawah juga sesekali titip kabar lewat pintu belakang.
 	=> more
-- Itu saja, Bu.
-	Bu Laras: Istirahatlah. Besok mukamu pasti lebih cerah.
+- Itu saja, Bu Laras.
+	Bu Laras: Istirahatlah yang cukup. Besok pagi pundakmu pasti terasa lebih ringan.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Bu Laras: Dua kusir Juragan Mahesa semalam bercerita pelan di meja pojok soal peti bertanda serbuk lumut yang akhirnya menyeret nama gudang transit dan nota bayangan Istana. Beberapa kuli gudang memang mengeluh uang lembur mereka dipotong gara-gara Serikat panik, tapi paling tidak kandang Desa Ternak luput dari amukan penggeledahan.
+if GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Bu Laras: Tamu dari Distrik Akademi tampak jauh lebih sibuk menyalin tiga jilid manifes Benua Timur yang datang dari utusan kapal itu. Cuma di meja lain, seorang peramu rempah sempat menyindir pahit bahwa data lintas benua itu dibayar oleh pulihnya lereng kebun Nimas yang jadi jauh lebih lambat.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Bu Laras: Wakil Dewan Widya mampir larut malam kemarin, duduk lama sekali di depan cangkir teh jahe yang sudah dingin. Beliau lega gaji penjaga gerbang dan subsidi gandum cair tepat waktu, tapi dari cara tangannya mengetuk meja, aku tahu satu peti yang lewat tanpa dibongkar itu terus menghantui kepalanya.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Bu Laras: Waktu Kapten Bratasena menyita peti bercap kuningan di gerbang, harga minyak dan tepung di pasar sempat melompat dua malam karena Serikat membekukan pinjaman Dewan. Aku harus menaikkan sedikit sewa kamar pedagang besar, tapi jujur saja, mendengar warga kembali menghormati gerbang kota rasanya lebih menenteramkan.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Bu Laras: Dua hari setelah salinan buku data Kinanti ditempel di papan Dewan dan Kota Bawah, ruang makanku penuh tamu yang berebut kabar sambil memborong garam dan minyak lentera. Untungnya setelah ributnya surut, orang Akademi dan warga Kota Bawah kini duduk di meja yang sama tanpa lagi saling mencurigai dalam gelap.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Bu Laras: Para kusir kafilah yang menginap di sini memuji tekad Ketua Baskara menjaga Balai Tapak Senja tetap mandiri lewat koperasi lima desa. Memang mereka sering bercerita betapa tipisnya dana bengkel Balai, tapi selama tamu-tamu desa merasa punya pelindung yang cepat tanggap, meja makanku ikut ramai cerita baik.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Bu Laras: Sejak Piagam Garnisun diteken, pemburu Balai Tapak Senja yang singgah minum teh jahe tampak lebih tenang soal gaji dan perlengkapan bajanya. Hanya saja, di meja sebelah, dua utusan desa selatan mengeluh bahwa laporan monster di kampung mereka sekarang kalah cepat dibanding perintah pos perbatasan.
+=> more

@@ -1,14 +1,28 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://ui/pause_menu.gd" id="1_pause"]
 [ext_resource type="Script" path="res://ui/hud_bar.gd" id="2_bar"]
-[ext_resource type="Texture2D" path="res://assets/rig/hero_arka_v7/sheet.png" id="3_hero"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/seal_close.png" id="4_seal"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/ic_coin.png" id="5_coin"]
+[ext_resource type="Texture2D" path="res://assets/art/hero/arka_idle_ref64.png" id="3_hero"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ivory_btn_close.png" id="4_seal"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_hud_coin.png" id="5_coin"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ivory_divider.png" id="6_divider"]
+[ext_resource type="Script" path="res://ui/storybook_style_box.gd" id="7_sb"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_face"]
 atlas = ExtResource("3_hero")
-region = Rect2(1, 1, 22, 22)
+region = Rect2(20, 6, 24, 24)
+
+[sub_resource type="StyleBox" id="StyleBox_portrait_ivory"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+script = ExtResource("7_sb")
+variant = &"portrait_ivory"
+ink_seed = 71
+draw_shadow = false
+corner_radius = 4.0
+wobble_amp = 0.0
 
 [node name="PauseMenu" type="Control"]
 process_mode = 3
@@ -40,23 +54,29 @@ grow_vertical = 2
 
 [node name="Root" type="Control" parent="Center"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(436, 250)
+custom_minimum_size = Vector2(462, 252)
 layout_mode = 2
 
 [node name="Panel" type="PanelContainer" parent="Center/Root"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_top = 16.0
-offset_right = 436.0
-offset_bottom = 250.0
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = 14.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="MainHBox" type="HBoxContainer" parent="Center/Root/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 7
+theme_override_constants/separation = 6
 
 [node name="Left" type="PanelContainer" parent="Center/Root/Panel/MainHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(158, 0)
+custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
 theme_type_variation = &"ParchmentPanel"
 
@@ -76,7 +96,7 @@ theme_override_constants/separation = 5
 custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 size_flags_vertical = 4
-theme_type_variation = &"SlotPanel"
+theme_override_styles/panel = SubResource("StyleBox_portrait_ivory")
 
 [node name="SessionPortrait" type="TextureRect" parent="Center/Root/Panel/MainHBox/Left/VBox/SessionCard/HBox/PortraitFrame"]
 unique_name_in_owner = true
@@ -125,6 +145,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.478, 0.322, 0.098, 1)
+theme_override_font_sizes/font_size = 8
 text = "40 G · H1 09:00"
 clip_text = true
 text_overrun_behavior = 3
@@ -141,6 +162,15 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 17)
 layout_mode = 2
 text = "Mulai Prolog"
+
+[node name="LeftDivider" type="TextureRect" parent="Center/Root/Panel/MainHBox/Left/VBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(48, 7)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("6_divider")
+stretch_mode = 4
 
 [node name="SaveCard" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Left/VBox"]
 layout_mode = 2
@@ -196,7 +226,7 @@ text = "Judul"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 5
+theme_override_constants/separation = 2
 
 [node name="GameplayCard" type="PanelContainer" parent="Center/Root/Panel/MainHBox/Right"]
 layout_mode = 2
@@ -204,16 +234,30 @@ theme_type_variation = &"ParchmentPanel"
 
 [node name="VBox" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Right/GameplayCard"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 2
 
-[node name="Header" type="Label" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox"]
+[node name="HeaderRow" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Header" type="Label" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox/HeaderRow"]
 layout_mode = 2
 theme_type_variation = &"HeadLabel"
 text = "Permainan & Bantuan"
 
+[node name="Divider" type="TextureRect" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox/HeaderRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(48, 7)
+layout_mode = 2
+size_flags_horizontal = 10
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("6_divider")
+stretch_mode = 4
+
 [node name="SkinBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 16)
+custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 text = "Ganti Tokoh"
 clip_text = true
@@ -225,18 +269,20 @@ theme_override_constants/separation = 4
 
 [node name="RelaxedBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox/Row1"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 16)
+custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.94
 text = "Mode Santai"
 clip_text = true
 text_overrun_behavior = 3
 
 [node name="TouchBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox/Row1"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 16)
+custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.06
 text = "Kontrol Sentuh"
 clip_text = true
 text_overrun_behavior = 3
@@ -247,7 +293,7 @@ theme_override_constants/separation = 4
 
 [node name="AimBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox/Row2"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 16)
+custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Bidik Bantu"
@@ -256,7 +302,7 @@ text_overrun_behavior = 3
 
 [node name="QuestCompassBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/GameplayCard/VBox/Row2"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 16)
+custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Arah Misi"
@@ -269,12 +315,26 @@ theme_type_variation = &"ParchmentPanel"
 
 [node name="VBox" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Right/DisplayCard"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 2
 
-[node name="Header" type="Label" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox"]
+[node name="HeaderRow" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Header" type="Label" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox/HeaderRow"]
 layout_mode = 2
 theme_type_variation = &"HeadLabel"
 text = "Tampilan & Navigasi"
+
+[node name="Divider" type="TextureRect" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox/HeaderRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(48, 7)
+layout_mode = 2
+size_flags_horizontal = 10
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("6_divider")
+stretch_mode = 4
 
 [node name="Row3" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox"]
 layout_mode = 2
@@ -282,18 +342,20 @@ theme_override_constants/separation = 4
 
 [node name="MinimapBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox/Row3"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 16)
+custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.86
 text = "Minimap"
 clip_text = true
 text_overrun_behavior = 3
 
 [node name="VisualQualityBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox/Row3"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 16)
+custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.14
 text = "Efek Suasana"
 clip_text = true
 text_overrun_behavior = 3
@@ -304,7 +366,7 @@ theme_override_constants/separation = 4
 
 [node name="CameraZoomBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox/Row4"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 16)
+custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Kamera"
@@ -313,10 +375,18 @@ text_overrun_behavior = 3
 
 [node name="FullscreenBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox/Row4"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 16)
+custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Layar Penuh"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="CameraFeelBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/DisplayCard/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 15)
+layout_mode = 2
+text = "Gerak & Getar: Penuh"
 clip_text = true
 text_overrun_behavior = 3
 
@@ -326,12 +396,26 @@ theme_type_variation = &"ParchmentPanel"
 
 [node name="VBox" type="VBoxContainer" parent="Center/Root/Panel/MainHBox/Right/AudioCard"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 2
 
-[node name="Header" type="Label" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox"]
+[node name="HeaderRow" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Header" type="Label" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox/HeaderRow"]
 layout_mode = 2
 theme_type_variation = &"HeadLabel"
 text = "Audio"
+
+[node name="Divider" type="TextureRect" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox/HeaderRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(48, 7)
+layout_mode = 2
+size_flags_horizontal = 10
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("6_divider")
+stretch_mode = 4
 
 [node name="AudioRow" type="HBoxContainer" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox"]
 layout_mode = 2
@@ -344,7 +428,7 @@ theme_override_constants/separation = 2
 
 [node name="MusicVolBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox/AudioRow/MusicCol"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 16)
+custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 text = "Musik: 75%"
 clip_text = true
@@ -352,8 +436,9 @@ text_overrun_behavior = 3
 
 [node name="MusicBar" type="Control" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox/AudioRow/MusicCol"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 4)
+custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
+mouse_default_cursor_shape = 2
 script = ExtResource("2_bar")
 bg_color = Color(0.227, 0.18, 0.251, 0.94)
 border_color = Color(0.137, 0.11, 0.102, 1)
@@ -368,7 +453,7 @@ theme_override_constants/separation = 2
 
 [node name="SfxVolBtn" type="Button" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox/AudioRow/SfxCol"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 16)
+custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 text = "SFX: 85%"
 clip_text = true
@@ -376,8 +461,9 @@ text_overrun_behavior = 3
 
 [node name="SfxBar" type="Control" parent="Center/Root/Panel/MainHBox/Right/AudioCard/VBox/AudioRow/SfxCol"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 4)
+custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
+mouse_default_cursor_shape = 2
 script = ExtResource("2_bar")
 bg_color = Color(0.227, 0.18, 0.251, 0.94)
 border_color = Color(0.137, 0.11, 0.102, 1)
@@ -403,11 +489,15 @@ text_overrun_behavior = 3
 
 [node name="CloseBtn" type="TextureButton" parent="Center/Root"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 418.0
-offset_top = 5.0
-offset_right = 438.0
-offset_bottom = 25.0
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -18.0
+offset_top = 4.0
+offset_right = 2.0
+offset_bottom = 24.0
+grow_horizontal = 0
 focus_mode = 0
 texture_normal = ExtResource("4_seal")
 stretch_mode = 3

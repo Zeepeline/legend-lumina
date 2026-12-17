@@ -1,0 +1,12 @@
+{
+  "name": "Puding Awan",
+  "production_source": "puding_awan.aseprite",
+  "animation_source": "animasi.aseprite",
+  "game_texture": "godot/assets/art/monsters/puding_awan.png",
+  "sheet_size": [96, 144],
+  "cell_size": [24, 24],
+  "visible_poses": 22,
+  "palette": ["#506777", "#819ba6", "#b7c8c9", "#e5e8de", "#fff4df", "#243946"],
+  "alpha": "0 or 255",
+  "sha256_png": "afa5534b47235d883af613e43bea95cd5d076b40502b4841d54a369ab8dd0757"
+}

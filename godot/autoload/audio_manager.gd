@@ -142,6 +142,8 @@ var _active: AudioStreamPlayer = null
 var _music_tween: Tween = null
 var _duck_tween: Tween = null
 var _music_ducked: bool = false
+var _duck_offset_db: float = 0.0
+var _last_unscaled_usec: int = 0
 var _music_stack: Array[Dictionary] = []
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_next: int = 0
@@ -205,6 +207,7 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	_kill_tween()
 	_kill_duck_tween()
+	_duck_offset_db = 0.0
 	_kill_ambience_tween()
 	_teardown_dynamic_bus_effects()
 	if EventsBus.ref != null:
@@ -241,6 +244,7 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_last_unscaled_usec = Time.get_ticks_usec()
 	for p: AudioStreamPlayer in [_music_a, _music_b]:
 		p.bus = &"Music"
 		p.volume_db = -80.0
@@ -292,10 +296,11 @@ func _on_time_of_day_changed(hour: float) -> void:
 	check_academy_bell(hour)
 	var band: int = _time_band_for_hour(hour)
 	if _last_time_band != -1 and band != _last_time_band:
-		# Pergantian fase waktu (subuh/pagi/senja/malam) membangunkan musik lembut ala Genshin!
+		# Pergantian fase waktu (subuh/pagi/senja/malam) membangunkan musik lembut & menyelaraskan ambien!
 		if _in_breathing_rest and not _boss_bgm_active and not _open_world_combat_active:
 			_in_breathing_rest = false
 			_breath_timer = 0.0
+		_refresh_ambience()
 	_last_time_band = band
 
 
@@ -330,7 +335,14 @@ func check_academy_bell(hour: float) -> bool:
 
 
 func _process(delta: float) -> void:
-	var dt: float = clampf(delta, 0.0, 0.1)
+	var now_usec: int = Time.get_ticks_usec()
+	var wall_dt: float = float(now_usec - _last_unscaled_usec) * 0.000001 if _last_unscaled_usec > 0 else delta
+	_last_unscaled_usec = now_usec
+	var raw_dt: float = delta
+	if Engine.time_scale < 0.99:
+		var inv_scaled: float = (delta / Engine.time_scale) if Engine.time_scale > 0.0001 else wall_dt
+		raw_dt = maxf(inv_scaled, wall_dt)
+	var dt: float = clampf(raw_dt, 0.0, 0.1)
 	if _region_arrival_t > 0.0:
 		_region_arrival_t = maxf(0.0, _region_arrival_t - dt)
 	if _fanfare_duck_t > 0.0:
@@ -363,11 +375,11 @@ func _build_synth_bank() -> void:
 	_sfx_bank[&"crit"] = _make_randomizer_multi([SFX_HIT_HEAVY, SFX_HIT_METAL, SFX_HIT_PUNCH_HEAVY], 1.04)
 	_sfx_bank[&"roll"] = _make_randomizer(_synth_roll_whoosh(), 1.07)
 	_sfx_bank[&"heal"] = _make_randomizer(_synth_chime_arpeggio([783.99, 987.77, 1174.66], 0.055, 0.34, 0.28), 1.02)
-	_sfx_bank[&"ui_click"] = _make_randomizer_multi([_synth_ivory_click(0), _synth_ivory_click(1), _synth_ivory_click(2)], 1.03)
+	_sfx_bank[&"ui_click"] = _make_randomizer_multi([_synth_ivory_click(0), _synth_ivory_click(1), _synth_ivory_click(2)], 1.045, 0.6)
 	_sfx_bank[&"ui_hover"] = _make_randomizer(_synth_ivory_click(2), 1.06)
 	_sfx_bank[&"ui_open"] = _make_randomizer(_synth_page_flip(true), 1.04)
 	_sfx_bank[&"ui_close"] = _make_randomizer(_synth_page_flip(false), 1.04)
-	_sfx_bank[&"ui_buy"] = _make_randomizer(_synth_gold_coin(), 1.02)
+	_sfx_bank[&"ui_buy"] = _make_randomizer(_synth_gold_coin(), 1.053, 0.7)
 	_sfx_bank[&"equip"] = _make_randomizer(_synth_forge_anvil(), 1.12)
 	_sfx_bank[&"slash"] = _make_randomizer_multi([SFX_SLASH_SLICE, SFX_SLASH_CHOP], 1.06)
 	_sfx_bank[&"forge_hit"] = _make_randomizer(_synth_forge_anvil(), 1.04)
@@ -386,7 +398,7 @@ func _build_synth_bank() -> void:
 	_sfx_bank[&"pot_break"] = _make_randomizer(_synth_pot_break(), 1.09)
 	_sfx_bank[&"bush_cut"] = _make_randomizer(_synth_bush_cut(), 1.08)
 	_sfx_bank[&"chest"] = _make_randomizer(_synth_chime_arpeggio([587.33, 739.99, 880.0, 1174.66], 0.065, 0.48, 0.32), 1.01)
-	_sfx_bank[&"coin"] = _make_randomizer(_synth_gold_coin(), 1.03)
+	_sfx_bank[&"coin"] = _make_randomizer(_synth_gold_coin(), 1.053, 0.9)
 	_sfx_bank[&"pickup"] = _make_randomizer(_synth_chime_arpeggio([659.25, 987.77], 0.045, 0.20, 0.24), 1.03)
 	_sfx_bank[&"boss_roar"] = _make_randomizer(_synth_boss_roar(), 1.03)
 	_sfx_bank[&"door_open"] = _make_randomizer(_synth_door_open(), 1.04)
@@ -398,6 +410,14 @@ func _build_synth_bank() -> void:
 	_sfx_bank[&"step_snow"] = _make_randomizer_multi([_synth_footstep(&"snow", 0), _synth_footstep(&"snow", 1), _synth_footstep(&"snow", 2)], 1.07)
 	_sfx_bank[&"step_wood"] = _make_randomizer_multi([_synth_footstep(&"wood", 0), _synth_footstep(&"wood", 1), _synth_footstep(&"wood", 2)], 1.06)
 	_sfx_bank[&"step_swamp"] = _make_randomizer_multi([_synth_footstep(&"swamp", 0), _synth_footstep(&"swamp", 1), _synth_footstep(&"swamp", 2)], 1.08)
+	_sfx_bank[&"step_leaves"] = _make_randomizer_multi([_synth_footstep(&"leaves", 0), _synth_footstep(&"leaves", 1), _synth_footstep(&"leaves", 2)], 1.09)
+	_sfx_bank[&"step_pine"] = _make_randomizer_multi([_synth_footstep(&"pine", 0), _synth_footstep(&"pine", 1), _synth_footstep(&"pine", 2)], 1.08)
+	_sfx_bank[&"foliage_rustle_fresh"] = _make_randomizer_multi([_synth_foliage_rustle(&"fresh", 0), _synth_foliage_rustle(&"fresh", 1)], 1.09)
+	_sfx_bank[&"foliage_rustle_dry"] = _make_randomizer_multi([_synth_foliage_rustle(&"dry", 0), _synth_foliage_rustle(&"dry", 1)], 1.10)
+	_sfx_bank[&"foliage_rustle_wet"] = _make_randomizer_multi([_synth_foliage_rustle(&"wet", 0), _synth_foliage_rustle(&"wet", 1)], 1.08)
+	_sfx_bank[&"bio_wing_flap"] = _make_randomizer(_synth_bio_oneshot(&"wing_flap"), 1.08)
+	_sfx_bank[&"bio_frog_croak"] = _make_randomizer(_synth_bio_oneshot(&"frog_croak"), 1.10)
+	_sfx_bank[&"bio_owl_hoot"] = _make_randomizer(_synth_bio_oneshot(&"owl_hoot"), 1.05)
 	_sfx_bank[&"academy_bell"] = _synth_academy_bell()
 	_sfx_bank[&"tree_chop"] = _make_randomizer_multi([_synth_tree_chop(0), _synth_tree_chop(1), _synth_tree_chop(2)], 1.08)
 	_sfx_bank[&"tree_fall"] = _make_randomizer(_synth_tree_fall(), 1.04)
@@ -1771,6 +1791,10 @@ func _synth_footstep(surface: StringName, variant: int = 0) -> AudioStreamWAV:
 			duration_sec = 0.098
 		&"stone":
 			duration_sec = 0.078
+		&"leaves":
+			duration_sec = 0.145
+		&"pine":
+			duration_sec = 0.125
 	var count: int = maxi(1, int(SAMPLE_RATE * duration_sec))
 	var bytes: PackedByteArray = PackedByteArray()
 	bytes.resize(count * 2)
@@ -1825,12 +1849,107 @@ func _synth_footstep(surface: StringName, variant: int = 0) -> AudioStreamWAV:
 				# Geseran butiran pasir kering renyah (pita frekuensi tinggi + ayunan tumit-ujung)
 				var grit: float = (white - lp1 * 0.82) * (0.60 + 0.40 * sin(t * PI * 2.0))
 				sample_val = grit * 0.86 + (lp1 - lp2) * 0.34
+			&"leaves":
+				# Remasan daun gugur kering kres-kres (3 ledakan mikro pita tinggi + gesekan serat)
+				var crinkle: float = 0.45 + 0.55 * absf(sin(t * PI * 4.5 + float(variant) * 0.7))
+				var crisp_leaf: float = (white - lp1 * 0.78) * crinkle
+				var body_leaf: float = (lp1 - lp2) * 0.55
+				sample_val = crisp_leaf * 0.84 + body_leaf * 0.42
+			&"pine":
+				# Lapisan jarum pinus empuk di atas tanah gunung (desis halus + sedikit kerikil)
+				var cushion: float = (lp1 - lp2 * 0.65) * 0.76
+				var needle_tick: float = (white - lp1) * pow(1.0 - t, 3.2) * 0.46
+				phase += TAU * (112.0 * pitch_k) / float(SAMPLE_RATE)
+				sample_val = cushion + needle_tick + sin(phase) * 0.18 * (1.0 - t)
 			_:
 				# Tanah padat / jalan desa (dentuman lembut + taburan tanah)
 				phase += TAU * lerpf(118.0, 56.0, t) * pitch_k / float(SAMPLE_RATE)
 				sample_val = sin(phase) * 0.48 + lp1 * 0.58
 		var amp: float = 0.20 if surface in [&"water", &"swamp"] else 0.24
 		var pcm: int = clampi(int(sample_val * env * amp * 32767.0), -32767, 32767)
+		bytes[i * 2] = pcm & 0xFF
+		bytes[i * 2 + 1] = (pcm >> 8) & 0xFF
+	var wav: AudioStreamWAV = AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+	wav.data = bytes
+	return wav
+
+
+## Sintesis bunyi semak / rumput / daun tersibak (fresh, dry, wet) tanpa berkas WAV eksternal.
+func _synth_foliage_rustle(kind: StringName, variant: int = 0) -> AudioStreamWAV:
+	var duration_sec: float = 0.22 if kind == &"dry" else 0.19
+	var count: int = maxi(1, int(SAMPLE_RATE * duration_sec))
+	var bytes: PackedByteArray = PackedByteArray()
+	bytes.resize(count * 2)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = absi(kind.hash()) + variant * 613 + 91
+	var lp1: float = 0.0
+	var lp2: float = 0.0
+	var phase: float = 0.0
+	for i: int in count:
+		var t: float = float(i) / float(count)
+		var env: float = sin(t * PI) * pow(1.0 - t, 0.75)
+		var white: float = rng.randf_range(-1.0, 1.0)
+		lp1 += (white - lp1) * (0.34 if kind == &"dry" else 0.24)
+		lp2 += (lp1 - lp2) * 0.11
+		var sample_val: float = 0.0
+		if kind == &"dry":
+			var crackle: float = 0.50 + 0.50 * absf(sin(t * PI * 5.0 + float(variant)))
+			sample_val = ((white - lp1 * 0.72) * 0.72 + (lp1 - lp2) * 0.54) * crackle
+		elif kind == &"wet":
+			phase += TAU * lerpf(540.0, 290.0, t) / float(SAMPLE_RATE)
+			var drop: float = sin(phase) * exp(-t * 12.0) * 0.28
+			sample_val = (lp1 - lp2 * 0.55) * 0.85 + drop
+		else:
+			sample_val = (lp1 - lp2 * 0.68) * 0.92 + (white - lp1) * 0.22
+		var pcm: int = clampi(int(sample_val * env * 0.22 * 32767.0), -32767, 32767)
+		bytes[i * 2] = pcm & 0xFF
+		bytes[i * 2 + 1] = (pcm >> 8) & 0xFF
+	var wav: AudioStreamWAV = AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+	wav.data = bytes
+	return wav
+
+
+## Sintesis suara satwa mikro satu-tembakan (kepakan sayap burung, krok katak rawa, burung hantu malam).
+func _synth_bio_oneshot(kind: StringName) -> AudioStreamWAV:
+	var duration_sec: float = 0.28 if kind == &"wing_flap" else (0.32 if kind == &"frog_croak" else 0.52)
+	var count: int = maxi(1, int(SAMPLE_RATE * duration_sec))
+	var bytes: PackedByteArray = PackedByteArray()
+	bytes.resize(count * 2)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = absi(kind.hash()) + 409
+	var lp1: float = 0.0
+	var phase: float = 0.0
+	for i: int in count:
+		var t: float = float(i) / float(count)
+		var sample_val: float = 0.0
+		match kind:
+			&"wing_flap":
+				var white: float = rng.randf_range(-1.0, 1.0)
+				lp1 += (white - lp1) * 0.22
+				var flap_env: float = pow(absf(sin(t * PI * 3.0)), 1.6) * (1.0 - t * 0.55)
+				sample_val = lp1 * flap_env * 0.82
+			&"frog_croak":
+				var ribbit: float = pow(absf(sin(t * PI * 2.0)), 1.4) * sin(t * PI)
+				var f_hz: float = lerpf(195.0, 320.0, fmod(t * 2.0, 1.0))
+				phase += TAU * f_hz / float(SAMPLE_RATE)
+				sample_val = (sin(phase) * 0.65 + sin(phase * 2.0) * 0.28) * ribbit * 0.58
+			_:
+				# Burung hantu kejauhan lembut ("hu-huuu")
+				var seg: float = 0.0
+				if t < 0.24:
+					seg = sin((t / 0.24) * PI) * 0.62
+				elif t > 0.34 and t < 0.92:
+					seg = sin(((t - 0.34) / 0.58) * PI) * 0.85
+				var ohz: float = 415.0 if t < 0.28 else lerpf(390.0, 345.0, clampf((t - 0.34) / 0.58, 0.0, 1.0))
+				phase += TAU * ohz / float(SAMPLE_RATE)
+				sample_val = sin(phase) * seg * 0.42
+		var pcm: int = clampi(int(sample_val * 0.26 * 32767.0), -32767, 32767)
 		bytes[i * 2] = pcm & 0xFF
 		bytes[i * 2 + 1] = (pcm >> 8) & 0xFF
 	var wav: AudioStreamWAV = AudioStreamWAV.new()
@@ -2099,6 +2218,28 @@ func _synth_ambience(profile: StringName) -> AudioStreamWAV:
 					var gp: float = gt_c / 0.26
 					gull = sin(TAU * lerpf(2120.0, 1460.0, gp) * t) * sin(PI * gp) * 0.036
 				sample_val = lp2 * 0.86 * surf + foam + gull
+			&"coastal_night":
+				# Pesisir malam: debur ombak tenang + semilir garam malam (0 suara camar siang!)
+				lp1 += (white - lp1) * 0.18
+				lp2 += (lp1 - lp2) * 0.055
+				var surf_n: float = 0.32 + 0.68 * pow(0.5 + 0.5 * sin(TAU * cycle - 0.6), 1.8)
+				var cr_n: float = sin(TAU * 3650.0 * t) * (1.0 if fmod(t, 0.35) < 0.09 else 0.0) * 0.022
+				sample_val = lp2 * 0.78 * surf_n + (lp1 - lp2) * surf_n * 0.28 + cr_n
+			&"river_night":
+				# Lembah sungai malam: gemericik arus lembut + jangkrik tepi sungai
+				lp1 += (white - lp1) * 0.16
+				lp2 += (lp1 - lp2) * 0.06
+				var flow_n: float = 0.62 + 0.26 * sin(TAU * cycle * 2.0)
+				var cr_r: float = sin(TAU * 3820.0 * t) * (1.0 if fmod(t + 0.12, 0.30) < 0.08 else 0.0) * 0.028
+				sample_val = lp2 * 0.72 * flow_n + (lp1 - lp2) * 0.24 + cr_r
+			&"wetland_night":
+				# Rawa malam: semilir lembap + serangga malam + suara katak kejauhan halus
+				lp1 += (white - lp1) * 0.08
+				lp2 += (lp1 - lp2) * 0.045
+				var cr_w: float = sin(TAU * 2950.0 * t) * (1.0 if fmod(t, 0.42) < 0.11 else 0.0) * 0.032
+				var ft_w: float = fmod(t + 1.4, 4.0)
+				var frog_w: float = sin(TAU * lerpf(210.0, 290.0, ft_w / 0.22) * t) * sin(PI * ft_w / 0.22) * 0.044 if ft_w < 0.22 else 0.0
+				sample_val = lp2 * 0.64 * swell + cr_w + frog_w
 			&"village":
 				# Suasana Desa Lumina yang damai: angin hangat + kicau ringan pagi/siang
 				lp1 += (white - lp1) * 0.10
@@ -2222,7 +2363,15 @@ func play_music(stream: AudioStream, fade: float = DEFAULT_FADE, from_position: 
 
 func stop_music(fade: float = DEFAULT_FADE) -> void:
 	_kill_tween()
+	if _active == null:
+		return
+	if fade <= 0.001 or not is_inside_tree():
+		_active.volume_db = -80.0
+		_active.stop()
+		return
 	_music_tween = create_tween()
+	_music_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_music_tween.set_ignore_time_scale(true)
 	_music_tween.tween_property(_active, "volume_db", -80.0, fade)
 	_music_tween.tween_callback(_active.stop)
 
@@ -2246,10 +2395,18 @@ func pop_music(fade: float = DEFAULT_FADE) -> void:
 
 func _crossfade(outgoing: AudioStreamPlayer, incoming: AudioStreamPlayer, fade: float) -> void:
 	_kill_tween()
-	_kill_duck_tween()
+	var track_target_db: float = 0.0 if _music_amp_fx != null else _duck_offset_db
+	if fade <= 0.001 or not is_inside_tree():
+		incoming.volume_db = track_target_db
+		if outgoing != null:
+			outgoing.volume_db = -80.0
+			outgoing.stop()
+		return
 	_music_tween = create_tween().set_parallel(true)
-	_music_tween.tween_property(incoming, "volume_db", music_target_db(), fade)
-	if outgoing.playing:
+	_music_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_music_tween.set_ignore_time_scale(true)
+	_music_tween.tween_property(incoming, "volume_db", track_target_db, fade)
+	if outgoing != null and outgoing.playing:
 		_music_tween.tween_property(outgoing, "volume_db", -80.0, fade)
 	_music_tween.chain().tween_callback(_on_crossfade_finished.bind(outgoing))
 
@@ -2258,7 +2415,7 @@ func _on_crossfade_finished(outgoing: AudioStreamPlayer) -> void:
 	if outgoing != null:
 		outgoing.stop()
 	if _active != null:
-		_active.volume_db = music_target_db()
+		_active.volume_db = 0.0 if _music_amp_fx != null else _duck_offset_db
 
 
 func _kill_tween() -> void:
@@ -2275,27 +2432,43 @@ func is_music_ducked() -> bool:
 	return _music_ducked
 
 
+func get_duck_offset_db() -> float:
+	return _duck_offset_db
+
+
+func is_crossfade_active() -> bool:
+	return _music_tween != null and _music_tween.is_valid() and _music_tween.is_running()
+
+
 func music_target_db() -> float:
 	return MUSIC_DUCK_DB if _music_ducked else 0.0
 
 
+func _set_duck_offset_db(offset_db: float) -> void:
+	_duck_offset_db = offset_db
+	if _music_amp_fx != null:
+		_music_amp_fx.volume_db = _dyn_current_db + _duck_offset_db
+	elif _active != null and not is_crossfade_active():
+		_active.volume_db = _duck_offset_db
+
+
 func set_music_duck(ducked: bool, fade: float = 0.22) -> void:
+	var target_db: float = MUSIC_DUCK_DB if ducked else 0.0
 	if _music_ducked == ducked:
+		if fade <= 0.001 and not is_equal_approx(_duck_offset_db, target_db):
+			_kill_duck_tween()
+			_set_duck_offset_db(target_db)
 		return
 	_music_ducked = ducked
 	_poll_music_director(0.0)
 	_kill_duck_tween()
-	if _active == null:
-		return
-	var target_db: float = music_target_db()
-	if _music_tween != null and _music_tween.is_valid():
-		return
-	if not _active.playing or fade <= 0.01 or DisplayServer.get_name() == "headless":
-		_active.volume_db = target_db
+	if fade <= 0.001 or not is_inside_tree():
+		_set_duck_offset_db(target_db)
 		return
 	_duck_tween = create_tween()
 	_duck_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_duck_tween.tween_property(_active, "volume_db", target_db, fade).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_duck_tween.set_ignore_time_scale(true)
+	_duck_tween.tween_method(_set_duck_offset_db, _duck_offset_db, target_db, fade).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func _refresh_ambience() -> void:
@@ -2313,7 +2486,15 @@ func _refresh_ambience() -> void:
 		incoming.play()
 	_active_ambience = incoming
 	_kill_ambience_tween()
+	if not is_inside_tree():
+		incoming.volume_db = -13.0
+		if outgoing != null:
+			outgoing.volume_db = -80.0
+			outgoing.stop()
+		return
 	_ambience_tween = create_tween().set_parallel(true)
+	_ambience_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_ambience_tween.set_ignore_time_scale(true)
 	_ambience_tween.tween_property(incoming, "volume_db", -13.0, AMBIENCE_FADE)
 	if outgoing != null and outgoing.playing:
 		_ambience_tween.tween_property(outgoing, "volume_db", -80.0, AMBIENCE_FADE)
@@ -2348,17 +2529,24 @@ func _ambience_id_for_world() -> StringName:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
 		return &"meadow"
-	var is_raining: bool = WeatherOverlay.ref != null and WeatherOverlay.ref.weather_mode == &"rain"
+	var is_raining: bool = WeatherOverlay.ref != null and WeatherOverlay.ref.is_raining_active()
 	if _wild_biome != &"" and not gs.is_indoor and not gs.is_dark_cave and not is_raining:
 		return ambience_id_for_wild_biome(_wild_biome, gs.world_hour)
 	return ambience_id_for_map(gs.current_map, gs.world_hour, is_raining, gs.is_market_day(), gs.is_indoor, gs.is_dark_cave)
 
 
-## Menentukan profil ambien untuk bioma alam terbuka (siang = khas bioma; malam = jangkrik kecuali perairan/rawa).
+## Menentukan profil ambien untuk bioma alam terbuka (siang = khas bioma; malam = jangkrik atau versi malam perairan).
 static func ambience_id_for_wild_biome(biome_id: StringName, world_hour: float) -> StringName:
-	var h: float = fposmod(world_hour, 24.0)
-	if (h >= 20.0 or h < 4.5) and biome_id not in [&"coastal", &"river_valley", &"wetland"]:
-		return &"night"
+	if WorldMicroclimate.is_night_ambience_hour(world_hour):
+		match biome_id:
+			&"coastal":
+				return &"coastal_night"
+			&"river_valley":
+				return &"river_night"
+			&"wetland":
+				return &"wetland_night"
+			_:
+				return &"night"
 	return WILD_BIOME_AMBIENCE.get(biome_id, &"meadow") as StringName
 
 
@@ -2450,9 +2638,15 @@ func play_talk_blip(profile: StringName = &"talk_adult", volume_db: float = -12.
 	play_sfx_id(key, &"UI", volume_db)
 
 
-func play_footstep(surface: StringName, is_running: bool = false) -> void:
+func play_footstep(surface: StringName, is_running: bool = false, biome: StringName = &"") -> void:
 	var normalized: StringName = surface
-	if normalized not in [&"dirt", &"grass", &"stone", &"water", &"sand", &"snow", &"wood", &"swamp"]:
+	if biome == &"autumn_woods" and normalized in [&"grass", &"dirt"]:
+		normalized = &"leaves"
+	elif biome == &"pine_highlands" and normalized == &"grass":
+		normalized = &"pine"
+	elif biome == &"wetland" and normalized == &"grass":
+		normalized = &"swamp"
+	if normalized not in [&"dirt", &"grass", &"stone", &"water", &"sand", &"snow", &"wood", &"swamp", &"leaves", &"pine"]:
 		normalized = &"dirt"
 	play_sfx_id(StringName("step_%s" % normalized), &"SFX", -10.5 if is_running else -13.5, 1.0)
 
@@ -2897,7 +3091,7 @@ func _apply_dynamic_bus_values(force: bool) -> void:
 		_dyn_current_cutoff = _dyn_target_cutoff
 		_dyn_current_amb_db = _dyn_target_amb_db
 	if _music_amp_fx != null:
-		_music_amp_fx.volume_db = _dyn_current_db
+		_music_amp_fx.volume_db = _dyn_current_db + _duck_offset_db
 	if _music_lpf_fx != null:
 		_music_lpf_fx.cutoff_hz = _dyn_current_cutoff
 	if _amb_amp_fx != null:

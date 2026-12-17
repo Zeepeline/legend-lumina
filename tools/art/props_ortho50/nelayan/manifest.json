@@ -1,0 +1,232 @@
+{
+  "tanggal": "2026-12-11",
+  "cakupan": "Kelompok nelayan tahap lanjutan; empat aset produksi bersama.",
+  "perspektif": {
+    "jenis": "Ortografis, elevasi 50° dari horizontal",
+    "yaw_derajat": 0,
+    "proyeksi": "screen_x = cx + x; screen_y = cy + y*sin(50°) - z*cos(50°)",
+    "rasio_bidang_lingkaran": 0.766044443118978,
+    "grid": "1 piksel sumber, koordinat dibulatkan; tanpa interpolasi / antialias"
+  },
+  "palet_kayu": [
+    "#443932",
+    "#685246",
+    "#9d7953",
+    "#bd9d70",
+    "#ddc795"
+  ],
+  "palet_serat": [
+    "#584b39",
+    "#927b55",
+    "#b8a174",
+    "#ddcca2",
+    "#6d5e44"
+  ],
+  "aset": [
+    {
+      "file": "prop_wooden_boat.png",
+      "before_colors": 19,
+      "after_colors": 5,
+      "palette": [
+        "#bd9d70",
+        "#9d7953",
+        "#685246",
+        "#443932",
+        "#ddc795"
+      ],
+      "ukuran": [
+        54,
+        22
+      ],
+      "sumber": "tools/art/props_ortho50/nelayan/prop_wooden_boat.aseprite",
+      "produksi": "godot/assets/art/props/prop_wooden_boat.png",
+      "snapshot": "docs/previews/props_nelayan_ortho50/before/prop_wooden_boat.png",
+      "sha256_before": "d15d1c927a8a810311df99c9e67f8c6404146c56e32bbc73bef5dcc172ba7cde",
+      "sha256_after": "12cd90fb9fb0fb4af2bcc1256a161588e8e8b4e6f93e80196ed808dd57bda89f",
+      "batas_isi_before": [
+        0,
+        0,
+        54,
+        22
+      ],
+      "batas_isi_after": [
+        2,
+        1,
+        53,
+        21
+      ],
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "city/city_basket_empty.png",
+      "before_colors": 24,
+      "after_colors": 5,
+      "palette": [
+        "#584b39",
+        "#ddcca2",
+        "#6d5e44",
+        "#927b55",
+        "#b8a174"
+      ],
+      "ukuran": [
+        24,
+        18
+      ],
+      "sumber": "tools/art/props_ortho50/nelayan/city_basket_empty.aseprite",
+      "produksi": "godot/assets/art/props/city/city_basket_empty.png",
+      "snapshot": "docs/previews/props_nelayan_ortho50/before/city_basket_empty.png",
+      "sha256_before": "4f8aa72df133b9d55cb7baeba5d23063dd76c4db9377bc9da4f5be6dd6c83a2b",
+      "sha256_after": "e71113cdd70d6dfb1ffbc60191efc8c6ed12f7ea06123c0c495030bafd3d4b5a",
+      "batas_isi_before": [
+        1,
+        2,
+        23,
+        18
+      ],
+      "batas_isi_after": [
+        0,
+        1,
+        24,
+        18
+      ],
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "city/city_rope_coil.png",
+      "before_colors": 24,
+      "after_colors": 4,
+      "palette": [
+        "#584b39",
+        "#b8a174",
+        "#ddcca2",
+        "#927b55"
+      ],
+      "ukuran": [
+        32,
+        26
+      ],
+      "sumber": "tools/art/props_ortho50/nelayan/city_rope_coil.aseprite",
+      "produksi": "godot/assets/art/props/city/city_rope_coil.png",
+      "snapshot": "docs/previews/props_nelayan_ortho50/before/city_rope_coil.png",
+      "sha256_before": "866c06c4ef4e764f916c1376d185519c105cc41d0ead436d3d07618a147f8ee2",
+      "sha256_after": "99ec8da9f7d823a7cdca82a7876e76c41e638f873a15443a518651af5f8f3bd1",
+      "batas_isi_before": [
+        1,
+        2,
+        30,
+        26
+      ],
+      "batas_isi_after": [
+        2,
+        2,
+        32,
+        26
+      ],
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "fish_net_lap.png",
+      "before_colors": 7,
+      "after_colors": 5,
+      "palette": [
+        "#927b55",
+        "#ddcca2",
+        "#b8a174",
+        "#9f744b",
+        "#c7a36e"
+      ],
+      "ukuran": [
+        52,
+        20
+      ],
+      "sumber": "tools/art/props_ortho50/nelayan/fish_net_lap.aseprite",
+      "produksi": "godot/assets/art/props/fish_net_lap.png",
+      "snapshot": "docs/previews/props_nelayan_ortho50/before/fish_net_lap.png",
+      "sha256_before": "7f9a65ea54af9cc49d8ddfe2f90dc7026cb46fcd588e91b338126537641e4472",
+      "sha256_after": "d4d96642ed5fd1967a39765bd7e6f1ba97077111ca4842b3e2155efd275511e5",
+      "batas_isi_before": [
+        16,
+        0,
+        52,
+        19
+      ],
+      "batas_isi_after": [
+        4,
+        0,
+        50,
+        20
+      ],
+      "alpha": [
+        0,
+        255
+      ]
+    }
+  ],
+  "sambungan": {
+    "perahu": {
+      "canvas": [
+        54,
+        22
+      ],
+      "pusat_sprite": [
+        27,
+        11
+      ],
+      "tali_tambat_lokal": [
+        21,
+        -1
+      ],
+      "titik_sumber": [
+        48,
+        10
+      ],
+      "flip_h": "Mengikuti mirror/offset integer DockBoatRig yang sudah ada; cek titik tambat pada kedua orientasi."
+    },
+    "jala": {
+      "canvas": [
+        52,
+        20
+      ],
+      "offset_runtime": [
+        -26,
+        -3
+      ],
+      "titik_jahit_sumber": [
+        29,
+        5
+      ],
+      "titik_jahit_lokal": [
+        3,
+        2
+      ],
+      "mesh_nominal_piksel": [
+        8,
+        6
+      ],
+      "catatan": "Jaring lentur, bergelombang di kelim dan memiliki lipatan; sel nominal mengikuti proyeksi 50° setelah pembulatan."
+    }
+  },
+  "tidak_diubah": [
+    "Posisi bangunan/warga/dermaga",
+    "Ukuran kanvas dan origin node",
+    "Collider dan jalur interaksi",
+    "Animasi perahu/pekerjaan yang sudah ada",
+    "Save/progres"
+  ],
+  "verifikasi": {
+    "visual": "Self-review offline Aseprite 1× dan 4×, detail 6×/10×; ukuran kanvas tetap, siluet dan titik sambung diperiksa.",
+    "import": "Godot headless editor recovery --import --quit exit 0; empat resource termuat dengan piksel opak identik PNG sumber.",
+    "batasan": "Bukan rekaman gameplay atau tinjauan GPU; tidak membuka jendela Godot.",
+    "runtime": "Inspector headless exit 0: 48 keadaan perahu, kedua orientasi, tali menempel dan gerak integer 1x; titik jahit jala sesuai; scene Pesisir 3 perahu dan 3 warga A termuat.",
+    "metadata": "4/4 kanvas sama dengan versi asli, alpha hanya 0/255, jumlah warna sesuai, PNG preview identik byte produksi."
+  }
+}

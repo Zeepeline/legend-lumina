@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dvf0343tvf5mw"
+path="res://.godot/imported/panglima_gandewa_greet.dialogue-1f7fe691fd97d0c8b6b26be815ff5d91.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/panglima_gandewa_greet.dialogue"
+dest_files=["res://.godot/imported/panglima_gandewa_greet.dialogue-1f7fe691fd97d0c8b6b26be815ff5d91.tres"]
+
+[params]
+
+defaults=true

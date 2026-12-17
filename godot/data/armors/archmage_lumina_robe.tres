@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ArmorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/armor_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"archmage_lumina_robe"
+name_key = "arm_archmage_lumina_robe_name"
+description_key = "arm_archmage_lumina_robe_desc"
+defense_bonus = 10
+max_hp_bonus = 45
+magic_bonus = 10
+price = 510
+sell_price = 255
+visual_item = &"top_archmage_robe"
+visual_color = "archmage_lumina_violet"
+visual_extras = {
+"boots": ["boots_shoes", "iron_charcoal"],
+"bottom": ["bottom_pants", "iron_charcoal"],
+"hair": ["hair_wizard_hat", "archmage_hat_violet"]
+}

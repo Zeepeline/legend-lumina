@@ -1,0 +1,72 @@
+~ start
+if GameState.story_stage >= 17
+	Bu Prapti: Eh, kamu lagi. Wajahmu sudah kenal bau asap Kota Lumina sekarang. Duduk dulu di pinggir sumur depan lumbung putih ini, aku mau tanya kabar orang-orang di lorong bawah sana.
+elif GameState.story_stage >= 12
+	Bu Prapti: Kalau kamu utusan dari Balai Dewan, bilang saja ke atasanmu, lumbung putih ini bukan sumur tanpa dasar! Oh, bukan penagih? Syukurlah, tanganku sudah keburu gatal memegang canting takar ini.
+else
+	Bu Prapti: Hati-hati jangan menabrak karung di depan lumbung putih ini. Kalau bukan penagih pajak dari kota, sini, boleh lewat.
+- Panen tahun ini tidak cukup untuk lumbung?
+	Bu Prapti: Panen tujuh ladang kami cukup kalau tidak dipotong kiri-kanan! Pajak dinaikkan, jatah ransum diminta penuh, terus harga beli makelar ditekan separuh. Petani di sini disuruh makan sekam?
+	if GameState.story_stage >= 12
+		Bu Prapti: Kemarin malah garam barteran dari Nahkoda Pandu sempat telat gara-gara jalur rawa kacau. Selama serangkai kunci besi lumbung ini masih di pinggangku, cadangan benih desa tidak boleh kurang sekarung pun.
+	else
+		Bu Prapti: Aku rutin tukar bibit dengan Pak Darto di Desa Lumina dan giling sebagian di kincir Pak Joko. Selama kunci lumbung ini masih di tanganku, cadangan benih tujuh ladang tidak boleh disentuh siapa pun.
+	=> more
+- Siapa saja yang menekan harga gandum desa?
+	Bu Prapti: Tanya saja ke Saudagar Prawira di Pasar Kota. Tiap gerobak gandum berangkat dari sini, separuhnya ditimbun dulu di gudangnya biar harga melonjak, sementara anak-anak di Kota Bawah antre bubur encer.
+	if GameState.story_stage >= 17
+		Bu Prapti: Belum lagi surat ransum Panglima Gandewa dan kontrak harga Bendahara Dananjaya di Istana. Pekan lalu ada anak muda terlalu sopan yang mengaku juru ukur jalan datang mengintip catatan timbanganku.
+		Bu Prapti: Kalau kamu ketemu Kang Jati atau Guru Lestari di Kota Bawah, bilang saja jatah "susut hama" dari Lumbung Barat minggu ini masih diusahakan sampai sebelum hujan turun.
+	else
+		Bu Prapti: Belum lagi surat ransum dari Panglima Gandewa dan kontrak harga Bendahara Dananjaya di Istana. Wakil Dewan Widya cuma kirim cap stempel tanpa pernah menginjak lumpur sawah.
+	=> more
+- Bagaimana dampak keputusan kita terhadap lumbung dan petani sekarang? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Baik, Bu. Aku tidak mau mengganggu timbangan.
+	Bu Prapti: Hati-hati di jalan. Kalau lewat Kota Lumina dan melihat orang lapar di lorong bawah, ingat dari mana tepung di meja orang atas berasal.
+	=> END
+
+~ more
+Bu Prapti: Masih ada urusan di pelataran lumbung, Nak?
+- Bagaimana dampak keputusan kita terhadap lumbung dan petani sekarang? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Panen tahun ini tidak cukup untuk lumbung?
+	Bu Prapti: Panen tujuh ladang kami cukup kalau tidak dipotong kiri-kanan! Pajak dinaikkan, jatah ransum diminta penuh, terus harga beli makelar ditekan separuh. Petani di sini disuruh makan sekam?
+	if GameState.story_stage >= 12
+		Bu Prapti: Kemarin malah garam barteran dari Nahkoda Pandu sempat telat gara-gara jalur rawa kacau. Selama serangkai kunci besi lumbung ini masih di pinggangku, cadangan benih desa tidak boleh kurang sekarung pun.
+	else
+		Bu Prapti: Aku rutin tukar bibit dengan Pak Darto di Desa Lumina dan giling sebagian di kincir Pak Joko. Selama kunci lumbung ini masih di tanganku, cadangan benih tujuh ladang tidak boleh disentuh siapa pun.
+	=> more
+- Siapa saja yang menekan harga gandum desa?
+	Bu Prapti: Tanya saja ke Saudagar Prawira di Pasar Kota. Tiap gerobak gandum berangkat dari sini, separuhnya ditimbun dulu di gudangnya biar harga melonjak, sementara anak-anak di Kota Bawah antre bubur encer.
+	if GameState.story_stage >= 17
+		Bu Prapti: Belum lagi surat ransum Panglima Gandewa dan kontrak harga Bendahara Dananjaya di Istana. Pekan lalu ada anak muda terlalu sopan yang mengaku juru ukur jalan datang mengintip catatan timbanganku.
+		Bu Prapti: Kalau kamu ketemu Kang Jati atau Guru Lestari di Kota Bawah, bilang saja jatah "susut hama" dari Lumbung Barat minggu ini masih diusahakan sampai sebelum hujan turun.
+	else
+		Bu Prapti: Belum lagi surat ransum dari Panglima Gandewa dan kontrak harga Bendahara Dananjaya di Istana. Wakil Dewan Widya cuma kirim cap stempel tanpa pernah menginjak lumpur sawah.
+	=> more
+- Baik, Bu. Aku tidak mau mengganggu timbangan.
+	Bu Prapti: Hati-hati di jalan. Kalau lewat Kota Lumina dan melihat orang lapar di lorong bawah, ingat dari mana tepung di meja orang atas berasal.
+	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Bu Prapti: Surat penangguhan denda dari Ibu Kota masih kupasang di pintu lumbung. Tujuh ladang kami akhirnya bernapas lega tanpa takut benih disita, meski kusir gandum mengeluh antrean pemeriksaan di Gerbang Kota makin panjang.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Bu Prapti: Kuota kompromi Balai Dewan memang menghentikan ancaman sita, dan harga tepung di pasar tidak lagi liar. Tapi lihat sendiri buku kas kami, potongan Serikat tetap membuat untung petani setipis kulit ari.
+elif GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Bu Prapti: Tiap fajar kami sisihkan karung gandum langsung buat Dapur Umum Guru Lestari dan Kang Jati di Kota Bawah. Razia di gerbang memang makin galak, tapi melihat lorong selatan tidak tidur lapar bikin pegal di punggungku terbayar.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Bu Prapti: Syukurlah reformasi wajib militer sukarela dari Pangeran Cakra disahkan. Anak-anak muda tujuh ladang bisa kembali memegang sabit di sawah tanpa was-was surat tarik paksa dari barak Benteng Sendaru di tenggara.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Bu Prapti: Jalan raya memang lebih aman berkat barisan Panglima Gandewa menuju Benteng Sendaru, tapi setoran ransum cepat dari Istana tetap berat. Petani di sini terpaksa menunda beli bajak baru sampai musim depan.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Bu Prapti: Lumbung Barat ikut menyisihkan sekantung gandum tiap pekan buat koperasi Balai Tapak Senja. Dana senjata mereka memang serba hemat, tapi begitu ada hama atau serigala mendekati tujuh ladang, pemburu Balai langsung datang tanpa menunggu stempel barak.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Bu Prapti: Kudengar Balai Tapak Senja sekarang berbaja baru dan bergaji tetap dari Piagam Garnisun. Bagus buat pemburu mudanya, cuma kemarin waktu petani kami minta kawal gerobak panen, papan Balai bilang jadwal pos perbatasan harus didahulukan dulu.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Bu Prapti: Panduan perawatan lentera dari Pendeta Elian bikin tukang Desa Pertanian sanggup merawat sendiri pelita di sekitar Lumbung Barat tanpa harus merengek minta jatah kota. Soal kecemasan Katedral tentang pemburu liar, kunci gudang kami sudah dua lapis dan petani ronda tiap malam.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Bu Prapti: Kata kusir dari kota, lentera Pasar Raya menyala paling stabil di bawah penjagaan terpusat Katedral dan penjarah serpihan berkurang. Baguslah kalau kota aman, tapi di Desa Pertanian sini kami jadi makin bergantung pada jadwal kurir kuota setiap kali pelita lumbung mulai redup.
+=> more

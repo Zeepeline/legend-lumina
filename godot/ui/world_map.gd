@@ -36,8 +36,26 @@ const BACKDROP_COLOR: Color = Color(0.08, 0.06, 0.11, 0.56)
 var _selected_id: StringName = &"village"
 var _selected_npc: Dictionary = {}
 var _selected_landmark: Dictionary = {}
+var _selected_fleet_id: StringName = &""
 var _open_tween: Tween = null
 var _view_adjusted: bool = false
+
+const COMMODITY_NAME_FALLBACKS: Dictionary = {
+	&"wood": "Kayu",
+	&"honey": "Madu",
+	&"fish": "Ikan",
+	&"grilled_fish": "Ikan Bakar",
+	&"nails": "Paku Besi",
+	&"ore": "Bijih Besi",
+	&"fine_sand": "Pasir Halus",
+	&"wheat_sack": "Karung Gandum",
+	&"carrot": "Wortel",
+	&"cabbage": "Kubis",
+	&"herb": "Herba",
+	&"wool_fleece": "Bulu Domba",
+	&"sea_salt": "Garam Laut",
+	&"bread_mila": "Roti Hangat",
+}
 
 
 ## Menghitung jumlah wilayah WorldLayout.REGIONS yang sudah dikunjungi (visited, total).
@@ -94,7 +112,10 @@ func _ready() -> void:
 	map_canvas.region_selected.connect(_on_region_selected)
 	map_canvas.npc_selected.connect(_on_npc_selected)
 	map_canvas.landmark_selected.connect(_on_landmark_selected)
+	map_canvas.fleet_selected.connect(_on_fleet_selected)
 	map_canvas.pin_changed.connect(_refresh_footer)
+	if map_canvas != null and not map_canvas.resized.is_connected(_deferred_fit_continent):
+		map_canvas.resized.connect(_deferred_fit_continent)
 
 	_sync_pin_btn()
 	_sync_npc_btn()
@@ -120,7 +141,9 @@ func _exit_tree() -> void:
 		_disconnect_if_connected(map_canvas.region_selected, _on_region_selected)
 		_disconnect_if_connected(map_canvas.npc_selected, _on_npc_selected)
 		_disconnect_if_connected(map_canvas.landmark_selected, _on_landmark_selected)
+		_disconnect_if_connected(map_canvas.fleet_selected, _on_fleet_selected)
 		_disconnect_if_connected(map_canvas.pin_changed, _refresh_footer)
+		_disconnect_if_connected(map_canvas.resized, _deferred_fit_continent)
 
 
 func _disconnect_if_connected(sig: Signal, cb: Callable) -> void:
@@ -150,31 +173,31 @@ func _apply_style_dict(btn: Button, styles: Dictionary) -> void:
 
 
 func _apply_compact_button_styles() -> void:
-	var toolbar_styles: Dictionary = _make_compact_button_styles(3.0, 2.0)
+	var toolbar_styles: Dictionary = _make_compact_button_styles(6.0, 4.0)
 	for btn: Button in [_poi_btn, _npc_btn, _pin_btn, focus_btn, fit_btn, zoom_out_btn, zoom_in_btn, map_button]:
 		_apply_style_dict(btn, toolbar_styles)
-	var tp_styles: Dictionary = _make_compact_button_styles(5.0, 3.0, &"PrimaryButton")
+	var tp_styles: Dictionary = _make_compact_button_styles(11.0, 4.0, &"PrimaryButton")
 	_apply_style_dict(teleport_btn, tp_styles)
 
 
 func _configure_info_footer() -> void:
 	if _footer_paper != null:
-		_footer_paper.offset_top = -67.0
+		_footer_paper.offset_top = -80.0
 	if _legend_row != null:
-		_legend_row.offset_top = -64.0
-		_legend_row.offset_bottom = -52.0
+		_legend_row.offset_top = -77.0
+		_legend_row.offset_bottom = -65.0
 	if _footer_box != null:
-		_footer_box.offset_top = -50.0
+		_footer_box.offset_top = -63.0
 		_footer_box.offset_bottom = -2.0
 	if _info_card != null:
-		_info_card.custom_minimum_size.y = 46.0
+		_info_card.custom_minimum_size.y = 60.0
 		var base_sb: StyleBox = _info_card.get_theme_stylebox(&"panel", &"ParchmentPanel")
 		if base_sb != null:
 			var dup_sb: StyleBox = base_sb.duplicate() as StyleBox
-			dup_sb.content_margin_left = 12.0
-			dup_sb.content_margin_right = 9.0
-			dup_sb.content_margin_top = 6.0
-			dup_sb.content_margin_bottom = 6.0
+			dup_sb.content_margin_left = 16.0
+			dup_sb.content_margin_right = 14.0
+			dup_sb.content_margin_top = 10.0
+			dup_sb.content_margin_bottom = 11.0
 			_info_card.add_theme_stylebox_override(&"panel", dup_sb)
 	if info_label != null:
 		info_label.add_theme_font_size_override(&"font_size", 8)
@@ -303,6 +326,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				KEY_R:
 					get_viewport().set_input_as_handled()
 					_on_fit_pressed()
+				KEY_BRACKETRIGHT, KEY_K:
+					get_viewport().set_input_as_handled()
+					if map_canvas != null:
+						map_canvas.cycle_selected_fleet(1)
+				KEY_BRACKETLEFT:
+					get_viewport().set_input_as_handled()
+					if map_canvas != null:
+						map_canvas.cycle_selected_fleet(-1)
 
 
 func _open() -> void:
@@ -326,6 +357,7 @@ func _open() -> void:
 	_selected_id = cur_id
 	_selected_npc = {}
 	_selected_landmark = {}
+	_selected_fleet_id = &""
 	_view_adjusted = false
 	map_canvas.set_selected_id(_selected_id)
 	map_canvas.fit_continent()
@@ -489,6 +521,17 @@ func _on_pin_pressed() -> void:
 		return
 	if gs.map_pin_active:
 		gs.clear_map_pin()
+	elif _selected_fleet_id != &"" and gs.transport_sim != null:
+		var fst: Dictionary = gs.transport_sim.get_fleet_state(_selected_fleet_id)
+		if not fst.is_empty():
+			var pin_target: Vector2 = fst.get("pos", Vector2.ZERO) as Vector2
+			var f_mode: StringName = fst.get("mode", &"cart") as StringName
+			var f_status: StringName = fst.get("status", &"en_route") as StringName
+			if f_mode == &"boat" and f_status == &"disrupted":
+				var shore_p: Vector2 = BenuaTrafficController.CURATED_BOAT_SHORE_SPOTS.get(_selected_fleet_id, Vector2.ZERO) as Vector2
+				if shore_p != Vector2.ZERO:
+					pin_target = shore_p
+			gs.set_map_pin(pin_target)
 	else:
 		var entry: Dictionary = _lookup_entry(_selected_id)
 		if entry.has("rect"):
@@ -520,6 +563,7 @@ func _on_region_selected(rid: StringName) -> void:
 	_selected_id = rid
 	_selected_npc = {}
 	_selected_landmark = {}
+	_selected_fleet_id = &""
 	_refresh_footer()
 
 
@@ -528,6 +572,7 @@ func _on_npc_selected(info: Dictionary) -> void:
 		AudioService.ref.play_ui_id(&"ui_click")
 	_selected_npc = info
 	_selected_landmark = {}
+	_selected_fleet_id = &""
 	_selected_id = info.get("region_id", &"village") as StringName
 	_refresh_footer()
 
@@ -537,6 +582,17 @@ func _on_landmark_selected(info: Dictionary) -> void:
 		AudioService.ref.play_ui_id(&"ui_click")
 	_selected_landmark = info
 	_selected_npc = {}
+	_selected_fleet_id = &""
+	_refresh_footer()
+
+
+func _on_fleet_selected(fid: StringName) -> void:
+	if AudioService.ref != null:
+		AudioService.ref.play_ui_id(&"ui_click")
+	_selected_fleet_id = fid
+	if fid != &"":
+		_selected_npc = {}
+		_selected_landmark = {}
 	_refresh_footer()
 
 
@@ -565,6 +621,10 @@ const CANONICAL_BRANCH_FLAGS: PackedStringArray = [
 	"bm_buku_protokol_terkendali",
 	"bm_sendaru_reformasi_cakra",
 	"bm_sendaru_pasokan_gandewa",
+	"bm_balai_mandiri_koperasi",
+	"bm_balai_piagam_garnisun",
+	"bm_kuil_rawat_warga",
+	"bm_kuil_jaga_katedral",
 ]
 
 const WORLD_MAP_EXTRA_BRANCH_NOTES: Dictionary = {
@@ -591,6 +651,26 @@ const WORLD_MAP_EXTRA_BRANCH_NOTES: Dictionary = {
 	"bm_sendaru_pasokan_gandewa": {
 		&"desa_ternak": "Pengadaan darurat Benteng Sendaru dari Panglima Gandewa menaikkan permintaan logistik ternak, daging, dan wol.",
 		&"village": "Pengadaan darurat Benteng Sendaru menyerap besi dan ransum ke utara sehingga warga Desa Lumina lebih berhemat.",
+	},
+	"bm_balai_mandiri_koperasi": {
+		&"kgate": "Koperasi Mandiri Balai menjual kulit buruan langsung ke desa; paku perawatan senjata menipis.",
+		&"desa_ternak": "Kulit buruan dari Balai Tapak Senja kini dijual langsung ke kandang dan kafilah desa.",
+		&"village": "Pemburu Balai berbagi hasil buruan lewat koperasi, tetapi perawatan senjata mereka menipis.",
+	},
+	"bm_balai_piagam_garnisun": {
+		&"kgate": "Piagam Garnisun mengalirkan baja dan paku ke Balai; pos perbatasan didahulukan.",
+		&"desa_ternak": "Kulit buruan desa lebih jarang tiba karena pemburu Balai ditugaskan ke pos perbatasan.",
+		&"village": "Pemburu berpiagam lebih sering ke perbatasan, jadi panggilan kecil desa antre lebih lama.",
+	},
+	"bm_kuil_rawat_warga": {
+		&"village": "Perajin desa merawat lentera sendiri lewat panduan Kuil; ronda malam jaga serpihan.",
+		&"desa_rempah": "Herba dan pasir kaca lentera mengalir ke perajin desa berkat panduan terbuka Kuil.",
+		&"kpermukiman": "Katedral mewaspadai pengumpul liar sejak perawatan lentera dibuka ke lima desa.",
+	},
+	"bm_kuil_jaga_katedral": {
+		&"kpermukiman": "Katedral dan Akademi memusatkan stok serpihan; lentera kota stabil dan aman.",
+		&"village": "Perawatan lentera desa kini menunggu jadwal kiriman kuota dari Katedral Lumina.",
+		&"desa_rempah": "Pasokan pasir kaca lentera ke lereng rempah mengikuti kuota berkala Katedral.",
 	},
 }
 
@@ -760,12 +840,81 @@ func _build_region_note_lines(rid: StringName, gs: GameStateStore) -> Dictionary
 	return {"short": short_lines, "full": full_lines}
 
 
+static func _commodity_display_name(item_id: StringName) -> String:
+	var disp: String = _sanitize_ui_text(ItemDatabase.display_name(item_id)).strip_edges()
+	var id_str: String = String(item_id)
+	if not disp.is_empty() and disp != id_str and not disp.begins_with("item_") and not disp.contains("_"):
+		return disp
+	if COMMODITY_NAME_FALLBACKS.has(item_id):
+		return str(COMMODITY_NAME_FALLBACKS[item_id])
+	return disp if not disp.is_empty() else "Muatan"
+
+
+## Menyusun 3 baris telemetri Bahasa Indonesia padat untuk inspektor armada niaga di Peta Benua (480x270).
+static func build_fleet_inspector_lines(fleet_st: Dictionary) -> PackedStringArray:
+	var fleet_name: String = _sanitize_ui_text(str(fleet_st.get("name", "Armada Niaga"))).strip_edges()
+	var mode: StringName = fleet_st.get("mode", &"cart") as StringName
+	var is_boat: bool = mode == &"boat"
+	var mode_lbl: String = "Armada Air" if is_boat else "Kafilah Darat"
+
+	var status: StringName = fleet_st.get("status", &"en_route") as StringName
+	var wait_h: float = float(fleet_st.get("wait_hours", 0.0))
+	var status_lbl: String = "Melintas"
+	if status == &"disrupted":
+		status_lbl = "DARURAT DICEGAT! (+30G & Muatan)"
+	elif status == &"delayed_rain":
+		status_lbl = "Melambat Hujan (0.65×)"
+	elif status == &"unloading" or wait_h > 0.0:
+		status_lbl = "Bongkar-Muat di Pos"
+	var line1: String = "%s · %s · %s" % [fleet_name, mode_lbl, status_lbl]
+
+	var going_fwd: bool = bool(fleet_st.get("going_forward", true))
+	var base_orig: StringName = fleet_st.get("origin", &"") as StringName
+	var base_dest: StringName = fleet_st.get("dest", &"") as StringName
+	var act_orig: StringName = base_orig if going_fwd else base_dest
+	var act_dest: StringName = base_dest if going_fwd else base_orig
+	var orig_name: String = _sanitize_ui_text(WorldMapCanvas.canonical_region_name(act_orig)).strip_edges()
+	var dest_name: String = _sanitize_ui_text(WorldMapCanvas.canonical_region_name(act_dest)).strip_edges()
+
+	var raw_cargo: Array = fleet_st.get("active_cargo_items", fleet_st.get("cargo_items", [])) as Array
+	var cargo_names: PackedStringArray = PackedStringArray()
+	for item_v: Variant in raw_cargo:
+		var cid: StringName = StringName(str(item_v))
+		if cid == &"":
+			continue
+		cargo_names.append(_commodity_display_name(cid))
+	var cargo_str: String = ", ".join(cargo_names) if not cargo_names.is_empty() else "Perbekalan Niaga"
+	var line2: String = _compact_note("%s -> %s · Muatan: %s" % [orig_name, dest_name, cargo_str], 84)
+
+	var line3: String = "Kedatangan armada memulihkan stok & menstabilkan harga pasar tujuan."
+	if status == &"disrupted":
+		if is_boat:
+			line3 = "Datangi Suar Pantai darurat di tepi darat untuk menghalau pencegat!"
+		else:
+			line3 = "Datangi gerobak di jalur raya atau bantu lewat Pos Kafilah!"
+
+	return PackedStringArray([line1, line2, line3])
+
+
 func _refresh_footer() -> void:
 	_sync_pin_btn()
 	_sync_npc_btn()
 	_sync_poi_btn()
 	_refresh_explore_summary()
 	var gs: GameStateStore = GameStateStore.ref
+	if _selected_fleet_id != &"":
+		var fleet_st: Dictionary = {}
+		if gs != null and gs.transport_sim != null:
+			fleet_st = gs.transport_sim.get_fleet_state(_selected_fleet_id)
+		if not fleet_st.is_empty():
+			var fleet_lines: PackedStringArray = build_fleet_inspector_lines(fleet_st)
+			var full_text: String = "\n".join(fleet_lines)
+			info_label.text = full_text
+			info_label.tooltip_text = full_text
+			teleport_btn.disabled = true
+			_ensure_active_focus()
+			return
+		_selected_fleet_id = &""
 	if not _selected_landmark.is_empty():
 		var lm_name: String = ContinentGeography.sanitize_text(str(_selected_landmark.get("name", ""))).strip_edges()
 		var lm_desc: String = ContinentGeography.sanitize_text(str(_selected_landmark.get("description", ""))).strip_edges()

@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://ciutandgrmdbe"
+path="res://.godot/imported/nimas_greet.dialogue-0a749a85e431eb5a8ffcdb42e21c2816.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/nimas_greet.dialogue"
+dest_files=["res://.godot/imported/nimas_greet.dialogue-0a749a85e431eb5a8ffcdb42e21c2816.tres"]
+
+[params]
+
+defaults=true

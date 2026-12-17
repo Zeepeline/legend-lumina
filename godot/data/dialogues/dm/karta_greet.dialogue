@@ -1,23 +1,79 @@
 ~ start
-Pak Karta: Hup! Berat juga... Eh, permisi, jalannya mau kulewati.
-- Peti apa itu?
-	Pak Karta: Peti-peti ini harus sampai ke lapak sebelum siang.
+if GameState.story_stage >= 18
+	Pak Karta: Akhirnya kamu balik juga dari Kota Lumina, Nak! Tunggu sebentar, kuturunkan dulu karung garam ini. Jadi peti kecil dingin yang dulu pernah kuangkat di pos timur itu benar-benar serpihan kristal penopang tanah kita?
+elif GameState.story_stage >= 17
+	Pak Karta: Permisi, jalannya mau kulewati sebentar. Kudengar kamu akan berangkat jauh ke Kota Lumina, ya? Hati-hati, ongkos gerobak dan cukai gerbang sana lagi bikin para kuli pusing tujuh keliling.
+elif GameState.story_stage >= 8 and GameState.story_stage <= 11
+	Pak Karta: Aduh, berat juga karung tepung ini. Permisi sebentar, Nak. Sejak jalur selatan kacau karena bandit, kiriman barang jadi harus diputar lewat utara dan bahuku yang kena getahnya.
+elif GameState.story_stage >= 12
+	Pak Karta: Permisi, jalannya mau kulewati sebentar. Peti kiriman hari ini lebih sedikit dari bulan lalu, tapi rasanya tetap bikin pinggang berbunyi.
+else
+	Pak Karta: Berat juga peti ini... Eh, permisi, jalannya mau kulewati menuju lapak pasar, Nak.
+- Peti apa saja yang Bapak angkut?
+	if GameState.story_stage >= 18
+		Pak Karta: Sekarang aku cuma mau mengangkut karung garam, tepung dari Desa Pertanian, dan botol obat buat lapak Bu Sari. Tidak lagi-lagi aku menerima upah bongkar peti dingin milik makelar Serikat!
+		Pak Karta: Pantas saja waktu itu tanganku terasa kebas padahal petinya kecil. Galih sendiri kemarin sampai minta maaf padaku karena catatan angkutan desa sempat membuka jalan buat para makelar itu.
+	elif GameState.story_stage >= 17
+		Pak Karta: Karung garam dari pesisir dan beberapa botol kosong buat Bu Sari. Jumlahnya makin sedikit karena cukai di Kota Lumina naik dan sebagian gandum ditahan di gudang Pasar Raya.
+		Pak Karta: Kalau kamu bertemu pedagang atau pejabat di sana, bilang saja kuli angkut desa cuma butuh jalan yang jujur, bukan aturan yang mencekik punggung orang kecil.
+	elif GameState.story_stage >= 12
+		Pak Karta: Pagi ini garam dapur dan botol kosong buat lapak Bu Sari. Cuma kemarin waktu ikut bantu bongkar di pos perbatasan timur, aku sempat diminta mengangkat peti kecil milik makelar kota.
+		Pak Karta: Aneh sekali, ukurannya tidak seberapa tapi beratnya seperti batu besi, terus dingin menembus kayu. Aku tidak berani tanya isinya.
+	else
+		Pak Karta: Beras, garam, dan botol obat titipan warga yang harus sampai ke lapak dekat alun-alun sebelum matahari tinggi.
+		Pak Karta: Galih suka berdiri di depan papan pengumuman mencatat semua peti masuk. Kalau telat setengah jam saja, dia sudah sibuk coret-coret bukunya.
 	=> more
-- Ada tempat istirahat?
-	Pak Karta: Kalau capek, duduk saja di bangku pasar. Angin di sana sejuk.
+- Di mana enaknya melepas lelah di sekitar sini?
+	Pak Karta: Kalau kakimu sudah pegal, duduk saja di bangku dekat lapak pasar atau tepi sumur alun-alun. Angin dari arah Pohon Induk di sana paling sejuk buat menyeka keringat.
 	=> more
-- Silakan lewat.
-	Pak Karta: Terima kasih! Hup!
+- Bagaimana muatan dan jalan kerja setelah kabar terbaru? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Silakan lewat, Pak.
+	Pak Karta: Terima kasih, Nak! Kutarik napas dulu sebelum angkat lagi.
 	=> END
 
 ~ more
-Pak Karta: Ada lagi? Petinya berat, nih.
-- Peti apa itu?
-	Pak Karta: Peti-peti ini harus sampai ke lapak sebelum siang.
+Pak Karta: Ada lagi yang mau ditanyakan? Petinya mulai menggigit bahu, nih.
+- Peti apa saja yang Bapak angkut?
+	if GameState.story_stage >= 18
+		Pak Karta: Sekarang aku cuma mau mengangkut karung garam, tepung dari Desa Pertanian, dan botol obat buat lapak Bu Sari. Tidak lagi-lagi aku menerima upah bongkar peti dingin milik makelar Serikat!
+		Pak Karta: Pantas saja waktu itu tanganku terasa kebas padahal petinya kecil. Galih sendiri kemarin sampai minta maaf padaku karena catatan angkutan desa sempat membuka jalan buat para makelar itu.
+	elif GameState.story_stage >= 17
+		Pak Karta: Karung garam dari pesisir dan beberapa botol kosong buat Bu Sari. Jumlahnya makin sedikit karena cukai di Kota Lumina naik dan sebagian gandum ditahan di gudang Pasar Raya.
+		Pak Karta: Kalau kamu bertemu pedagang atau pejabat di sana, bilang saja kuli angkut desa cuma butuh jalan yang jujur, bukan aturan yang mencekik punggung orang kecil.
+	elif GameState.story_stage >= 12
+		Pak Karta: Pagi ini garam dapur dan botol kosong buat lapak Bu Sari. Cuma kemarin waktu ikut bantu bongkar di pos perbatasan timur, aku sempat diminta mengangkat peti kecil milik makelar kota.
+		Pak Karta: Aneh sekali, ukurannya tidak seberapa tapi beratnya seperti batu besi, terus dingin menembus kayu. Aku tidak berani tanya isinya.
+	else
+		Pak Karta: Beras, garam, dan botol obat titipan warga yang harus sampai ke lapak dekat alun-alun sebelum matahari tinggi.
+		Pak Karta: Galih suka berdiri di depan papan pengumuman mencatat semua peti masuk. Kalau telat setengah jam saja, dia sudah sibuk coret-coret bukunya.
 	=> more
-- Ada tempat istirahat?
-	Pak Karta: Kalau capek, duduk saja di bangku pasar. Angin di sana sejuk.
+- Di mana enaknya melepas lelah di sekitar sini?
+	Pak Karta: Kalau kakimu sudah pegal, duduk saja di bangku dekat lapak pasar atau tepi sumur alun-alun. Angin dari arah Pohon Induk di sana paling sejuk buat menyeka keringat.
 	=> more
-- Silakan lewat.
-	Pak Karta: Terima kasih! Hup!
+- Bagaimana muatan dan jalan kerja setelah kabar terbaru? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Silakan lewat, Pak.
+	Pak Karta: Terima kasih, Nak! Kutarik napas dulu sebelum angkat lagi.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Pak Karta: Garam dan perkakas bongkar-muatnya kini rutin, kerjaku tidak lagi menganggur. Cuma kusir bilang pengumpul luar makin berani mengintai tepi hutan, jadi aku selalu berangkat berombongan.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Pak Karta: Karena jalan tikus timur ditutup, peti-peti berat tak bernomor yang dulu sering kuangkat diam-diam sudah tidak lewat lagi. Jujur, bahuku lebih tenang, hatiku juga.
+elif GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Pak Karta: Peti bertanda yang terlacak itu mengingatkanku pada satu peti dingin berat yang pernah kuangkat di pos timur. Sekarang aku berani cerita ke Galih, tidak lagi menyimpannya sendiri.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Pak Karta: Muatan subsidi tepung masuk lancar, tapi katanya satu peti bercap kuningan lolos tanpa dibongkar di gerbang. Kami kuli tidak ditanya, hanya diminta angkat.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Pak Karta: Sejak peti gelap dibongkar di gerbang, makelar besar menagih bayaran tunai di muka. Pekerjaan agak seret, tapi muatan kami jadi lebih jelas asal-usulnya.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Pak Karta: Anak-anak muda kampung tidak lagi takut dijemput surat wajib militer. Mereka ikut mengangkat karung bersamaku, kerjaan jadi lebih ramai.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Pak Karta: Gerobak ransum menuju Benteng Sendaru di tenggara makin sering lewat sini dan ongkos angkut naik. Aku kebagian kerja, tapi petani desa yang menanggung setorannya.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Pak Karta: Kemarin aku ikut mengangkut dua karung iuran koperasi warga untuk Balai Tapak Senja, Nak. Rasanya senang melihat kuli dan pemburu saling bantu supaya gerobak desa tidak ditinggalkan di jalan sepi, walau kas peralatan mereka pas-pasan.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Pak Karta: Sekarang banyak peti baja resmi diangkut menuju Balai Tapak Senja sejak Piagam Garnisun berjalan. Punggungku kebagian kerja bongkar muat, tapi kusir kampung bilang jadwal pengawalan gerobak kecil mereka mundur di belakang tugas perbatasan.
+=> more

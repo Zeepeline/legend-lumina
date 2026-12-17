@@ -1,23 +1,85 @@
 ~ start
-Pemburu Raka: Ssst. Pelan. ...Ah, rusanya sudah lari. Ya sudahlah.
-- Hutan ini berbahaya?
-	Pemburu Raka: Hutan Lumina menyimpan markas bandit dan jamur beracun.
+if GameState.story_stage >= 18
+	Pemburu Raka: Kabar dari Arsip Kota Lumina cepat juga merambat sampai ke tepi rimba, {{GameState.player_name}}. Pantas saja Surat Kontrak Upeti dari markas bandit dulu capnya sama persis dengan jalur makelar Serikat Dagang.
+elif GameState.story_stage >= 17
+	Pemburu Raka: Jadi Tetua Bram akhirnya buka suara soal rahasia lencana itu? Wajahmu kelihatan lebih tenang sekarang. Kalau kamu hendak melangkah jauh ke utara, pastikan pedang dan napasmu tetap tajam.
+elif GameState.story_stage >= 8 and GameState.story_stage <= 11
+	Pemburu Raka: Rendahkan suaramu, {{GameState.player_name}}. Aku baru selesai memeriksa bekas roda gerobak di tanah basah ini. Arahnya mengarah lurus ke barat daya, masuk Hutan Dalam.
+elif GameState.story_stage >= 12
+	Pemburu Raka: Langkahmu makin ringan di atas daun kering. Bagus, berarti telingamu mulai peka membaca rimba.
+else
+	Pemburu Raka: Ssst. Pelan sedikit. ...Nah, rusanya sudah keburu loncat balik ke semak. Ya sudahlah.
+- Seberapa berbahaya Hutan Lumina sekarang?
+	if GameState.story_stage <= 6
+		Pemburu Raka: Jamur beracun sudah biasa di sini, asal tahu jaraknya. Yang bikin aku waspada justru komplotan bandit penjarah yang makin berani bikin tenda di selatan.
+		Pemburu Raka: Burung-burung di tajuk pohon sudah beberapa hari diam. Itu pertanda ada terlalu banyak besi dan obor masuk ke rimba.
+	elif GameState.story_stage <= 11
+		Pemburu Raka: Tetua Bram sempat khawatir melepasmu menyusul gerombolan bersenjata, dan jujur saja dia ada benarnya. Hutan Dalam bukan arena tanding satu lawan satu.
+		Pemburu Raka: Aku menghormati sumpahmu di makam Mila. Jadi biar aku yang melacak dua jejak gerobak dan mengalihkan pengintai luar, sementara kamu menyergap Kapten Bandit. Kita kerjakan rapi.
+	elif GameState.story_stage >= 18
+		Pemburu Raka: Setelah catatan Arsip Akademi terbuka, semua jejak yang kucatatkan bersama Lintang dan Nimas langsung klop. Dari bandit penjarah lumbung, upeti serpihan kristal, sampai meredupnya cahaya tanah di selatan, semuanya saling menarik.
+		Pemburu Raka: Aku sudah menitipkan laporan jalur tikus rimba ini ke Ketua Baskara di Balai Pemburu. Rimba ini akan tetap kujaga dari pinggir, supaya warga desa tidak lagi kena imbas ulah makelar kota.
+	elif GameState.story_stage >= 17
+		Pemburu Raka: Jalur menuju utara makin ramai oleh gerobak pajak pangan dan pengawal bayaran yang menanyakan surat jalan. Hutan Lumina sendiri tenang di permukaan, tapi hewan-hewan rimba masih menjauh dari tanah berurat dingin.
+		Pemburu Raka: Kalau kamu mau memanaskan kuda-kuda sebelum menempuh perjalanan ke Kota Lumina, sempatkan berlatih sebentar di Arena Latihan Desa dekat utara pemukiman.
+	else
+		Pemburu Raka: Komplotan Kapten Bandit memang sudah kocar-kacir dan warga kita selamat, tapi hutan belum benar-benar tenang.
+		Pemburu Raka: Aku baru bertukar kode torehan batang pohon dengan Pengintai Lintang di Padang Angin dan Nimas di Desa Rempah. Hewan rimba ikut gelisah tiap kali pengumpul liar mencongkel urat kristal di tambang timur.
 	=> more
-- Ada saran untukku?
-	Pemburu Raka: Jangan masuk terlalu dalam tanpa persiapan. Hutan itu sabar, dia menunggu kamu lengah.
+- Ada saran bertahan hidup di hutan?
+	Pemburu Raka: Jangan pernah menerobos terlalu dalam saat kantong ramuanmu tipis. Hutan itu sabar, dia selalu menunggu orang yang kelewat percaya diri lalu lengah.
+	if GameState.story_stage >= 12
+		Pemburu Raka: Omong-omong, kalau ketemu Galih di desa, ingatkan dia supaya berhenti mencatat jadwal ronda dan jalur hutan buat makelar kota. Rimba bukan barang dagangan.
 	=> more
-- Maaf soal rusanya.
-	Pemburu Raka: Hah, tak apa. Besok dia lewat lagi.
+- Bagaimana keadaan jejak rimba dan jalur luar setelah keputusan kita? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Aku tidak mau mengganggu lagi, Raka.
+	Pemburu Raka: Tak apa. Besok rusa itu lewat lagi. Jaga langkahmu di balik semak.
 	=> END
 
 ~ more
-Pemburu Raka: Ada lagi? Pelan-pelan bicaranya.
-- Hutan ini berbahaya?
-	Pemburu Raka: Hutan Lumina menyimpan markas bandit dan jamur beracun.
+Pemburu Raka: Ada lagi? Bicaranya pelan saja, telinga hutan itu tajam.
+- Bagaimana keadaan jejak rimba dan jalur luar setelah keputusan kita? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Seberapa berbahaya Hutan Lumina sekarang?
+	if GameState.story_stage <= 6
+		Pemburu Raka: Jamur beracun sudah biasa di sini, asal tahu jaraknya. Yang bikin aku waspada justru komplotan bandit penjarah yang makin berani bikin tenda di selatan.
+		Pemburu Raka: Burung-burung di tajuk pohon sudah beberapa hari diam. Itu pertanda ada terlalu banyak besi dan obor masuk ke rimba.
+	elif GameState.story_stage <= 11
+		Pemburu Raka: Tetua Bram sempat khawatir melepasmu menyusul gerombolan bersenjata, dan jujur saja dia ada benarnya. Hutan Dalam bukan arena tanding satu lawan satu.
+		Pemburu Raka: Aku menghormati sumpahmu di makam Mila. Jadi biar aku yang melacak dua jejak gerobak dan mengalihkan pengintai luar, sementara kamu menyergap Kapten Bandit. Kita kerjakan rapi.
+	elif GameState.story_stage >= 18
+		Pemburu Raka: Setelah catatan Arsip Akademi terbuka, semua jejak yang kucatatkan bersama Lintang dan Nimas langsung klop. Dari bandit penjarah lumbung, upeti serpihan kristal, sampai meredupnya cahaya tanah di selatan, semuanya saling menarik.
+		Pemburu Raka: Aku sudah menitipkan laporan jalur tikus rimba ini ke Ketua Baskara di Balai Pemburu. Rimba ini akan tetap kujaga dari pinggir, supaya warga desa tidak lagi kena imbas ulah makelar kota.
+	elif GameState.story_stage >= 17
+		Pemburu Raka: Jalur menuju utara makin ramai oleh gerobak pajak pangan dan pengawal bayaran yang menanyakan surat jalan. Hutan Lumina sendiri tenang di permukaan, tapi hewan-hewan rimba masih menjauh dari tanah berurat dingin.
+		Pemburu Raka: Kalau kamu mau memanaskan kuda-kuda sebelum menempuh perjalanan ke Kota Lumina, sempatkan berlatih sebentar di Arena Latihan Desa dekat utara pemukiman.
+	else
+		Pemburu Raka: Komplotan Kapten Bandit memang sudah kocar-kacir dan warga kita selamat, tapi hutan belum benar-benar tenang.
+		Pemburu Raka: Aku baru bertukar kode torehan batang pohon dengan Pengintai Lintang di Padang Angin dan Nimas di Desa Rempah. Hewan rimba ikut gelisah tiap kali pengumpul liar mencongkel urat kristal di tambang timur.
 	=> more
-- Ada saran untukku?
-	Pemburu Raka: Jangan masuk terlalu dalam tanpa persiapan. Hutan itu sabar, dia menunggu kamu lengah.
+- Ada saran bertahan hidup di hutan?
+	Pemburu Raka: Jangan pernah menerobos terlalu dalam saat kantong ramuanmu tipis. Hutan itu sabar, dia selalu menunggu orang yang kelewat percaya diri lalu lengah.
+	if GameState.story_stage >= 12
+		Pemburu Raka: Omong-omong, kalau ketemu Galih di desa, ingatkan dia supaya berhenti mencatat jadwal ronda dan jalur hutan buat makelar kota. Rimba bukan barang dagangan.
 	=> more
-- Maaf soal rusanya.
-	Pemburu Raka: Hah, tak apa. Besok dia lewat lagi.
+- Aku tidak mau mengganggu lagi, Raka.
+	Pemburu Raka: Tak apa. Besok rusa itu lewat lagi. Jaga langkahmu di balik semak.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Pemburu Raka: Aku ikut senang lapak Bu Sari aman dan kandang Juragan Mahesa tidak digeledah, sungguh. Tapi peti retak yang sempat lolos itu mengundang tiga pengumpul liar berkeliaran dekat batas selatan tiap senja, jadi sekarang aku dan Penjaga Desa harus menambah giliran ronda agar rimba tidak diobrak-abrik.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Pemburu Raka: Sejak Kapten Bratasena memasang palang besi di jalan tikus timur, bekas roda gerobak gelap yang biasanya memotong pinggir hutan langsung lenyap. Memang Juragan Mahesa mengomel soal pemeriksaan surat jalan dan Galih harus bekerja keras menutup denda makelar, tapi burung-burung di tajuk pohon akhirnya berani bersuara lagi.
+elif GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Pemburu Raka: Cara kalian menandai peti terakhir pakai serbuk lumut lumen itu rapi seperti lacak pemburu tua. Jejaknya langsung menyeret gudang transit pasar sampai ke nota bayangan Istana tanpa merusak kandang warga, walau para makelar sekarang lebih curigaan dan beberapa pengawal kontrak sempat ditarik mendadak.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Pemburu Raka: Nimas baru menitip kode torehan lewat pelintas dari Desa Rempah: sejak panen liar dan muatan dermaga dihentikan, pendar lumut di lereng selatan tidak lagi menyusut. Memang kiriman botol salep dari kota ikut seret, tapi tanah yang dibiarkan bernapas jauh lebih susah dicari gantinya daripada sepeti kaca.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Pemburu Raka: Iring-iringan baja dan ransum Panglima Gandewa memang bikin tembok Benteng Sendaru cepat rapat, dan bandit kecil mulai menjauh dari jalan utama. Tapi karena banyak tenaga jaga desa ikut tersedot ke perbatasan tenggara, babi hutan dan monster pinggiran justru makin sering merayap ke tepi ladang; akhirnya kami di pinggir hutan yang harus menutup celahnya.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Pemburu Raka: Kabar Balai Tapak Senja bertahan lewat koperasi lima desa bikin hatiku tenang di rimba sini. Kemarin baru kutaruh tanda torehan soal serigala dekat batas selatan, sore itu juga regu Balai sudah datang membantu meski zirah mereka penuh tambalan bengkel.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Pemburu Raka: Aku paham kenapa Balai akhirnya meneken Piagam Garnisun; baja dan upah tetap memang bukan perkara kecil. Hanya saja, sekarang tiap kali ada gangguan di pinggir Hutan Lumina, regu Balai baru bisa turun setelah giliran pos perbatasan longgar, jadi aku dan Penjaga Desa harus meronda lebih rapat sendiri.
+=> more

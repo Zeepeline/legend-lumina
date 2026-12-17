@@ -4,6 +4,10 @@ extends AnimatedSprite2D
 const SWING_TEX: Texture2D = preload("res://assets/art/vfx/vfx_swing_combo.png")
 const IMPACT_TEX: Texture2D = preload("res://assets/art/vfx/vfx_hit_impact.png")
 const SPIN_TEX: Texture2D = preload("res://assets/art/vfx/vfx_charge_spin.png")
+const CHARGE_TYPE2_TEX: Texture2D = preload("res://assets/art/vfx/vfx_charge_type2.png")
+const CHARGE_TYPE2_CELL: Vector2 = Vector2(128.0, 96.0)
+const CHARGE_TYPE2_ANCHOR: Vector2 = Vector2(64.0, 68.0)
+const CHARGE_TYPE2_FRAME_COUNT: int = 8
 const FIRE_BURST_TEX: Texture2D = preload("res://assets/art/vfx/vfx_fire_burst.png")
 const SPELL_TEX: Texture2D = preload("res://assets/art/vfx/vfx_skill_spells.png")
 
@@ -21,7 +25,17 @@ const COL_POISON_MID: Color = Color(0.24, 0.68, 0.26, 1.0)
 const COL_POISON_VIOLET: Color = Color(0.68, 0.36, 0.90, 1.0)
 const COL_FREEZE_HI: Color = Color(0.76, 0.96, 1.0, 1.0)
 const COL_FREEZE_MID: Color = Color(0.32, 0.76, 1.0, 1.0)
+const COL_STEEL_SILVER: Color = Color(0.86, 0.93, 1.0, 1.0)
+const COL_STEEL_BLUE: Color = Color(0.58, 0.78, 0.96, 1.0)
+const COL_BOW_WIND: Color = Color(0.45, 0.96, 0.84, 1.0)
+const COL_BOW_WIND_HI: Color = Color(0.76, 1.0, 0.94, 1.0)
+const COL_STAFF_ARCANE: Color = Color(0.76, 0.56, 1.0, 1.0)
+const COL_STAFF_ARCANE_HI: Color = Color(0.90, 0.80, 1.0, 1.0)
+const COL_HAMMER_EMBER: Color = Color(1.0, 0.62, 0.25, 1.0)
+const COL_HAMMER_BRONZE: Color = Color(0.84, 0.44, 0.16, 1.0)
 const COL_OUTLINE_DARK: Color = Color(0.11, 0.08, 0.10, 0.95)
+const MAX_ACTIVE_FLASH_LIGHTS: int = 2
+const MAX_ACTIVE_VFX_LIGHTS: int = 2
 
 static var _swing_frames: SpriteFrames = null
 static var _impact_frames: SpriteFrames = null
@@ -29,6 +43,21 @@ static var _spin_frames: SpriteFrames = null
 static var _fire_burst_frames: SpriteFrames = null
 static var _spell_frames: SpriteFrames = null
 static var _combat_light_tex: GradientTexture2D = null
+static var _active_flash_lights: int = 0
+static var _active_vfx_lights: int = 0
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	material = NightLightFx.unshaded_material()
+
+
+static func _is_low_visual_quality() -> bool:
+	return GameStateStore.ref != null and not GameStateStore.ref.visual_quality_high
+
+
+static func _on_combat_flash_light_exited() -> void:
+	_active_flash_lights = maxi(0, _active_flash_lights - 1)
 
 
 static func _get_combat_light_tex() -> GradientTexture2D:
@@ -54,12 +83,16 @@ static func _spawn_combat_light_flash(
 	light_col: Color,
 	energy: float = 0.65,
 	tex_scale: float = 0.85,
-	dur: float = 0.11
+	dur: float = 0.11,
+	force_in_headless: bool = false
 ) -> void:
-	if parent == null or DisplayServer.get_name() == "headless":
+	if parent == null or (not force_in_headless and DisplayServer.get_name() == "headless"):
 		return
-	var gs: GameStateStore = GameStateStore.ref
-	if gs != null and not gs.visual_quality_high:
+	if not parent.is_inside_tree():
+		return
+	if _is_low_visual_quality():
+		return
+	if _active_flash_lights >= MAX_ACTIVE_FLASH_LIGHTS:
 		return
 	var lt: PointLight2D = PointLight2D.new()
 	lt.position = world_pos.round()
@@ -68,61 +101,122 @@ static func _spawn_combat_light_flash(
 	lt.color = light_col
 	lt.energy = energy
 	lt.shadow_enabled = false
+	_active_flash_lights += 1
+	lt.tree_exited.connect(_on_combat_flash_light_exited, CONNECT_ONE_SHOT)
 	parent.add_child(lt)
 	var tw: Tween = lt.create_tween()
+	tw.set_ignore_time_scale(true)
 	tw.tween_property(lt, ^"energy", 0.0, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(lt.queue_free)
 
 
+static func _on_transient_element_light_exited() -> void:
+	_active_vfx_lights = maxi(0, _active_vfx_lights - 1)
+
+
+## Kilatan PointLight2D elemen sesaat untuk ledakan api & jurus sihir (maks 2 bersamaan, nonaktif saat Hemat/headless).
+static func _spawn_transient_element_light(
+	parent: Node,
+	pos: Vector2,
+	tint: Color,
+	energy: float = 0.92,
+	scale_v: float = 1.15,
+	dur: float = 0.16
+) -> void:
+	if parent == null or DisplayServer.get_name() == "headless":
+		return
+	if not parent.is_inside_tree():
+		return
+	if _is_low_visual_quality():
+		return
+	if _active_vfx_lights >= MAX_ACTIVE_VFX_LIGHTS:
+		return
+	var lt: PointLight2D = PointLight2D.new()
+	lt.name = "VfxElementFlashLight"
+	lt.position = pos.round()
+	lt.texture = _get_combat_light_tex()
+	lt.texture_scale = scale_v
+	lt.color = Color(tint.r, tint.g, tint.b, 1.0)
+	lt.energy = energy
+	lt.shadow_enabled = false
+	_active_vfx_lights += 1
+	lt.tree_exited.connect(_on_transient_element_light_exited, CONNECT_ONE_SHOT)
+	parent.add_child(lt)
+	var tw: Tween = lt.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(lt, ^"energy", 0.0, clampf(dur, 0.14, 0.18)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(lt.queue_free)
+
+
 ## VFX area sekitar pemain saat mengayun senjata: debu tendangan kaki, air-shavings sekeliling,
-## serta kerikil & bara melayang saat tebasan berat/finisher.
+## serta kerikil & serpihan angin perak-biru saat tebasan berat/finisher (bara api khusus elemen &"fire").
 static func _spawn_surrounding_slash_fx(
 	parent: Node,
 	world_pos: Vector2,
 	dir: Vector2,
-	is_heavy: bool
+	is_heavy: bool,
+	element_id: StringName = &"",
+	force_in_headless: bool = false
 ) -> void:
-	if parent == null or DisplayServer.get_name() == "headless":
+	if parent == null or (not force_in_headless and DisplayServer.get_name() == "headless"):
 		return
+	var low_q: bool = _is_low_visual_quality()
+	var is_fire: bool = element_id == &"fire" or element_id == &"burn"
 	var d: Vector2 = dir.normalized() if dir.length_squared() > 0.001 else Vector2.RIGHT
 	var perp: Vector2 = Vector2(-d.y, d.x)
 	var foot_pos: Vector2 = world_pos + Vector2(0.0, 7.0)
-	# 1. Debu tendangan kaki belakang saat menerjang maju
-	var dust_cols: Array[Color] = [Color(0.88, 0.78, 0.62, 1.0), Color(0.68, 0.54, 0.39, 1.0), Color(0.48, 0.36, 0.25, 1.0)]
-	_spawn_mote_burst(
-		parent, foot_pos - d * 4.0, -d, 4 if is_heavy else 3, 0.85, 18.0, 42.0,
-		dust_cols, 0.22, 1, -18.0, false, 2
-	)
-	# 2. Serpihan angin / energi di udara sekeliling pemain mengikuti tepi luar ayunan
-	var air_cols: Array[Color] = [COL_WHITE, COL_CRYSTAL, COL_ICE]
+	# 1. Debu tendangan kaki belakang saat menerjang maju (dilewati saat Mode Hemat Android)
+	if not low_q:
+		var dust_cols: Array[Color] = [Color(0.88, 0.78, 0.62, 1.0), Color(0.68, 0.54, 0.39, 1.0), Color(0.48, 0.36, 0.25, 1.0)]
+		_spawn_mote_burst(
+			parent, foot_pos - d * 4.0, -d, 4 if is_heavy else 3, 0.85, 18.0, 42.0,
+			dust_cols, 0.22, 1, -18.0, false, 2, true
+		)
+	# 2. Serpihan angin / baja tajam di udara sekeliling pemain mengikuti tepi luar ayunan
+	var air_cols: Array[Color] = [COL_WHITE, COL_STEEL_SILVER, COL_ICE]
 	if is_heavy:
-		air_cols = [COL_WHITE, COL_GOLD_BRIGHT, COL_BURN_MID]
+		if is_fire:
+			air_cols = [COL_WHITE, COL_GOLD_BRIGHT, COL_BURN_MID]
+		else:
+			air_cols = [COL_WHITE, COL_STEEL_SILVER, COL_STEEL_BLUE]
 	_spawn_mote_burst(
 		parent, world_pos + d * 10.0 + perp * 6.0, (d * 0.7 + perp * 0.7).normalized(),
-		5 if is_heavy else 3, 0.75, 42.0, 88.0, air_cols, 0.19, 4, 0.0, true, 1
+		(3 if is_heavy else 2) if low_q else (5 if is_heavy else 3),
+		0.75, 42.0, 88.0, air_cols, 0.19, 4, 0.0, true, 1
 	)
-	_spawn_mote_burst(
-		parent, world_pos + d * 10.0 - perp * 6.0, (d * 0.7 - perp * 0.7).normalized(),
-		3 if is_heavy else 2, 0.65, 36.0, 74.0, air_cols, 0.17, 4, 0.0, true, 1
-	)
-	# 3. Khusus tebasan berat / finisher: kerikil lantai + bara lembut naik di sekitar pemain
+	if not low_q:
+		_spawn_mote_burst(
+			parent, world_pos + d * 10.0 - perp * 6.0, (d * 0.7 - perp * 0.7).normalized(),
+			3 if is_heavy else 2, 0.65, 36.0, 74.0, air_cols, 0.17, 4, 0.0, true, 1
+		)
+	# 3. Khusus tebasan berat / finisher: kerikil lantai + serpihan angin perak-biru (bara api khusus &"fire")
 	if is_heavy:
 		var grit_cols: Array[Color] = [Color(0.76, 0.66, 0.52, 1.0), Color(0.46, 0.38, 0.30, 1.0)]
 		_spawn_mote_burst(
 			parent, foot_pos + d * 5.0, (d * 0.5 + Vector2.UP * 0.85).normalized(),
-			4, 0.95, 34.0, 68.0, grit_cols, 0.28, 2, 260.0, false, 1
+			2 if low_q else 4, 0.95, 34.0, 68.0, grit_cols, 0.28, 2, 260.0, false, 1, true
 		)
-		var ember_air_cols: Array[Color] = [COL_GOLD_BRIGHT, COL_BURN_MID, COL_BURN_DARK]
-		_spawn_mote_burst(
-			parent, world_pos + Vector2(0.0, 2.0), Vector2.UP,
-			4, 1.15, 16.0, 34.0, ember_air_cols, 0.34, 5, -26.0, false, 1
-		)
+		if not low_q:
+			var wisp_air_cols: Array[Color] = [COL_WHITE, COL_STEEL_SILVER, COL_STEEL_BLUE]
+			if is_fire:
+				wisp_air_cols = [COL_GOLD_BRIGHT, COL_BURN_MID, COL_BURN_DARK]
+			_spawn_mote_burst(
+				parent, world_pos + Vector2(0.0, 2.0), Vector2.UP,
+				4, 1.15, 16.0, 34.0, wisp_air_cols, 0.34, 5, -26.0, false, 1
+			)
 
 
 ## Kanvas partikel & efek skill pixel-art murni (tanpa anti-aliasing, tanpa Polygon2D halus).
 ## Semua bentuk digambar dengan piksel integer via draw_rect & langkah penyusutan/burn-down diskrit.
 class PixelVfxCanvas extends Node2D:
-	var mode: StringName = &"motes"
+	var mode: StringName = &"motes":
+		set(value):
+			mode = value
+			_apply_mode_material()
+	var force_shaded: bool = false:
+		set(value):
+			force_shaded = value
+			_apply_mode_material()
 	var elapsed: float = 0.0
 	var duration: float = 0.24
 	var radius: float = 36.0
@@ -133,8 +227,29 @@ class PixelVfxCanvas extends Node2D:
 	var accent_col: Color = Color(1.0, 0.88, 0.38, 1.0)
 	var motes: Array[Dictionary] = []
 
+	static func _is_unshaded_mode(m: StringName) -> bool:
+		match m:
+			&"dust_puffs", \
+			&"death_beast", \
+			&"death_stone", \
+			&"death_bone", \
+			&"death_slime":
+				return false
+			_:
+				return true
+
+	func _apply_mode_material() -> void:
+		if force_shaded or not _is_unshaded_mode(mode):
+			material = null
+		else:
+			material = NightLightFx.unshaded_material()
+
+	func _init() -> void:
+		_apply_mode_material()
+
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_apply_mode_material()
 		set_process(true)
 		queue_redraw()
 
@@ -659,6 +774,41 @@ class PixelVfxCanvas extends Node2D:
 				_draw_glint_px(px_c, py_c, 2 if u < 0.55 else 1, Color.WHITE, COL_GOLD_BRIGHT if is_g else COL_CRYSTAL)
 			return
 
+		if mode == &"charge_solar_cleave":
+			# Busur Heavy Cleave Pedang Besar: cincin surya emas-perak lebar + bintang kembar berkilau
+			var ease_gs: float = 1.0 - pow(1.0 - t, 2.0)
+			var cur_r_gs: float = lerpf(12.0, radius, ease_gs)
+			var rim_c_gs: Color = COL_WHITE if t < 0.20 else (COL_GOLD_BRIGHT if t < 0.60 else COL_STEEL_SILVER)
+			_draw_pixel_ellipse(0.0, 2.0, cur_r_gs, cur_r_gs * 0.60, rim_c_gs, t, 2 if t < 0.42 else 1, t * 2.0)
+			for m: Dictionary in motes:
+				var u: float = clampf(elapsed / maxf(0.01, float(m.get("life", duration))), 0.0, 1.0)
+				if u >= 1.0:
+					continue
+				var ang: float = float(m["ang"]) + u * 3.6
+				var rr: float = lerpf(10.0, radius * 1.06, u)
+				var px_gs: float = cos(ang) * rr
+				var py_gs: float = sin(ang) * rr * 0.60 - u * 4.0
+				var is_gold_gs: bool = bool(m.get("gold", false))
+				_draw_glint_px(px_gs, py_gs, 3 if u < 0.40 else (2 if u < 0.72 else 1), COL_WHITE, COL_GOLD_BRIGHT if is_gold_gs else COL_STEEL_SILVER)
+			return
+
+		if mode == &"charge_arcane_ring":
+			# Cincin bintang ungu-emas Lumina untuk Charge Tongkat Penyihir Agung
+			var ease_st: float = 1.0 - pow(1.0 - t, 2.0)
+			var cur_r_st: float = lerpf(9.0, radius, ease_st)
+			_draw_pixel_ellipse(0.0, 0.0, cur_r_st, cur_r_st * 0.64, COL_WHITE if t < 0.22 else COL_STAFF_ARCANE, t, 2 if t < 0.36 else 1, -t * 2.8)
+			for m: Dictionary in motes:
+				var u: float = clampf(elapsed / maxf(0.01, float(m.get("life", duration))), 0.0, 1.0)
+				if u >= 1.0:
+					continue
+				var ang: float = float(m["ang"]) - u * 4.4
+				var rr: float = lerpf(9.0, radius * 1.04, u)
+				var px_st: float = cos(ang) * rr
+				var py_st: float = sin(ang) * rr * 0.64 - u * 7.0
+				var is_gold_st: bool = bool(m.get("gold", false))
+				_draw_glint_px(px_st, py_st, 2 if u < 0.58 else 1, COL_WHITE, COL_GOLD_BRIGHT if is_gold_st else COL_STAFF_ARCANE)
+			return
+
 
 ## Dekal & partikel retakan tanah piksel murni saat Golem menghantam tanah (Ground Slam & Punch Smash).
 ## Menggambar cekungan kawah pusat + cincin kerak amblas + 7-9 retakan bercabang Y-fork berbibir terang + bongkahan batu memantul,
@@ -948,17 +1098,30 @@ class BossTelegraphNode extends Node2D:
 	var dash_len: float = 64.0
 	var half_width: float = 14.0
 	var inner_ring_rad: float = 0.0
+	var fan_half_rad: float = 0.0
+	var fan_reach: float = 0.0
+	var fan_col: Color = Color(0.56, 0.94, 1.0, 0.90)
 	var fill_col: Color = Color(0.95, 0.24, 0.16, 0.45)
 	var border_col: Color = Color(1.0, 0.42, 0.22, 0.95)
 	var flash_col: Color = Color(1.0, 0.96, 0.78, 1.0)
 
+	func cancel() -> void:
+		if not is_queued_for_deletion():
+			queue_free()
+
+	func _init() -> void:
+		material = NightLightFx.unshaded_material()
+
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		material = NightLightFx.unshaded_material()
 		z_index = -1
 		set_process(true)
 		queue_redraw()
 
 	func _process(delta: float) -> void:
+		if DialogueBox.ref != null and is_instance_valid(DialogueBox.ref) and DialogueBox.ref.visible:
+			return
 		elapsed += delta
 		if elapsed >= duration + 0.08:
 			queue_free()
@@ -1054,6 +1217,24 @@ class BossTelegraphNode extends Node2D:
 
 		# &"line" — Koridor terjang lurus + panah chevron >>> bergerak maju!
 		var d_n: Vector2 = dir.normalized() if dir.length_squared() > 0.001 else Vector2.RIGHT
+		# Indikasi tambahan kipas 3 arah (mis. Ronin Fase 2 wind_blade ±14°, reach 130 px)
+		if fan_half_rad > 0.0 and fan_reach > 1.0:
+			var fan_base: float = d_n.angle()
+			var fan_c: Color = flash_col if final_flash else fan_col
+			var fan_wave_r: float = fan_reach * prog
+			for ray_ang: float in [fan_base - fan_half_rad, fan_base, fan_base + fan_half_rad]:
+				var ray_tip: Vector2 = Vector2(cos(ray_ang), sin(ray_ang)) * fan_reach
+				_draw_pixel_line(Vector2.ZERO, ray_tip, fan_c, not final_flash, dash_phase)
+			var f_out_steps: int = maxi(10, int(fan_reach * fan_half_rad * 2.0))
+			for fi: int in range(f_out_steps + 1):
+				if not final_flash and ((fi + dash_phase) % 4 >= 2):
+					continue
+				var fa: float = lerpf(fan_base - fan_half_rad, fan_base + fan_half_rad, float(fi) / float(f_out_steps))
+				_px(cos(fa) * fan_reach, sin(fa) * fan_reach, fan_c)
+			var f_w_steps: int = maxi(6, int(fan_wave_r * fan_half_rad * 1.6))
+			for fw: int in range(f_w_steps + 1):
+				var fwa: float = lerpf(fan_base - fan_half_rad, fan_base + fan_half_rad, float(fw) / float(f_w_steps))
+				_px(cos(fwa) * fan_wave_r, sin(fwa) * fan_wave_r, flash_col if prog > 0.72 else fan_col)
 		var perp: Vector2 = Vector2(-d_n.y, d_n.x)
 		var c0: Vector2 = -perp * half_width
 		var c1: Vector2 = d_n * dash_len - perp * half_width
@@ -1093,8 +1274,12 @@ class MpSiphonNode extends Node2D:
 	var elapsed: float = 0.0
 	var duration: float = 0.28
 
+	func _init() -> void:
+		material = NightLightFx.unshaded_material()
+
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		material = NightLightFx.unshaded_material()
 		z_index = 6
 		set_process(true)
 		queue_redraw()
@@ -1134,44 +1319,271 @@ class MpSiphonNode extends Node2D:
 				draw_rect(Rect2(tp, Vector2.ONE), Color(0.24, 0.56, 0.92))
 
 
-## Aura penahanan Charge Attack (garis konvergensi STREAK menyedot ke dalam + kilau + saat penuh, berbeda per senjata).
+## Aura penahanan Charge Attack: STREAK per senjata atau atlas angin berlapis.
 class ChargeAuraNode extends Node2D:
-	var hold_ratio: float = 0.0:
-		set(v):
-			hold_ratio = v
-			visible = v > 0.01
+	const PEAK_FRAME: int = 4
+	const FULL_RATIO: float = 0.85
+	const LAYER_NAMES: Array[StringName] = [
+		&"L1_Back", &"L1_Front", &"L2_Back", &"L2_Front", &"L3_Back", &"L3_Front",
+	]
+	const LAYER_THRESHOLDS: Array[float] = [0.01, 0.01, 0.22, 0.22, 0.50, 0.50]
+
+	var charge_type: int = 1:
+		set(value):
+			var next_type: int = 2 if value == 2 else 1
+			if charge_type == next_type:
+				return
+			charge_type = next_type
+			z_index = 0 if charge_type == 2 else 3
+			_frame_cursor = float(PEAK_FRAME) if hold_ratio >= FULL_RATIO else 0.0
+			if charge_type == 2:
+				_ensure_type2_groups()
+			_refresh_hold_visuals()
 			queue_redraw()
+	var hold_ratio: float = 0.0:
+		set(value):
+			var ratio: float = clampf(value, 0.0, 1.0)
+			if ratio == hold_ratio:
+				return
+			if charge_type == 2 and hold_ratio < FULL_RATIO and ratio >= FULL_RATIO:
+				# Puncak harus muncul sebelum pemicu otomatis, terlepas dari laju render.
+				_frame_cursor = float(PEAK_FRAME)
+			hold_ratio = ratio
+			_refresh_hold_visuals()
 	var weapon_style: StringName = &"sword"
 	var _t: float = 0.0
+	var _actor_parent: Node2D = null
+	var _renderer_node: Node2D = null
+	var _foot_pos: Vector2 = Vector2.ZERO
+	var _back: Node2D = null
+	var _front: Node2D = null
+	var _layers: Array[Sprite2D] = []
+	var _frame_cursor: float = 0.0
+	var _atlas_frame: int = -1
+
+	func set_charge_type(t: int) -> void:
+		charge_type = t
+
+	func attach_to_actor(actor_parent: Node2D, renderer_node: Node2D, foot_pos: Vector2 = Vector2.ZERO) -> void:
+		_actor_parent = actor_parent
+		_renderer_node = renderer_node
+		_foot_pos = foot_pos
+		if charge_type == 2:
+			if _back == null:
+				_ensure_type2_groups()
+			else:
+				_place_type2_groups()
+
+	func clear_aura() -> void:
+		hold_ratio = 0.0
+		_t = 0.0
+
+	func _ensure_type2_groups() -> void:
+		if _back != null:
+			return
+		_layers.resize(LAYER_NAMES.size())
+		_back = _create_type2_group(&"Back", [4, 2, 0])
+		_front = _create_type2_group(&"Front", [1, 3, 5])
+		_atlas_frame = -1
+		_place_type2_groups()
+
+	func _create_type2_group(group_name: StringName, rows: Array[int]) -> Node2D:
+		var group: Node2D = Node2D.new()
+		group.name = group_name
+		group.z_index = 0
+		group.z_as_relative = true
+		group.show_behind_parent = false
+		group.material = NightLightFx.unshaded_material()
+		group.hide()
+		add_child(group)
+		for row: int in rows:
+			var layer: Sprite2D = Sprite2D.new()
+			layer.name = LAYER_NAMES[row]
+			layer.texture = CHARGE_TYPE2_TEX
+			layer.region_enabled = true
+			layer.region_filter_clip_enabled = true
+			layer.centered = false
+			layer.offset = -CHARGE_TYPE2_ANCHOR
+			layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			layer.material = NightLightFx.unshaded_material()
+			layer.hide()
+			group.add_child(layer)
+			_layers[row] = layer
+		return group
+
+	func _place_type2_groups() -> void:
+		var attach: bool = is_instance_valid(_actor_parent) \
+			and is_instance_valid(_renderer_node) and _renderer_node.get_parent() == _actor_parent
+		var host: Node2D = _actor_parent if attach else self
+		for group: Node2D in [_back, _front]:
+			if group.get_parent() != host:
+				group.reparent(host, false)
+			group.position = _foot_pos
+		if attach:
+			# Satu Z relatif menjaga pemilahan Y pada induk pemain di dunia.
+			var index: int = _renderer_node.get_index()
+			_actor_parent.move_child(_back, index - 1 if _back.get_index() < index else index)
+			index = _renderer_node.get_index()
+			_actor_parent.move_child(_front, index + 1 if _front.get_index() > index else index)
+
+	func _type2_layer_tint(row: int) -> Color:
+		match weapon_style:
+			&"greatsword":
+				return Color(0.95, 0.98, 1.0, 1.0) if (row == 2 or row == 3) else Color(1.0, 0.93, 0.62, 1.0)
+			&"bow":
+				return COL_BOW_WIND_HI if row >= 4 else COL_BOW_WIND
+			&"staff":
+				return COL_GOLD_BRIGHT if row >= 4 else COL_STAFF_ARCANE
+			&"hammer":
+				return Color(1.0, 0.78, 0.42, 1.0) if row <= 1 else COL_HAMMER_EMBER
+			_:
+				return COL_WHITE
+
+	func _type2_flash_color() -> Color:
+		match weapon_style:
+			&"greatsword":
+				return COL_GOLD_BRIGHT
+			&"bow":
+				return COL_BOW_WIND
+			&"staff":
+				return COL_STAFF_ARCANE
+			&"hammer":
+				return COL_HAMMER_EMBER
+			_:
+				return COL_ICE
+
+	func _type2_speed_mult() -> float:
+		match weapon_style:
+			&"bow":
+				return 1.30
+			&"staff":
+				return 1.10
+			&"greatsword":
+				return 0.95
+			&"hammer":
+				return 0.85
+			_:
+				return 1.0
+
+	func _refresh_hold_visuals() -> void:
+		visible = hold_ratio > 0.01
+		set_process(visible)
+		var atlas_active: bool = visible and charge_type == 2
+		if atlas_active:
+			_ensure_type2_groups()
+		else:
+			_frame_cursor = 0.0
+		if _back != null:
+			_back.visible = atlas_active
+			_front.visible = atlas_active
+			for row: int in _layers.size():
+				var layer: Sprite2D = _layers[row]
+				var threshold: float = LAYER_THRESHOLDS[row]
+				layer.visible = atlas_active and hold_ratio >= threshold
+				if layer.visible:
+					var strength: float = inverse_lerp(threshold, FULL_RATIO, minf(hold_ratio, FULL_RATIO))
+					var tint: Color = _type2_layer_tint(row)
+					layer.modulate = Color(tint.r, tint.g, tint.b, lerpf(0.55, 1.0, strength))
+			_update_atlas_frame()
+		if charge_type == 1:
+			queue_redraw()
+
+	func _update_atlas_frame() -> void:
+		var frame: int = floori(_frame_cursor)
+		if frame == _atlas_frame:
+			return
+		_atlas_frame = frame
+		for row: int in _layers.size():
+			var origin: Vector2 = Vector2(frame, row) * CHARGE_TYPE2_CELL
+			_layers[row].region_rect = Rect2(origin, CHARGE_TYPE2_CELL)
+		if frame == PEAK_FRAME and hold_ratio >= FULL_RATIO and _back.is_inside_tree():
+			SlashVfx._spawn_combat_light_flash(_back, Vector2.ZERO, _type2_flash_color(), 0.24, 0.90, 0.10)
+
+	func _exit_tree() -> void:
+		clear_aura()
+		if _back == null or _back.get_parent() == self:
+			return
+		_back.queue_free()
+		_front.queue_free()
+		_back = null
+		_front = null
+		_layers.clear()
 
 	func set_weapon_style(weapon_name: String) -> void:
 		var next_style: StringName = &"sword"
-		if weapon_name == "battle_axe" or weapon_name == "wood_axe":
+		if (
+			weapon_name == "knight_greatsword"
+			or weapon_name == "royal_greatsword"
+			or weapon_name == "greatsword"
+			or weapon_name.contains("greatsword")
+		):
+			next_style = &"greatsword"
+		elif (
+			weapon_name == "hunter_bow"
+			or weapon_name == "wind_longbow"
+			or weapon_name == "bow"
+			or weapon_name.contains("bow")
+		):
+			next_style = &"bow"
+		elif (
+			weapon_name == "academy_staff"
+			or weapon_name == "archmage_staff"
+			or weapon_name == "staff"
+			or weapon_name == "archstaff"
+			or weapon_name.contains("staff")
+		):
+			next_style = &"staff"
+		elif weapon_name == "iron_hammer" or weapon_name == "hammer" or weapon_name.contains("hammer"):
+			next_style = &"hammer"
+		elif weapon_name == "battle_axe" or weapon_name == "wood_axe" or weapon_name == "axe":
 			next_style = &"axe"
-		elif weapon_name == "iron_spear":
+		elif weapon_name == "iron_spear" or weapon_name.contains("spear"):
 			next_style = &"spear"
 		elif weapon_name == "crystal_sword":
 			next_style = &"crystal"
 		if weapon_style != next_style:
 			weapon_style = next_style
+			if charge_type == 2:
+				_refresh_hold_visuals()
 			queue_redraw()
+
+	func _init() -> void:
+		material = NightLightFx.unshaded_material()
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		set_process(true)
+		material = NightLightFx.unshaded_material()
+		_refresh_hold_visuals()
 
 	func _process(delta: float) -> void:
-		if hold_ratio <= 0.01:
-			if visible:
-				visible = false
+		if not is_finite(delta):
 			return
-		visible = true
-		var speed_mult: float = 1.25 if weapon_style == &"spear" else (0.85 if weapon_style == &"axe" else 1.0)
-		_t += delta * lerpf(2.2, 4.6, hold_ratio) * speed_mult
+		if charge_type == 2:
+			var frames: int = CHARGE_TYPE2_FRAME_COUNT if hold_ratio >= FULL_RATIO else PEAK_FRAME
+			_frame_cursor = fposmod(_frame_cursor + delta * lerpf(12.0, 15.0, hold_ratio) * _type2_speed_mult(), float(frames))
+			_update_atlas_frame()
+			return
+		var speed_mult: float = 1.0
+		match weapon_style:
+			&"spear":
+				speed_mult = 1.25
+			&"axe":
+				speed_mult = 0.85
+			&"bow":
+				speed_mult = 1.38
+			&"staff":
+				speed_mult = 1.12
+			&"greatsword":
+				speed_mult = 0.92
+			&"hammer":
+				speed_mult = 0.80
+			_:
+				speed_mult = 1.0
+		_t = fposmod(_t + delta * lerpf(2.2, 4.6, hold_ratio) * speed_mult, TAU * 200.0)
 		queue_redraw()
 
 	func _draw() -> void:
-		if hold_ratio <= 0.01:
+		if charge_type == 2 or hold_ratio <= 0.01:
 			return
 		var center: Vector2 = Vector2(0.0, -13.0)
 		var count: int = 4 if hold_ratio < 0.5 else 6
@@ -1188,6 +1600,64 @@ class ChargeAuraNode extends Node2D:
 				for s_i: int in steps:
 					var p: Vector2 = Vector2(0.0, -7.0) + dir_v * (r_out + float(s_i))
 					draw_rect(Rect2(roundf(p.x), roundf(p.y), 2.0 if s_i == 0 else 1.0, 1.0), col_s)
+		elif weapon_style == &"greatsword":
+			# Pedang Besar: aura emas-perak surya gagah & lebar mengelilingi tubuh & bilah
+			var gs_count: int = 6 if hold_ratio < 0.5 else 8
+			for i: int in gs_count:
+				var phase: float = fposmod(_t + float(i) / float(gs_count), 1.0)
+				var ang: float = TAU * float(i) / float(gs_count) + 0.2
+				var dir_v: Vector2 = Vector2(cos(ang) * 1.22, sin(ang) * 0.58)
+				var r_out: float = lerpf(30.0, 8.0, pow(phase, 1.35))
+				var seg_len: float = lerpf(5.0, 9.0, hold_ratio) * (1.0 - phase * 0.35)
+				var col_s: Color = (COL_WHITE if phase > 0.62 else COL_GOLD_BRIGHT) if (i % 2 == 0) else (COL_WHITE if phase > 0.58 else COL_STEEL_SILVER)
+				var steps: int = maxi(2, int(roundf(seg_len)))
+				for s_i: int in steps:
+					var p: Vector2 = Vector2(0.0, -10.0) + dir_v * (r_out + float(s_i))
+					draw_rect(Rect2(roundf(p.x), roundf(p.y), 2.0 if s_i == 0 else 1.0, 1.0), col_s)
+		elif weapon_style == &"bow":
+			# Busur: pusaran angin emerald-cyan berputar cepat khas Pemanah Rimba
+			var bow_count: int = 5 if hold_ratio < 0.5 else 7
+			for i: int in bow_count:
+				var phase: float = fposmod(_t * 1.25 + float(i) / float(bow_count), 1.0)
+				var ang: float = TAU * float(i) / float(bow_count) + _t * 2.2
+				var r_out: float = lerpf(25.0, 7.0, pow(phase, 1.30))
+				var seg_len: int = maxi(3, int(roundf(lerpf(4.0, 7.0, hold_ratio))))
+				for s_i: int in seg_len:
+					var a_s: float = ang - float(s_i) * 0.14
+					var r_s: float = r_out + float(s_i) * 0.6
+					var p: Vector2 = center + Vector2(cos(a_s) * r_s, sin(a_s) * r_s * 0.62)
+					var col_s: Color = COL_WHITE if s_i == 0 else (COL_BOW_WIND_HI if s_i == 1 else COL_BOW_WIND)
+					draw_rect(Rect2(roundf(p.x), roundf(p.y), 1.0, 1.0), col_s)
+		elif weapon_style == &"staff":
+			# Tongkat: cincin bintang ungu-emas Lumina mengorbit khas Penyihir Agung
+			var st_count: int = 6 if hold_ratio < 0.5 else 8
+			var orbit_r: float = lerpf(21.0, 14.0, hold_ratio)
+			for i: int in st_count:
+				var ang: float = TAU * float(i) / float(st_count) - _t * 1.6
+				var p: Vector2 = center + Vector2(cos(ang) * orbit_r, sin(ang) * orbit_r * 0.58)
+				var px_x: float = roundf(p.x)
+				var px_y: float = roundf(p.y)
+				var is_gold: bool = (i % 2 == 0)
+				var star_c: Color = COL_GOLD_BRIGHT if is_gold else COL_STAFF_ARCANE
+				draw_rect(Rect2(px_x, px_y, 1.0, 1.0), COL_WHITE)
+				draw_rect(Rect2(px_x - 1.0, px_y, 1.0, 1.0), star_c)
+				draw_rect(Rect2(px_x + 1.0, px_y, 1.0, 1.0), star_c)
+				if hold_ratio >= 0.45:
+					draw_rect(Rect2(px_x, px_y - 1.0, 1.0, 1.0), star_c)
+					draw_rect(Rect2(px_x, px_y + 1.0, 1.0, 1.0), star_c)
+		elif weapon_style == &"hammer":
+			# Palu: bara perunggu-oranye berat mengumpul rendah di sekitar kaki & kepala palu
+			for i: int in count:
+				var phase: float = fposmod(_t + float(i) / float(count), 1.0)
+				var ang: float = TAU * float(i) / float(count) + 0.35
+				var dir_v: Vector2 = Vector2(cos(ang) * 1.18, sin(ang) * 0.48)
+				var r_out: float = lerpf(28.0, 7.0, pow(phase, 1.35))
+				var seg_len: float = lerpf(5.0, 8.0, hold_ratio) * (1.0 - phase * 0.35)
+				var col_s: Color = COL_GOLD_PALE if phase > 0.65 else (COL_HAMMER_EMBER if (i % 2 == 0) else COL_HAMMER_BRONZE)
+				var steps: int = maxi(2, int(roundf(seg_len)))
+				for s_i: int in steps:
+					var p: Vector2 = Vector2(0.0, -6.0) + dir_v * (r_out + float(s_i))
+					draw_rect(Rect2(roundf(p.x), roundf(p.y), 2.0 if s_i == 0 else 1.0, 2.0 if s_i == 0 else 1.0), col_s)
 		elif weapon_style == &"spear":
 			# Tombak: jarum angin horizontal rapat & fokus meluncur masuk dengan cepat
 			for i: int in count:
@@ -1222,7 +1692,20 @@ class ChargeAuraNode extends Node2D:
 			var pulse: float = fposmod(_t * 1.8, 1.0)
 			var arm: int = 4 if pulse < 0.45 else 2
 			var gp: Vector2 = Vector2(9.0, -14.0)
-			var edge_c: Color = COL_CRYSTAL if weapon_style == &"crystal" else (COL_ICE if weapon_style == &"spear" else COL_GOLD_BRIGHT)
+			var edge_c: Color = COL_GOLD_BRIGHT
+			match weapon_style:
+				&"crystal":
+					edge_c = COL_CRYSTAL
+				&"spear":
+					edge_c = COL_ICE
+				&"bow":
+					edge_c = COL_BOW_WIND
+				&"staff":
+					edge_c = COL_STAFF_ARCANE
+				&"hammer":
+					edge_c = COL_HAMMER_EMBER
+				_:
+					edge_c = COL_GOLD_BRIGHT
 			draw_rect(Rect2(gp.x, gp.y, 1.0, 1.0), COL_WHITE)
 			for d: int in range(1, arm + 1):
 				var cg: Color = COL_WHITE if d <= 1 else edge_c
@@ -1235,12 +1718,23 @@ class ChargeAuraNode extends Node2D:
 				draw_rect(Rect2(gp2.x, gp2.y, 1.0, 1.0), COL_WHITE)
 				draw_rect(Rect2(gp2.x - 2.0, gp2.y, 5.0, 1.0), COL_GOLD_PALE)
 				draw_rect(Rect2(gp2.x, gp2.y - 2.0, 1.0, 5.0), COL_GOLD_PALE)
+			elif weapon_style == &"greatsword":
+				var gp2_gs: Vector2 = Vector2(-11.0, -18.0)
+				draw_rect(Rect2(gp2_gs.x, gp2_gs.y, 1.0, 1.0), COL_WHITE)
+				draw_rect(Rect2(gp2_gs.x - 2.0, gp2_gs.y, 5.0, 1.0), COL_STEEL_SILVER)
+				draw_rect(Rect2(gp2_gs.x, gp2_gs.y - 2.0, 1.0, 5.0), COL_STEEL_SILVER)
+			elif weapon_style == &"staff":
+				var gp2_st: Vector2 = Vector2(-10.0, -20.0)
+				draw_rect(Rect2(gp2_st.x, gp2_st.y, 1.0, 1.0), COL_WHITE)
+				draw_rect(Rect2(gp2_st.x - 2.0, gp2_st.y, 5.0, 1.0), COL_GOLD_BRIGHT)
+				draw_rect(Rect2(gp2_st.x, gp2_st.y - 2.0, 1.0, 5.0), COL_GOLD_BRIGHT)
 
 
-static func create_charge_aura() -> ChargeAuraNode:
+static func create_charge_aura(p_charge_type: int = 1) -> ChargeAuraNode:
 	var aura: ChargeAuraNode = ChargeAuraNode.new()
 	aura.z_index = 3
 	aura.visible = false
+	aura.set_charge_type(p_charge_type)
 	return aura
 
 
@@ -1352,6 +1846,7 @@ static func _get_fire_burst_frames() -> SpriteFrames:
 static func _make_sprite(frames: SpriteFrames, pos: Vector2, z_ord: int) -> SlashVfx:
 	var vfx: SlashVfx = SlashVfx.new()
 	vfx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	vfx.material = NightLightFx.unshaded_material()
 	vfx.sprite_frames = frames
 	vfx.position = pos.round()
 	vfx.z_index = z_ord
@@ -1371,12 +1866,14 @@ static func _spawn_mote_burst(
 	z_ord: int = 4,
 	grav: float = 0.0,
 	streak: bool = true,
-	size_px: int = 1
+	size_px: int = 1,
+	is_dust_or_grit: bool = false
 ) -> void:
 	if parent == null or count <= 0:
 		return
 	var fx: PixelVfxCanvas = PixelVfxCanvas.new()
 	fx.mode = &"motes"
+	fx.force_shaded = is_dust_or_grit
 	fx.position = pos.round()
 	fx.duration = life
 	fx.z_index = z_ord
@@ -1404,7 +1901,7 @@ static func spawn_swing(parent: Node, world_pos: Vector2, dir: Vector2, combo_st
 	if parent == null:
 		return
 	var d: Vector2 = dir.normalized() if dir.length_squared() > 0.001 else Vector2.RIGHT
-	var row: int = 4 if combo_step >= 3 else clampi(combo_step - 1, 0, 2)
+	var row: int = 4 if combo_step >= 5 else (3 if combo_step == 4 else clampi(combo_step - 1, 0, 2))
 	var vfx: SlashVfx = _make_sprite(_get_swing_frames(), world_pos, 3)
 	vfx.rotation = d.angle()
 	vfx.flip_v = d.x < -0.1
@@ -1413,12 +1910,13 @@ static func spawn_swing(parent: Node, world_pos: Vector2, dir: Vector2, combo_st
 	parent.add_child(vfx)
 	vfx.animation_finished.connect(vfx.queue_free)
 	vfx.play(StringName("swing_%d" % row))
+	EnvImpactVfx.spawn_pixel_slash(parent, world_pos, d, combo_step, "sword")
 	var is_heavy: bool = combo_step >= 3
 	_spawn_surrounding_slash_fx(parent, world_pos, d, is_heavy)
 	_spawn_combat_light_flash(
 		parent,
 		world_pos + d * 10.0,
-		Color(1.0, 0.52, 0.28, 1.0) if is_heavy else Color(0.42, 0.82, 1.0, 1.0),
+		COL_STEEL_SILVER if is_heavy else Color(0.42, 0.82, 1.0, 1.0),
 		0.72 if is_heavy else 0.48,
 		1.05 if is_heavy else 0.78,
 		0.12 if is_heavy else 0.09
@@ -1443,6 +1941,14 @@ static func spawn_thrust(parent: Node, world_pos: Vector2, dir: Vector2, z_ord: 
 	)
 
 
+static func _is_heavy_weapon_class(weapon_type: String, weapon_id: StringName = &"") -> bool:
+	if weapon_type == "axe" or weapon_type == "hammer" or weapon_type == "greatsword":
+		return true
+	if (weapon_type == "sword" or weapon_type == "") and weapon_id != &"":
+		return String(weapon_id).contains("greatsword")
+	return false
+
+
 ## Aksen serangan per jenis senjata yang melengkapi PlayerRig & RigTrail tanpa tumpang tindih.
 static func spawn_weapon_accent(
 	parent: Node,
@@ -1455,18 +1961,21 @@ static func spawn_weapon_accent(
 	if parent == null:
 		return
 	var wid: StringName = weapon_id
-	var is_heavy_w: bool = combo_step >= 3 or weapon_type == "axe"
+	if wid == &"" and weapon_type != "unarmed" and GameStateStore.ref != null:
+		wid = GameStateStore.ref.equipped_weapon_id
+	var is_heavy_class: bool = _is_heavy_weapon_class(weapon_type, wid)
+	var is_heavy_w: bool = combo_step >= 3 or is_heavy_class
+	if weapon_type != "unarmed":
+		EnvImpactVfx.spawn_pixel_slash(parent, world_pos, dir, combo_step, "greatsword" if is_heavy_class and weapon_type == "sword" else weapon_type)
 	_spawn_surrounding_slash_fx(parent, world_pos, dir, is_heavy_w)
 	_spawn_combat_light_flash(
 		parent,
 		world_pos + (dir.normalized() if dir.length_squared() > 0.001 else Vector2.RIGHT) * 10.0,
-		Color(1.0, 0.54, 0.28, 1.0) if is_heavy_w else Color(0.45, 0.84, 1.0, 1.0),
+		COL_STEEL_SILVER if is_heavy_w else Color(0.45, 0.84, 1.0, 1.0),
 		0.68 if is_heavy_w else 0.45,
 		0.95 if is_heavy_w else 0.72,
 		0.11 if is_heavy_w else 0.085
 	)
-	if wid == &"" and weapon_type != "unarmed" and GameStateStore.ref != null:
-		wid = GameStateStore.ref.equipped_weapon_id
 	var is_crystal: bool = wid == &"crystal_sword"
 	var is_steel: bool = wid == &"steel_sword"
 	var d: Vector2 = dir.normalized() if dir.length_squared() > 0.001 else Vector2.RIGHT
@@ -1475,7 +1984,14 @@ static func spawn_weapon_accent(
 
 	if combo_step < 3:
 		# Pukulan 1 & 2: aksen tajam berbeda per kelas & tingkatan senjata (RigTrail tetap jadi bintang utama!)
-		if weapon_type == "sword":
+		if is_heavy_class:
+			# Kapak / Palu / Pedang Besar kombo 1-2: serpihan angin berat + debu bawah mengikuti bobot ayunan
+			_spawn_mote_burst(parent, tip_pos, d, 5, 0.95, 44.0, 82.0, [COL_WHITE, COL_GOLD_PALE], 0.19, z_ord)
+			_spawn_mote_burst(
+				parent, world_pos + Vector2(0.0, 7.0) + d * 12.0, Vector2(0.0, -1.0), 3, 1.1, 22.0, 46.0,
+				[Color(0.88, 0.80, 0.66), Color(0.62, 0.52, 0.38)], 0.22, z_ord, 150.0, false, 1, true
+			)
+		elif weapon_type == "sword":
 			var glint: PixelVfxCanvas = PixelVfxCanvas.new()
 			glint.mode = &"glint"
 			glint.position = tip_pos.round()
@@ -1502,20 +2018,13 @@ static func spawn_weapon_accent(
 			fx_sp.secondary_col = COL_ICE
 			parent.add_child(fx_sp)
 			_spawn_mote_burst(parent, tip_pos + d * 6.0, d, 4, 0.30, 62.0, 102.0, [COL_WHITE, COL_ICE], 0.15, z_ord)
-		elif weapon_type == "axe":
-			# Kapak kombo 1-2: serpihan angin berat + debu bawah mengikuti bobot ayunan
-			_spawn_mote_burst(parent, tip_pos, d, 5, 0.95, 44.0, 82.0, [COL_WHITE, COL_GOLD_PALE], 0.19, z_ord)
-			_spawn_mote_burst(
-				parent, world_pos + Vector2(0.0, 7.0) + d * 12.0, Vector2(0.0, -1.0), 3, 1.1, 22.0, 46.0,
-				[Color(0.88, 0.80, 0.66), Color(0.62, 0.52, 0.38)], 0.22, z_ord, 150.0, false, 1
-			)
 		else:
 			# Tangan kosong (unarmed): percikan angin tinju cepat
 			_spawn_mote_burst(parent, tip_pos, d, 3, 0.55, 42.0, 74.0, [COL_WHITE, COL_ICE], 0.14, z_ord)
 		return
 
 	# Pukulan Penutup (Combo 3 Finisher): klimaks tegas & berbeda per jenis senjata!
-	if weapon_type == "axe":
+	if is_heavy_class:
 		# Hantaman kapak berat: sabit emas-putih besar + cincin kejut tanah ganda + kerikil debu memantul (GRIT)
 		var vfx_a: SlashVfx = _make_sprite(_get_swing_frames(), world_pos + d * 10.0, z_ord)
 		vfx_a.rotation = d.angle()
@@ -1531,7 +2040,7 @@ static func spawn_weapon_accent(
 		_spawn_mote_burst(
 			parent, slam_pos, Vector2(0.0, -1.0), 8, 1.38, 38.0, 78.0,
 			[COL_WHITE, Color(0.90, 0.82, 0.68), Color(0.66, 0.54, 0.38)],
-			0.30, 4, 195.0, false, 2
+			0.30, 4, 195.0, false, 2, true
 		)
 	elif weapon_type == "spear":
 		# Finisher tombak: tusukan tembus panjang + cincin sonic + sapuan emas-putih
@@ -1613,14 +2122,16 @@ static func spawn_impact(
 	if parent == null:
 		return
 	var d: Vector2 = hit_dir.normalized() if hit_dir.length_squared() > 0.001 else Vector2.RIGHT
+	var is_heavy_imp: bool = _is_heavy_weapon_class(weapon_type)
 	var vfx: SlashVfx = _make_sprite(_get_impact_frames(), world_pos, 5)
 	vfx.rotation = d.angle()
 	# Geser offset agar titik kontak (14..17, 18) jatuh tepat di badan musuh & ledakan menyembur searah d
 	vfx.offset = Vector2(8.0 if not is_crit else 6.0, 0.0)
-	var base_sc: float = 1.14 if is_crit else (1.06 if weapon_type == "axe" else 0.95)
+	var base_sc: float = 1.14 if is_crit else (1.06 if is_heavy_imp else 0.95)
 	vfx.scale = Vector2(base_sc, base_sc)
+	var is_fire_el: bool = element_id == &"burn" or element_id == &"fire"
 	match element_id:
-		&"burn":
+		&"burn", &"fire":
 			vfx.modulate = Color(1.0, 0.72, 0.42, 1.0)
 		&"poison":
 			vfx.modulate = Color(0.68, 1.0, 0.56, 1.0)
@@ -1634,14 +2145,14 @@ static func spawn_impact(
 	_spawn_combat_light_flash(
 		parent,
 		world_pos,
-		Color(1.0, 0.56, 0.26, 1.0) if is_crit else Color(0.46, 0.86, 1.0, 1.0),
+		COL_BURN_MID if is_fire_el else (COL_GOLD_PALE if is_crit else Color(0.46, 0.86, 1.0, 1.0)),
 		0.88 if is_crit else 0.58,
 		1.15 if is_crit else 0.82,
 		0.13 if is_crit else 0.095
 	)
 
 	# Lapisan 2: efek piksel tajam khusus elemen / kelas senjata
-	if element_id == &"burn":
+	if is_fire_el:
 		var fx_b: PixelVfxCanvas = PixelVfxCanvas.new()
 		fx_b.mode = &"impact_burn"
 		fx_b.position = world_pos.round()
@@ -1737,7 +2248,7 @@ static func spawn_impact(
 			})
 		parent.add_child(fx_sp)
 		return
-	if weapon_type == "axe":
+	if is_heavy_imp:
 		var fx_ax: PixelVfxCanvas = PixelVfxCanvas.new()
 		fx_ax.mode = &"impact_axe"
 		fx_ax.position = world_pos.round()
@@ -1803,22 +2314,95 @@ static func spawn_charge_spin(
 	if parent == null and behind_host == null:
 		return
 	var wid: StringName = weapon_id
-	if parent != null:
-		_spawn_combat_light_flash(parent, world_pos, Color(0.50, 0.88, 1.0, 1.0), 0.78, 1.25, 0.14)
 	if wid == &"" and weapon_type != "unarmed" and GameStateStore.ref != null:
 		wid = GameStateStore.ref.equipped_weapon_id
+	var wid_str: String = String(wid)
+	var is_greatsword: bool = (
+		weapon_type == "greatsword"
+		or wid == &"knight_greatsword"
+		or wid == &"royal_greatsword"
+		or wid_str.contains("greatsword")
+	)
+	var is_bow: bool = (
+		weapon_type == "bow"
+		or wid == &"hunter_bow"
+		or wid == &"wind_longbow"
+		or wid_str.contains("bow")
+	)
+	var is_staff: bool = (
+		weapon_type == "staff"
+		or wid == &"academy_staff"
+		or wid == &"archmage_staff"
+		or wid == &"archstaff"
+		or wid_str.contains("staff")
+	)
+	var is_hammer: bool = (
+		weapon_type == "hammer"
+		or wid == &"iron_hammer"
+		or wid_str.contains("hammer")
+	)
 	var is_crystal: bool = wid == &"crystal_sword"
+	var is_heavy_spin: bool = _is_heavy_weapon_class(weapon_type, wid)
+	if parent != null:
+		var flash_col: Color = Color(0.50, 0.88, 1.0, 1.0)
+		var flash_energy: float = 0.78
+		var flash_scale: float = 1.25
+		var flash_dur: float = 0.14
+		if is_greatsword:
+			flash_col = COL_GOLD_BRIGHT
+			flash_energy = 0.86
+			flash_scale = 1.38
+			flash_dur = 0.16
+		elif is_bow:
+			flash_col = COL_BOW_WIND
+			flash_energy = 0.76
+			flash_scale = 1.22
+			flash_dur = 0.13
+		elif is_staff:
+			flash_col = COL_STAFF_ARCANE
+			flash_energy = 0.84
+			flash_scale = 1.32
+			flash_dur = 0.16
+		elif is_hammer:
+			flash_col = COL_HAMMER_EMBER
+			flash_energy = 0.84
+			flash_scale = 1.32
+			flash_dur = 0.16
+		_spawn_combat_light_flash(parent, world_pos, flash_col, flash_energy, flash_scale, flash_dur)
 	var frames: SpriteFrames = _get_spin_frames()
-	var spin_scale: Vector2 = Vector2(1.16, 1.12) if weapon_type == "axe" else (Vector2(1.08, 1.06) if is_crystal else Vector2.ONE)
+	var spin_scale: Vector2 = Vector2.ONE
 	var front_tint: Color = COL_WHITE
-	if is_crystal:
-		front_tint = Color(0.80, 0.98, 1.0, 1.0)
-	elif weapon_type == "axe":
+	var back_tint: Color = COL_WHITE
+	var spin_speed: float = 1.0
+	if is_greatsword:
+		spin_scale = Vector2(1.26, 1.18)
+		front_tint = Color(1.0, 0.96, 0.76, 1.0)
+		back_tint = COL_STEEL_SILVER
+	elif is_bow:
+		spin_scale = Vector2(1.08, 1.04)
+		front_tint = COL_BOW_WIND_HI
+		back_tint = COL_BOW_WIND
+		spin_speed = 1.25
+	elif is_staff:
+		spin_scale = Vector2(1.12, 1.08)
+		front_tint = COL_STAFF_ARCANE_HI
+		back_tint = COL_STAFF_ARCANE
+	elif is_hammer:
+		spin_scale = Vector2(1.18, 1.14)
+		front_tint = Color(1.0, 0.78, 0.46, 1.0)
+		back_tint = COL_HAMMER_EMBER
+	elif is_heavy_spin:
+		spin_scale = Vector2(1.16, 1.12)
 		front_tint = Color(1.0, 0.95, 0.80, 1.0)
+	elif is_crystal:
+		spin_scale = Vector2(1.08, 1.06)
+		front_tint = Color(0.80, 0.98, 1.0, 1.0)
 	if behind_host != null:
 		var back_vfx: SlashVfx = _make_sprite(frames, Vector2(0.0, -14.0), 0)
 		back_vfx.show_behind_parent = true
 		back_vfx.scale = spin_scale
+		back_vfx.modulate = back_tint
+		back_vfx.speed_scale = spin_speed
 		behind_host.add_child(back_vfx)
 		back_vfx.animation_finished.connect(back_vfx.queue_free)
 		back_vfx.play(&"spin_back")
@@ -1826,12 +2410,15 @@ static func spawn_charge_spin(
 		var front_vfx: SlashVfx = _make_sprite(frames, Vector2(0.0, -14.0), 3)
 		front_vfx.scale = spin_scale
 		front_vfx.modulate = front_tint
+		front_vfx.speed_scale = spin_speed
 		behind_host.add_child(front_vfx)
 		front_vfx.animation_finished.connect(front_vfx.queue_free)
 		front_vfx.play(&"spin_front")
 	else:
 		var back_w: SlashVfx = _make_sprite(frames, world_pos, -1)
 		back_w.scale = spin_scale
+		back_w.modulate = back_tint
+		back_w.speed_scale = spin_speed
 		parent.add_child(back_w)
 		back_w.animation_finished.connect(back_w.queue_free)
 		back_w.play(&"spin_back")
@@ -1839,19 +2426,111 @@ static func spawn_charge_spin(
 		var front_w: SlashVfx = _make_sprite(frames, world_pos, 4)
 		front_w.scale = spin_scale
 		front_w.modulate = front_tint
+		front_w.speed_scale = spin_speed
 		parent.add_child(front_w)
 		front_w.animation_finished.connect(front_w.queue_free)
 		front_w.play(&"spin_front")
 
 	var mote_host: Node = parent if parent != null else behind_host
 	var mote_pos: Vector2 = world_pos if parent != null else Vector2(0.0, -4.0)
-	if weapon_type == "axe":
+	var low_q: bool = _is_low_visual_quality()
+	if is_greatsword:
+		# Pedang Besar (Ksatria / Kerajaan): busur Heavy Cleave surya emas-perak lebih lebar & berkilau
+		spawn_aoe_ring(mote_host, mote_pos + Vector2(0.0, 4.0), 40.0, COL_GOLD_BRIGHT)
+		spawn_aoe_ring(mote_host, mote_pos + Vector2(0.0, 4.0), 26.0, COL_STEEL_SILVER)
+		var solar_fx: PixelVfxCanvas = PixelVfxCanvas.new()
+		solar_fx.mode = &"charge_solar_cleave"
+		solar_fx.position = mote_pos.round()
+		solar_fx.radius = 40.0
+		solar_fx.duration = 0.34
+		solar_fx.z_index = 4
+		var star_cnt_gs: int = 4 if low_q else 8
+		for i: int in star_cnt_gs:
+			solar_fx.motes.append({
+				"pos": Vector2.ZERO,
+				"vel": Vector2.ZERO,
+				"ang": TAU * float(i) / float(star_cnt_gs),
+				"gold": (i % 2 == 0),
+				"life": 0.32,
+			})
+		mote_host.add_child(solar_fx)
+		_spawn_mote_burst(
+			mote_host, mote_pos + Vector2(0.0, 2.0), Vector2.RIGHT, 5 if low_q else 10, PI, 48.0, 96.0,
+			[COL_WHITE, COL_GOLD_BRIGHT, COL_STEEL_SILVER], 0.30, 4, -14.0, true, 1
+		)
+		if not low_q:
+			_spawn_mote_burst(
+				mote_host, mote_pos + Vector2(0.0, 4.0), Vector2.UP, 6, PI, 38.0, 82.0,
+				[COL_GOLD_PALE, Color(0.68, 0.56, 0.40)], 0.32, 4, 175.0, false, 2, true
+			)
+	elif is_bow:
+		# Busur (Pemanah Rimba): pusaran angin emerald-cyan cepat keluar radial
+		var bow_cyc: PixelVfxCanvas = PixelVfxCanvas.new()
+		bow_cyc.mode = &"charge_spear_cyclone"
+		bow_cyc.position = (mote_pos + Vector2(0.0, -4.0)).round()
+		bow_cyc.duration = 0.24
+		bow_cyc.z_index = 4
+		bow_cyc.primary_col = COL_BOW_WIND
+		var bow_needles: int = 6 if low_q else 8
+		for i: int in bow_needles:
+			var ang_b: float = TAU * float(i) / float(bow_needles)
+			var db: Vector2 = Vector2(cos(ang_b), sin(ang_b) * 0.64).normalized()
+			bow_cyc.motes.append({
+				"pos": db * 6.0,
+				"vel": db * 108.0,
+				"dir": db,
+				"drag": 2.2,
+				"life": 0.22,
+			})
+		mote_host.add_child(bow_cyc)
+		spawn_aoe_ring(mote_host, mote_pos, 30.0, COL_BOW_WIND)
+		_spawn_mote_burst(
+			mote_host, mote_pos, Vector2.RIGHT, 5 if low_q else 8, PI, 56.0, 102.0,
+			[COL_WHITE, COL_BOW_WIND_HI, COL_BOW_WIND], 0.22, 4, 0.0, true, 1
+		)
+	elif is_staff:
+		# Tongkat (Penyihir Agung): cincin bintang ungu-emas Lumina mengorbit naik
+		var arc_ring: PixelVfxCanvas = PixelVfxCanvas.new()
+		arc_ring.mode = &"charge_arcane_ring"
+		arc_ring.position = mote_pos.round()
+		arc_ring.radius = 36.0
+		arc_ring.duration = 0.34
+		arc_ring.z_index = 4
+		var star_cnt_st: int = 4 if low_q else 8
+		for i: int in star_cnt_st:
+			arc_ring.motes.append({
+				"pos": Vector2.ZERO,
+				"vel": Vector2.ZERO,
+				"ang": TAU * float(i) / float(star_cnt_st),
+				"gold": (i % 2 == 0),
+				"life": 0.32,
+			})
+		mote_host.add_child(arc_ring)
+		spawn_aoe_ring(mote_host, mote_pos, 22.0, COL_GOLD_BRIGHT)
+		_spawn_mote_burst(
+			mote_host, mote_pos, Vector2.UP, 5 if low_q else 8, PI, 38.0, 78.0,
+			[COL_WHITE, COL_STAFF_ARCANE, COL_GOLD_BRIGHT], 0.30, 4, -26.0, true, 1
+		)
+	elif is_hammer:
+		# Palu Besi: cincin kejut bara perunggu-oranye berat + percikan bara & kerikil
+		spawn_aoe_ring(mote_host, mote_pos + Vector2(0.0, 4.0), 36.0, COL_HAMMER_EMBER)
+		spawn_aoe_ring(mote_host, mote_pos + Vector2(0.0, 4.0), 22.0, COL_GOLD_PALE)
+		_spawn_mote_burst(
+			mote_host, mote_pos + Vector2(0.0, 3.0), Vector2.UP, 6 if low_q else 10, PI, 44.0, 90.0,
+			[COL_WHITE, COL_HAMMER_EMBER, COL_HAMMER_BRONZE], 0.34, 4, 185.0, false, 2
+		)
+		if not low_q:
+			_spawn_mote_burst(
+				mote_host, mote_pos + Vector2(0.0, 4.0), Vector2.UP, 6, PI, 36.0, 76.0,
+				[COL_GOLD_PALE, Color(0.58, 0.44, 0.30)], 0.32, 4, 210.0, false, 2, true
+			)
+	elif is_heavy_spin:
 		# Kapak 360°: cincin kejut tanah emas-debu + kerikil berat memantul ke segala arah
 		spawn_aoe_ring(mote_host, mote_pos + Vector2(0.0, 4.0), 34.0, COL_GOLD_PALE)
 		spawn_aoe_ring(mote_host, mote_pos + Vector2(0.0, 4.0), 20.0, COL_WHITE)
 		_spawn_mote_burst(
 			mote_host, mote_pos + Vector2(0.0, 3.0), Vector2.UP, 10, PI, 42.0, 88.0,
-			[COL_WHITE, COL_GOLD_PALE, Color(0.68, 0.56, 0.40)], 0.34, 4, 175.0, false, 2
+			[COL_WHITE, COL_GOLD_PALE, Color(0.68, 0.56, 0.40)], 0.34, 4, 175.0, false, 2, true
 		)
 	elif weapon_type == "spear":
 		# Tombak 360°: 8 jarum pusaran angin tajam keluar ke segala arah
@@ -1922,6 +2601,8 @@ static func spawn_fire_explosion(
 	if tint_col.b > tint_col.r + 0.18:
 		ember_cols = [COL_WHITE, tint_col.lightened(0.35), tint_col]
 	_spawn_mote_burst(parent, world_pos, Vector2.UP, 7, PI, 34.0, 78.0, ember_cols, 0.28, 5, 95.0, false, 1)
+	var flash_tint: Color = tint_col if (tint_col.b > tint_col.r + 0.18) else Color(1.0, 0.58, 0.18, 1.0)
+	_spawn_transient_element_light(parent, world_pos, flash_tint, 0.95, 1.15, 0.16)
 
 
 static func spawn_aoe_ring(parent: Node, world_pos: Vector2, radius: float, ring_color: Color) -> void:
@@ -1943,14 +2624,26 @@ static func spawn_skill_vfx(parent: Node, world_pos: Vector2, skill_id: StringNa
 	if parent == null:
 		return
 	var sf_spells: SpriteFrames = _get_spell_frames()
+	var sc: float = clampf(radius / 38.0, 0.95, 1.55) if skill_id in [&"venom", &"nova", &"holy"] else 1.15
 	if sf_spells.has_animation(skill_id):
 		var sp_vfx: SlashVfx = _make_sprite(sf_spells, world_pos, 6)
-		var sc: float = clampf(radius / 38.0, 0.95, 1.55) if skill_id in [&"venom", &"nova", &"holy"] else 1.15
 		sp_vfx.scale = Vector2(sc, sc)
 		parent.add_child(sp_vfx)
 		sp_vfx.animation_finished.connect(sp_vfx.queue_free)
 		sp_vfx.play(skill_id)
-		_spawn_combat_light_flash(parent, world_pos, ring_color, 0.85, maxf(1.0, sc * 1.15), 0.16)
+	var elem_tint: Color = ring_color
+	match skill_id:
+		&"fire":
+			elem_tint = Color(1.0, 0.56, 0.16, 1.0)
+		&"venom":
+			elem_tint = Color(0.45, 0.96, 0.36, 1.0)
+		&"nova":
+			elem_tint = Color(0.42, 0.86, 1.0, 1.0)
+		&"wind", &"heal":
+			elem_tint = Color(0.45, 0.96, 0.78, 1.0)
+		&"holy":
+			elem_tint = Color(1.0, 0.92, 0.48, 1.0)
+	_spawn_transient_element_light(parent, world_pos, elem_tint, 0.92, maxf(1.0, sc * 1.15), 0.17)
 	if skill_id == &"fire":
 		var fx_f: PixelVfxCanvas = PixelVfxCanvas.new()
 		fx_f.mode = &"skill_fire"
@@ -2088,6 +2781,10 @@ static func spawn_boss_telegraph(
 	node.dash_len = float(params.get("dash_len", 64.0))
 	node.half_width = float(params.get("half_width", 14.0))
 	node.inner_ring_rad = float(params.get("inner_ring_rad", 0.0))
+	node.fan_half_rad = float(params.get("fan_half_rad", 0.0))
+	node.fan_reach = float(params.get("fan_reach", 0.0))
+	if params.has("fan_col"):
+		node.fan_col = params["fan_col"] as Color
 	if params.has("fill_col"):
 		node.fill_col = params["fill_col"] as Color
 	if params.has("border_col"):
@@ -2152,7 +2849,7 @@ static func spawn_boss_slam_vfx(parent: Node, world_pos: Vector2, radius: float,
 	var debris_cols: Array[Color] = [COL_WHITE, Color(0.88, 0.78, 0.60), Color(0.58, 0.48, 0.36)]
 	if is_ice:
 		debris_cols = [COL_WHITE, Color(0.62, 0.92, 1.0), Color(0.32, 0.64, 0.92)]
-	_spawn_mote_burst(parent, world_pos, Vector2.UP, 10, 1.45, 42.0, 92.0, debris_cols, 0.32, 4, 185.0, false, 2)
+	_spawn_mote_burst(parent, world_pos, Vector2.UP, 10, 1.45, 42.0, 92.0, debris_cols, 0.32, 4, 185.0, false, 2, not is_ice)
 
 
 ## T-27: Kepulan asap peluncuran & pendaratan terjang bos melee di tanah.
@@ -2196,11 +2893,17 @@ static func spawn_enemy_death_vfx(
 	fx.z_index = 5
 	var boss_boost: float = 1.35 if is_boss else 1.0
 
-	if archetype == &"slime":
+	if archetype in [&"slime", &"water", &"cloud"]:
 		fx.mode = &"death_slime"
 		fx.duration = 0.42
 		fx.primary_col = Color(0.54, 0.96, 0.42)
 		fx.secondary_col = Color(0.24, 0.68, 0.30)
+		if archetype == &"water":
+			fx.primary_col = Color("93d5da")
+			fx.secondary_col = Color("3d839b")
+		elif archetype == &"cloud":
+			fx.primary_col = Color("e5e8de")
+			fx.secondary_col = Color("819ba6")
 		for i: int in 9:
 			var ang: float = TAU * float(i) / 9.0 + 0.15
 			fx.motes.append({

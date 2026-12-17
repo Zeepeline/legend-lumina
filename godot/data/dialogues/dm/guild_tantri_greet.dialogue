@@ -1,0 +1,59 @@
+~ start
+if GameState.story_stage >= 17
+	Juru Kontrak Tantri: Pas sekali kamu mampir di depan papan. Hari ini saja masuk tiga keluhan kafilah yang dihadang monster gelisah di Jalan Raya Lama, ditambah satu permintaan pengawalan tertutup dari jalur timur.
+else
+	Juru Kontrak Tantri: Tunggu dulu sebelum mencabut selebaran di papan itu. Lembar merah di pojok kanan jangan disentuh sembarangan; upahnya memang dua kali lipat, tapi pemesannya tidak mau menulis jenis makhluknya.
+- Kenapa sebagian kontrak tidak ditempel di papan?
+	Juru Kontrak Tantri: Kalau ada orang kaya bayar mahal tanpa menyebut nama buruannya, biasanya yang dibeli bukan tanduk monster, melainkan nyawamu. Sepupuku dulu gugur saat mengawal peti kristal berlabel barang dagang biasa yang melintasi jalan tikus timur.
+	Juru Kontrak Tantri: Aku tahu Ketua Baskara pusing karena kas Balai ikut seret saat kontrak gemuk dari makelar Saudagar Prawira kukunci di laci. Melanggar aturan papan memang salahku, tapi aku tidak sanggup melihat pemula Peringkat Besi seperti Yuda pulang tinggal lencana.
+	=> more
+- Bagaimana naik dari Peringkat Besi sampai Surya, dan apa komisi disiplin?
+	Juru Kontrak Tantri: Setiap buruan yang sah kucap dengan lilin merah Balai. Kumpulkan rekam jejak bersih di Peringkat Besi, buktikan nyali di Gelanggang Kota Bawah untuk Perunggu, lalu tangani ancaman lintas jalur di Peringkat Perak.
+	Juru Kontrak Tantri: Di papan atas, kami juga mengelompokkan komisi berat sesuai disiplin tempur: benturan garis depan untuk Ksatria Zirah Besar, pengintaian jalur kafilah untuk Pemanah Rimba, dan pembersihan anomali kristal bagi Penyihir Agung. Untuk Peringkat Surya, nyaris tak ada yang sanggup tanpa penguasaan penuh atas pilihan senjatanya.
+	=> more
+- Kamu bertukar catatan dengan pihak luar Balai?
+	Juru Kontrak Tantri: Diam-diam aku mencocokkan laporan amukan monster dengan Kinanti dari Akademi dan jejak lapangan Pemburu Raka serta Lintang. Anehnya, tiap kali angka kontrak pengawalan peti kristal naik, Gua Batu, jalur kafilah timur, sampai pinggiran Benteng Sendaru ikut memanas.
+	Juru Kontrak Tantri: Rekap korban jalan raya juga kukirim ke Wakil Dewan Widya dan Kapten Bratasena, supaya meja Kota Lumina tidak cuma membaca laporan manis yang disusun staf Bendahara Dananjaya di Ibu Kota.
+	=> more
+- Bagaimana perubahan papan kontrak dan laporan korban setelah keputusan kita? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Terima kasih peringatannya, Tantri.
+	Juru Kontrak Tantri: Sama-sama. Kalau kamu butuh perlengkapan atau kabar jalan cepat, tengok juga perekrut bayaran di utara sana, dan jangan lupa lapor pulang setiap kali selesai tugas.
+	=> END
+
+~ more
+Juru Kontrak Tantri: Ada kontrak, peringkat, atau catatan jalur kafilah lain yang ingin kamu periksa?
+- Bagaimana perubahan papan kontrak dan laporan korban setelah keputusan kita? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Kenapa sebagian kontrak tidak ditempel di papan?
+	Juru Kontrak Tantri: Kalau ada orang kaya bayar mahal tanpa menyebut nama buruannya, biasanya yang dibeli bukan tanduk monster, melainkan nyawamu. Sepupuku dulu gugur saat mengawal peti kristal berlabel barang dagang biasa yang melintasi jalan tikus timur.
+	Juru Kontrak Tantri: Aku tahu Ketua Baskara pusing karena kas Balai ikut seret saat kontrak gemuk dari makelar Saudagar Prawira kukunci di laci. Melanggar aturan papan memang salahku, tapi aku tidak sanggup melihat pemula Peringkat Besi seperti Yuda pulang tinggal lencana.
+	=> more
+- Bagaimana naik dari Peringkat Besi sampai Surya, dan apa komisi disiplin?
+	Juru Kontrak Tantri: Setiap buruan yang sah kucap dengan lilin merah Balai. Kumpulkan rekam jejak bersih di Peringkat Besi, buktikan nyali di Gelanggang Kota Bawah untuk Perunggu, lalu tangani ancaman lintas jalur di Peringkat Perak.
+	Juru Kontrak Tantri: Di papan atas, kami juga mengelompokkan komisi berat sesuai disiplin tempur: benturan garis depan untuk Ksatria Zirah Besar, pengintaian jalur kafilah untuk Pemanah Rimba, dan pembersihan anomali kristal bagi Penyihir Agung. Untuk Peringkat Surya, nyaris tak ada yang sanggup tanpa penguasaan penuh atas pilihan senjatanya.
+	=> more
+- Kamu bertukar catatan dengan pihak luar Balai?
+	Juru Kontrak Tantri: Diam-diam aku mencocokkan laporan amukan monster dengan Kinanti dari Akademi dan jejak lapangan Pemburu Raka serta Lintang. Anehnya, tiap kali angka kontrak pengawalan peti kristal naik, Gua Batu, jalur kafilah timur, sampai pinggiran Benteng Sendaru ikut memanas.
+	Juru Kontrak Tantri: Rekap korban jalan raya juga kukirim ke Wakil Dewan Widya dan Kapten Bratasena, supaya meja Kota Lumina tidak cuma membaca laporan manis yang disusun staf Bendahara Dananjaya di Ibu Kota.
+	=> more
+- Terima kasih peringatannya, Tantri.
+	Juru Kontrak Tantri: Sama-sama. Kalau kamu butuh perlengkapan atau kabar jalan cepat, tengok juga perekrut bayaran di utara sana, dan jangan lupa lapor pulang setiap kali selesai tugas.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Juru Kontrak Tantri: Sejak audit pajak Lumbung Barat berjalan, antrean pengawalan di jalan barat sempat macet tiga hari karena gudang pasar menahan kiriman. Sekarang berkas dari Bu Prapti sudah rapi lagi, dan angka sengketa kafilah gandum di buku catatanku turun lumayan banyak.
+if GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Juru Kontrak Tantri: Jejak serbuk lumut lumen dari peti bertanda itu langsung membersihkan tiga kontrak pengawalan siluman yang selama ini kukunci di laci. Saudagar Prawira membalas dengan membekukan dua kontrak tambang resmi Balai, jadi Ketua Baskara agak pusing menghitung kas, tapi paling tidak nama-nama pemula seperti Yuda aman dari jebakan itu.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Juru Kontrak Tantri: Subsidi dan gaji penjaga gerbang memang lancar sehingga tidak ada kekacauan di jalan raya, aku akui hitungan Wakil Dewan Widya berhasil meredam badai. Hanya saja, di buku catatan korbanku masih ada satu baris kosong untuk peti bercap kuningan yang lewat tanpa diperiksa malam itu.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Juru Kontrak Tantri: Setelah Kapten Bratasena membongkar peti gelap di gerbang, Serikat memang membekukan pinjaman Dewan dan ongkos bekal pemburu ikut naik. Tapi lihat papan ini: sejak berita penyitaan itu menyebar, tidak ada lagi makelar yang berani menyelipkan kontrak pengawalan tanpa nama barang di mejaku.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Juru Kontrak Tantri: Pembatalan wajib militer paksa dan audit barak dari Pangeran Cakra membuat beberapa pemuda yang nyaris lari ke hutan akhirnya mendaftar secara wajar lewat jalur sukarela dan pelatihan Balai. Memang transisi barak di perbatasan tenggara membuat kami harus menambal beberapa jadwal patroli bersama Ksatria Wira, tapi setidaknya semua yang berangkat meneken kontraknya dengan sadar.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Juru Kontrak Tantri: Buku kas koperasi lima desa memang membuatku harus menghitung setiap keping tembaga dengan kepala dingin, apalagi anggaran baja Perakit Lingga sedang ketat. Tapi lihat papan ini: setiap panggilan bahaya dari ladang dan kafilah desa tetap bisa kutempel di baris paling atas tanpa menunggu stempel barak.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Juru Kontrak Tantri: Dengan Piagam Garnisun, gaji bulanan pemula seperti Yuda dan kiriman baja ke bengkel akhirnya terjamin, itu hal yang dulu paling kutakutkan gagal kupenuhi. Meski begitu, tanganku masih terasa berat tiap kali surat panggilan dari desa terpencil terpaksa kutaruh di bawah perintah pengamanan pos perbatasan.
+=> more

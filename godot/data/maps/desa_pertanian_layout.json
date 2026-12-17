@@ -1,0 +1,538 @@
+{
+  "status": "Peta produksi Godot; tata letak mengikuti pratinjau yang disetujui",
+  "canvas": {
+    "width": 1792,
+    "height": 1536,
+    "tile": 16,
+    "personHeight": 32
+  },
+  "buildings": [
+    {
+      "id": 1,
+      "name": "Rumah petani A",
+      "asset": "lumina-cottage",
+      "x": 574,
+      "y": 490,
+      "w": 200,
+      "h": 235,
+      "door": [
+        605,
+        489
+      ],
+      "note": "Halaman di depan pintu, kebun sayur di samping timur; akses turun ke jalan desa.",
+      "scene": "godot/maps/buildings/layered_house_cottage.tscn",
+      "sourceVillageNodes": [
+        "HouseSouth"
+      ],
+      "flip": false
+    },
+    {
+      "id": 2,
+      "name": "Rumah petani B",
+      "asset": "lumina-arka-flip",
+      "x": 910,
+      "y": 406,
+      "w": 294,
+      "h": 277,
+      "door": [
+        911,
+        405
+      ],
+      "note": "Hunian utara dengan halaman depan dan kebun belakang samping, terhubung melalui gang kecil.",
+      "scene": "godot/maps/buildings/layered_house_arka_flip.tscn",
+      "sourceVillageNodes": [
+        "Inn"
+      ],
+      "flip": true
+    },
+    {
+      "id": 3,
+      "name": "Rumah petani C",
+      "asset": "lumina-cottage-flip",
+      "x": 1190,
+      "y": 525,
+      "w": 200,
+      "h": 235,
+      "door": [
+        1159,
+        524
+      ],
+      "note": "Hunian dekat lahan timur. Kebun keluarga berada di samping rumah, bukan memotong jalan.",
+      "scene": "godot/maps/buildings/layered_house_cottage_flip.tscn",
+      "sourceVillageNodes": [
+        "HouseLastri"
+      ],
+      "flip": true
+    },
+    {
+      "id": 4,
+      "name": "Rumah petani D",
+      "asset": "lumina-cottage",
+      "x": 550,
+      "y": 900,
+      "w": 200,
+      "h": 235,
+      "door": [
+        581,
+        899
+      ],
+      "note": "Setapak keluar ke halaman depan lalu tersambung ke jalan lingkungan selatan, tanpa memotong bangunan.",
+      "scene": "godot/maps/buildings/layered_house_cottage.tscn",
+      "sourceVillageNodes": [
+        "HouseSouth"
+      ],
+      "flip": false
+    },
+    {
+      "id": 5,
+      "name": "Rumah petani E",
+      "asset": "lumina-cottage",
+      "x": 952,
+      "y": 1008,
+      "w": 200,
+      "h": 235,
+      "door": [
+        983,
+        1007
+      ],
+      "note": "Halaman menghadap selatan, dekat lahan pangan selatan. Setapak pendek menuju jalan lingkungan yang dipakai bersama.",
+      "scene": "godot/maps/buildings/layered_house_cottage.tscn",
+      "sourceVillageNodes": [
+        "HouseSouth"
+      ],
+      "flip": false
+    },
+    {
+      "id": 6,
+      "name": "Rumah petani F",
+      "asset": "lumina-cottage-flip",
+      "x": 1288,
+      "y": 940,
+      "w": 200,
+      "h": 235,
+      "door": [
+        1257,
+        939
+      ],
+      "note": "Rumah di sisi jalur angkut, dengan ruang halaman terpisah dari pelataran bongkar-muat.",
+      "scene": "godot/maps/buildings/layered_house_cottage_flip.tscn",
+      "sourceVillageNodes": [
+        "HouseLastri"
+      ],
+      "flip": true
+    },
+    {
+      "id": 7,
+      "name": "Sumur & pelataran",
+      "asset": "utility-well",
+      "x": 847,
+      "y": 630,
+      "w": 128,
+      "h": 176,
+      "door": null,
+      "note": "Sumur ortografis 50 derajat, anchor permukaan tanah pada (64,146); atap memudar terpisah.",
+      "scene": "godot/maps/buildings/layered_village_well.tscn",
+      "imageOffset": [
+        -64,
+        -146
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Penggilingan",
+      "asset": "utility-mill",
+      "x": 266,
+      "y": 1190,
+      "w": 200,
+      "h": 258,
+      "door": [
+        281,
+        1182
+      ],
+      "note": "Penggilingan prototipe dengan palet genteng/kayu diselaraskan dan atap terpisah. Baling-baling tetap memakai poros produksi (15, -164).",
+      "scene": "godot/maps/buildings/layered_village_mill.tscn"
+    },
+    {
+      "id": 9,
+      "name": "Lumbung & muat barang",
+      "asset": "utility-barn",
+      "x": 1610,
+      "y": 1160,
+      "w": 200,
+      "h": 235,
+      "door": [
+        1642,
+        1159
+      ],
+      "note": "Lumbung khusus dengan pintu muat ganda, ventilasi, teras lebar dan empat lapisan. Halaman angkut berada di depan, dengan akses ke jalan pasar.",
+      "scene": "godot/maps/buildings/layered_village_barn.tscn"
+    }
+  ],
+  "paths": [
+    {
+      "id": "main",
+      "width": 32,
+      "d": "M1792 777C1694 784 1666 770 1596 756C1484 728 1428 672 1302 686C1190 700 1134 721 1008 707C910 700 840 728 756 679C686 627.2 616 593.6 532 623Q434 651 343 616"
+    },
+    {
+      "id": "north",
+      "width": 20,
+      "d": "M924 707C1008 616 1008 546 938 504Q868 476 911 405"
+    },
+    {
+      "id": "home-a",
+      "width": 18,
+      "d": "M605 489C588 532 630 574 672 644"
+    },
+    {
+      "id": "home-c",
+      "width": 18,
+      "d": "M1159 524C1253 560 1246 623 1302 686"
+    },
+    {
+      "id": "residential-south",
+      "width": 20,
+      "d": "M756 679C777 770 767.2 875 672 938C728 980 798 1064 910 1092C1036 1120 1092 1050 1120 980C1162 896 1183 910 1232 980C1274 1036 1309 1022 1330 980C1390 990 1424 960 1424 924C1424 850 1420 770 1428 728Q1372 675 1302 686"
+    },
+    {
+      "id": "home-d",
+      "width": 18,
+      "d": "M581 899C581 925 620 940 672 938"
+    },
+    {
+      "id": "home-e",
+      "width": 18,
+      "d": "M983 1007Q980 1057 910 1092"
+    },
+    {
+      "id": "home-f",
+      "width": 18,
+      "d": "M1257 939C1276 960 1298 972 1330 980"
+    },
+    {
+      "id": "barn",
+      "width": 28,
+      "d": "M1642 1159C1642 1214 1720 1220 1728 1150C1736 1050 1708 900 1596 756"
+    },
+    {
+      "id": "mill",
+      "width": 26,
+      "d": "M281 1182C287 1246 420 1260 469 1190C497 1120 478.8 980 476 896C462 777 420 707 343 616"
+    },
+    {
+      "id": "south",
+      "width": 26,
+      "d": "M476 1162C630 1127 840 1162 1008 1148C1176 1134 1260 1197 1372 1148C1460 1126 1510 1240 1642 1188"
+    },
+    {
+      "id": "field-nw",
+      "width": 18,
+      "d": "M420 343C462 364 480.2 483 532 623"
+    },
+    {
+      "id": "field-west",
+      "width": 18,
+      "d": "M294 658Q324.8 645.4 343 616"
+    },
+    {
+      "id": "field-ne",
+      "width": 26,
+      "d": "M1386 476C1456 518 1498 588 1540 630Q1568 686 1596 756"
+    },
+    {
+      "id": "field-south",
+      "width": 18,
+      "d": "M1008 1288C1071 1288 1092 1223.6 1064 1190Q1038.8 1169 1008 1148"
+    }
+  ],
+  "fields": [
+    {
+      "id": "WheatA",
+      "x": 84,
+      "y": 140,
+      "width": 336,
+      "height": 252,
+      "crop": "wheat"
+    },
+    {
+      "id": "VegA",
+      "x": 56,
+      "y": 462,
+      "width": 238,
+      "height": 252,
+      "crop": "carrot"
+    },
+    {
+      "id": "WheatB",
+      "x": 574,
+      "y": 1176,
+      "width": 434,
+      "height": 238,
+      "crop": "wheat"
+    },
+    {
+      "id": "WheatC",
+      "x": 1351,
+      "y": 175,
+      "width": 350,
+      "height": 301,
+      "crop": "wheat"
+    },
+    {
+      "id": "GardenA",
+      "x": 704,
+      "y": 320,
+      "width": 48,
+      "height": 80,
+      "crop": "carrot"
+    },
+    {
+      "id": "GardenB",
+      "x": 1088,
+      "y": 160,
+      "width": 96,
+      "height": 80,
+      "crop": "carrot"
+    },
+    {
+      "id": "GardenC",
+      "x": 1304,
+      "y": 368,
+      "width": 32,
+      "height": 80,
+      "crop": "carrot"
+    }
+  ],
+  "trees": [
+    [
+      56,
+      266
+    ],
+    [
+      476,
+      217
+    ],
+    [
+      735,
+      182
+    ],
+    [
+      980,
+      185
+    ],
+    [
+      1215,
+      224
+    ],
+    [
+      1728,
+      294
+    ],
+    [
+      486,
+      441
+    ],
+    [
+      1057,
+      437
+    ],
+    [
+      1400,
+      588
+    ],
+    [
+      105,
+      791
+    ],
+    [
+      1701,
+      644
+    ],
+    [
+      788,
+      854
+    ],
+    [
+      1120,
+      840
+    ],
+    [
+      1663,
+      987
+    ],
+    [
+      112,
+      1386
+    ],
+    [
+      494,
+      1414
+    ],
+    [
+      1099,
+      1400
+    ],
+    [
+      1386,
+      1407
+    ],
+    [
+      1694,
+      1365
+    ]
+  ],
+  "notes": [
+    "Aset PNG internal ditampilkan pada ukuran sumber.",
+    "Door adalah anchor visual sementara, belum collision/navigation gameplay.",
+    "Model lama sp_house_thatch/sp_house_brown_cottage diganti lapisan rumah village.tscn. Jarak diperlebar; PNG rumah tidak dikecilkan.",
+    "Sumur, penggilingan dan lumbung kini prototipe .aseprite/PNG 4-layer; scene belum dipasang ke peta gameplay."
+  ],
+  "assetSources": {
+    "shed": "godot/assets/art/buildings/sp_b_garden_shed.png",
+    "mill": "godot/assets/art/buildings/sp_b_windmill.png",
+    "blades": "godot/assets/art/buildings/sp_b_blades.png",
+    "well": "godot/assets/art/buildings/sp_b_covered_well.png",
+    "tree": "godot/assets/art/nature/tree_tall.png",
+    "lumina-cottage": "godot/maps/buildings/layered_house_cottage.tscn",
+    "lumina-cottage-flip": "godot/maps/buildings/layered_house_cottage_flip.tscn",
+    "lumina-arka": "godot/maps/buildings/layered_house_arka.tscn",
+    "lumina-arka-flip": "godot/maps/buildings/layered_house_arka_flip.tscn",
+    "utility-well": "godot/maps/buildings/layered_village_well.tscn",
+    "utility-mill": "godot/maps/buildings/layered_village_mill.tscn",
+    "utility-barn": "godot/maps/buildings/layered_village_barn.tscn"
+  },
+  "sourceVillageScene": "godot/maps/village.tscn",
+  "houseLayerSources": {
+    "cottage": {
+      "size": [
+        200,
+        235
+      ],
+      "offset": [
+        -100,
+        -235
+      ],
+      "layers": [
+        "godot/assets/art/buildings/layered/house_cottage_porch_floor.png",
+        "godot/assets/art/buildings/layered/house_cottage_body.png",
+        "godot/assets/art/buildings/layered/house_cottage_front_railing.png",
+        "godot/assets/art/buildings/layered/house_cottage_roof.png"
+      ]
+    },
+    "arka": {
+      "size": [
+        294,
+        277
+      ],
+      "offset": [
+        -147,
+        -277
+      ],
+      "layers": [
+        "godot/assets/art/buildings/layered/house_arka_porch_floor.png",
+        "godot/assets/art/buildings/layered/house_arka_body.png",
+        "godot/assets/art/buildings/layered/house_arka_front_railing.png",
+        "godot/assets/art/buildings/layered/house_arka_roof.png"
+      ]
+    }
+  },
+  "utilityPrototypes": "docs/previews/village_utilities_v2/manifest.json",
+  "utilityRoofStyleRule": "Bentuk atap mengikuti fungsi bangunan; yang disamakan dengan village.tscn adalah palet, material, detail piksel, outline, dan perspektif.",
+  "utilityRoofCameraReference": {
+    "projection": "orthographic",
+    "elevationDegrees": 50,
+    "measuredFrom": "horizontal",
+    "scope": "Sumur: seluruh geometri ortografis 50 derajat dengan anchor tanah (64,146); lumbung: atap patah dan infill putih/krem sesuai house_style; penggilingan: empat lapisan prototipe asli. Kamera gameplay tetap."
+  },
+  "utilityRoofTileSpacing": {
+    "barn": [
+      18,
+      14
+    ],
+    "well": [
+      15,
+      13
+    ],
+    "units": "unit bidang atap sebelum proyeksi",
+    "seamStyle": "lebih lembut"
+  },
+  "utilityWoodPalette": {
+    "source": "barn_Body.png, bagian dinding bawah",
+    "base": "#70462e",
+    "light": "#9d5532",
+    "highlight": "#b28a6b",
+    "shadow": "#360501",
+    "outline": "#2e1e22",
+    "scope": "Muka loteng/rangka lumbung, lis atap serta tiang/balok kayu sumur; warna genteng tidak diubah."
+  },
+  "props": [
+    {
+      "asset": "wood",
+      "x": 702,
+      "y": 495
+    },
+    {
+      "asset": "barrel",
+      "x": 994,
+      "y": 438
+    },
+    {
+      "asset": "wood",
+      "x": 1310,
+      "y": 578
+    },
+    {
+      "asset": "crate",
+      "x": 1530,
+      "y": 1208
+    },
+    {
+      "asset": "crate",
+      "x": 1550,
+      "y": 1216
+    },
+    {
+      "asset": "hay",
+      "x": 1690,
+      "y": 1220
+    },
+    {
+      "asset": "hay",
+      "x": 392,
+      "y": 1219
+    },
+    {
+      "asset": "crate",
+      "x": 350,
+      "y": 1235
+    }
+  ],
+  "plazas": [
+    {
+      "scale": 1.4,
+      "d": "M530 467Q548 427 588 422Q638 406 674 440Q700 461 693 500Q665 526 626 519Q584 530 548 509Q526 494 530 467Z"
+    },
+    {
+      "scale": 1.4,
+      "d": "M1030 780Q1110 770 1190 800L1240 835Q1240 880 1170 890L1080 860Z"
+    }
+  ],
+  "entry": {
+    "side": "east",
+    "boundary": [
+      1792,
+      777
+    ],
+    "spawn": [
+      1680,
+      777
+    ],
+    "width": 32
+  },
+  "production": {
+    "ground": "TileMapLayer statis lumina_overworld.tres dan GroundEdge delapan arah",
+    "sourceLayout": "docs/previews/desa_pertanian_layout.json",
+    "sourceUtilities": "docs/previews/village_utilities_v2/house_style/manifest.json",
+    "generator": "res://tools/build_farm_village.gd"
+  }
+}

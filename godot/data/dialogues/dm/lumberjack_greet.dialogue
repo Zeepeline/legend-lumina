@@ -1,23 +1,69 @@
 ~ start
-Penduduk Desa: Hoo-ha! Pagi yang bagus untuk menebang kayu di tepi hutan!
-- Kayunya untuk apa?
-	Penduduk Desa: Kayu dari tepi hutan utara ini padat dan harum. Cocok untuk tungku kedai dan perbaikan rumah warga.
+if GameState.story_stage >= 18
+	Penduduk Desa: Wah, lihat siapa yang lewat tepi hutan! Kabar soal gulungan Arsip Akademi dan batu kristal bawah tanah sudah sampai ke tungku Kedai Daun Emas. Pantas saja beberapa pekan ini getah pohon tua di sisi selatan terasa lebih dingin.
+elif GameState.story_stage >= 17
+	Penduduk Desa: Mau melangkah jauh ke Kota Lumina, Nak? Tenang saja, tepi hutan dan kiriman kayu bakar desa kami jaga bareng Pemburu Raka selama kamu menelusuri kabar di kota.
+elif GameState.story_stage >= 8 and GameState.story_stage <= 11
+	Penduduk Desa: Sebentar, kuletakkan dulu kapaknya. Sejak malam serbuan itu, aku menebang papan ekstra buat menambal atap dan pagar warga di pinggir desa.
+elif GameState.story_stage >= 12
+	Penduduk Desa: Pagi yang cerah buat membelah kayu! Syukurlah tepi hutan sudah jauh lebih tenang sejak komplotan bandit itu dibubarkan.
+else
+	Penduduk Desa: Pagi yang pas buat menebang kayu di tepi hutan! Tumpukan balok ini nanti langsung kukirim ke tungku Kedai Daun Emas.
+- Kayunya biasa dipakai untuk apa saja?
+	Penduduk Desa: Kayu dari tepi hutan sekitar desa ini seratnya padat dan wangi kalau dibakar. Bu Rina selalu minta kayu jenis ini supaya sup di tungku kedai matang merata.
+	if GameState.story_stage >= 18
+		Penduduk Desa: Sekarang aku paham kenapa pengumpul liar dari kota dulu nekat membawa linggis kecil ke balik semak. Mereka bukan mencari kayu, melainkan mencongkel serpihan batu berpendar di akar pohon tua.
+		Penduduk Desa: Aku dan Pemburu Raka sepakat cuma memotong dahan kering dan pohon rebah. Kalau akar di bawah tanah sudah terganggu, hutan ini harus diberi napas.
+	elif GameState.story_stage >= 17
+		Penduduk Desa: Belakangan kami warga desa bergantian meronda tepi hutan bersama Pemburu Raka supaya pengumpul luar tidak lagi merusak akar pohon tua. Pohon Induk dan hutan ini satu napas dengan desa.
+	elif GameState.story_stage >= 3 and GameState.story_stage <= 6
+		Penduduk Desa: Cuma beberapa hari terakhir suasana tepi hutan agak ganjil. Burung-burung di sebelah selatan diam semua, terus di jalur gerobak ada bekas roda berat yang bukan milik warga sini.
+	elif GameState.story_stage >= 12
+		Penduduk Desa: Belakangan malah ada beberapa pengumpul luar dari arah kota yang suka mengintip semak pinggiran sambil membawa linggis kecil. Kalau melihat mereka mencongkel batu, Pemburu Raka langsung menegur.
 	=> more
-- Boleh lihat dari dekat?
-	Penduduk Desa: Jangan berdiri terlalu dekat balok tebang saat aku mengayun kapak, Nak. Serpihannya bisa melesat jauh!
+- Boleh aku lihat lebih dekat?
+	Penduduk Desa: Jangan berdiri terlalu dekat balok tebang saat aku mengayun kapak, Nak. Serpihan kayunya bisa melesat jauh.
+	Penduduk Desa: Lagipula kamu sudah pernah ikut merasakan sendiri beratnya membelah gelondongan di sini. Tangan kapalan itu bukti kerja jujur.
 	=> more
+- Bagaimana kayu dan hutan setelah kabar terbaru? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
 - Lanjutkan saja, Pak.
-	Penduduk Desa: Hoo-ha! Hati-hati di pinggir hutan!
+	Penduduk Desa: Siap! Hati-hati kalau melangkah ke pinggir hutan, ya.
 	=> END
 
 ~ more
-Penduduk Desa: Ada lagi? Kapakku sudah gatal.
-- Kayunya untuk apa?
-	Penduduk Desa: Kayu dari tepi hutan utara ini padat dan harum. Cocok untuk tungku kedai dan perbaikan rumah warga.
+Penduduk Desa: Ada lagi? Mata kapakku masih tajam, sayang kalau menganggur.
+- Kayunya biasa dipakai untuk apa saja?
+	Penduduk Desa: Kayu dari tepi hutan sekitar desa ini seratnya padat dan wangi kalau dibakar. Bu Rina selalu minta kayu jenis ini supaya sup di tungku kedai matang merata.
+	if GameState.story_stage >= 18
+		Penduduk Desa: Sekarang aku paham kenapa pengumpul liar dari kota dulu nekat membawa linggis kecil ke balik semak. Mereka bukan mencari kayu, melainkan mencongkel serpihan batu berpendar di akar pohon tua.
+		Penduduk Desa: Aku dan Pemburu Raka sepakat cuma memotong dahan kering dan pohon rebah. Kalau akar di bawah tanah sudah terganggu, hutan ini harus diberi napas.
+	elif GameState.story_stage >= 17
+		Penduduk Desa: Belakangan kami warga desa bergantian meronda tepi hutan bersama Pemburu Raka supaya pengumpul luar tidak lagi merusak akar pohon tua. Pohon Induk dan hutan ini satu napas dengan desa.
+	elif GameState.story_stage >= 3 and GameState.story_stage <= 6
+		Penduduk Desa: Cuma beberapa hari terakhir suasana tepi hutan agak ganjil. Burung-burung di sebelah selatan diam semua, terus di jalur gerobak ada bekas roda berat yang bukan milik warga sini.
+	elif GameState.story_stage >= 12
+		Penduduk Desa: Belakangan malah ada beberapa pengumpul luar dari arah kota yang suka mengintip semak pinggiran sambil membawa linggis kecil. Kalau melihat mereka mencongkel batu, Pemburu Raka langsung menegur.
 	=> more
-- Boleh lihat dari dekat?
-	Penduduk Desa: Jangan berdiri terlalu dekat balok tebang saat aku mengayun kapak, Nak. Serpihannya bisa melesat jauh!
+- Boleh aku lihat lebih dekat?
+	Penduduk Desa: Jangan berdiri terlalu dekat balok tebang saat aku mengayun kapak, Nak. Serpihan kayunya bisa melesat jauh.
+	Penduduk Desa: Lagipula kamu sudah pernah ikut merasakan sendiri beratnya membelah gelondongan di sini. Tangan kapalan itu bukti kerja jujur.
 	=> more
+- Bagaimana kayu dan hutan setelah kabar terbaru? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
 - Lanjutkan saja, Pak.
-	Penduduk Desa: Hoo-ha! Hati-hati di pinggir hutan!
+	Penduduk Desa: Siap! Hati-hati kalau melangkah ke pinggir hutan, ya.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Penduduk Desa: Permintaan kayu untuk kios dan kandang naik sejak kontrak Galih jalan. Rezeki ada, tapi pengumpul luar makin sering kulihat di tepi hutan, jadi aku menebang berombongan.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Penduduk Desa: Jalan tikus timur ditutup, jadi tidak ada lagi gerobak gelap lewat dekat hutan. Aku jadi berani menebang sampai sore.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Penduduk Desa: Penertiban panen liar membuat tepi hutan lebih tenang, dan aku tahu mana batang yang boleh ditebang. Hutan ini baru bernapas lega.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Penduduk Desa: Anak buahku tidak lagi takut surat tarik paksa, jadi regu kami kembali penuh. Kerja kayu jadi lebih cepat.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Penduduk Desa: Pesanan kayu untuk barak dan Benteng Sendaru di tenggara menumpuk. Upahnya lumayan, tapi cukai pengangkutan ikut naik.
+=> more

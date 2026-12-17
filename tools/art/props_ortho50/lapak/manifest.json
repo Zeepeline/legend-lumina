@@ -1,0 +1,175 @@
+{
+  "perspektif": {
+    "kamera": "Ortografis elevasi50° dari horizontal, orientasi kotak yaw0°; sisi depan horizontal",
+    "bukaan_kendi": "Lingkaran horizontal diproyeksikan dengan ry/rx=sin(50°)",
+    "raster": "Grid1px asli; tanpa antialias; alpha0/255"
+  },
+  "aset": [
+    {
+      "nama": "city_tray_bread",
+      "kanvas": [
+        38,
+        26
+      ],
+      "warna_lama": 24,
+      "warna_baru": 8,
+      "palet": [
+        "#443932",
+        "#685246",
+        "#8b6948",
+        "#9d7953",
+        "#bd9d70",
+        "#c39b64",
+        "#ddc795",
+        "#e1c48a"
+      ],
+      "sumber": "tools/art/props_ortho50/lapak/city_tray_bread.aseprite",
+      "produksi": "godot/assets/art/props/city/city_tray_bread.png",
+      "sha256_lama": "e4757d6b9d32e2d2a81033f900e8d8960e777589665181402a6580a452ecf10c",
+      "sha256_baru": "8ff137e053bff970472c8838b290bbc8dc92bf782c2b002eb95e404d106e470c",
+      "peta": [
+        "kpasar"
+      ]
+    },
+    {
+      "nama": "city_spice_shelf",
+      "kanvas": [
+        38,
+        36
+      ],
+      "warna_lama": 24,
+      "warna_baru": 15,
+      "palet": [
+        "#443932",
+        "#584b39",
+        "#66493b",
+        "#685246",
+        "#6d5e44",
+        "#926044",
+        "#927b55",
+        "#9d7953",
+        "#b8a174",
+        "#bc8055",
+        "#bd9d70",
+        "#c8894e",
+        "#d9ae7d",
+        "#ddc795",
+        "#e1c48a"
+      ],
+      "sumber": "tools/art/props_ortho50/lapak/city_spice_shelf.aseprite",
+      "produksi": "godot/assets/art/props/city/city_spice_shelf.png",
+      "sha256_lama": "184a9cd848b023fcba5279f648b446a26fd8674aa6cf6005693f8b59db7ff083",
+      "sha256_baru": "56e7661ef4d187fb7e99161e3def482d7aef56f481ecf2acd8cfd1392c2f0399",
+      "peta": [
+        "kpasar",
+        "kbawah"
+      ]
+    },
+    {
+      "nama": "city_herb_box",
+      "kanvas": [
+        34,
+        28
+      ],
+      "warna_lama": 24,
+      "warna_baru": 8,
+      "palet": [
+        "#443932",
+        "#4f633c",
+        "#685246",
+        "#768b4d",
+        "#9d7953",
+        "#b1bf79",
+        "#bd9d70",
+        "#ddc795"
+      ],
+      "sumber": "tools/art/props_ortho50/lapak/city_herb_box.aseprite",
+      "produksi": "godot/assets/art/props/city/city_herb_box.png",
+      "sha256_lama": "5b27598735916002b3c3812765d9e2d990838a75cc2806d3efe29256844c5595",
+      "sha256_baru": "7ca4540cda36f14a02474f70d85a52c3d147082b7f4ba7f1d74832f7026981d6",
+      "peta": [
+        "kpasar",
+        "desa_rempah",
+        "ibu_kota",
+        "desa_ternak",
+        "desa_pesisir",
+        "kpermukiman"
+      ]
+    },
+    {
+      "nama": "city_fabric_bolts",
+      "kanvas": [
+        34,
+        30
+      ],
+      "warna_lama": 24,
+      "warna_baru": 9,
+      "palet": [
+        "#485a63",
+        "#714a48",
+        "#748a91",
+        "#827866",
+        "#a66d62",
+        "#a6b7b2",
+        "#b8b09a",
+        "#ce9881",
+        "#dfd5b8"
+      ],
+      "sumber": "tools/art/props_ortho50/lapak/city_fabric_bolts.aseprite",
+      "produksi": "godot/assets/art/props/city/city_fabric_bolts.png",
+      "sha256_lama": "594f16aa0011ba5b7548aade940c96a95ddc6446767fcab27c2ac4373f85b86d",
+      "sha256_baru": "d64472bec16a0bac3d946c452925369a121684b2c525dc6b2aba93623354dd69",
+      "peta": [
+        "kpasar"
+      ]
+    },
+    {
+      "nama": "city_linen_stack",
+      "kanvas": [
+        34,
+        28
+      ],
+      "warna_lama": 24,
+      "warna_baru": 6,
+      "palet": [
+        "#485a63",
+        "#748a91",
+        "#827866",
+        "#a6b7b2",
+        "#b8b09a",
+        "#dfd5b8"
+      ],
+      "sumber": "tools/art/props_ortho50/lapak/city_linen_stack.aseprite",
+      "produksi": "godot/assets/art/props/city/city_linen_stack.png",
+      "sha256_lama": "f193450eb39b930dd6d3dd84c2ac0ec6835dddfec34d716a28732bae9ae017d0",
+      "sha256_baru": "40c89f76a7155c00c3800d1bba08f4878714e7e8bd843a0847db6618205c508f",
+      "peta": []
+    },
+    {
+      "nama": "city_clay_pots",
+      "kanvas": [
+        34,
+        32
+      ],
+      "warna_lama": 24,
+      "warna_baru": 5,
+      "palet": [
+        "#594637",
+        "#66493b",
+        "#926044",
+        "#bc8055",
+        "#d9ae7d"
+      ],
+      "sumber": "tools/art/props_ortho50/lapak/city_clay_pots.aseprite",
+      "produksi": "godot/assets/art/props/city/city_clay_pots.png",
+      "sha256_lama": "061bc02081ddb7058e50794a0e507e9024c76527432567989ae01099fb4e2463",
+      "sha256_baru": "69f696c59a74fb330173220b700c13ec76a9041cb92ed5890dc5b20b4b1b9708",
+      "peta": [
+        "kpasar",
+        "kpermukiman"
+      ]
+    }
+  ],
+  "batasan": "Enam aset lapak; linen hanya katalog. Kanvas/origin/scene/collider/animasi/save tidak diubah. Belum mengaudit skala kamera global.",
+  "validasi": "Self-review offline1×/3× dan kendi6×; PNG draft identik byte produksi; impor dan inspector headless exit0; enam tekstur identik piksel, alpha0/255, kanvas tetap. Scene pasar memuat9 instance dari5 jenis; linen hanya katalog."
+}

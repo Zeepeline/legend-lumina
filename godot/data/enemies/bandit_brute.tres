@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"bandit_brute"
+name_key = "enemy_bandit_brute_name"
+frame_size = Vector2i(64, 64)
+ai_type = "melee"
+ai_role = "frontline"
+alert_radius = 125.0
+is_boss = false
+boss_flag = &""
+sprite_tint = Color(1, 1, 1, 1)
+sprite_scale = 1.0
+rig_skin = "brawler_hulking_v7"
+rig_weapon = "iron_hammer"
+projectile_color = Color(0.62, 0.92, 0.45, 1)
+max_hp = 135
+attack = 23
+defense = 9
+move_speed = 46.0
+aggro_radius = 135.0
+attack_range = 36.0
+leash_radius = 230.0
+windup_sec = 0.56
+attack_sec = 0.28
+recover_sec = 0.62
+exp_reward = 58
+gold_min = 24
+gold_max = 38
+collision_radius = 11.0
+lunge_speed = 155.0
+drop_item_id = &"ore"
+drop_chance = 0.55

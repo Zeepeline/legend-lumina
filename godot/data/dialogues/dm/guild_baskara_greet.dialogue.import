@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://qj6k2philony"
+path="res://.godot/imported/guild_baskara_greet.dialogue-610b658f4fda8ae0398694aca5c884a3.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/guild_baskara_greet.dialogue"
+dest_files=["res://.godot/imported/guild_baskara_greet.dialogue-610b658f4fda8ae0398694aca5c884a3.tres"]
+
+[params]
+
+defaults=true

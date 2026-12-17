@@ -1,29 +1,57 @@
 ~ start
-Sersan Logistik Bima: Tiga ratus anak panah, dua puluh tombak... eh, maaf. Ada perlu apa?
-- Apa tugas markas ini?
-	Sersan Logistik Bima: Markas Garnisun selalu siaga menjaga Gerbang Seribu Lentera dari perompak dan ancaman luar tembok.
+if GameState.story_stage >= 18
+	Sersan Logistik Bima: Tiga ratus anak panah, dua puluh tombak, tujuh peti ransum kurang... aduh, sejak laporan jalur timur makin ramai, daftar pasokan di meja ini tidak pernah cocok lagi.
+else
+	Sersan Logistik Bima: Tiga ratus anak panah, dua puluh tombak... eh, maaf. Buku persediaan lagi tebal minggu ini. Ada perlu apa?
+- Bagaimana keadaan pasokan Garnisun?
+	Sersan Logistik Bima: Markas Garnisun selalu siaga menjaga Gerbang Seribu Lentera dari perompak dan bahaya luar tembok.
+	Sersan Logistik Bima: Jujur saja, jatah baja dari Bendahara Dananjaya di Istana makin ketat, sementara karung gandum dari Desa Pertanian telat datang. Bu Prapti bilang hasil panen susut, tapi surat tuntutan ransum dari Panglima Gandewa tidak pernah mau turun sekarung pun.
 	=> more
-- Ada laporan keamanan?
-	Sersan Logistik Bima: Peta Patroli Benua di meja tengah memuat laporan keamanan terbaru tiap wilayah. Silakan lihat.
+- Ada laporan keamanan di Peta Patroli?
+	Sersan Logistik Bima: Peta Patroli Benua di meja tengah memuat laporan keamanan terbaru tiap wilayah, termasuk jejak monster yang makin gelisah di dekat jalur tambang dan Jalan Raya Lama.
+	Sersan Logistik Bima: Bahkan Juragan Mahesa di Desa Ternak sempat mengeluh kuda sewaannya pulang ketakutan dari koridor timur. Silakan periksa petanya kalau kamu mau keluar tembok.
 	=> more
-- Boleh numpang istirahat?
-	Sersan Logistik Bima: Ranjang barak boleh dipakai. Asal jangan ngorok, prajuritku susah tidur.
+- Boleh numpang istirahat sebentar?
+	Sersan Logistik Bima: Ranjang barak di sebelah situ boleh dipakai untuk memulihkan tenaga. Asal jangan ngorok terlalu keras, prajurit jaga malamku gampang kaget.
 	=> more
-- Itu saja.
-	Sersan Logistik Bima: Baik. Tiga ratus satu anak panah... eh, tadi sampai mana?
+- Bagaimana pasokan dan buku patroli Garnisun setelah keputusan ini? [if GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Itu saja, Sersan.
+	Sersan Logistik Bima: Baik. Tiga ratus satu anak panah... eh, tunggu, tadi aku sudah menghitung peti kulit yang kiri belum, ya?
 	=> END
 
 ~ more
-Sersan Logistik Bima: Ada lagi? Hitunganku jadi berantakan, nih.
-- Apa tugas markas ini?
-	Sersan Logistik Bima: Markas Garnisun selalu siaga menjaga Gerbang Seribu Lentera dari perompak dan ancaman luar tembok.
+Sersan Logistik Bima: Ada lagi yang perlu dicek? Hitunganku jadi berantakan kalau terpotong terlalu lama.
+- Bagaimana pasokan dan buku patroli Garnisun setelah keputusan ini? [if GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Bagaimana keadaan pasokan Garnisun?
+	Sersan Logistik Bima: Markas Garnisun selalu siaga menjaga Gerbang Seribu Lentera dari perompak dan bahaya luar tembok.
+	Sersan Logistik Bima: Jujur saja, jatah baja dari Bendahara Dananjaya di Istana makin ketat, sementara karung gandum dari Desa Pertanian telat datang. Bu Prapti bilang hasil panen susut, tapi surat tuntutan ransum dari Panglima Gandewa tidak pernah mau turun sekarung pun.
 	=> more
-- Ada laporan keamanan?
-	Sersan Logistik Bima: Peta Patroli Benua di meja tengah memuat laporan keamanan terbaru tiap wilayah. Silakan lihat.
+- Ada laporan keamanan di Peta Patroli?
+	Sersan Logistik Bima: Peta Patroli Benua di meja tengah memuat laporan keamanan terbaru tiap wilayah, termasuk jejak monster yang makin gelisah di dekat jalur tambang dan Jalan Raya Lama.
+	Sersan Logistik Bima: Bahkan Juragan Mahesa di Desa Ternak sempat mengeluh kuda sewaannya pulang ketakutan dari koridor timur. Silakan periksa petanya kalau kamu mau keluar tembok.
 	=> more
-- Boleh numpang istirahat?
-	Sersan Logistik Bima: Ranjang barak boleh dipakai. Asal jangan ngorok, prajuritku susah tidur.
+- Boleh numpang istirahat sebentar?
+	Sersan Logistik Bima: Ranjang barak di sebelah situ boleh dipakai untuk memulihkan tenaga. Asal jangan ngorok terlalu keras, prajurit jaga malamku gampang kaget.
 	=> more
-- Itu saja.
-	Sersan Logistik Bima: Baik. Tiga ratus satu anak panah... eh, tadi sampai mana?
+- Itu saja, Sersan.
+	Sersan Logistik Bima: Baik. Tiga ratus satu anak panah... eh, tunggu, tadi aku sudah menghitung peti kulit yang kiri belum, ya?
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Sersan Logistik Bima: Aku baru saja mencoret dua regu cadangan untuk jaga bergilir di palang besi jalan tikus timur. Jadwal masuk gerobak ternak dan kayu memang melambat karena surat jalannya dicek satu per satu, tapi jalur gelap luar tembok akhirnya tertutup rapat di Peta Patroli.
+elif GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Sersan Logistik Bima: Laporan jejak serbuk lumut lumen dari peti bertanda sudah kutempel di samping Peta Patroli. Karena alurnya langsung mengarah ke gudang transit nota bayangan Bendahara Dananjaya, kami bisa menyusun pengawasan terarah tanpa perlu memblokir seluruh kandang dan gerobak warga Desa Ternak.
+if GameState.get_flag("bm_nota_bratasena_buka", false)
+	Sersan Logistik Bima: Peti kristal gelap hasil sitaan Kapten Bratasena sekarang masuk daftar barang bukti terkunci di ruang belakang dengan gembok rangkap dua. Imbasnya, jatah kas belanja perlengkapan cadangan dari Dewan sempat dipotong sementara karena pinjaman Serikat dibekukan, jadi aku harus menambal tali tameng lama sampai kas normal lagi.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Sersan Logistik Bima: Reformasi wajib militer sukarela dan audit barak dari Pangeran Cakra bikin buku inventaris kami dibongkar habis supaya tidak ada selisih jatah lagi. Di masa peralihan ini jumlah prajurit piket Sendaru memang sedikit lebih tipis, jadi aku sedang mencocokkan daftar ransum gabungan dengan sukarelawan Balai Pemburu.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Sersan Logistik Bima: Pengiriman penuh baja, panah, dan ransum ke Benteng Sendaru membuat gudang perbatasan penuh dalam sepekan, dan Panglima Gandewa puas dengan kecepatannya. Cuma di markas sini aku harus memutar otak membagi sisa jatah untuk regu gerbang, karena desa-desa pemasok sudah menjerit kehabisan cadangan.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Sersan Logistik Bima: Ketua Baskara tetap memilih jalur koperasi lima desa untuk Balai Tapak Senja, jadi buku inventaris Garnisun tidak perlu menanggung pos senjata tambahan. Kami tetap berbagi lembar catatan Peta Patroli setiap sore dengan Lintang dan Tantri, walau aku melihat sendiri persediaan baja bengkel mereka sedang ketat.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Sersan Logistik Bima: Setelah Piagam Garnisun diteken, aku menambahkan dua kolom baru di buku logistik untuk jatah peti baja, anak panah, dan barak bersama Balai Tapak Senja. Jadwal rotasi pos perbatasan di Peta Patroli kini jauh lebih rapat, meski aku ikut mencatat antrean surat permintaan kawal dari desa-desa jauh makin panjang.
+=> more

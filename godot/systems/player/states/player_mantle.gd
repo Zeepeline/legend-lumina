@@ -28,11 +28,16 @@ func enter(msg: Dictionary) -> void:
 	p.hurtbox.set_invulnerable(true)
 	_base_water_y = p._pixel_rig.get_swim_water_y() if (p._pixel_rig != null and is_instance_valid(p._pixel_rig)) else 61.0
 	p.set_water_visuals(true, _base_water_y, false)
-	p.play_directional_anim("climb_bank", true)
+	if p.get_pixel_rig() != null and p.get_pixel_rig().get_v2_visual() != null:
+		p.get_pixel_rig().playback_speed = 0.0
+		p.get_pixel_rig().face_vec(_climb_dir)
+		p.get_pixel_rig().restart("jelajah_tepi")
+	else:
+		p.play_directional_anim("climb_bank", true)
 	if p.get_parent() != null and DisplayServer.get_name() != "headless":
 		FootstepFx.spawn_dash_burst(p.get_parent(), p.global_position + Vector2(0.0, -4.0), _climb_dir, &"water")
 	if AudioService.ref != null:
-		AudioService.ref.play_footstep(&"water", true)
+		AudioService.ref.play_sfx_id(&"mantle_climb", &"SFX", -5.0)
 
 
 func exit() -> void:
@@ -40,6 +45,8 @@ func exit() -> void:
 	if p == null:
 		return
 	p.set_water_rig_lift(0.0)
+	if p.get_pixel_rig() != null:
+		p.get_pixel_rig().playback_speed = 1.0
 	if p.invuln_timer <= 0.0 and p.hurtbox != null:
 		p.hurtbox.set_invulnerable(false)
 	if not _finished_climb and p.state_machine != null:
@@ -54,6 +61,8 @@ func physics_update(delta: float) -> void:
 	_elapsed += delta
 	var u: float = clampf(_elapsed / MANTLE_DURATION, 0.0, 1.0)
 
+	if p.get_pixel_rig() != null and p.get_pixel_rig().get_v2_visual() != null:
+		p.get_pixel_rig().get_v2_visual().seek_activity(int(u * 44.0))
 	var move_u: float = 0.0
 	var lift_y: float = 0.0
 	if u < 0.25:
@@ -87,3 +96,4 @@ func physics_update(delta: float) -> void:
 			finished.emit(&"Move", {})
 		else:
 			finished.emit(&"Idle", {})
+			p.activities.land_on_bank(p)

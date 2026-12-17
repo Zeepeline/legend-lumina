@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://systems/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://core/state_machine/state_machine.gd" id="2_fsm"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://systems/combat/hitbox.gd" id="12_hitbox"]
 [ext_resource type="Script" path="res://systems/player/states/player_swim.gd" id="13_swim"]
 [ext_resource type="Script" path="res://systems/player/states/player_mantle.gd" id="14_mantle"]
+[ext_resource type="Script" path="res://systems/player/states/player_chop.gd" id="15_chop"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_foot"]
 size = Vector2(12, 6)
@@ -169,6 +170,8 @@ shape = SubResource("RectangleShape2D_foot")
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(0, -14)
+process_callback = 0
+ignore_rotation = true
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
 
@@ -232,3 +235,6 @@ script = ExtResource("13_swim")
 
 [node name="Mantle" type="Node" parent="StateMachine"]
 script = ExtResource("14_mantle")
+
+[node name="Chop" type="Node" parent="StateMachine"]
+script = ExtResource("15_chop")

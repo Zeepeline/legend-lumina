@@ -1,0 +1,14 @@
+{
+  "name": "Boneka Ranting",
+  "source": "boneka_ranting.aseprite",
+  "game_texture": "godot/assets/art/monsters/boneka_ranting.png",
+  "sheet_size": [128, 1200],
+  "cell_size": [32, 40],
+  "directions": ["selatan", "barat daya", "barat", "barat laut", "utara"],
+  "mirrored_directions": ["timur laut", "timur", "tenggara"],
+  "rows_per_direction": ["diam", "jalan", "ancang-ancang", "serang", "terluka", "siaga"],
+  "visible_poses": 110,
+  "palette": ["#35443d", "#695944", "#967650", "#bb9763", "#d7b979", "#4d7054", "#79a06a", "#aac37c", "#223431"],
+  "alpha": "0 or 255",
+  "sha256_png": "80261f0efa7a5cc0f1d4e5a0a65005f890d1cbe35eba2db718a885ac32578667"
+}

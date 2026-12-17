@@ -54,7 +54,7 @@ func _test_canon_and_lore_integrity() -> void:
 		"res://maps/swamp.tscn", "res://maps/snow.tscn", "res://maps/road.tscn",
 		"res://maps/kgate.tscn", "res://maps/kpasar.tscn", "res://maps/kpermukiman.tscn",
 		"res://maps/kakademi.tscn", "res://maps/kbawah.tscn",
-		"res://maps/interiors/temple.tscn", "res://maps/interiors/arsip.tscn",
+		"res://maps/interiors/temple.tscn", "res://maps/interiors/inn.tscn", "res://maps/interiors/arsip.tscn",
 	]
 	for mp: String in map_paths:
 		var ps: PackedScene = ResourceLoader.load(mp) as PackedScene
@@ -70,6 +70,8 @@ func _test_canon_and_lore_integrity() -> void:
 						map_npc_keys[key] = true
 		inst.free()
 
+	# Penduduk Desa tidak ada di scene peta: StoryManager memunculkannya (diuji di test_village_week).
+	map_npc_keys["npc_lumberjack_name"] = true
 	for st: Dictionary in StoryDatabase.STAGES:
 		var nkey: String = str(st.get("target_npc_key", ""))
 		if not nkey.is_empty():
@@ -86,8 +88,6 @@ func _test_canon_and_lore_integrity() -> void:
 
 	# Verifikasi batas koordinat lokal StoryManager berada di dalam dimensi masing-masing peta
 	var v_size: Vector2 = Vector2(WorldLayout.get_rect(&"village").size)
-	for wp: Vector2 in StoryManager.VILLAGE_WOOD_SPOTS:
-		_assert(Rect2(Vector2.ZERO, v_size).has_point(wp), "Wood spot %s inside village bounds" % wp)
 	_assert(Rect2(Vector2.ZERO, v_size).has_point(StoryManager.VILLAGE_REST_POS), "Rest spot inside village bounds")
 	_assert(Rect2(Vector2.ZERO, v_size).has_point(StoryManager.VILLAGE_MILA_GRAVE_POS), "Mila grave spot inside village bounds")
 	var f_size: Vector2 = Vector2(WorldLayout.get_rect(&"forest").size)
@@ -95,7 +95,7 @@ func _test_canon_and_lore_integrity() -> void:
 		_assert(Rect2(Vector2.ZERO, f_size).has_point(fp), "Forest track spot %s inside forest bounds" % fp)
 	var dw_size: Vector2 = Vector2(WorldLayout.get_rect(&"deepwood").size)
 	_assert(Rect2(Vector2.ZERO, dw_size).has_point(StoryManager.DEEPWOOD_CONTRACT_POS), "Deepwood contract spot inside deepwood bounds")
-	var sn_size: Vector2 = Vector2(WorldLayout.get_rect(&"snow").size)
+	var sn_size: Vector2 = Vector2((WorldLayout.LEGACY_REGIONS[&"snow"]["rect"] as Rect2i).size)
 	_assert(Rect2(Vector2.ZERO, sn_size).has_point(StoryManager.SNOW_RELIEF_POS), "Snow relief spot inside snow bounds")
 
 	_sections += 1
@@ -133,13 +133,14 @@ func _test_geography_signs_and_localization() -> void:
 func _test_npc_reactivity_and_badges() -> void:
 	# Uji badge [Misi] di seluruh tahapan cerita
 	_assert(StoryDatabase.is_stage_npc_objective("npc_teguh_name", 0, {}), "Pak Teguh objective at stage 0")
-	_assert(StoryDatabase.is_stage_npc_objective("npc_elder_name", 3, {}), "Tetua Bram objective at stage 3")
-	_assert(StoryDatabase.is_stage_npc_objective("npc_elder_name", 4, {}), "Tetua Bram objective at stage 4")
+	_assert(StoryDatabase.is_stage_npc_objective("npc_inn_name", 3, {}), "Bu Rina objective at stage 3 before eating")
+	_assert(StoryDatabase.is_stage_npc_objective("npc_inn_name", 3, {"ch1a_ate_food": true}), "Bu Rina stays the objective at stage 3 after eating")
+	_assert(StoryDatabase.is_stage_npc_objective("npc_lumberjack_name", 4, {}), "Penduduk Desa objective at stage 4")
+	_assert(StoryDatabase.is_stage_npc_objective("npc_elder_name", 4, {"ch1a_wood_home": true}), "Tetua Bram objective once the wood is home")
 	_assert(not StoryDatabase.is_stage_npc_objective("npc_elder_name", 5, {}), "Tetua Bram not objective at stage 5")
-	_assert(StoryDatabase.is_stage_npc_objective("npc_guard_name", 5, {"ch1a_day": 2, "ch1a_patrol_state": 0}), "Penjaga Desa objective on Bab 1A Day 2 before patrol")
-	_assert(not StoryDatabase.is_stage_npc_objective("npc_guard_name", 5, {"ch1a_day": 2, "ch1a_patrol_state": 1}), "Penjaga Desa clears badge once patrol starts")
-	_assert(StoryDatabase.is_stage_npc_objective("npc_elder_name", 6, {"ch1a_day": 3, "ch1a_day3_bram_done": false}), "Tetua Bram objective on Bab 1A Day 3 morning")
-	_assert(not StoryDatabase.is_stage_npc_objective("npc_elder_name", 6, {"ch1a_day": 3, "ch1a_day3_bram_done": true}), "Tetua Bram clears Day 3 badge after welcome")
+	_assert(StoryDatabase.is_stage_npc_objective("npc_farmer_name", 5, {"ch1a_day": 2}), "Pak Darto objective on Bab 1A Day 2")
+	_assert(StoryDatabase.is_stage_npc_objective("npc_lumberjack_name", 6, {"ch1a_day": 3}), "Penduduk Desa objective on Bab 1A Day 3 morning")
+	_assert(not StoryDatabase.is_stage_npc_objective("npc_lumberjack_name", 6, {"ch1a_day": 3, "ch1a_task": 2}), "Penduduk Desa clears badge once the work is done")
 	_assert(StoryDatabase.is_stage_npc_objective("npc_hunter_name", 9, {}), "Pemburu Raka objective at stage 9")
 	_assert(not StoryDatabase.is_stage_npc_objective("npc_hunter_name", 9, {"ch1d_raka_met": true}), "Pemburu Raka clears badge after met")
 	_assert(StoryDatabase.is_stage_npc_objective("npc_elder_name", 11, {}), "Tetua Bram objective at stage 11")
@@ -163,9 +164,9 @@ func _test_npc_reactivity_and_badges() -> void:
 	_assert(not bram_s9.is_empty() and str((bram_s9["lines"] as Array)[0]).contains("Jangan nekat"), "Tetua Bram hesitates/warns newcomer at start of Bab 1D (stage 9)")
 
 	var st_d2_patrol: Dictionary = StoryDatabase.get_stage_for(5, {"ch1a_day": 2, "ch1a_patrol_state": 0})
-	_assert(str(st_d2_patrol.get("stage_title", "")).contains("Hari 2"), "get_stage_for(5) reports Hari 2 Penjaga Desa objective")
+	_assert(str(st_d2_patrol.get("stage_title", "")).contains("Hari 2"), "get_stage_for(5) reports Hari 2")
 	var st_d3_bram: Dictionary = StoryDatabase.get_stage_for(6, {"ch1a_day": 3, "ch1a_day3_bram_done": false})
-	_assert(str(st_d3_bram.get("stage_title", "")).contains("Hari 3"), "get_stage_for(6) reports Hari 3 Tetua Bram objective")
+	_assert(str(st_d3_bram.get("stage_title", "")).contains("Hari 3"), "get_stage_for(6) reports Hari 3")
 
 	var lina_pre: Dictionary = StoryDatabase.get_npc_story_override("npc_lina_name", 5, {"ch1a_day": 1}, "Nadia")
 	var lina_raid: Dictionary = StoryDatabase.get_npc_story_override("npc_lina_name", 9, {}, "Nadia")
@@ -209,12 +210,12 @@ func _test_ui_story_integration() -> void:
 	var hud: HudOverlay = hud_ps.instantiate() as HudOverlay
 	root.add_child(hud)
 	_assert(hud.quest_title_label.text.contains("Bab 1D"), "HUD QuestCard displays active chapter title at stage 10")
-	_assert(hud.quest_desc_label.text.contains("Kapten Pemburu Budak"), "HUD QuestCard displays immediate story objective")
+	_assert(hud.quest_desc_label.text.contains("Kapten Bandit"), "HUD QuestCard displays immediate story objective")
 	var wf_10: Dictionary = hud.compute_quest_wayfinder_for(Vector2(3512.0, 3428.0))
 	_assert(str(wf_10.get("label", "")) == "Hutan Dalam", "HUD story wayfinder points from village to Hutan Dalam at stage 10")
 	gs.set_story_stage(4)
 	var wf_4: Dictionary = hud.compute_quest_wayfinder_for(Vector2(3512.0, 3428.0))
-	_assert(wf_4.is_empty(), "HUD story wayfinder stays local when player already in target region (stage 4 village)")
+	_assert(str(wf_4.get("label", "")) == "Hutan Lumina", "HUD story wayfinder points from village to the forest logging job at stage 4")
 	# Verifikasi gerbang quest Kapten Bandit: tersembunyi di Bab 1A (stage 4), terbuka di sandbox (0) & Bab 1D (9)
 	_assert(not QuestDatabase.is_quest_unlocked_for_story(&"q_forest_bandits", 4), "q_forest_bandits locked during Bab 1A (stage 4)")
 	_assert(not QuestDatabase.is_quest_unlocked_for_story(&"sq_bandit_hutan", 4), "sq_bandit_hutan locked during Bab 1A (stage 4)")
@@ -400,26 +401,30 @@ func _test_end_to_end_story_playthrough() -> void:
 	_assert(gs.story_stage == 3, "E2E Anti-soft-lock _process triggers village arrival and advances to stage 3")
 
 	# --- BAB 1A (Stage 3 -> 4 -> 5 -> 6) ---
-	_assert(sm.try_handle_npc_interaction("npc_elder_name", null), "E2E Tetua Bram handles stage 3 intro")
+	_assert(sm.try_handle_npc_interaction("npc_elder_name", null), "E2E Tetua Bram asks player to eat first")
 	await process_frame
 	await process_frame
-	_assert(gs.story_stage == 4, "E2E Tetua Bram intro advances to stage 4")
+	_assert(gs.story_stage == 3, "E2E Stage stays 3 until player eats")
+	_assert(sm.try_handle_npc_interaction("npc_inn_name", null), "E2E Bu Rina serves food at stage 3")
+	for _i: int in 4:
+		await process_frame
+	_assert(bool(gs.flags.get("ch1a_ate_food", false)), "E2E Player ate at the inn")
+	_assert(gs.story_stage == 4, "E2E Offering to help Bu Rina advances to stage 4")
 
-	# Verifikasi BUG FIX koordinat global + highlight & panah kompas kayu bakar Bab 1A!
 	var v_rect: Rect2 = Rect2(WorldLayout.get_rect(&"village"))
 	_assert(sm._house_highlight_node == null, "E2E House highlight cleaned up cleanly after Bram intro cutscene")
-	_assert(sm._has_waypoint and v_rect.has_point(sm._waypoint_pos), "E2E Golden compass points to firewood inside village at stage 4")
-	_assert(sm._wood_nodes.size() == 3, "E2E 3 firewood bundles spawned")
-	for wn: Area2D in sm._wood_nodes:
-		_assert(v_rect.has_point(wn.global_position), "E2E Firewood %s inside global village rect (%s)" % [wn.name, wn.global_position])
-		_assert(wn.get_node_or_null("GroundGlow") != null and wn.get_node_or_null("Beacon") != null, "E2E Firewood %s has ground glow & beacon" % wn.name)
-
-	var wood_copy: Array[Area2D] = sm._wood_nodes.duplicate()
-	for wn: Area2D in wood_copy:
-		(wn as Interactable).interact(sc.get_current_player())
-	_assert(int(gs.flags.get("ch1a_wood_count", 0)) == 3, "E2E Collected 3/3 firewood")
-	_assert(sm._wood_nodes.is_empty() and sm._has_waypoint and v_rect.has_point(sm._waypoint_pos), "E2E Compass redirects back to Tetua Bram after 3/3 firewood")
-
+	_assert(sm._has_waypoint, "E2E Golden compass active at stage 4")
+	_assert(sm.try_handle_npc_interaction("npc_lumberjack_name", null), "E2E Penduduk Desa explains logging")
+	await process_frame
+	await process_frame
+	_assert(gs.owned_weapons.has(&"wood_axe") and bool(gs.flags.get("ch1a_logger_met", false)), "E2E Logger lends the wood axe")
+	gs.add_item(&"wood", 3)
+	sm._logging.deposit()
+	for _i: int in 12:
+		await process_frame
+	await process_frame
+	_assert(bool(gs.flags.get("ch1a_wood_cart_done", false)), "E2E Log cart full 3/3")
+	_assert(bool(gs.flags.get("ch1a_wood_home", false)), "E2E Wood cart reaches the inn")
 	_assert(sm.try_handle_npc_interaction("npc_elder_name", null), "E2E Tetua Bram handles wood check at stage 4")
 	await process_frame
 	await process_frame
@@ -444,56 +449,22 @@ func _test_end_to_end_story_playthrough() -> void:
 	await process_frame
 	_assert(gs.story_stage == 5 and int(gs.flags.get("ch1a_day", 0)) == 2 and gs.world_day == day_before_n1 + 1, "E2E Night 1 is CALM (no raid!): advances to Day 2 morning")
 
-	# --- BAB 1A HARI 2: Penjaga Desa -> Boneka Latihan -> 2 Jejak Asing + Debrief Raka -> Mila #2 (Pita Merah) -> Tidur Malam Hari 2 TENANG ---
-	_assert(sm.try_handle_npc_interaction("npc_guard_name", null), "E2E Penjaga Desa handles Day 2 patrol briefing")
+	# --- BAB 1A HARI 2-7 dimainkan utuh di test_village_week; di sini langsung ke hari bebas setelah berburu ---
+	gs.flags["ch1a_day"] = VillageWeekDatabase.FREE_DAY
+	gs.flags["ch1a_task"] = VillageWeekDatabase.Task.NIGHT
+	gs.flags["ch1a_mila_meetings"] = 3
+	gs.flags["ch1a_hunt_state"] = 2
+	gs.set_story_stage(6)
+	sm._week.resume()
 	await process_frame
 	await process_frame
-	_assert(int(gs.flags.get("ch1a_patrol_state", 0)) == 1 and sm._practice_node != null and v_rect.has_point(sm._practice_node.global_position), "E2E Practice dummy spawned inside village on Day 2")
-	(sm._practice_node as Interactable).interact(sc.get_current_player())
-	await process_frame
-	await process_frame
-	_assert(bool(gs.flags.get("ch1a_practice_done", false)) and sm._patrol_nodes.size() == 2, "E2E Practice drill spawns 2 southern border patrol clues")
-	var patrol_copy: Array[Area2D] = sm._patrol_nodes.duplicate()
-	var gold_before_patrol: int = gs.gold
-	for pn: Area2D in patrol_copy:
-		_assert(v_rect.has_point(pn.global_position), "E2E Patrol clue %s inside village rect" % pn.name)
-		(pn as Interactable).interact(sc.get_current_player())
-		await process_frame
-	await process_frame
-	await process_frame
-	_assert(int(gs.flags.get("ch1a_patrol_state", 0)) == 2 and gs.gold == gold_before_patrol + 15, "E2E Both patrol clues complete Raka debrief & pay +15G")
-	_assert(sm._mila_node != null, "E2E Mila #2 spawned after Day 2 patrol debrief")
-	var mila2_ia: Interactable = sm._mila_node.get_node_or_null("Interactable") as Interactable if sm._mila_node != null else null
-	if mila2_ia != null:
-		mila2_ia.interact(sc.get_current_player())
-	await process_frame
-	await process_frame
-	_assert(int(gs.flags.get("ch1a_mila_meetings", 0)) == 2 and sm._rest_node != null, "E2E Mila #2 red-ribbon talk completes & spawns Day 2 calm rest spot")
-	var day_before_n2: int = gs.world_day
-	if sm._rest_node != null:
-		(sm._rest_node as Interactable).interact(sc.get_current_player())
-	await process_frame
-	await process_frame
-	_assert(gs.story_stage == 6 and int(gs.flags.get("ch1a_day", 0)) == 3 and gs.world_day == day_before_n2 + 1, "E2E Night 2 is CALM (no raid!): advances to Day 3 morning (stage 6)")
-
-	# --- BAB 1A HARI 3: Tetua Bram menerima sebagai tetangga -> Mila #3 -> Malam Hari 3 Badai (Bab 1B) ---
-	_assert(sm.try_handle_npc_interaction("npc_elder_name", null), "E2E Tetua Bram handles Day 3 acceptance welcome")
-	await process_frame
-	await process_frame
-	_assert(bool(gs.flags.get("ch1a_day3_bram_done", false)) and sm._mila_node != null, "E2E Day 3 Bram welcome sets flag & spawns Mila #3")
-	var mila3_ia: Interactable = sm._mila_node.get_node_or_null("Interactable") as Interactable if sm._mila_node != null else null
-	if mila3_ia != null:
-		mila3_ia.interact(sc.get_current_player())
-	await process_frame
-	await process_frame
-	_assert(int(gs.flags.get("ch1a_mila_meetings", 0)) == 3 and sm._rest_node != null and v_rect.has_point(sm._rest_node.global_position), "E2E Mila #3 completes & spawns Day 3 rest spot")
-	_assert(sm._house_highlight_node == null and sm._has_waypoint and sm._waypoint_pos.distance_to(sm._rest_node.global_position) < 4.0, "E2E Compass points to Day 3 rest spot & house highlight cleared")
+	_assert(sm._rest_node != null and v_rect.has_point(sm._rest_node.global_position), "E2E Free day rest spot spawned inside village")
 
 	# --- BAB 1B (Stage 6 -> 7 -> 8) ---
 	(sm._rest_node as Interactable).interact(sc.get_current_player())
 	await process_frame
 	await process_frame
-	_assert(gs.story_stage == 7 and gs.world_hour >= 22.49 and gs.world_hour < 23.0, "E2E Storm raid triggers on Night 3 (stage 7, ~22:30)")
+	_assert(gs.story_stage == 7 and gs.world_hour >= 22.49 and gs.world_hour < 23.0, "E2E Storm raid triggers after the hunt (stage 7, ~22:30)")
 	_assert(not sm._has_waypoint, "E2E Waypoint cleared cleanly when storm raid begins")
 
 	EventsBus.ref.enemy_defeated.emit(&"slaver", 25, 10)

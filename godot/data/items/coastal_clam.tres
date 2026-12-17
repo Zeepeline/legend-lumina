@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"coastal_clam"
+name_key = "item_coastal_clam_name"
+description_key = "item_coastal_clam_desc"
+category = "consumable"
+heal_amount = 20
+mp_amount = 10
+price = 26
+sell_price = 12

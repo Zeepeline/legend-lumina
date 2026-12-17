@@ -1,0 +1,71 @@
+~ start
+if GameState.story_stage >= 18
+	Ratu Wali Nirmala: Kamu yang datang dari Desa Lumina, dan... kepingan kuningan di sakumu itu kunci milik Selene, bukan? Duduklah. Berarti kamu sudah membaca tiga gulungan di Arsip Akademi, dan waktu yang kubeli lewat Sumpah Sunyi makin menipis.
+else
+	Ratu Wali Nirmala: Kamu yang datang dari Desa Lumina, ya? Duduk saja, tidak usah sekaku prajurit baru. Laporan dari selatan selalu sampai ke mejaku sebulan terlambat, dan biasanya sudah terlalu rapi untuk dipercaya.
+- Mengapa Istana diam soal kristal yang meredup?
+	Ratu Wali Nirmala: Kalau besok pagi aku umumkan ke seluruh alun-alun bahwa pendar di bawah tanah kita mulai melemah, menurutmu apa yang terjadi sebelum matahari terbenam?
+	Ratu Wali Nirmala: Saudagar menimbun gandum, lima desa saling menutup jalan, dan warga Kota Bawah yang paling dulu kelaparan. Aku dan Rektor Seno tidak diam karena takut; kadang sunyi adalah satu-satunya cara membeli waktu.
+	=> more
+- Bagaimana kabar Desa Lumina dan lima desa lain?
+	Ratu Wali Nirmala: Aku tahu desa-desa lain, terutama lumbung Bu Prapti di Desa Pertanian dan peternak Juragan Mahesa di Desa Ternak, iri karena Desa Lumina kubebaskan dari wajib militer. Itu bukan pilih kasih; Pohon Induk tidak boleh terusik.
+	Ratu Wali Nirmala: Tetua Bram memilih jalan yang berbeda dariku, tapi kami menjaga akar yang sama. Sampaikan juga pada Wakil Dewan Widya di Kota Lumina, aku mendengar keluhan soal pajak, meski belum semua bisa kulonggarkan hari ini.
+	=> more
+- Bagaimana hubungan Istana dengan Garnisun dan Benua Timur?
+	Ratu Wali Nirmala: Panglima Gandewa ingin menarik setiap pedang ke perbatasan; kutempatkan Kapten Bratasena di Gerbang Kota agar suara prajurit tidak hanya satu arah.
+	Ratu Wali Nirmala: Sementara itu, utusan dari Benua Timur, Duta Soraya, terus mengetuk pintu Bendahara Dananjaya demi serpihan cahaya kita. Cakra marah melihatku menimbang pelan, tapi takhta bukan tempat untuk keputusan yang tergesa.
+	=> more
+- Tentang Kepingan Lencana Kuningan Selene dan rantai kristal timur... [if GameState.story_stage >= 18 /]
+	Ratu Wali Nirmala: Enam belas tahun silam, surat peringatan terakhir Selene tiba di meja ini tepat sebelum langit barat berpendar biru keemasan. Ia menitipkan pesan agar warga kecil tidak diadu domba oleh ketakutan, sembari menyusuri jejak meredupnya cahaya ke arah timur.
+	Ratu Wali Nirmala: Lencana itu bukan pertanda langit memilih satu penyelamat, anak Desa Lumina, melainkan pengingat bahwa Sumpah Sunyi tidak bisa selamanya menggantikan tindakan nyata. Jika kamu, Cakra, dan Kinanti membawa bukti utuh dari lapangan, aku akan mendengarkan tanpa menyela.
+	=> more
+- Bagaimana pandangan Yang Mulia soal akibat keputusan kita di seluruh benua? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Terima kasih atas waktunya, Yang Mulia.
+	Ratu Wali Nirmala: Berjalanlah dengan mata terbuka, anak Desa Lumina. Jika kamu menemukan sesuatu di lapangan yang tak pernah tertulis di laporan resmi, pintu pelataran ini terbuka untukmu.
+	=> END
+
+~ more
+Ratu Wali Nirmala: Masih ada kabar lapangan yang ingin kamu tanyakan?
+- Bagaimana pandangan Yang Mulia soal akibat keputusan kita di seluruh benua? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Mengapa Istana diam soal kristal yang meredup?
+	Ratu Wali Nirmala: Kalau besok pagi aku umumkan ke seluruh alun-alun bahwa pendar di bawah tanah kita mulai melemah, menurutmu apa yang terjadi sebelum matahari terbenam?
+	Ratu Wali Nirmala: Saudagar menimbun gandum, lima desa saling menutup jalan, dan warga Kota Bawah yang paling dulu kelaparan. Aku dan Rektor Seno tidak diam karena takut; kadang sunyi adalah satu-satunya cara membeli waktu.
+	=> more
+- Bagaimana kabar Desa Lumina dan lima desa lain?
+	Ratu Wali Nirmala: Aku tahu desa-desa lain, terutama lumbung Bu Prapti di Desa Pertanian dan peternak Juragan Mahesa di Desa Ternak, iri karena Desa Lumina kubebaskan dari wajib militer. Itu bukan pilih kasih; Pohon Induk tidak boleh terusik.
+	Ratu Wali Nirmala: Tetua Bram memilih jalan yang berbeda dariku, tapi kami menjaga akar yang sama. Sampaikan juga pada Wakil Dewan Widya di Kota Lumina, aku mendengar keluhan soal pajak, meski belum semua bisa kulonggarkan hari ini.
+	=> more
+- Bagaimana hubungan Istana dengan Garnisun dan Benua Timur?
+	Ratu Wali Nirmala: Panglima Gandewa ingin menarik setiap pedang ke perbatasan; kutempatkan Kapten Bratasena di Gerbang Kota agar suara prajurit tidak hanya satu arah.
+	Ratu Wali Nirmala: Sementara itu, utusan dari Benua Timur, Duta Soraya, terus mengetuk pintu Bendahara Dananjaya demi serpihan cahaya kita. Cakra marah melihatku menimbang pelan, tapi takhta bukan tempat untuk keputusan yang tergesa.
+	=> more
+- Tentang Kepingan Lencana Kuningan Selene dan rantai kristal timur... [if GameState.story_stage >= 18 /]
+	Ratu Wali Nirmala: Enam belas tahun silam, surat peringatan terakhir Selene tiba di meja ini tepat sebelum langit barat berpendar biru keemasan. Ia menitipkan pesan agar warga kecil tidak diadu domba oleh ketakutan, sembari menyusuri jejak meredupnya cahaya ke arah timur.
+	Ratu Wali Nirmala: Lencana itu bukan pertanda langit memilih satu penyelamat, anak Desa Lumina, melainkan pengingat bahwa Sumpah Sunyi tidak bisa selamanya menggantikan tindakan nyata. Jika kamu, Cakra, dan Kinanti membawa bukti utuh dari lapangan, aku akan mendengarkan tanpa menyela.
+	=> more
+- Terima kasih atas waktunya, Yang Mulia.
+	Ratu Wali Nirmala: Berjalanlah dengan mata terbuka, anak Desa Lumina. Jika kamu menemukan sesuatu di lapangan yang tak pernah tertulis di laporan resmi, pintu pelataran ini terbuka untukmu.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Ratu Wali Nirmala: Penghentian keras atas panen liar dan muatan dermaga selatan membuat Duta Soraya menahan sebagian berkas Benua Timur di ruang runding, dan Bendahara Dananjaya langsung menggerutu soal menyusutnya cukai pelabuhan. Namun mendengar tanah Desa Rempah berhenti meredup membuktikan bahwa menjaga akar sendiri kadang harus dibayar dengan meja perundingan yang dingin.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Ratu Wali Nirmala: Tiga jilid manifes dan catatan sepuluh tahun mercusuar Benua Timur akhirnya diletakkan di meja Akademi dan Istana, memberi kita angka pembanding yang selama ini hilang. Aku tahu harga yang ditanggung kebun Nimas tidak ringan karena dua peti tetap berlayar; itulah beratnya memilih pengetahuan saat waktu kian sempit.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Ratu Wali Nirmala: Wakil Dewan Widya menjaga gaji gerbang dan subsidi gandum tetap berjalan tanpa memicu guncangan pasar, dan aku menghargai dinginnya kepalanya. Tetapi membiarkan satu peti bercap kuningan melintas tanpa diperiksa tetap meninggalkan retakan kepercayaan antara gerbang dan meja Dewan yang kelak harus kujahit sendiri.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Ratu Wali Nirmala: Penyitaan peti gelap oleh Kapten Bratasena langsung membuat Serikat membekukan pinjaman darurat Kota Lumina dan memaksa Dewan memeras setiap pos anggaran. Sulit di neraca, memang, namun melihat seorang kapten gerbang berani menegakkan batas di hadapan kekuasaan dagang membuatku yakin penempatannya di sana tidak keliru.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Ratu Wali Nirmala: Aku sudah menegur Cakra keras-keras di ruang sidang saat kepanikan dua hari melanda Pasar Raya akibat publikasi terbuka buku data itu. Namun sekarang, setelah debu mereda, aku harus mengakui satu hal: Sumpah Sunyi memang sudah mencapai batas usianya, dan warga jauh lebih tabah daripada perkiraanku bila diberi fakta yang utuh.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Ratu Wali Nirmala: Protokol riset terkendali menjaga pasar tetap teduh dan memungkinkan kubuka rak terdalam Istana bagi Rektor Seno serta Duta Soraya tanpa gaduh. Hanya saja, laporan dari Kota Bawah mengingatkan bahwa ketenangan yang dibangun di atas pintu tertutup selalu menyisakan kecurigaan yang sewaktu-waktu bisa meletup.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Ratu Wali Nirmala: Usulan Cakra membatalkan wajib militer paksa dan mengaudit barak Benteng Sendaru membuat Panglima Gandewa berjalan keluar dari ruang rapat dengan rahang mengeras. Kesiapan perbatasan memang menipis selama masa peralihan sukarelawan, tetapi melihat desa-desa kembali menaruh percaya pada mahkota adalah benteng yang tak kalah penting daripada batu dan baja.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Ratu Wali Nirmala: Keputusan membagi panduan perawatan lentera Pendeta Elian langsung kepada perajin lima desa meredam ketegangan lama antara kota dan desa pinggiran. Namun aku memahami kecemasan Uskup Vaelen dan Rektor Seno; bila serpihan cadangan tersebar tanpa catatan tunggal, satu celah penjarah liar bisa mengganggu keamanan seluruh jalur benua.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Ratu Wali Nirmala: Pemusatan stok serpihan di bawah Katedral Cahaya dan Akademi memberi ketertiban yang selama ini kucari: lentera kota menyala stabil dan laporan pencurian serpihan merosot tajam. Hanya saja, laporan Cakra mengingatkan bahwa ketergantungan lima desa pada kuota kiriman kota tidak boleh dibiarkan menumbuhkan bara kekecewaan baru.
+=> more

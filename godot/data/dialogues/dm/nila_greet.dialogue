@@ -1,23 +1,61 @@
 ~ start
-Penjaga Nila: Brrr... Kamu tidak kedinginan? Pakaianmu tipis sekali.
-- Bagaimana puncaknya?
-	Penjaga Nila: Angin Puncak Beku menggigit tulang.
+if GameState.story_stage >= 15
+	Penjaga Nila: Angin Puncak Beku jauh lebih bersahabat sejak kita berhasil menenangkan Naga Es Kryos. Rasanya lega akhirnya bisa menarik napas tanpa merasa jari-jariku membeku di gagang tombak.
+elif GameState.story_stage >= 14
+	Penjaga Nila: Brrr... akhirnya ada yang sanggup mendaki sampai pos ini! Jangan berdiri terlalu dekat tepi lereng, getaran dari bawah gunung bikin Naga Es Kryos gelisah lagi sejak semalam.
+else
+	Penjaga Nila: Brrr... Kamu tidak kedinginan? Pakaianmu tipis sekali buat udara setinggi ini.
+- Bagaimana kondisi jalur menuju Puncak Beku?
+	Penjaga Nila: Angin Puncak Beku bukan cuma menggigit tulang, tapi juga cepat sekali menghapus jejak kaki. Jembatan kayu di lereng bawah sering tertutup lapisan es tipis, jadi pastikan pijakanmu mantap dan bawa bekal hangat sebelum naik lebih tinggi.
 	=> more
-- Ada yang berbahaya?
-	Penjaga Nila: Jangan dekati puncak sebelum kamu cukup kuat menghadapi Naga Es Kryos. Aku serius.
+- Mengapa Naga Es Kryos bisa terbangun?
+	if GameState.story_stage >= 15
+		Penjaga Nila: Kryos bukan monster jahat yang haus darah. Ia penjaga kuno yang tidur sejak Perang Akar, lalu terbangun karena paku-paku kristal di tambang timur terus dicongkel sampai bumi bergetar. Syukurlah kita bisa menenangkannya tanpa harus memusnahkannya.
+	else
+		Penjaga Nila: Jangan salah mengira Kryos cuma monster liar biasa. Bertahun-tahun ia tidur tenang di puncak, sampai beberapa bulan terakhir getaran halus dari bawah tanah terus mengusiknya. Jangan dekati puncak sebelum kamu benar-benar siap bertarung bahu-membahu denganku.
 	=> more
-- Aku akan hati-hati.
-	Penjaga Nila: Janji, ya. Aku tidak mau menggali salju untuk mencarimu.
+- Tentang Relief Obor dan sosok Selene di puncak... [if GameState.story_stage >= 15 /]
+	Penjaga Nila: Begitu obor kuno itu menyala, pahatan batunya langsung jelas sekali, kan? Sosok wanita yang memegang kunci Ordo itu persis sama dengan kepingan lencana kuningan yang kamu simpan, itulah Selene.
+	Penjaga Nila: Kalau kamu ingin merangkai sisa jawabannya tanpa harus bertarung lagi, turunlah ke Danau Cermin di barat. Pendeta Elian di Kuil Penjaga Cahaya pasti bisa mencocokkan ukiran lencana itu dengan altar batu mereka.
+	=> more
+- Apakah lereng Puncak Beku ikut merasakan dampak keputusan di bawah gunung? [if GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Aku akan berhati-hati, Penjaga Nila.
+	Penjaga Nila: Janji, ya. Aku tidak mau kerja lembur menggali salju buat mencari pengelana yang membeku di tengah jalan.
 	=> END
 
 ~ more
-Penjaga Nila: Ada lagi? Cepat, jariku membeku.
-- Bagaimana puncaknya?
-	Penjaga Nila: Angin Puncak Beku menggigit tulang.
+Penjaga Nila: Ada lagi? Cepat sedikit, ujung hidungku sudah mulai mati rasa.
+- Apakah lereng Puncak Beku ikut merasakan dampak keputusan di bawah gunung? [if GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Bagaimana kondisi jalur menuju Puncak Beku?
+	Penjaga Nila: Angin Puncak Beku bukan cuma menggigit tulang, tapi juga cepat sekali menghapus jejak kaki. Jembatan kayu di lereng bawah sering tertutup lapisan es tipis, jadi pastikan pijakanmu mantap dan bawa bekal hangat sebelum naik lebih tinggi.
 	=> more
-- Ada yang berbahaya?
-	Penjaga Nila: Jangan dekati puncak sebelum kamu cukup kuat menghadapi Naga Es Kryos. Aku serius.
+- Mengapa Naga Es Kryos bisa terbangun?
+	if GameState.story_stage >= 15
+		Penjaga Nila: Kryos bukan monster jahat yang haus darah. Ia penjaga kuno yang tidur sejak Perang Akar, lalu terbangun karena paku-paku kristal di tambang timur terus dicongkel sampai bumi bergetar. Syukurlah kita bisa menenangkannya tanpa harus memusnahkannya.
+	else
+		Penjaga Nila: Jangan salah mengira Kryos cuma monster liar biasa. Bertahun-tahun ia tidur tenang di puncak, sampai beberapa bulan terakhir getaran halus dari bawah tanah terus mengusiknya. Jangan dekati puncak sebelum kamu benar-benar siap bertarung bahu-membahu denganku.
 	=> more
-- Aku akan hati-hati.
-	Penjaga Nila: Janji, ya. Aku tidak mau menggali salju untuk mencarimu.
+- Tentang Relief Obor dan sosok Selene di puncak... [if GameState.story_stage >= 15 /]
+	Penjaga Nila: Begitu obor kuno itu menyala, pahatan batunya langsung jelas sekali, kan? Sosok wanita yang memegang kunci Ordo itu persis sama dengan kepingan lencana kuningan yang kamu simpan, itulah Selene.
+	Penjaga Nila: Kalau kamu ingin merangkai sisa jawabannya tanpa harus bertarung lagi, turunlah ke Danau Cermin di barat. Pendeta Elian di Kuil Penjaga Cahaya pasti bisa mencocokkan ukiran lencana itu dengan altar batu mereka.
+	=> more
+- Aku akan berhati-hati, Penjaga Nila.
+	Penjaga Nila: Janji, ya. Aku tidak mau kerja lembur menggali salju buat mencari pengelana yang membeku di tengah jalan.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Penjaga Nila: Sejak regu Kapten Bratasena memasang palang besi di jalan tikus timur, gerobak tanpa nomor tidak lagi merayap di kaki lereng bawah saat malam. Memang kiriman bekal hangat ke posku jadi datang lebih lambat karena surat jalan diperiksa ketat dan Galih ikut menanggung denda, tapi setidaknya aku tidak perlu lagi menebak siapa yang menyelinap di balik kabut.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Penjaga Nila: Getaran halus di batu lereng jauh berkurang sejak pengurasan kristal di selatan dan Desa Rempah dihentikan, dan Kryos di atas sana tidur lebih tenang. Aku dengar makelar kota marah sampai pasokan kaca serta obat impor agak seret, tapi buat orang yang berjaga di bibir tebing es, gunung yang diam sudah jadi kabar baik.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Penjaga Nila: Kurir dari kota cerita pasar sempat heboh dua hari waktu buku data Kinanti ditempel terbuka. Buatku di pos tinggi ini, keterbukaan soal paku kristal justru menolong; sekarang Garnisun dan Balai Pemburu tidak lagi mengira laporanku soal getaran gunung cuma keluhan orang kedinginan.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Penjaga Nila: Kota di bawah memang tetap tenang tanpa beli panik karena Akademi dan Istana memilih protokol terkendali, jadi pasokan kayu bakar ke pos lereng tidak ikut kacau. Cuma rasanya agak aneh berjaga di atas puncak yang masih sesekali bergetar sementara surat resmi dari kota terus menyebut semuanya aman.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Penjaga Nila: Catatan perawatan pelita tahan beku yang kutitipkan ke Pendeta Elian sekarang ikut dipakai bengkel lima desa. Jalur kafilah dari selatan jadi jauh lebih terang tanpa menunggu jatah kota, asal tiap perajin benar-benar mengunci sisa serpihannya supaya tidak dilirik penjarah liar.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Penjaga Nila: Kiriman serpihan resmi dari Katedral dan Akademi ke pos Puncak Beku memang berjalan tertib dan pencuri serpihan di jalur utara makin sepi. Cuma setiap kali turun ke lembah, aku melihat kampung-kampung kecil makin bergantung pada jadwal kurir kota bila pelita jalan mereka redup.
+=> more

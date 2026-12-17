@@ -7,6 +7,8 @@ var _emitted: bool = false
 
 func enter(_msg: Dictionary) -> void:
 	var p: Player = actor as Player
+	HitStop.cancel()
+	p.clear_camera_impulse(true)
 	_elapsed = 0.0
 	_emitted = false
 	p.velocity = Vector2.ZERO

@@ -1,31 +1,95 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_0mho8"]
-[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_corner_l_house.png" id="2_mwmgl"]
+[ext_resource type="Script" path="res://systems/world/layered_building.gd" id="1_lb"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/corner_l_house_porch_floor.png" id="2_pf"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/corner_l_house_body.png" id="3_bd"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/corner_l_house_front_railing.png" id="4_fr"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/corner_l_house_roof.png" id="5_rf"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_0o2y2"]
-size = Vector2(114, 46)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wl"]
+size = Vector2(86, 48)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_yi3vq"]
-size = Vector2(126, 120)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wr"]
+size = Vector2(100, 62)
 
-[node name="Corner L House Flip" type="StaticBody2D"]
-collision_mask = 0
-script = ExtResource("1_0mho8")
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rl"]
+size = Vector2(20, 8)
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-texture = ExtResource("2_mwmgl")
-offset = Vector2(0, -87)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rr"]
+size = Vector2(18, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fade"]
+size = Vector2(204, 122)
+
+[node name="Corner L House Flip" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_lb")
+roof_fade_alpha = 0.32
+has_dirt_apron = false
+is_flipped_h = true
+enable_ground_polish = false
+porch_light_pos = Vector2(52, -46)
+porch_light_scale = Vector2(0.75, 0.5)
+chimney_positions = PackedVector2Array(-75, -226)
+
+[node name="PorchFloor" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+texture = ExtResource("2_pf")
+centered = false
+offset = Vector2(-108, -232)
 flip_h = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -25)
-shape = SubResource("RectangleShape2D_0o2y2")
+[node name="Body" type="StaticBody2D" parent="."]
+position = Vector2(0, -10)
+collision_mask = 0
 
-[node name="FadeArea" type="Area2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="Body"]
+texture_filter = 1
+texture = ExtResource("3_bd")
+centered = false
+offset = Vector2(-108, -222)
+flip_h = true
+
+[node name="WallLeftCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(53, -33)
+shape = SubResource("RectangleShape2D_wl")
+
+[node name="WallRightWingCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(-40, -27)
+shape = SubResource("RectangleShape2D_wr")
+
+[node name="FrontRailing" type="StaticBody2D" parent="."]
+position = Vector2(0, -16)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="FrontRailing"]
+texture_filter = 1
+texture = ExtResource("4_fr")
+centered = false
+offset = Vector2(-108, -216)
+flip_h = true
+
+[node name="FrontRailLeftCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(84, -3)
+shape = SubResource("RectangleShape2D_rl")
+
+[node name="FrontRailRightCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(17, -3)
+shape = SubResource("RectangleShape2D_rr")
+
+[node name="Roof" type="Sprite2D" parent="."]
+z_index = 7
+texture_filter = 1
+texture = ExtResource("5_rf")
+centered = false
+offset = Vector2(-108, -232)
+flip_h = true
+
+[node name="RoofFadeArea" type="Area2D" parent="."]
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea"]
-position = Vector2(0, -110)
-shape = SubResource("RectangleShape2D_yi3vq")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoofFadeArea"]
+position = Vector2(0, -172)
+shape = SubResource("RectangleShape2D_fade")

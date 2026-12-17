@@ -49,7 +49,8 @@ func physics_update(delta: float) -> void:
 	var dir: Vector2 = p.get_move_input()
 	_wisp_cd = maxf(0.0, _wisp_cd - delta)
 	_skid_cd = maxf(0.0, _skid_cd - delta)
-	if dir.length_squared() <= 0.01:
+	var dir_len_sq: float = dir.length_squared()
+	if dir_len_sq <= 0.01:
 		if _was_sprinting and _skid_cd <= 0.0 and p.get_parent() != null and _prev_dir.length_squared() > 0.01:
 			PlayerFeedbackFx.spawn_skid_dust(p.get_parent(), p.global_position, _prev_dir)
 			EnvImpactVfx.spawn_ground_reaction(p.get_parent(), p.global_position, _prev_dir, false)
@@ -65,24 +66,8 @@ func physics_update(delta: float) -> void:
 		elif gs.stamina >= 14.0:
 			_sprint_exhausted = false
 	var sprinting: bool = wants_sprint and gs != null and not _sprint_exhausted and not p.activities.is_careful()
-	var dir_unit: Vector2 = dir.normalized()
-	if sprinting and not _was_sprinting and p.get_parent() != null:
-		PlayerFeedbackFx.spawn_sprint_burst(p.get_parent(), p.global_position, dir_unit)
-		_wisp_cd = 0.12
-	elif sprinting and _was_sprinting and _prev_dir.length_squared() > 0.01 and _prev_dir.dot(dir_unit) < -0.35 and _skid_cd <= 0.0 and p.get_parent() != null:
-		PlayerFeedbackFx.spawn_skid_dust(p.get_parent(), p.global_position, _prev_dir)
-		EnvImpactVfx.spawn_ground_reaction(p.get_parent(), p.global_position, _prev_dir, false)
-		_skid_cd = 0.24
-	if sprinting and _wisp_cd <= 0.0 and p.get_parent() != null:
-		PlayerFeedbackFx.spawn_sprint_wisp(p.get_parent(), p.global_position, dir_unit)
-		_wisp_cd = 0.14
-	_was_sprinting = sprinting
-	_prev_dir = dir_unit
-	if sprinting:
-		gs.drain_stamina(delta * 7.5)
-		p.stamina_delay = 0.30
-	elif gs != null and p.stamina_delay <= 0.0:
-		gs.regen_stamina(delta, 0.85)
+	var dir_len: float = sqrt(dir_len_sq)
+	var dir_unit: Vector2 = dir / dir_len
 	p.update_facing(dir)
 	var is_charging: bool = p.attack_hold_time >= 0.12 and p._pixel_rig != null and is_instance_valid(p._pixel_rig) and p._pixel_rig.has_action("windup")
 	var spd_mult: float = gs.total_speed_mult() if gs != null else 1.0
@@ -90,18 +75,39 @@ func physics_update(delta: float) -> void:
 	var move_factor: float = 0.58 if is_charging else (1.5 if sprinting else 1.0)
 	if p.activities.is_careful():
 		move_factor *= 0.48
-	p.velocity = dir * (p.move_speed * spd_mult * stair_mult * move_factor)
+	var target_speed: float = p.move_speed * spd_mult * stair_mult * move_factor
+	p.velocity = dir * target_speed
 	p.move_and_slide()
-	var dir_n: Vector2 = dir.normalized()
-	var water_ahead: bool = (
+	var real_v: Vector2 = p.get_real_velocity()
+	var actually_sprinting: bool = sprinting and real_v.length_squared() >= 9.0
+	var parent_node: Node = p.get_parent()
+	if actually_sprinting and not _was_sprinting and parent_node != null:
+		PlayerFeedbackFx.spawn_sprint_burst(parent_node, p.global_position, dir_unit)
+		_wisp_cd = 0.12
+	elif actually_sprinting and _was_sprinting and _prev_dir.length_squared() > 0.01 and _prev_dir.dot(dir_unit) < -0.35 and _skid_cd <= 0.0 and parent_node != null:
+		PlayerFeedbackFx.spawn_skid_dust(parent_node, p.global_position, _prev_dir)
+		EnvImpactVfx.spawn_ground_reaction(parent_node, p.global_position, _prev_dir, false)
+		_skid_cd = 0.24
+	if actually_sprinting and _wisp_cd <= 0.0 and parent_node != null:
+		PlayerFeedbackFx.spawn_sprint_wisp(parent_node, p.global_position, dir_unit)
+		_wisp_cd = 0.14
+	_was_sprinting = actually_sprinting
+	_prev_dir = dir_unit
+	if actually_sprinting:
+		gs.drain_stamina(delta * 7.5)
+		p.stamina_delay = 0.30
+	elif gs != null and p.stamina_delay <= 0.0:
+		gs.regen_stamina(delta, 0.85)
+	var desired_fwd_speed: float = target_speed * dir_len
+	var blocked_fwd: bool = desired_fwd_speed > 1.0 and real_v.dot(dir_unit) < desired_fwd_speed * 0.42
+	if (
 		not is_charging
+		and blocked_fwd
 		and PlayerWaterNav.can_player_start_swim(p)
-		and PlayerWaterNav.is_point_in_water(p, p.global_position + PlayerWaterNav.FOOT_OFFSET + dir_n * 9.0)
-	)
-	var blocked_fwd: bool = p.get_real_velocity().dot(dir_n) < p.move_speed * 0.42
-	if water_ahead and blocked_fwd:
+		and PlayerWaterNav.is_point_in_water(p, p.global_position + PlayerWaterNav.FOOT_OFFSET + dir_unit * 9.0)
+	):
 		_water_push_t += delta
-		if _water_push_t >= 0.22 and p.try_enter_water(dir_n):
+		if _water_push_t >= 0.22 and p.try_enter_water(dir_unit):
 			_water_push_t = 0.0
 			return
 	else:
@@ -111,4 +117,4 @@ func physics_update(delta: float) -> void:
 		p._pixel_rig.playback_speed = 1.0
 		p._pixel_rig.play_until("windup", 9, 6)
 	else:
-		p.activities.locomotion(p, true, sprinting, delta)
+		p.activities.locomotion(p, true, actually_sprinting, delta)

@@ -1,0 +1,14 @@
+[remap]
+
+importer="aseprite_wizard.plugin.noop"
+type="PackedDataContainer"
+uid="uid://bnp5a7xd1eccy"
+path="res://.godot/imported/weapon_vfx_layers.aseprite-080414cb5a5275a87205a8f24c67a382.res"
+
+[deps]
+
+source_file="res://assets/art/vfx/weapon_combo/weapon_vfx_layers.aseprite"
+dest_files=["res://.godot/imported/weapon_vfx_layers.aseprite-080414cb5a5275a87205a8f24c67a382.res"]
+
+[params]
+

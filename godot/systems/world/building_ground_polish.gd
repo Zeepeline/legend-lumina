@@ -58,17 +58,34 @@ class _WindmillShadowRig extends Node2D:
 	var base_offset: Vector2 = Vector2(96.0, -24.0)
 	var _last_frame: int = -1
 	var _vis: VisibleOnScreenNotifier2D = null
+	var _quad_buf: PackedVector2Array = PackedVector2Array()
 
 	func _ready() -> void:
 		name = "WindmillBladeShadow"
 		z_index = -2
+		_quad_buf.resize(4)
 		_vis = VisibleOnScreenNotifier2D.new()
 		_vis.rect = Rect2(-16.0, -88.0, 176.0, 120.0)
-		_vis.screen_entered.connect(func() -> void: set_process(true))
-		_vis.screen_exited.connect(func() -> void: set_process(false))
+		if not _vis.screen_entered.is_connected(_on_screen_entered):
+			_vis.screen_entered.connect(_on_screen_entered)
+		if not _vis.screen_exited.is_connected(_on_screen_exited):
+			_vis.screen_exited.connect(_on_screen_exited)
 		add_child(_vis)
 		set_process(_vis.is_on_screen())
 		queue_redraw()
+
+	func _exit_tree() -> void:
+		if _vis != null and is_instance_valid(_vis):
+			if _vis.screen_entered.is_connected(_on_screen_entered):
+				_vis.screen_entered.disconnect(_on_screen_entered)
+			if _vis.screen_exited.is_connected(_on_screen_exited):
+				_vis.screen_exited.disconnect(_on_screen_exited)
+
+	func _on_screen_entered() -> void:
+		set_process(true)
+
+	func _on_screen_exited() -> void:
+		set_process(false)
 
 	func _process(_delta: float) -> void:
 		if rotor_ref == null or not is_instance_valid(rotor_ref):
@@ -79,26 +96,26 @@ class _WindmillShadowRig extends Node2D:
 			queue_redraw()
 
 	func _draw() -> void:
+		if _quad_buf.size() != 4:
+			_quad_buf.resize(4)
 		var f_idx: int = maxi(0, _last_frame)
 		# Selaras dgn 24 frame simetri 90° (3.75° per frame) pada WindmillRotor Full Arch!
 		var base_ang: float = (PI * 0.5) * (float(f_idx % 24) / 24.0)
 		var col: Color = Color(shadow_rgb.r, shadow_rgb.g, shadow_rgb.b, 0.22)
-		var hub: PackedVector2Array = PackedVector2Array([
-			(base_offset + Vector2(0.0, -4.0)).floor(),
-			(base_offset + Vector2(6.0, 0.0)).floor(),
-			(base_offset + Vector2(0.0, 4.0)).floor(),
-			(base_offset + Vector2(-6.0, 0.0)).floor(),
-		])
-		draw_colored_polygon(hub, col)
+		_quad_buf[0] = (base_offset + Vector2(0.0, -4.0)).floor()
+		_quad_buf[1] = (base_offset + Vector2(6.0, 0.0)).floor()
+		_quad_buf[2] = (base_offset + Vector2(0.0, 4.0)).floor()
+		_quad_buf[3] = (base_offset + Vector2(-6.0, 0.0)).floor()
+		draw_colored_polygon(_quad_buf, col)
 		for arm_i: int in 4:
 			var ang: float = base_ang + float(arm_i) * (PI * 0.5)
 			var dir: Vector2 = Vector2(cos(ang), sin(ang) * 0.44)
 			var perp: Vector2 = Vector2(-sin(ang), cos(ang) * 0.44)
-			var p0: Vector2 = (base_offset + dir * 7.0 - perp * 2.0).floor()
-			var p1: Vector2 = (base_offset + dir * 44.0 - perp * 2.0).floor()
-			var p2: Vector2 = (base_offset + dir * 44.0 + perp * 8.0).floor()
-			var p3: Vector2 = (base_offset + dir * 7.0 + perp * 8.0).floor()
-			draw_colored_polygon(PackedVector2Array([p0, p1, p2, p3]), col)
+			_quad_buf[0] = (base_offset + dir * 7.0 - perp * 2.0).floor()
+			_quad_buf[1] = (base_offset + dir * 44.0 - perp * 2.0).floor()
+			_quad_buf[2] = (base_offset + dir * 44.0 + perp * 8.0).floor()
+			_quad_buf[3] = (base_offset + dir * 7.0 + perp * 8.0).floor()
+			draw_colored_polygon(_quad_buf, col)
 
 
 class _MicroAnimRig extends Node2D:
@@ -123,8 +140,10 @@ class _MicroAnimRig extends Node2D:
 		_vis = VisibleOnScreenNotifier2D.new()
 		_vis.name = "MicroAnimVis"
 		_vis.rect = Rect2(-180.0, -240.0, 360.0, 300.0)
-		_vis.screen_entered.connect(_on_screen_entered)
-		_vis.screen_exited.connect(_on_screen_exited)
+		if not _vis.screen_entered.is_connected(_on_screen_entered):
+			_vis.screen_entered.connect(_on_screen_entered)
+		if not _vis.screen_exited.is_connected(_on_screen_exited):
+			_vis.screen_exited.connect(_on_screen_exited)
 		add_child(_vis)
 		_on_screen = _vis.is_on_screen()
 		_high_quality = GameStateStore.ref == null or GameStateStore.ref.visual_quality_high
@@ -140,6 +159,11 @@ class _MicroAnimRig extends Node2D:
 		_sync_active()
 
 	func _exit_tree() -> void:
+		if _vis != null and is_instance_valid(_vis):
+			if _vis.screen_entered.is_connected(_on_screen_entered):
+				_vis.screen_entered.disconnect(_on_screen_entered)
+			if _vis.screen_exited.is_connected(_on_screen_exited):
+				_vis.screen_exited.disconnect(_on_screen_exited)
 		if EventsBus.ref != null:
 			if EventsBus.ref.has_signal(&"visual_quality_changed") and EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
 				EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
@@ -149,6 +173,8 @@ class _MicroAnimRig extends Node2D:
 				EventsBus.ref.weather_changed.disconnect(_on_weather_changed)
 
 	func _process(delta: float) -> void:
+		if not is_finite(delta) or delta <= 0.0:
+			return
 		_accum += delta
 		if _accum < STEP_SEC:
 			return
@@ -212,24 +238,43 @@ class _MicroAnimRig extends Node2D:
 class _CityTowerNightRig extends Node2D:
 	var glow_sprite: Sprite2D = null
 	var light_seed: String = ""
+	var _weather_mode: StringName = &""
 
 	func _ready() -> void:
-		if EventsBus.ref != null and not EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
-			EventsBus.ref.time_of_day_changed.connect(_on_time_changed)
+		if WeatherOverlay.ref != null:
+			_weather_mode = WeatherOverlay.ref.weather_mode
+		if EventsBus.ref != null:
+			if not EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
+				EventsBus.ref.time_of_day_changed.connect(_on_time_changed)
+			if EventsBus.ref.has_signal(&"weather_changed") and not EventsBus.ref.weather_changed.is_connected(_on_weather_changed):
+				EventsBus.ref.weather_changed.connect(_on_weather_changed)
 		var hr: float = GameStateStore.ref.world_hour if GameStateStore.ref != null else 12.0
 		_apply_hour(hr)
 
 	func _exit_tree() -> void:
-		if EventsBus.ref != null and EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
-			EventsBus.ref.time_of_day_changed.disconnect(_on_time_changed)
+		if EventsBus.ref != null:
+			if EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
+				EventsBus.ref.time_of_day_changed.disconnect(_on_time_changed)
+			if EventsBus.ref.has_signal(&"weather_changed") and EventsBus.ref.weather_changed.is_connected(_on_weather_changed):
+				EventsBus.ref.weather_changed.disconnect(_on_weather_changed)
 
 	func _on_time_changed(hour: float) -> void:
 		_apply_hour(hour)
 
+	func _on_weather_changed(mode: StringName) -> void:
+		_weather_mode = mode
+		var hr: float = GameStateStore.ref.world_hour if GameStateStore.ref != null else 12.0
+		_apply_hour(hr)
+
 	func _apply_hour(hour: float) -> void:
 		if glow_sprite == null:
 			return
-		var intensity: float = NightLightFx.building_light_factor(hour, light_seed, "all_night")
+		var rain_w: float = WeatherOverlay.ref.get_rain_intensity() if WeatherOverlay.ref != null else 0.0
+		var eff_mode: StringName = WeatherOverlay.ref.weather_mode if WeatherOverlay.ref != null else _weather_mode
+		if (eff_mode == &"rain" or _weather_mode == &"rain") and rain_w < 0.25:
+			if WeatherOverlay.ref == null or WeatherOverlay.ref.weather_mode == &"rain":
+				rain_w = maxf(rain_w, 0.35)
+		var intensity: float = NightLightFx.building_light_factor(hour, light_seed, "all_night", rain_w)
 		glow_sprite.visible = intensity > 0.02
 		glow_sprite.modulate = Color(1.0, 0.92, 0.72, intensity * 0.92)
 

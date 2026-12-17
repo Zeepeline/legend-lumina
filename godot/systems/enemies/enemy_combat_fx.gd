@@ -4,8 +4,10 @@ extends Node2D
 ## 1) AURA_STATE       — Child lazy di EnemyBase (Aura Bos Fase 2 + Jendela Hukuman "BALAS!"), 15 fps & auto-sleep
 ## 2) AGGRO_ALERT      — Lencana piksel '!' memantul saat musuh menyadari pemain
 ## 3) ENEMY_TELEGRAPH  — Panah lantai terjang 1-px (melee) & garis bidik putus-putus 1-px (ranged) + penanda chain '!!'
-## 4) PHASE2_ENRAGE    — Gelombang kejut 1-px + pilar singkat & percikan palet khas per bos
-## 5) LOOT_DROP        — Keping koin emas & ikon barang drop nyata melompat parabola menuju Arka
+## 4) PHASE2_ENRAGE      — Gelombang kejut 1-px + pilar singkat & percikan palet khas per bos
+## 5) LOOT_DROP          — Keping koin emas & ikon barang drop nyata melompat parabola menuju Arka
+## 6) STAGGER_BREAK      — Cincin pecah emas + 4 bintang memencar + kilatan putih 1-frame (GOYAH!)
+## 7) ELEMENTAL_REACTION — Cincin gelombang reaksi 2-tone + 6 partikel piksel memancar
 ## Zero CPUParticles2D, zero draw_circle/draw_arc anti-aliased, zero alokasi berat di _process/_draw.
 
 enum FxMode {
@@ -14,12 +16,21 @@ enum FxMode {
 	ENEMY_TELEGRAPH,
 	PHASE2_ENRAGE,
 	LOOT_DROP,
+	STAGGER_BREAK,
+	ELEMENTAL_REACTION,
 }
 
 const OUTLINE: Color = Color(0.10, 0.07, 0.08, 0.96)
 const GOLD_HI: Color = Color(1.0, 0.96, 0.64, 1.0)
 const GOLD_MID: Color = Color(1.0, 0.80, 0.24, 1.0)
 const AURA_REDRAW_STEP: float = 1.0 / 15.0
+const AURA_REDRAW_STEP_LOW: float = 0.10
+const REACTION_COALESCE_RADIUS_SQ: float = 196.0 # 14 px
+const REACTION_COALESCE_USEC: int = 60_000 # 60 ms
+const REACTION_COALESCE_ELAPSED: float = 0.06
+
+static var _shared_rng: RandomNumberGenerator = null
+static var _recent_reaction_ids: PackedInt64Array = PackedInt64Array()
 
 var mode: FxMode = FxMode.AURA_STATE
 var elapsed: float = 0.0
@@ -37,7 +48,11 @@ var _clock: float = 0.0
 var _redraw_accum: float = 0.0
 var _pal_primary: Color = Color(1.0, 0.36, 0.20, 1.0)
 var _pal_secondary: Color = Color(1.0, 0.86, 0.34, 1.0)
-var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _reaction_id: StringName = &""
+var _reaction_col: Color = Color.WHITE
+var _spawn_usec: int = 0
+var _initialized: bool = false
+var _init_count: int = 0
 
 # Data drop fisik melompat (koin + ikon item)
 var _target_local: Vector2 = Vector2.ZERO
@@ -55,6 +70,17 @@ var _p_life: PackedFloat32Array = PackedFloat32Array()
 var _p_max: PackedFloat32Array = PackedFloat32Array()
 var _p_size: PackedFloat32Array = PackedFloat32Array()
 var _p_col: PackedColorArray = PackedColorArray()
+
+
+static func _get_rng() -> RandomNumberGenerator:
+	if _shared_rng == null:
+		_shared_rng = RandomNumberGenerator.new()
+		_shared_rng.randomize()
+	return _shared_rng
+
+
+static func _is_low_visual_quality() -> bool:
+	return GameStateStore.ref != null and not GameStateStore.ref.visual_quality_high
 
 
 static func boss_palette(bid: StringName) -> Array[Color]:
@@ -80,6 +106,7 @@ static func create_aura_node(boss_id: StringName, head_height: float) -> EnemyCo
 	var pal: Array[Color] = boss_palette(boss_id)
 	fx._pal_primary = pal[0]
 	fx._pal_secondary = pal[1]
+	fx.material = NightLightFx.unshaded_material()
 	fx.z_index = 4
 	fx.visible = false
 	fx.set_process(false)
@@ -140,7 +167,7 @@ static func spawn_phase2_enrage(parent: Node, world_pos: Vector2, boss_id: Strin
 	fx.z_index = 18
 	fx.global_position = world_pos
 	parent.add_child(fx)
-	fx._init_enrage_particles()
+	fx._ensure_initialized()
 	return fx
 
 
@@ -166,21 +193,94 @@ static func spawn_enemy_loot_drop(
 	if not String(drop_item_id).is_empty():
 		fx._drop_icon = ExplorationJuiceFx.resolve_item_icon(drop_item_id)
 	parent.add_child(fx)
-	fx._init_loot_arcs()
+	fx._ensure_initialized()
 	return fx
+
+
+static func spawn_stagger_break_fx(parent: Node, pos: Vector2) -> void:
+	if parent == null:
+		return
+	var fx: EnemyCombatFx = EnemyCombatFx.new()
+	fx.mode = FxMode.STAGGER_BREAK
+	fx.duration = 0.35
+	fx.z_index = 21
+	fx.global_position = pos
+	parent.add_child(fx)
+
+
+static func spawn_elemental_reaction_fx(parent: Node, pos: Vector2, reaction_id: StringName, col: Color) -> void:
+	if parent == null:
+		return
+	var now_usec: int = Time.get_ticks_usec()
+	var i_rec: int = _recent_reaction_ids.size() - 1
+	while i_rec >= 0:
+		var fid: int = _recent_reaction_ids[i_rec]
+		if not is_instance_id_valid(fid):
+			_recent_reaction_ids.remove_at(i_rec)
+			i_rec -= 1
+			continue
+		var prev_obj: Object = instance_from_id(fid)
+		var prev_fx: EnemyCombatFx = prev_obj as EnemyCombatFx
+		if prev_fx == null or prev_fx.is_queued_for_deletion() or (now_usec - prev_fx._spawn_usec) > REACTION_COALESCE_USEC or prev_fx.elapsed > REACTION_COALESCE_ELAPSED:
+			_recent_reaction_ids.remove_at(i_rec)
+			i_rec -= 1
+			continue
+		if prev_fx.get_parent() == parent and prev_fx.global_position.distance_squared_to(pos) <= REACTION_COALESCE_RADIUS_SQ:
+			prev_fx._reaction_id = reaction_id
+			prev_fx._reaction_col = col
+			prev_fx.elapsed = 0.0
+			prev_fx.queue_redraw()
+			return
+		i_rec -= 1
+
+	var fx: EnemyCombatFx = EnemyCombatFx.new()
+	fx.mode = FxMode.ELEMENTAL_REACTION
+	fx.duration = 0.38
+	fx._reaction_id = reaction_id
+	fx._reaction_col = col
+	fx._spawn_usec = now_usec
+	fx.z_index = 21
+	fx.global_position = pos
+	parent.add_child(fx)
+	fx._ensure_initialized()
+	_recent_reaction_ids.append(fx.get_instance_id())
+
+
+func _init() -> void:
+	material = NightLightFx.unshaded_material()
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_rng.randomize()
+	material = NightLightFx.unshaded_material()
 	if mode == FxMode.AURA_STATE:
+		_initialized = true
 		var act: bool = _phase2_active or _punishable
 		visible = act
 		set_process(act)
-	elif mode == FxMode.PHASE2_ENRAGE and _p_life.is_empty():
-		_init_enrage_particles()
-	elif mode == FxMode.LOOT_DROP and _coin_delays.is_empty() and _coin_count > 0:
-		_init_loot_arcs()
+	else:
+		_ensure_initialized()
+
+
+func _ensure_initialized() -> void:
+	if _initialized:
+		return
+	match mode:
+		FxMode.PHASE2_ENRAGE:
+			_init_enrage_particles()
+		FxMode.ELEMENTAL_REACTION:
+			_init_reaction_particles()
+		FxMode.LOOT_DROP:
+			if _coin_count > 0:
+				_init_loot_arcs()
+			else:
+				_initialized = true
+		_:
+			_initialized = true
+
+
+func _init_particles() -> void:
+	_ensure_initialized()
 
 
 func sync_combat_state(phase2_on: bool, punishable_on: bool, head_height: float = -1.0) -> void:
@@ -204,6 +304,10 @@ func cancel() -> void:
 
 
 func _init_enrage_particles() -> void:
+	_initialized = true
+	_init_count += 1
+	var rng: RandomNumberGenerator = _get_rng()
+	var count: int = 7 if _is_low_visual_quality() else 14
 	_p_pos.clear()
 	_p_vel.clear()
 	_p_grav.clear()
@@ -211,12 +315,12 @@ func _init_enrage_particles() -> void:
 	_p_max.clear()
 	_p_size.clear()
 	_p_col.clear()
-	for i: int in 14:
-		var ang: float = TAU * float(i) / 14.0
-		var spd: float = _rng.randf_range(34.0, 72.0)
-		var lf: float = _rng.randf_range(0.38, 0.72)
+	for i: int in count:
+		var ang: float = TAU * float(i) / float(count)
+		var spd: float = rng.randf_range(34.0, 72.0)
+		var lf: float = rng.randf_range(0.38, 0.72)
 		_p_pos.append(Vector2(cos(ang) * 6.0, -8.0 + sin(ang) * 3.0))
-		_p_vel.append(Vector2(cos(ang) * spd, sin(ang) * spd * 0.45 - _rng.randf_range(18.0, 42.0)))
+		_p_vel.append(Vector2(cos(ang) * spd, sin(ang) * spd * 0.45 - rng.randf_range(18.0, 42.0)))
 		_p_grav.append(38.0)
 		_p_life.append(lf)
 		_p_max.append(lf)
@@ -225,6 +329,8 @@ func _init_enrage_particles() -> void:
 
 
 func _init_loot_arcs() -> void:
+	_initialized = true
+	_init_count += 1
 	_coin_delays.clear()
 	_coin_arcs.clear()
 	_coin_lat.clear()
@@ -232,6 +338,32 @@ func _init_loot_arcs() -> void:
 		_coin_delays.append(float(i) * 0.045)
 		_coin_arcs.append(22.0 + float(i % 2) * 8.0)
 		_coin_lat.append((float(i) - float(_coin_count - 1) * 0.5) * 7.0)
+
+
+func _init_reaction_particles() -> void:
+	_initialized = true
+	_init_count += 1
+	var rng: RandomNumberGenerator = _get_rng()
+	var count: int = 3 if _is_low_visual_quality() else 6
+	_p_pos.clear()
+	_p_vel.clear()
+	_p_grav.clear()
+	_p_life.clear()
+	_p_max.clear()
+	_p_size.clear()
+	_p_col.clear()
+	var bright_col: Color = _reaction_col.lerp(Color.WHITE, 0.55)
+	for i: int in count:
+		var ang: float = TAU * float(i) / float(count) + rng.randf_range(-0.18, 0.18)
+		var spd: float = rng.randf_range(44.0, 70.0)
+		var lf: float = rng.randf_range(0.26, 0.38)
+		_p_pos.append(Vector2(cos(ang) * 3.0, sin(ang) * 2.0))
+		_p_vel.append(Vector2(cos(ang) * spd, sin(ang) * spd * 0.65 - rng.randf_range(6.0, 16.0)))
+		_p_grav.append(26.0)
+		_p_life.append(lf)
+		_p_max.append(lf)
+		_p_size.append(2.0 if (i % 2 == 0) else 1.5)
+		_p_col.append(_reaction_col if (i % 2 == 0) else bright_col)
 
 
 func step_for_preview(dt: float) -> void:
@@ -243,7 +375,9 @@ func step_for_preview(dt: float) -> void:
 
 
 func _step_sim(delta: float) -> void:
-	_clock += delta
+	if not is_finite(delta):
+		return
+	_clock = fmod(_clock + delta, TAU * 200.0)
 	if mode == FxMode.AURA_STATE:
 		return
 	elapsed += delta
@@ -270,10 +404,13 @@ func _step_sim(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if not is_finite(delta):
+		return
 	if mode == FxMode.AURA_STATE:
-		_clock += delta
+		_clock = fmod(_clock + delta, TAU * 200.0)
 		_redraw_accum += delta
-		if _redraw_accum >= AURA_REDRAW_STEP:
+		var aura_step: float = AURA_REDRAW_STEP_LOW if _is_low_visual_quality() else AURA_REDRAW_STEP
+		if _redraw_accum >= aura_step:
 			_redraw_accum = 0.0
 			queue_redraw()
 		return
@@ -285,7 +422,10 @@ func _process(delta: float) -> void:
 		if h_hp != null and int(h_hp) <= 0:
 			queue_free()
 			return
-	_step_sim(delta)
+	var eff_delta: float = delta
+	if (mode == FxMode.STAGGER_BREAK or mode == FxMode.ELEMENTAL_REACTION) and HitStop.is_active() and Engine.time_scale < 0.99:
+		eff_delta = minf(delta / maxf(Engine.time_scale, 0.01), 0.05)
+	_step_sim(eff_delta)
 	if elapsed >= duration:
 		queue_free()
 		return
@@ -305,6 +445,11 @@ func _draw() -> void:
 			_draw_particles()
 		FxMode.LOOT_DROP:
 			_draw_loot_drop()
+		FxMode.STAGGER_BREAK:
+			_draw_stagger_break()
+		FxMode.ELEMENTAL_REACTION:
+			_draw_elemental_reaction()
+			_draw_particles()
 
 
 func _draw_particles() -> void:
@@ -476,3 +621,48 @@ func _draw_loot_drop() -> void:
 		ExplorationJuiceFx.draw_pixel_filled_ellipse(self, Vector2(dx, dy), 8.0, 8.0, Color(GOLD_MID.r, GOLD_MID.g, GOLD_MID.b, fade_a * 0.30))
 		draw_texture_rect(_drop_icon, Rect2(roundf(dx - iw * 0.5), roundf(dy - ih * 0.5), iw, ih), false, Color(1.0, 1.0, 1.0, fade_a))
 		ExplorationJuiceFx.draw_pixel_star(self, Vector2(dx + 6.0, dy - 6.0), 2, Color(GOLD_HI.r, GOLD_HI.g, GOLD_HI.b, fade_a))
+
+
+func _draw_stagger_break() -> void:
+	var p: float = clampf(elapsed / maxf(duration, 0.01), 0.0, 1.0)
+	var ease_out: float = 1.0 - pow(1.0 - p, 2.0)
+	var alpha: float = clampf(1.0 - p * 0.95, 0.0, 1.0)
+	var gold_ring: Color = Color(1.0, 0.86, 0.28, alpha)
+	# Kilatan putih tajam 1-frame pada awal pecah keseimbangan
+	if elapsed < 0.045:
+		draw_rect(Rect2(-6.0, -2.0, 12.0, 4.0), Color(1.0, 1.0, 1.0, 0.96))
+		draw_rect(Rect2(-2.0, -6.0, 4.0, 12.0), Color(1.0, 1.0, 1.0, 0.96))
+		draw_rect(Rect2(-4.0, -4.0, 8.0, 8.0), Color(1.0, 0.96, 0.72, 0.90))
+	# Cincin pecah emas membesar cepat
+	var rx: float = lerpf(4.0, 26.0, ease_out)
+	var ry: float = rx * 0.62
+	ExplorationJuiceFx.draw_pixel_ellipse(self, Vector2.ZERO, rx, ry, gold_ring, 28)
+	if p < 0.58:
+		var inner_a: float = clampf(1.0 - p / 0.58, 0.0, 1.0)
+		ExplorationJuiceFx.draw_pixel_ellipse(self, Vector2.ZERO, maxf(2.0, rx - 2.0), maxf(1.5, ry - 1.5), Color(GOLD_HI.r, GOLD_HI.g, GOLD_HI.b, inner_a * 0.90), 24)
+	# 4 bintang emas kecil memencar diagonal
+	var star_dist: float = lerpf(4.0, 22.0, ease_out)
+	var star_rad: int = 2 if p < 0.55 else 1
+	var star_a: float = clampf((1.0 - p) * 1.25, 0.0, 1.0)
+	var star_c: Color = Color(1.0, 0.86, 0.28, star_a)
+	var star_core: Color = Color(1.0, 1.0, 1.0, star_a)
+	for i: int in 4:
+		var ang: float = PI * 0.25 + float(i) * (PI * 0.5)
+		var sx: float = roundf(cos(ang) * star_dist)
+		var sy: float = roundf(sin(ang) * star_dist * 0.72 - p * 4.0)
+		ExplorationJuiceFx.draw_pixel_star(self, Vector2(sx, sy), star_rad, star_c, star_core)
+
+
+func _draw_elemental_reaction() -> void:
+	var p: float = clampf(elapsed / maxf(duration, 0.01), 0.0, 1.0)
+	var ease_out: float = 1.0 - pow(1.0 - p, 2.0)
+	var ra: float = clampf((1.0 - p) * 1.15, 0.0, 1.0)
+	# Cincin gelombang reaksi 2-tone (warna reaksi + tepi putih tajam)
+	var rx: float = lerpf(5.0, 28.0, ease_out)
+	var ry: float = rx * 0.58
+	ExplorationJuiceFx.draw_pixel_ellipse(self, Vector2.ZERO, rx, ry, Color(_reaction_col.r, _reaction_col.g, _reaction_col.b, ra * 0.95), 28)
+	ExplorationJuiceFx.draw_pixel_ellipse(self, Vector2.ZERO, rx + 1.5, ry + 1.0, Color(1.0, 1.0, 1.0, ra * 0.85), 28)
+	if p < 0.30:
+		var fa: float = clampf(1.0 - p / 0.30, 0.0, 1.0)
+		var core_r: int = 3 if _reaction_id == &"lumina_purify" else 2
+		ExplorationJuiceFx.draw_pixel_star(self, Vector2.ZERO, core_r, Color(_reaction_col.r, _reaction_col.g, _reaction_col.b, fa), Color(1.0, 1.0, 1.0, fa))

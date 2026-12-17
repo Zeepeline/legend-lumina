@@ -7,18 +7,31 @@ extends Area2D
 var _triggered: bool = false
 var _door_visual: Node2D = null
 var _door_leaf: Polygon2D = null
+var _door_tw: Tween = null
 
 
 func _ready() -> void:
 	monitoring = true
 	monitorable = false
-	body_entered.connect(_on_body_entered)
-	body_exited.connect(_on_body_exited)
+	if not body_entered.is_connected(_on_body_entered):
+		body_entered.connect(_on_body_entered)
+	if not body_exited.is_connected(_on_body_exited):
+		body_exited.connect(_on_body_exited)
 	if String(name).begins_with("Door"):
 		_setup_door_visual()
 		if target_map.contains("/interiors/"):
 			var fx: DoorThresholdFx = DoorThresholdFx.new()
 			add_child(fx)
+
+
+func _exit_tree() -> void:
+	if _door_tw != null and _door_tw.is_valid():
+		_door_tw.kill()
+	_door_tw = null
+	if body_entered.is_connected(_on_body_entered):
+		body_entered.disconnect(_on_body_entered)
+	if body_exited.is_connected(_on_body_exited):
+		body_exited.disconnect(_on_body_exited)
 
 
 func _is_ui_blocking() -> bool:
@@ -82,18 +95,24 @@ func _setup_door_visual() -> void:
 
 
 func _open_door() -> void:
+	HitStop.cancel()
+	if _door_tw != null and _door_tw.is_valid():
+		_door_tw.kill()
+	_door_tw = null
 	_door_visual.visible = true
 	_door_leaf.scale = Vector2(0.05, 1.0)
-	if AudioService.ref != null:
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"door_open", &"SFX", -10.0)
-	var tw: Tween = create_tween()
-	tw.set_pause_mode(Tween.TWEEN_PAUSE_STOP)
-	tw.tween_property(_door_leaf, "scale:x", 1.0, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(0.12)
-	tw.tween_callback(_trigger_transition)
+	_door_tw = create_tween()
+	_door_tw.set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	_door_tw.set_ignore_time_scale(true)
+	_door_tw.tween_property(_door_leaf, "scale:x", 1.0, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_door_tw.tween_interval(0.12)
+	_door_tw.tween_callback(_trigger_transition)
 
 
 func _trigger_transition() -> void:
+	HitStop.cancel()
 	if SceneService.ref == null or SceneService.ref.is_busy() or _is_ui_blocking():
 		_triggered = false
 		if _door_visual != null:

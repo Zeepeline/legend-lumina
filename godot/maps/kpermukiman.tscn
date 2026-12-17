@@ -68,6 +68,13 @@
 [ext_resource type="Script" path="res://systems/world/city_curb_layer.gd" id="66_qtstf"]
 [ext_resource type="PackedScene" path="res://systems/world/portal.tscn" id="67_3ra76"]
 [ext_resource type="Script" path="res://systems/world/portal.gd" id="68_w8h7n"]
+[ext_resource type="Resource" path="res://data/dialogues/dewan_widya_greet.tres" id="69_dewan_widya_dlg"]
+
+[sub_resource type="CircleShape2D" id="BenchSeatArea_v2"]
+radius = 20.0
+
+[sub_resource type="RectangleShape2D" id="BenchBackShape_v2"]
+size = Vector2(36, 8)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_lfidk"]
 size = Vector2(56, 14)
@@ -583,6 +590,26 @@ position = Vector2(1186, 726)
 collision_mask = 0
 script = ExtResource("8_2v0ga")
 
+[node name="PermBenchTeras" type="StaticBody2D" parent="YSorted"]
+position = Vector2(450, 518)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="YSorted/PermBenchTeras"]
+texture = ExtResource("29_sv6at")
+offset = Vector2(0, -17)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/PermBenchTeras"]
+position = Vector2(0, -12)
+shape = SubResource("BenchBackShape_v2")
+
+[node name="SeatInteractable" type="Area2D" parent="YSorted/PermBenchTeras"]
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("30_yw30r")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/PermBenchTeras/SeatInteractable"]
+shape = SubResource("BenchSeatArea_v2")
+
 [node name="GardenHedge_1105_620" type="StaticBody2D" parent="YSorted"]
 position = Vector2(1105, 620)
 collision_mask = 0
@@ -747,10 +774,8 @@ chimney_positions = PackedVector2Array()
 lantern_pos = Vector2(-24, -48)
 has_dirt_apron = false
 
-[node name="EastClinicHall" type="StaticBody2D" parent="YSorted" instance=ExtResource("15_lwht7")]
+[node name="EastClinicHall" parent="YSorted" instance=ExtResource("15_lwht7")]
 position = Vector2(890, 770)
-collision_mask = 0
-script = ExtResource("8_2v0ga")
 
 [node name="EastMausoleum" type="Node2D" parent="YSorted" instance=ExtResource("16_y2q3d")]
 y_sort_enabled = true
@@ -906,7 +931,7 @@ base_variant = 6
 roof_color = 2
 
 [node name="PermSW4_b" type="StaticBody2D" parent="YSorted" instance=ExtResource("19_gplrq")]
-position = Vector2(548, 860)
+position = Vector2(548, 868)
 collision_mask = 0
 script = ExtResource("20_nk34r")
 base_variant = 5
@@ -920,50 +945,32 @@ script = ExtResource("20_nk34r")
 base_variant = 8
 roof_color = 2
 
-[node name="PermNW3" type="StaticBody2D" parent="YSorted" instance=ExtResource("21_r4p4x")]
+[node name="PermNW3" parent="YSorted" instance=ExtResource("21_r4p4x")]
 position = Vector2(150, 356)
-collision_mask = 0
-script = ExtResource("8_2v0ga")
 
-[node name="PermNE4" type="StaticBody2D" parent="YSorted" instance=ExtResource("22_xdn5h")]
+[node name="PermNE4" parent="YSorted" instance=ExtResource("22_xdn5h")]
 position = Vector2(1248, 356)
-collision_mask = 0
-script = ExtResource("8_2v0ga")
 
-[node name="PermSW1" type="StaticBody2D" parent="YSorted" instance=ExtResource("23_rvwiq")]
+[node name="PermSW1" parent="YSorted" instance=ExtResource("23_rvwiq")]
 position = Vector2(154, 676)
-collision_mask = 0
-script = ExtResource("8_2v0ga")
 
-[node name="PermVillaW2" type="StaticBody2D" parent="YSorted" instance=ExtResource("24_2kj74")]
+[node name="PermVillaW2" parent="YSorted" instance=ExtResource("24_2kj74")]
 position = Vector2(156, 860)
-collision_mask = 0
-script = ExtResource("8_2v0ga")
 
-[node name="PermVillaW3" type="StaticBody2D" parent="YSorted" instance=ExtResource("25_a44lc")]
+[node name="PermVillaW3" parent="YSorted" instance=ExtResource("25_a44lc")]
 position = Vector2(468, 860)
-collision_mask = 0
-script = ExtResource("8_2v0ga")
 
-[node name="PermPergolaW" type="StaticBody2D" parent="YSorted" instance=ExtResource("26_1gfnd")]
+[node name="PermPergolaW" parent="YSorted" instance=ExtResource("26_1gfnd")]
 position = Vector2(506, 442)
-collision_mask = 0
-script = ExtResource("8_2v0ga")
 
-[node name="PermPergolaE" type="StaticBody2D" parent="YSorted" instance=ExtResource("26_1gfnd")]
+[node name="PermPergolaE" parent="YSorted" instance=ExtResource("26_1gfnd")]
 position = Vector2(902, 442)
-collision_mask = 0
-script = ExtResource("8_2v0ga")
 
-[node name="PermSWCourtyardWell" type="StaticBody2D" parent="YSorted" instance=ExtResource("27_il0cl")]
+[node name="PermSWCourtyardWell" parent="YSorted" instance=ExtResource("27_il0cl")]
 position = Vector2(592, 712)
-collision_mask = 0
-script = ExtResource("8_2v0ga")
 
-[node name="PermClinicShed" type="StaticBody2D" parent="YSorted" instance=ExtResource("28_jokbi")]
+[node name="PermClinicShed" parent="YSorted" instance=ExtResource("28_jokbi")]
 position = Vector2(992, 862)
-collision_mask = 0
-script = ExtResource("8_2v0ga")
 
 [node name="PermCourtBenchSW" type="StaticBody2D" parent="YSorted"]
 position = Vector2(286, 716)
@@ -1669,7 +1676,7 @@ position = Vector2(260, 540)
 collision_layer = 8
 collision_mask = 129
 script = ExtResource("45_g1g6v")
-npc_name_key = "npc_guard_name"
+npc_name_key = "npc_guard_gate_name"
 sprite_sheet = ExtResource("50_50gr4")
 dialogue = ExtResource("51_b8j1u")
 
@@ -1695,7 +1702,7 @@ dialogue = ExtResource("49_pwier")
 wander_radius = 8.0
 
 [node name="PerawatKota" type="CharacterBody2D" parent="YSorted" instance=ExtResource("44_h7wi1")]
-position = Vector2(900, 700)
+position = Vector2(900, 684)
 collision_layer = 8
 collision_mask = 129
 script = ExtResource("45_g1g6v")
@@ -1725,6 +1732,15 @@ sprite_sheet = ExtResource("56_c7v8o")
 dialogue = ExtResource("49_pwier")
 facing_dir = "up"
 wander_radius = 12.0
+
+[node name="WakilDewanWidya" type="CharacterBody2D" parent="YSorted" instance=ExtResource("44_h7wi1")]
+position = Vector2(384, 434)
+collision_layer = 8
+collision_mask = 129
+script = ExtResource("45_g1g6v")
+npc_name_key = "npc_dewan_widya_name"
+sprite_sheet = ExtResource("46_in7xl")
+dialogue = ExtResource("69_dewan_widya_dlg")
 
 [node name="PermWallNH_0" type="StaticBody2D" parent="YSorted"]
 position = Vector2(24, 64)

@@ -1,0 +1,64 @@
+~ start
+if GameState.story_stage >= 18
+	Pemanah Guntur: Angin dari selatan membawa banyak kabar akhir-akhir ini. Dari menara dan sisi selatan gerbang, aku bisa melihat arus keluar-masuk makin rapat sejak catatan Akademi itu ramai dibahas.
+elif GameState.world_hour >= 19.0 or GameState.world_hour < 5.0
+	Pemanah Guntur: Jaga malam di pos panah butuh mata tenang. Begitu kabut tipis naik dari luar parit, bunyi ranting patah lebih bisa dipercaya daripada bayangan obor.
+else
+	Pemanah Guntur: Hai, pengelana. Jangan heran kalau aku sering menoleh ke arah selatan, tugas pemanah tembok memang membaca gerak di kejauhan sebelum bahaya mengetuk gerbang.
+- Bagaimana cara menjaga jarak dan membaca angin saat memanah?
+	Pemanah Guntur: Pengguna busur tidak boleh menunggu lawan masuk ke jangkauan pedang baru mulai mundur. Selalu sisakan ruang lari di belakangmu dan pilih pijakan tinggi atau jalur terbuka supaya garis bidik tidak terhalang batu dan semak.
+	Pemanah Guntur: Sebelum melepas tali busur, rasakan dulu embusan angin di wajahmu atau lihat arah kibaran panji gerbang. Angin silang dari Padang Angin bisa menggeser anak panah selebar bahu, jadi tahan napas sebentar dan geser bidikanmu sedikit melawan arus angin.
+	=> more
+- Apa saja yang terpantau di sekitar tembok gerbang belakangan ini?
+	Pemanah Guntur: Dari pos pantau selatan, beberapa sore terakhir tampak bayangan pengintai bandit memutar di balik pepohonan tepi Jalan Raya Lama. Mereka menunggu gerobak kecil yang terpisah dari pengawal.
+	Pemanah Guntur: Selain bandit, kawanan serigala dan monster pinggiran juga lebih sering keluar mendekati parit luar saat matahari turun. Kami di regu panah siap memberi tanda peluit begitu ada rombongan mencurigakan mendekat.
+	=> more
+- Ke mana aku bisa belajar teknik pemanah atau mencari tugas lapangan?
+	Pemanah Guntur: Kalau kamu ingin mengasah naluri pemburu jarak jauh di medan terbuka, temui Pengintai Lintang di Padang Angin. Matanya setajam elang dan catatan jejaknya soal monster perbatasan selalu paling lengkap.
+	Pemanah Guntur: Di dalam distrik gerbang ini sendiri, kamu bisa langsung mampir ke Balai Pemburu Tapak Senja. Bicara saja dengan Ketua Baskara atau cek papan kontrak di sisi Juru Kontrak Tantri, selalu ada tugas pengawalan dan buruan resmi di sana.
+	=> more
+- Apa yang berubah di sekitar tembok dan jalan raya setelah keputusan kita? [if GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Aku lanjut dulu, terima kasih pantauannya.
+	Pemanah Guntur: Sama-sama. Hati-hati di jalan terbuka, dan ingat: mata yang melihat lebih dulu biasanya pulang lebih utuh.
+	=> END
+
+~ more
+Pemanah Guntur: Ada lagi yang ingin kamu tanyakan sebelum aku kembali mengawasi arah selatan?
+- Bagaimana cara menjaga jarak dan membaca angin saat memanah?
+	Pemanah Guntur: Pengguna busur tidak boleh menunggu lawan masuk ke jangkauan pedang baru mulai mundur. Selalu sisakan ruang lari di belakangmu dan pilih pijakan tinggi atau jalur terbuka supaya garis bidik tidak terhalang batu dan semak.
+	Pemanah Guntur: Sebelum melepas tali busur, rasakan dulu embusan angin di wajahmu atau lihat arah kibaran panji gerbang. Angin silang dari Padang Angin bisa menggeser anak panah selebar bahu, jadi tahan napas sebentar dan geser bidikanmu sedikit melawan arus angin.
+	=> more
+- Apa saja yang terpantau di sekitar tembok gerbang belakangan ini?
+	Pemanah Guntur: Dari pos pantau selatan, beberapa sore terakhir tampak bayangan pengintai bandit memutar di balik pepohonan tepi Jalan Raya Lama. Mereka menunggu gerobak kecil yang terpisah dari pengawal.
+	Pemanah Guntur: Selain bandit, kawanan serigala dan monster pinggiran juga lebih sering keluar mendekati parit luar saat matahari turun. Kami di regu panah siap memberi tanda peluit begitu ada rombongan mencurigakan mendekat.
+	=> more
+- Ke mana aku bisa belajar teknik pemanah atau mencari tugas lapangan?
+	Pemanah Guntur: Kalau kamu ingin mengasah naluri pemburu jarak jauh di medan terbuka, temui Pengintai Lintang di Padang Angin. Matanya setajam elang dan catatan jejaknya soal monster perbatasan selalu paling lengkap.
+	Pemanah Guntur: Di dalam distrik gerbang ini sendiri, kamu bisa langsung mampir ke Balai Pemburu Tapak Senja. Bicara saja dengan Ketua Baskara atau cek papan kontrak di sisi Juru Kontrak Tantri, selalu ada tugas pengawalan dan buruan resmi di sana.
+	=> more
+- Apa yang berubah di sekitar tembok dan jalan raya setelah keputusan kita? [if GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Aku lanjut dulu, terima kasih pantauannya.
+	Pemanah Guntur: Sama-sama. Hati-hati di jalan terbuka, dan ingat: mata yang melihat lebih dulu biasanya pulang lebih utuh.
+	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Pemanah Guntur: Dari menara selatan, jalan batu timur kini kosong saat malam. Gerobak tanpa lonceng tidak lagi berkelebat, dan bandit pengintai jadi lebih sering memutar di tepi hutan mencari celah lain.
+if GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Pemanah Guntur: Preman makelar yang dulu berkeliaran di bawah tembok mulai menjauh sejak peti bertanda dilacak. Regu panah kami tetap bersiap, sebab orang yang kehilangan lahan biasanya mencari tempat melampiaskan kesal.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Pemanah Guntur: Kabut tipis di parit luar kini lebih jarang naik, kata para pemburu karena lumut dan air teluk berangsur pulih. Binatang yang tadinya gelisah mulai kembali ke jalur asalnya.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Pemanah Guntur: Orang kota ramai membaca catatan lentera yang dibuka itu, dan aku kebagian mengawasi kerumunan di bawah menara. Resah, tapi mereka lebih tertib daripada yang kukira.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Pemanah Guntur: Kabar soal cahaya yang meredup ditahan rapat, jadi kota terasa tenang. Hanya saja ada pengintai dari Kota Bawah yang sering menengadah ke lentera di menara dan bertanya-tanya sendirian.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Pemanah Guntur: Rombongan baja dan ransum ke Benteng Sendaru selalu kami kawal dari tembok dengan pengawasan penuh. Jalan jadi aman dari bandit, tapi antrean pos periksa makin panjang, dan itu menguji kesabaran semua orang.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Pemanah Guntur: Dari menara selatan, sering kulihat regu Balai Tapak Senja bergegas keluar gerbang setiap ada tanda asap dari ladang luar. Zirah mereka memang penuh tambalan karena kas koperasi tipis, tapi geraknya cepat dan tak pernah menunggu surat berlapis.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Pemanah Guntur: Barisan pemburu berpiagam kini melintas rapi berbaja baru menuju pos perbatasan tenggara bersama regu Garnisun. Jalur utama di depan mataku terasa lebih tertib, meski kurir dari desa-desa selatan sering berdiri lebih lama di luar parit menunggu giliran bantuan.
+=> more

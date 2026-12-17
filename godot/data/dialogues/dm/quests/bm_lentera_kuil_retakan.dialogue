@@ -1,0 +1,97 @@
+~ start
+if GameState.get_flag("bm_kuil_done", false)
+	=> kuil_epilogue
+elif GameState.get_flag("kuil_branch_choice", "") == "opsi_a"
+	=> kuil_resolve_a
+elif GameState.get_flag("kuil_branch_choice", "") == "opsi_b"
+	=> kuil_resolve_b
+elif GameState.get_flag("bm_kuil_ready_for_verdict", false)
+	=> kuil_verdict
+elif GameState.get_flag("bm_kuil_started", false)
+	=> kuil_hub
+else
+	=> kuil_intro
+
+~ kuil_intro
+Pendeta Elian: Damai bersamamu, {{GameState.player_name}}. Lihat pilar lentera di sisi utara kuil ini. Pendar kristalnya melemah lebih cepat dibanding bulan lalu, dan kabar serupa datang dari jalanan lima desa.
+Pendeta Elian: Katedral Lumina dan Akademi mengirim surat agar seluruh cadangan serpihan serta panduan perawatannya dipusatkan di dalam tembok kota supaya aman dari pengumpul liar. Namun aku, Pertapa Sura, dan Penjaga Nila merasa perajin desa justru perlu diajari cara merawat pelita mereka sendiri.
+Pendeta Elian: Maukah kamu mendengar pertimbangan kedua pihak sebelum kita memutuskan bagaimana lentera di atas retakan ini dijaga?
+- Aku akan mendengar pihak jalur luar dan juga Katedral serta Akademi.
+	do GameState.set_flag("bm_kuil_started", true)
+	Pendeta Elian: Terima kasih, Nak. Dengarkan Pertapa Sura dan Penjaga Nila soal lentera pos luar, lalu temui Uskup Vaelen di Katedral Lumina dan Rektor Seno di Akademi Cahaya.
+	=> END
+- Aku masih punya urusan lain sebelum menimbang perkara lentera ini.
+	Pendeta Elian: Tidak perlu tergesa. Pintu Kuil Penjaga Cahaya selalu terbuka bila kamu sudah siap.
+	=> END
+
+~ kuil_hub
+Pendeta Elian: Bagaimana hasil kunjunganmu ke jalur luar dan Katedral, {{GameState.player_name}}?
+- Aku ingin mendengar pertimbangan Pertapa Sura dan Penjaga Nila. [if not GameState.get_flag("bm_kuil_clue_warga", false) /]
+	=> kuil_clue_warga
+- Aku ingin mendengar usulan Uskup Vaelen dan Rektor Seno. [if not GameState.get_flag("bm_kuil_clue_katedral", false) /]
+	=> kuil_clue_katedral
+- Seluruh pertimbangan jalur luar, Katedral, dan Akademi sudah lengkap. [if GameState.get_flag("bm_kuil_clue_warga", false) and GameState.get_flag("bm_kuil_clue_katedral", false) /]
+	do GameState.set_flag("bm_kuil_ready_for_verdict", true)
+	=> kuil_verdict
+- Aku akan melengkapi pertemuan lainnya dulu.
+	Pendeta Elian: Berjalanlah pelan, Nak. Setiap sisi punya alasan yang lahir dari kecemasan nyata.
+	=> END
+
+~ kuil_clue_warga
+Pertapa Sura: Lentera di tepian Rawa Senja pernah padam enam malam cuma gara-gara surat izin kota tertahan hujan, {{GameState.player_name}}. Makhluk rawa tidak pernah mau menunggu tanda tangan pejabat Katedral.
+Penjaga Nila: Di lereng Puncak Beku pun sama. Kalau perajin di lima desa diajari cara menyetel duduk kristal dan menambal sumbu segel, mereka bisa merawat pelita jalan sendiri tanpa mengemis kuota bulanan dari kota.
+Pertapa Sura: Memang benar serpihan jadi lebih tersebar dan rawan diincar pengumpul liar, tapi mengunci pengetahuan di balik tembok kota hanya membuat desa kecil dibiarkan gelap paling dulu saat krisis datang.
+do GameState.set_flag("bm_kuil_clue_warga", true)
+if GameState.get_flag("bm_kuil_clue_katedral", false)
+	do GameState.set_flag("bm_kuil_ready_for_verdict", true)
+=> END
+
+~ kuil_clue_katedral
+Uskup Vaelen: Aku menghormati niat baik Pendeta Elian, {{GameState.player_name}}. Tetapi bulan kemarin saja dua lentera pinggir jalan dibongkar makelar karena warga tidak punya penjagaan memadai untuk menyimpan serpihan cadangan.
+Rektor Seno: Secara hitung-hitungan, satu serpihan yang dicongkel di desa ikut melemahkan keseimbangan paku segel di seluruh benua. Bila stok dan perawatannya dipusatkan di gudang Katedral dan Akademi, lentera kota tetap stabil dan kebocoran ke pengumpul liar bisa ditekan tajam.
+Uskup Vaelen: Konsekuensinya memang desa luar bergantung pada jadwal pengiriman kuota kami. Itu bukan cara yang sempurna, Nak, tetapi itulah cara yang paling mampu menjaga serpihan tidak jatuh ke tangan yang salah.
+do GameState.set_flag("bm_kuil_clue_katedral", true)
+if GameState.get_flag("bm_kuil_clue_warga", false)
+	do GameState.set_flag("bm_kuil_ready_for_verdict", true)
+=> END
+
+~ kuil_verdict
+Pendeta Elian: Semua catatan sudah berada di meja altar, {{GameState.player_name}}. Uskup Vaelen dan Rektor Seno menunggu persetujuan pemusatan stok di Katedral, sedangkan aku, Pertapa Sura, dan Penjaga Nila siap menyalin panduan perawatan terbuka untuk perajin lima desa. Jalan mana yang kamu dukung?
+- Dukung perawatan terbuka agar perajin lima desa mandiri menjaga lentera.
+	do GameState.set_flag("kuil_branch_choice", "opsi_a")
+	Pendeta Elian: Terima kasih karena mempercayai tangan warga desa. Kami akan menyalin panduan perawatan dan menitipkan pesan kewaspadaan ke tiap pos luar.
+	=> kuil_resolve_a
+- Dukung penjagaan terpusat Katedral agar stok serpihan aman dan stabil.
+	do GameState.set_flag("kuil_branch_choice", "opsi_b")
+	Uskup Vaelen: Keputusan yang berat tetapi berhati-hati. Katedral dan Akademi akan mengunci daftar cadangan dan menyusun jadwal kiriman berkala untuk desa.
+	=> kuil_resolve_b
+- Beri aku waktu sebentar untuk menimbang lagi kedua pilihan ini.
+	Pendeta Elian: Silakan duduk di tepi danau sejenak, Nak. Pelita tidak meminta keputusan yang terburu-buru.
+	=> END
+
+~ kuil_resolve_a
+Pendeta Elian: Salinan panduan perawatan lentera dan dudukan paku segel sudah dibagikan ke perajin di lima desa. Kini mereka tidak perlu lagi menunggu berhari-hari bila pelita jalan mulai meredup.
+Pertapa Sura: Bersama Penjaga Nila, kami memasang tanda pantau di jalur pinggir agar warga langsung melapor bila ada pengumpul liar mendekati lentera desa.
+Uskup Vaelen: Aku menghormati suara warga, {{GameState.player_name}}, walau hatiku tetap cemas karena serpihan yang tersebar jauh lebih sulit diawasi dari Katedral. Semoga kewaspadaan desa cukup menahan tangan-tangan serakah.
+do GameState.set_flag("bm_kuil_outcome", "perawatan_terbuka_warga")
+do GameState.set_flag("bm_kuil_rawat_warga", true)
+do GameState.set_flag("bm_kuil_serpihan_sulit_diawasi", true)
+do GameState.set_flag("bm_kuil_done", true)
+=> END
+
+~ kuil_resolve_b
+Uskup Vaelen: Seluruh cadangan serpihan dan panduan perawatan kini tercatat rapi di gudang Katedral Lumina. Pencurian lentera di jalur utama menurun drastis, dan nyala Kota Lumina kembali stabil.
+Rektor Seno: Tim Akademi sudah menetapkan jadwal kiriman pengganti bulanan ke lima desa agar tidak ada jalur yang terputus total selama kuota dipatuhi.
+Pendeta Elian: Aku menerima keputusan ini dengan lapang, {{GameState.player_name}}, meski terasa berat melihat perajin desa kembali harus menunggu kiriman dari balik tembok kota tiap kali lentera mereka melemah.
+do GameState.set_flag("bm_kuil_outcome", "penjagaan_terpusat_katedral")
+do GameState.set_flag("bm_kuil_jaga_katedral", true)
+do GameState.set_flag("bm_kuil_desa_bergantung_kuota", true)
+do GameState.set_flag("bm_kuil_done", true)
+=> END
+
+~ kuil_epilogue
+if GameState.get_flag("bm_kuil_outcome", "") == "perawatan_terbuka_warga"
+	Pendeta Elian: Perajin lima desa kini sanggup merawat lentera mereka sendiri, sementara Pertapa Sura dan Penjaga Nila terus berjaga karena serpihan yang tersebar menuntut mata yang lebih awas.
+else
+	Uskup Vaelen: Penjagaan terpusat Katedral dan Akademi menjaga stok serpihan tetap aman serta lentera kota stabil, walau desa luar kini bergantung penuh pada jadwal pengiriman kuota kota.
+=> END

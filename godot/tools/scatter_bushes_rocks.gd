@@ -204,7 +204,7 @@ func _scatter_region(rid: String) -> Vector2i:
 				placed.append(pos)
 				grass_count += 1
 			elif idx_s == 0 and rng.randf() < 0.48:
-				var mkind: String = _pick_mid_grass_kind(rid)
+				var mkind: String = _pick_mid_grass_kind(rid, rng)
 				_spawn_prop(ysorted, root, "NatGrass_%d" % grass_count, mkind, pos)
 				placed.append(pos)
 				grass_count += 1
@@ -306,7 +306,7 @@ func _scatter_region(rid: String) -> Vector2i:
 				var mdist: float = rng.randf_range(14.0, 24.0)
 				var p_mid: Vector2 = cpos + Vector2(cos(mang) * mdist, sin(mang) * mdist * 0.72)
 				if _is_safe_nature_spot(terrain, farm_cells, p_mid, map_px_w, map_px_h, forbidden_rects, forbidden_pts, deco_pts, placed, 11.0, 9.0):
-					_spawn_prop(ysorted, root, "NatGrass_%d" % grass_count, _pick_mid_grass_kind(rid), p_mid)
+					_spawn_prop(ysorted, root, "NatGrass_%d" % grass_count, _pick_mid_grass_kind(rid, rng), p_mid)
 					placed.append(p_mid)
 					grass_count += 1
 
@@ -532,21 +532,28 @@ func _cattail_cluster_budget(rid: String) -> int:
 
 func _pick_bush_kind(rid: String, rng: RandomNumberGenerator) -> String:
 	if rid == "snow":
-		return "bush_snow"
+		return "bush_snow_low" if rng.randf() < 0.45 else "bush_snow"
 	if rid == "swamp":
-		return "bush_swamp"
+		var roll: float = rng.randf()
+		if roll < 0.25:
+			return "bush_swamp_reeds"
+		return "bush_swamp_moss" if roll < 0.60 else "bush_swamp"
+	if rid == "meadow" and rng.randf() < 0.55:
+		return "bush_dry_scrub"
 	if rng.randf() < 0.22:
 		return "bush_berry"
 	return "bush_green"
 
 
-func _pick_mid_grass_kind(rid: String) -> String:
+func _pick_mid_grass_kind(rid: String, rng: RandomNumberGenerator) -> String:
 	match rid:
 		"snow":
 			return "grass_mid_snow"
 		"swamp":
 			return "grass_mid_swamp"
-		"meadow", "road":
+		"meadow":
+			return "grass_dry_windswept" if rng.randf() < 0.45 else "grass_mid_dry"
+		"road":
 			return "grass_mid_dry"
 		"forest", "deepwood":
 			return "grass_mid_forest"
@@ -574,10 +581,12 @@ func _pick_tuft_or_flower_kind(rid: String, rng: RandomNumberGenerator, flower_c
 	var want_flower: bool = rng.randf() < flower_chance
 	match rid:
 		"snow":
-			return "grass_tuft_snow"
+			return "grass_snow_frost" if want_flower else "grass_tuft_snow"
 		"swamp":
-			return "grass_tuft_swamp"
+			return "grass_swamp_fern" if want_flower else "grass_tuft_swamp"
 		"meadow", "road":
+			if rid == "meadow" and want_flower and rng.randf() < 0.5:
+				return "grass_dry_thistle"
 			return "grass_flower_dry" if want_flower else "grass_tuft_dry"
 		"forest", "deepwood":
 			return "grass_flower_forest" if want_flower else "grass_tuft_forest"
@@ -590,7 +599,15 @@ func _pick_tuft_or_flower_kind(rid: String, rng: RandomNumberGenerator, flower_c
 func _pick_rock_kind(rid: String, rng: RandomNumberGenerator) -> String:
 	var roll: float = rng.randf()
 	if rid == "snow":
+		if roll < 0.22:
+			return "rock_snow_cluster"
+		if roll < 0.48:
+			return "rock_snow_crag"
 		return "rock_snow" if roll < 0.78 else "rock_boulder"
+	if rid == "swamp" and roll >= 0.45 and roll < 0.75:
+		return "rock_swamp_sunken"
+	if rid == "meadow" and roll >= 0.60 and roll < 0.90:
+		return "rock_dry_layered"
 	if rid == "forest" or rid == "deepwood" or rid == "swamp" or rid == "lake":
 		if roll < 0.25:
 			return "rock_moss_big"

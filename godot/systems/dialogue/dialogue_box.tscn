@@ -32,7 +32,7 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 26.0
-offset_top = -81.0
+offset_top = -83.0
 offset_right = -26.0
 offset_bottom = -11.0
 grow_horizontal = 2
@@ -85,16 +85,19 @@ size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="BodyLabel" type="Label" parent="VisualRoot/Panel/HBox/TextMargin/VBox"]
+[node name="BodyLabel" type="RichTextLabel" parent="VisualRoot/Panel/HBox/TextMargin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.137, 0.11, 0.102, 1)
-theme_override_constants/line_spacing = 1
-theme_override_fonts/font = ExtResource("2_dialogue_font")
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.137, 0.11, 0.102, 1)
+theme_override_constants/line_separation = 1
+theme_override_fonts/normal_font = ExtResource("2_dialogue_font")
+theme_override_fonts/bold_font = ExtResource("2_dialogue_font")
+bbcode_enabled = true
 text = ""
+scroll_active = false
 autowrap_mode = 3
-clip_text = true
 
 [node name="FooterRow" type="HBoxContainer" parent="VisualRoot/Panel/HBox/TextMargin/VBox"]
 custom_minimum_size = Vector2(0, 11)
@@ -102,6 +105,18 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 5
 alignment = 2
+
+[node name="SkipButton" type="Button" parent="VisualRoot/Panel/HBox/TextMargin/VBox/FooterRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.42, 0.34, 0.30, 0.85)
+theme_override_colors/font_hover_color = Color(0.68, 0.22, 0.18, 1)
+theme_override_fonts/font = ExtResource("2_dialogue_font")
+text = "[Tab] Lewati"
+flat = true
 
 [node name="PageLabel" type="Label" parent="VisualRoot/Panel/HBox/TextMargin/VBox/FooterRow"]
 unique_name_in_owner = true
@@ -147,7 +162,6 @@ theme_type_variation = &"LightLabel"
 theme_override_colors/font_shadow_color = Color(0.11, 0.08, 0.12, 0.85)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
-theme_override_fonts/font = ExtResource("2_dialogue_font")
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1

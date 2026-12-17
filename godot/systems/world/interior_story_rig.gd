@@ -1,10 +1,10 @@
 class_name InteriorStoryRig
 extends Node2D
 ## Environmental storytelling & properti ritual piksel untuk 5 interior utama:
-## - inn & kinn: papan menu kapur, rak kunci kamar, buku tamu + pena bulu, mug & mangkuk sup ber-uap
-## - temple & cathedral_hall: panji Ordo Cahaya, 2 rak tembaga Lilin Doa (menyala unshaded sepanjang hari),
+## - inn & kinn: tulisan kapur papan menu, uap mangkuk sup & panci dapur, buku tamu, serta lilin kenangan Mila (Bab 1C-1D)
+## - temple & cathedral_hall: 2 rak tembaga Lilin Doa (menyala unshaded sepanjang hari),
 ##   podium Prasasti Kronik Cahaya, & partikel cahaya suci
-## - elderhome: gulungan Peta Benua Lumina dengan 4 pin wilayah berkilau & cangkir teh hangat di meja tengah
+## - elderhome: 4 pin status wilayah dinamis pada gulungan Peta Benua di meja tengah Tetua Bram & cangkir teh ber-uap
 
 const REDRAW_STEP: float = 1.0 / 15.0
 
@@ -76,9 +76,7 @@ func _ready() -> void:
 	_glow_layer.z_index = 5
 	_glow_layer.z_as_relative = false
 	_glow_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var unshaded: CanvasItemMaterial = CanvasItemMaterial.new()
-	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	_glow_layer.material = unshaded
+	_glow_layer.material = NightLightFx.unshaded_material()
 	_glow_layer.owner_rig = self
 	add_child(_glow_layer)
 
@@ -157,14 +155,14 @@ func _interact_specs_for_room() -> Array[Dictionary]:
 			]
 		&"kinn":
 			return [
-				{"name": "KInnGuestbook", "kind": &"guestbook", "pos": Vector2(120.0, 136.0), "radius": 24.0},
-				{"name": "KInnDailySoup", "kind": &"soup", "pos": Vector2(190.0, 128.0), "radius": 24.0},
+				{"name": "KInnDailySoup", "kind": &"soup", "pos": Vector2(154.0, 128.0), "radius": 24.0},
+				{"name": "KInnGuestbook", "kind": &"guestbook", "pos": Vector2(202.0, 126.0), "radius": 24.0},
 			]
 		&"temple":
 			return [
 				{"name": "TempleCandleRackW", "kind": &"candle", "pos": Vector2(116.0, 174.0), "radius": 24.0},
 				{"name": "TempleCandleRackE", "kind": &"candle", "pos": Vector2(204.0, 174.0), "radius": 24.0},
-				{"name": "TempleChroniclePodium", "kind": &"chronicle", "pos": Vector2(116.0, 208.0), "radius": 22.0},
+				{"name": "TempleChroniclePodium", "kind": &"chronicle", "pos": Vector2(116.0, 146.0), "radius": 22.0},
 			]
 		&"cathedral_hall":
 			return [
@@ -174,7 +172,7 @@ func _interact_specs_for_room() -> Array[Dictionary]:
 			]
 		&"elderhome":
 			return [
-				{"name": "ElderExpeditionMap", "kind": &"elder_map", "pos": Vector2(62.0, 74.0), "radius": 20.0},
+				{"name": "ElderExpeditionMap", "kind": &"elder_map", "pos": Vector2(164.0, 146.0), "radius": 26.0},
 			]
 	return []
 
@@ -201,7 +199,9 @@ func _spawn_interactables() -> void:
 
 
 func _process(delta: float) -> void:
-	_t += delta
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	_t = fmod(_t + delta, 3600.0)
 	if not _bursts.is_empty():
 		var kept: Array[Dictionary] = []
 		for b: Dictionary in _bursts:
@@ -222,169 +222,77 @@ func _process(delta: float) -> void:
 		_glow_layer.queue_redraw()
 
 
+func _is_mila_remembrance_stage() -> bool:
+	var gs: GameStateStore = GameStateStore.ref
+	return gs != null and gs.story_stage >= 8 and gs.story_stage <= 11
+
+
 func _draw_wall_decor(canvas: CanvasItem) -> void:
 	match _room_id:
 		&"kinn":
-			_draw_chalkboard_menu(canvas, 134.0, 24.0, false)
-			_draw_key_rack(canvas, 182.0, 24.0, false)
+			# Tulisan kapur menu harian langsung di dalam papan kapur dinding utara kinn_bg.png
+			_draw_chalk_lines(canvas, 142.0, 33.0, 34.0)
 		&"inn":
-			# int_tavern_lumina.png sudah memuat papan pengumuman, banner tavern, rak botol, & buku tamu secara presisi
+			# tavern_imagen_bg.png sudah memuat papan pengumuman, rak botol, kuali, & buku tamu secara presisi
 			pass
-		&"temple":
-			_draw_order_banner(canvas, 73.0, 20.0)
-			_draw_order_banner(canvas, 247.0, 20.0)
-		&"cathedral_hall":
-			_draw_order_banner(canvas, 30.0, 20.0)
-			_draw_order_banner(canvas, 290.0, 20.0)
+		&"temple", &"cathedral_hall":
+			# temple_bg.png & cathedral_hall_bg.png sudah memuat panji Ordo Cahaya di dinding utara
+			pass
 
 
-func _draw_chalkboard_menu(canvas: CanvasItem, x: float, y: float, compact: bool) -> void:
-	var w: float = 12.0 if compact else 18.0
-	var h: float = 9.0 if compact else 13.0
-	var hx: float = floorf(w * 0.5)
-	var hy: float = floorf(h * 0.5)
-	canvas.draw_rect(Rect2(x - hx + 1.0, y - hy + 1.0, w, h), Color(0.08, 0.05, 0.04, 0.28))
-	canvas.draw_rect(Rect2(x - hx, y - hy, w, h), Color(0.36, 0.22, 0.12, 1.0))
-	canvas.draw_rect(Rect2(x - hx + 1.0, y - hy + 1.0, w - 2.0, h - 2.0), Color(0.14, 0.17, 0.16, 1.0))
-	# Garis tulisan kapur menu harian
-	var chalk: Color = Color(0.94, 0.90, 0.78, 0.90)
-	var gold: Color = Color(0.96, 0.80, 0.36, 0.95)
-	canvas.draw_rect(Rect2(x - hx + 3.0, y - hy + 3.0, w - 6.0, 1.0), gold)
-	canvas.draw_rect(Rect2(x - hx + 3.0, y - hy + 5.0, w - 7.0, 1.0), chalk)
-	if not compact:
-		canvas.draw_rect(Rect2(x - hx + 3.0, y - hy + 7.0, w - 8.0, 1.0), chalk)
-		canvas.draw_rect(Rect2(x - hx + 3.0, y - hy + 9.0, w - 6.0, 1.0), chalk)
-
-
-func _draw_key_rack(canvas: CanvasItem, x: float, y: float, compact: bool) -> void:
-	var w: float = 11.0 if compact else 16.0
-	var h: float = 8.0 if compact else 11.0
-	var hx: float = floorf(w * 0.5)
-	var hy: float = floorf(h * 0.5)
-	canvas.draw_rect(Rect2(x - hx, y - hy, w, h), Color(0.30, 0.18, 0.10, 1.0))
-	canvas.draw_rect(Rect2(x - hx + 1.0, y - hy + 1.0, w - 2.0, h - 2.0), Color(0.50, 0.32, 0.18, 1.0))
-	var slots: int = 3 if compact else 4
-	var key_col: Color = Color(0.94, 0.78, 0.32, 1.0)
-	for ki: int in slots:
-		var kx: float = roundf(x - hx + 2.0 + float(ki) * (3.0 if compact else 3.5))
-		canvas.draw_rect(Rect2(kx, y - hy + 2.0, 1.0, 1.0), Color(0.20, 0.14, 0.10, 1.0))
-		if ki != 1:
-			canvas.draw_rect(Rect2(kx, y - hy + 3.0, 2.0, 2.0), key_col)
-			canvas.draw_rect(Rect2(kx, y - hy + 5.0, 1.0, 2.0), key_col)
-
-
-func _draw_notice_board_map(canvas: CanvasItem, x: float, y: float) -> void:
-	# Papan tempelan kayu + peta kecil desa & kertas pengumuman berpin di dinding utara samping konter
-	var w: float = 20.0
-	var h: float = 13.0
-	var hx: float = floorf(w * 0.5)
-	var hy: float = floorf(h * 0.5)
-	canvas.draw_rect(Rect2(x - hx + 1.0, y - hy + 1.0, w, h), Color(0.08, 0.05, 0.04, 0.28))
-	canvas.draw_rect(Rect2(x - hx, y - hy, w, h), Color(0.36, 0.22, 0.12, 1.0))
-	canvas.draw_rect(Rect2(x - hx + 1.0, y - hy + 1.0, w - 2.0, h - 2.0), Color(0.56, 0.39, 0.22, 1.0))
-	# Peta kecil perkamen di sisi kiri papan
-	canvas.draw_rect(Rect2(x - hx + 2.0, y - hy + 2.0, 9.0, 8.0), Color(0.92, 0.85, 0.68, 1.0))
-	canvas.draw_rect(Rect2(x - hx + 4.0, y - hy + 4.0, 5.0, 1.0), Color(0.38, 0.58, 0.32, 1.0))
-	canvas.draw_rect(Rect2(x - hx + 3.0, y - hy + 6.0, 6.0, 1.0), Color(0.32, 0.54, 0.78, 1.0))
-	canvas.draw_rect(Rect2(x - hx + 6.0, y - hy + 2.0, 1.0, 1.0), Color(0.84, 0.24, 0.20, 1.0))
-	# 2 lembar kertas pengumuman / lowongan kerja serabutan di sisi kanan papan
-	canvas.draw_rect(Rect2(x - hx + 12.0, y - hy + 2.0, 5.0, 4.0), Color(0.96, 0.92, 0.82, 1.0))
-	canvas.draw_rect(Rect2(x - hx + 14.0, y - hy + 2.0, 1.0, 1.0), Color(0.94, 0.76, 0.26, 1.0))
-	canvas.draw_rect(Rect2(x - hx + 13.0, y - hy + 7.0, 5.0, 4.0), Color(0.94, 0.88, 0.74, 1.0))
-	canvas.draw_rect(Rect2(x - hx + 15.0, y - hy + 7.0, 1.0, 1.0), Color(0.84, 0.24, 0.20, 1.0))
-
-
-func _draw_order_banner(canvas: CanvasItem, x: float, y: float) -> void:
-	var cloth: Color = Color(0.20, 0.38, 0.70, 1.0)
-	var cream: Color = Color(0.95, 0.92, 0.84, 1.0)
-	var trim: Color = Color(0.94, 0.78, 0.32, 1.0)
-	canvas.draw_rect(Rect2(x - 6.0, y + 2.0, 13.0, 17.0), Color(0.06, 0.06, 0.10, 0.28))
-	canvas.draw_rect(Rect2(x - 7.0, y - 1.0, 14.0, 2.0), Color(0.46, 0.34, 0.16, 1.0))
-	canvas.draw_rect(Rect2(x - 5.0, y + 1.0, 10.0, 14.0), cloth)
-	canvas.draw_rect(Rect2(x - 5.0, y + 1.0, 10.0, 1.0), trim)
-	canvas.draw_rect(Rect2(x - 5.0, y + 1.0, 1.0, 13.0), trim)
-	canvas.draw_rect(Rect2(x + 4.0, y + 1.0, 1.0, 13.0), trim)
-	canvas.draw_rect(Rect2(x - 4.0, y + 15.0, 3.0, 2.0), cloth.darkened(0.25))
-	canvas.draw_rect(Rect2(x + 1.0, y + 15.0, 3.0, 2.0), cloth.darkened(0.25))
-	# Lambang bintang Ordo Cahaya putih-emas
-	canvas.draw_rect(Rect2(x, y + 4.0, 1.0, 7.0), cream)
-	canvas.draw_rect(Rect2(x - 2.0, y + 7.0, 5.0, 1.0), cream)
-	canvas.draw_rect(Rect2(x - 1.0, y + 6.0, 3.0, 3.0), trim)
+func _draw_chalk_lines(canvas: CanvasItem, x: float, y: float, w: float) -> void:
+	var chalk: Color = Color(0.94, 0.90, 0.78, 0.85)
+	var gold: Color = Color(0.96, 0.80, 0.36, 0.92)
+	canvas.draw_rect(Rect2(x, y, w - 6.0, 1.0), gold)
+	canvas.draw_rect(Rect2(x, y + 3.0, w - 10.0, 1.0), chalk)
+	canvas.draw_rect(Rect2(x, y + 6.0, w - 4.0, 1.0), chalk)
+	canvas.draw_rect(Rect2(x, y + 9.0, w - 12.0, 1.0), chalk)
 
 
 func _draw_prop_decor(canvas: CanvasItem) -> void:
 	match _room_id:
 		&"kinn":
-			# Mug hangat di tepi kiri dalam & buku tamu di tepi kanan dalam meja bundar KInnTable (120, 130)
-			_draw_mug_and_bread(canvas, 115.0, 119.0)
-			_draw_open_guestbook(canvas, 125.0, 119.0)
-			# Meja kecil konter sup hangat mengepul di (190, 124)
-			_draw_soup_side_table(canvas, 190.0, 124.0)
+			# Uap halus di atas kuali sup di konter kinn_bg.png (146, 100)
+			for si: int in 2:
+				var phk: float = fposmod(_t * 0.7 + float(si) * 0.5, 1.0)
+				var sxk: float = roundf(145.0 + float(si) * 2.0 + sin(_t * 2.4 + float(si) * 1.9) * 1.0)
+				var syk: float = roundf(99.0 - phk * 6.0)
+				canvas.draw_rect(Rect2(sxk, syk, 1.0, 1.0), Color(0.98, 0.96, 0.90, (1.0 - phk) * 0.65))
 		&"inn":
-			# Hanya uap halus di atas panci sup dapur (68, 74) & mug hangat di konter bar (212, 94)
+			# Uap halus di atas panci sup dapur (61, 56) & panci sup konter (196, 86)
 			var ph1: float = fposmod(_t * 0.7, 1.0)
 			canvas.draw_rect(
-				Rect2(roundf(68.0 + sin(_t * 2.4) * 1.0), roundf(72.0 - ph1 * 6.0), 1.0, 1.0),
+				Rect2(roundf(61.0 + sin(_t * 2.4) * 1.0), roundf(56.0 - ph1 * 6.0), 1.0, 1.0),
 				Color(0.98, 0.96, 0.90, (1.0 - ph1) * 0.60)
 			)
 			var ph2: float = fposmod(_t * 0.7 + 0.45, 1.0)
 			canvas.draw_rect(
-				Rect2(roundf(212.0 + cos(_t * 2.2) * 0.8), roundf(92.0 - ph2 * 5.0), 1.0, 1.0),
-				Color(0.98, 0.96, 0.90, (1.0 - ph2) * 0.55)
+				Rect2(roundf(196.0 + cos(_t * 2.2) * 0.8), roundf(86.0 - ph2 * 5.0), 1.0, 1.0),
+				Color(0.98, 0.96, 0.90, (1.0 - ph2) * 0.58)
 			)
+			if _is_mila_remembrance_stage():
+				_draw_mila_counter_candle(canvas, 270.0, 91.0)
 		&"temple":
 			_draw_candle_rack(canvas, 116.0, 174.0)
 			_draw_candle_rack(canvas, 204.0, 174.0)
-			_draw_chronicle_podium(canvas, 116.0, 208.0)
+			_draw_chronicle_podium(canvas, 116.0, 146.0)
 		&"cathedral_hall":
 			_draw_candle_rack(canvas, 116.0, 128.0)
 			_draw_candle_rack(canvas, 204.0, 128.0)
 			_draw_chronicle_podium(canvas, 204.0, 198.0)
 		&"elderhome":
-			# Gulungan Peta Benua Lumina + 4 pin wilayah berkilau & cangkir teh hangat di meja bundar (61, 59)
-			_draw_elder_map_on_table(canvas, 60.0, 60.0)
+			# 4 pin wilayah dinamis pada gulungan Peta Benua meja tengah elderhome_bg.png & cangkir teh hangat
+			_draw_elder_map_on_table(canvas, 165.0, 128.0)
 
 
-func _draw_mug_and_bread(canvas: CanvasItem, x: float, y: float) -> void:
-	# Piring roti emas & mug hangat ber-uap
-	canvas.draw_rect(Rect2(x - 4.0, y, 5.0, 3.0), Color(0.92, 0.90, 0.84, 1.0))
-	canvas.draw_rect(Rect2(x - 3.0, y - 1.0, 3.0, 2.0), Color(0.84, 0.56, 0.24, 1.0))
-	canvas.draw_rect(Rect2(x + 2.0, y - 1.0, 3.0, 4.0), Color(0.58, 0.32, 0.18, 1.0))
-	canvas.draw_rect(Rect2(x + 5.0, y, 1.0, 2.0), Color(0.58, 0.32, 0.18, 1.0))
-	var ph: float = fposmod(_t * 0.7, 1.0)
-	canvas.draw_rect(Rect2(roundf(x + 3.0 + sin(_t * 2.5) * 0.8), roundf(y - 2.0 - ph * 5.0), 1.0, 1.0), Color(0.98, 0.96, 0.90, (1.0 - ph) * 0.65))
-
-
-func _draw_open_guestbook(canvas: CanvasItem, x: float, y: float) -> void:
-	canvas.draw_rect(Rect2(x - 4.0, y - 2.0, 9.0, 6.0), Color(0.32, 0.18, 0.10, 1.0))
-	canvas.draw_rect(Rect2(x - 3.0, y - 1.0, 3.0, 4.0), Color(0.98, 0.94, 0.82, 1.0))
-	canvas.draw_rect(Rect2(x + 1.0, y - 1.0, 3.0, 4.0), Color(0.98, 0.94, 0.82, 1.0))
-	canvas.draw_rect(Rect2(x - 3.0, y, 3.0, 1.0), Color(0.54, 0.44, 0.32, 0.8))
-	canvas.draw_rect(Rect2(x + 1.0, y + 1.0, 3.0, 1.0), Color(0.54, 0.44, 0.32, 0.8))
-	canvas.draw_rect(Rect2(x + 4.0, y - 3.0, 1.0, 3.0), Color(0.96, 0.96, 0.98, 1.0))
-	canvas.draw_rect(Rect2(x + 5.0, y - 5.0, 2.0, 2.0), Color(0.92, 0.94, 0.98, 1.0))
-
-
-func _draw_soup_side_table(canvas: CanvasItem, x: float, y: float) -> void:
-	canvas.draw_rect(Rect2(x - 8.0, y + 4.0, 17.0, 2.0), Color(0.08, 0.05, 0.04, 0.34))
-	canvas.draw_rect(Rect2(x - 7.0, y - 6.0, 14.0, 10.0), Color(0.20, 0.12, 0.07, 1.0))
-	canvas.draw_rect(Rect2(x - 6.0, y - 5.0, 12.0, 5.0), Color(0.62, 0.38, 0.22, 1.0))
-	canvas.draw_rect(Rect2(x - 6.0, y, 2.0, 4.0), Color(0.42, 0.24, 0.13, 1.0))
-	canvas.draw_rect(Rect2(x + 4.0, y, 2.0, 4.0), Color(0.42, 0.24, 0.13, 1.0))
-	_draw_soup_bowl_steam(canvas, x, y - 5.0)
-
-
-func _draw_soup_bowl_steam(canvas: CanvasItem, x: float, y: float) -> void:
-	# Mangkuk sup hangat + kuah keemasan + 2 uap naik
-	canvas.draw_rect(Rect2(x - 4.0, y - 1.0, 8.0, 4.0), Color(0.22, 0.14, 0.10, 1.0))
-	canvas.draw_rect(Rect2(x - 3.0, y, 6.0, 2.0), Color(0.76, 0.42, 0.22, 1.0))
-	canvas.draw_rect(Rect2(x - 3.0, y - 1.0, 6.0, 2.0), Color(0.95, 0.78, 0.34, 1.0))
-	canvas.draw_rect(Rect2(x - 1.0, y - 1.0, 2.0, 1.0), Color(0.42, 0.76, 0.32, 1.0))
-	for si: int in 2:
-		var ph: float = fposmod(_t * 0.75 + float(si) * 0.5, 1.0)
-		var sx: float = roundf(x - 1.0 + float(si) * 2.0 + sin(_t * 2.8 + float(si) * 2.0) * 1.0)
-		var sy: float = roundf(y - 2.0 - ph * 6.0)
-		canvas.draw_rect(Rect2(sx, sy, 1.0, 1.0), Color(0.98, 0.96, 0.90, (1.0 - ph) * 0.72))
+func _draw_mila_counter_candle(canvas: CanvasItem, x: float, y: float) -> void:
+	# Lilin kenangan kecil + aksen pita merah terlipat di pojok konter Bu Rina (Bab 1C-1D)
+	canvas.draw_rect(Rect2(x - 2.0, y + 1.0, 5.0, 2.0), Color(0.54, 0.40, 0.22, 1.0))
+	canvas.draw_rect(Rect2(x - 1.0, y - 3.0, 2.0, 4.0), Color(0.96, 0.93, 0.84, 1.0))
+	canvas.draw_rect(Rect2(x - 1.0, y - 4.0, 1.0, 1.0), Color(0.22, 0.14, 0.10, 1.0))
+	# Lipatan kecil pita merah di samping alas lilin
+	canvas.draw_rect(Rect2(x + 2.0, y + 1.0, 3.0, 1.0), Color(0.84, 0.22, 0.22, 1.0))
+	canvas.draw_rect(Rect2(x + 3.0, y + 2.0, 2.0, 1.0), Color(0.66, 0.16, 0.16, 1.0))
 
 
 func _draw_candle_rack(canvas: CanvasItem, x: float, y: float) -> void:
@@ -423,28 +331,30 @@ func _draw_chronicle_podium(canvas: CanvasItem, x: float, y: float) -> void:
 
 
 func _draw_elder_map_on_table(canvas: CanvasItem, x: float, y: float) -> void:
-	# Gulungan Peta Benua Lumina 14x7 px terbentang rapi di depan lilin meja bundar elderhome
-	canvas.draw_rect(Rect2(x - 8.0, y - 2.0, 16.0, 8.0), Color(0.32, 0.20, 0.12, 0.95))
-	canvas.draw_rect(Rect2(x - 7.0, y - 1.0, 14.0, 6.0), Color(0.94, 0.87, 0.70, 1.0))
-	# Garis daratan hijau & jalur sungai biru tipis di peta
-	canvas.draw_rect(Rect2(x - 5.0, y, 5.0, 3.0), Color(0.56, 0.74, 0.44, 0.85))
-	canvas.draw_rect(Rect2(x + 1.0, y + 1.0, 4.0, 3.0), Color(0.50, 0.68, 0.42, 0.85))
-	canvas.draw_rect(Rect2(x, y, 1.0, 4.0), Color(0.40, 0.66, 0.88, 0.90))
-	# 4 pin penanda wilayah (emas, hijau, ungu, merah)
+	# 4 pin status wilayah dinamis langsung di atas gulungan peta pada meja tengah elderhome_bg.png
+	var gs: GameStateStore = GameStateStore.ref
+	var forest_safe: bool = gs != null and (bool(gs.flags.get("boss_slaver_captain", false)) or bool(gs.flags.get("boss_goblin_king", false)) or bool(gs.flags.get("boss_gking", false)))
+	var cave_safe: bool = gs != null and bool(gs.flags.get("boss_golemk", false))
+	var swamp_safe: bool = gs != null and bool(gs.flags.get("boss_witch", false))
+	var snow_safe: bool = gs != null and bool(gs.flags.get("boss_kryos", false))
+	var safe_col: Color = Color(0.36, 0.84, 0.46, 1.0)
+	var alert_col: Color = Color(0.92, 0.34, 0.28, 1.0)
 	var pins: Array[Dictionary] = [
-		{"off": Vector2(-5.0, 1.0), "col": Color(0.96, 0.80, 0.24, 1.0)},
-		{"off": Vector2(-1.0, 0.0), "col": Color(0.34, 0.82, 0.44, 1.0)},
-		{"off": Vector2(2.0, 2.0), "col": Color(0.68, 0.44, 0.92, 1.0)},
-		{"off": Vector2(5.0, 0.0), "col": Color(0.92, 0.34, 0.30, 1.0)},
+		{"off": Vector2(-4.0, 1.0), "col": safe_col if forest_safe else alert_col},
+		{"off": Vector2(-1.0, -1.0), "col": safe_col if cave_safe else Color(0.96, 0.78, 0.26, 1.0)},
+		{"off": Vector2(2.0, 2.0), "col": safe_col if swamp_safe else Color(0.72, 0.46, 0.92, 1.0)},
+		{"off": Vector2(4.0, -2.0), "col": safe_col if snow_safe else Color(0.56, 0.84, 0.98, 1.0)},
 	]
 	for pi: int in pins.size():
 		var po: Vector2 = pins[pi]["off"] as Vector2
 		var pcol: Color = pins[pi]["col"] as Color
 		canvas.draw_rect(Rect2(x + po.x, y + po.y, 1.0, 1.0), pcol)
-	# Cangkir teh hangat ber-uap di tepi kanan meja
-	canvas.draw_rect(Rect2(x + 9.0, y - 3.0, 3.0, 3.0), Color(0.58, 0.34, 0.18, 1.0))
+	# Cangkir teh hangat ber-uap di tepi kiri meja kerja Tetua Bram
+	var tx: float = x - 30.0
+	var ty: float = y - 2.0
+	canvas.draw_rect(Rect2(tx, ty, 3.0, 3.0), Color(0.58, 0.34, 0.18, 1.0))
 	var ph: float = fposmod(_t * 0.7, 1.0)
-	canvas.draw_rect(Rect2(roundf(x + 10.0), roundf(y - 4.0 - ph * 4.0), 1.0, 1.0), Color(0.98, 0.96, 0.90, (1.0 - ph) * 0.65))
+	canvas.draw_rect(Rect2(roundf(tx + 1.0), roundf(ty - 1.0 - ph * 4.0), 1.0, 1.0), Color(0.98, 0.96, 0.90, (1.0 - ph) * 0.65))
 
 
 func _draw_unshaded_fx(canvas: CanvasItem) -> void:
@@ -467,6 +377,15 @@ func _draw_unshaded_fx(canvas: CanvasItem) -> void:
 				canvas.draw_rect(Rect2(cx, fy - 1.0, 2.0, 2.0), Color(1.0, 0.68, 0.18, 0.95 * fl))
 				canvas.draw_rect(Rect2(cx, fy, 1.0, 1.0), Color(1.0, 0.98, 0.86, 1.0))
 
+	# 1b) Api lembut lilin kenangan Mila di konter Kedai Daun Emas (story_stage 8..11)
+	if _room_id == &"inn" and _is_mila_remembrance_stage():
+		var mfl: float = 0.82 + 0.18 * sin(_t * 7.8)
+		var mx: float = 269.0
+		var my: float = 86.0
+		canvas.draw_rect(Rect2(mx - 2.0, my - 2.0, 5.0, 5.0), Color(1.0, 0.74, 0.28, 0.24 * mfl))
+		canvas.draw_rect(Rect2(mx, my - 1.0, 2.0, 2.0), Color(1.0, 0.70, 0.22, 0.92 * mfl))
+		canvas.draw_rect(Rect2(mx, my, 1.0, 1.0), Color(1.0, 0.98, 0.86, 1.0))
+
 	# 2) Partikel debu emas / cahaya suci lembut (hanya pada mode kualitas penuh)
 	if _high_quality:
 		if _room_id == &"temple" or _room_id == &"cathedral_hall":
@@ -486,9 +405,9 @@ func _draw_unshaded_fx(canvas: CanvasItem) -> void:
 		elif _room_id == &"elderhome":
 			for ei: int in 4:
 				var gl: float = 0.35 + 0.65 * maxf(0.0, sin(_t * 2.4 + float(ei) * 1.6))
-				var ex: float = roundf(55.0 + float(ei) * 3.5)
-				var ey: float = roundf(59.0 + float(ei % 2) * 2.0)
-				canvas.draw_rect(Rect2(ex, ey, 1.0, 1.0), Color(1.0, 0.96, 0.72, 0.45 * gl))
+				var ex: float = roundf(161.0 + float(ei) * 2.7)
+				var ey: float = roundf(127.0 + float(ei % 2) * 2.0)
+				canvas.draw_rect(Rect2(ex, ey, 1.0, 1.0), Color(1.0, 0.96, 0.72, 0.48 * gl))
 
 	# 3) Burst interaksi
 	for b: Dictionary in _bursts:

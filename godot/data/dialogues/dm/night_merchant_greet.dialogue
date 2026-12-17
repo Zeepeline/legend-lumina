@@ -1,23 +1,59 @@
 ~ start
-Pedagang Malam: Psst. Barang bagus tidak dijual terang-terangan. Kemari.
-- Jual apa?
-	Pedagang Malam: Lapak Kota Bawah punya ramuan kuat dan baja pilihan untuk para petarung arena.
+if GameState.story_stage >= 18
+	Pedagang Malam: Psst. Jangan berdiri di bawah cahaya lentera terlalu lama. Sejak orang Akademi dan penjaga gerbang mulai sibuk menghitung peti, lorong ini makin ramai mata-mata.
+elif GameState.world_hour >= 19.0 or GameState.world_hour < 5.0
+	Pedagang Malam: Psst. Jam segini baru barang bagus keluar dari balik terpal. Kemari, pelan saja.
+else
+	Pedagang Malam: Psst. Barang bagus tidak dijual terang-terangan di atas. Kemari.
+- Jual apa saja di lapakmu?
+	Pedagang Malam: Lapak Kota Bawah punya ramuan keras, salep luka, dan baja pilihan untuk para petarung arena maupun pemburu yang tidak mau bayar cukai ganda di Pasar Raya.
+	Pedagang Malam: Separuh bijih bajaku lolos lewat jalan tikus timur tempat Juragan Mahesa, menghindari monopoli Bendahara Dananjaya. Jangan tanya cap suratnya, cukup uji ketajamannya.
 	=> more
-- Berapa harganya?
-	Pedagang Malam: Bisa dibicarakan. Tergantung seberapa sopan kamu bertanya.
+- Kamu juga menjual serpihan kristal?
+	Pedagang Malam: Hah, tidak lagi. Dua minggu lalu ada calo pasar yang nawarin peti kristal dingin dari tambang selatan, katanya sisa kiriman ke dermaga Nahkoda Pandu.
+	Pedagang Malam: Dua kuli yang menggotongnya malah kena demam menggigil sampai ditangani Kang Jati dan Perawat Kenanga. Aku suka uang, tapi aku lebih suka masih bisa bangun besok pagi.
 	=> more
+- Bagaimana soal harga di sini?
+	Pedagang Malam: Bisa dibicarakan, tergantung seberapa sopan kamu bertanya dan seberapa cepat kamu tutup mulut soal nama pemasokku.
+	=> more
+- Bagaimana pergerakan barang dan lorong gelap setelah keputusan di atas sana? [if GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
 - Lain kali saja.
-	Pedagang Malam: Psst. Kamu tidak pernah melihatku.
+	Pedagang Malam: Psst. Ingat, kamu tidak pernah melihatku di sudut ini.
 	=> END
 
 ~ more
-Pedagang Malam: Ada lagi? Jangan lama-lama berdiri di sini.
-- Jual apa?
-	Pedagang Malam: Lapak Kota Bawah punya ramuan kuat dan baja pilihan untuk para petarung arena.
+Pedagang Malam: Ada lagi? Jangan lama-lama berdiri di sini, patroli Garnisun kadang lewat tangga barat.
+- Bagaimana pergerakan barang dan lorong gelap setelah keputusan di atas sana? [if GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Jual apa saja di lapakmu?
+	Pedagang Malam: Lapak Kota Bawah punya ramuan keras, salep luka, dan baja pilihan untuk para petarung arena maupun pemburu yang tidak mau bayar cukai ganda di Pasar Raya.
+	Pedagang Malam: Separuh bijih bajaku lolos lewat jalan tikus timur tempat Juragan Mahesa, menghindari monopoli Bendahara Dananjaya. Jangan tanya cap suratnya, cukup uji ketajamannya.
 	=> more
-- Berapa harganya?
-	Pedagang Malam: Bisa dibicarakan. Tergantung seberapa sopan kamu bertanya.
+- Kamu juga menjual serpihan kristal?
+	Pedagang Malam: Hah, tidak lagi. Dua minggu lalu ada calo pasar yang nawarin peti kristal dingin dari tambang selatan, katanya sisa kiriman ke dermaga Nahkoda Pandu.
+	Pedagang Malam: Dua kuli yang menggotongnya malah kena demam menggigil sampai ditangani Kang Jati dan Perawat Kenanga. Aku suka uang, tapi aku lebih suka masih bisa bangun besok pagi.
+	=> more
+- Bagaimana soal harga di sini?
+	Pedagang Malam: Bisa dibicarakan, tergantung seberapa sopan kamu bertanya dan seberapa cepat kamu tutup mulut soal nama pemasokku.
 	=> more
 - Lain kali saja.
-	Pedagang Malam: Psst. Kamu tidak pernah melihatku.
+	Pedagang Malam: Psst. Ingat, kamu tidak pernah melihatku di sudut ini.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Pedagang Malam: Sejak karung gandum barat masuk langsung ke Kota Bawah, orang-orang di lorong tidak lagi terdesak menukar perkakasnya dengan harga miring cuma demi beli roti. Di sisi lain, patroli petugas cukai di tangga barat makin rajin mengendus, jadi aku harus memindahkan terpal lapakku lebih sering.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Pedagang Malam: Kuota kompromi Dewan dan Serikat bikin harga tepung di Pasar Raya berhenti gila-gilaan, jadi penjualan barang selundupan murahku ikut turun sedikit. Tapi tenang saja, selama gudang atas masih dimonopoli cap Serikat, selalu ada pemburu yang butuh baja dan salep tanpa pajak ganda di sudut sini.
+if GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Pedagang Malam: Hah, seru betul kabar serbuk lumut lumen yang menempel di peti timur sampai melacak gudang transit orang Istana itu. Dua pemasok perantaraku langsung tiarap seminggu karena takut ikut terseret nama Bendahara Dananjaya, jadi stok baja gelapku agak tipis, meski aku ikut tertawa melihat makelar besar kena batunya.
+if GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Pedagang Malam: Gara-gara manifes kapal timur dibuka dan urusan dermaga selatan jadi sorotan, peti obat pelabuhan akhirnya sampai resmi ke klinik kota sementara calo barang gelap di dermaga ikut kelabakan karena catatan gudang Serikat bocor. Ruang gerakku agak menyempit, tapi setidaknya tidak ada lagi yang berani menawariku peti kristal dingin pembawa demam.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Pedagang Malam: Sejak wajib militer paksa diganti sukarela lewat aturan Pangeran Cakra, anak-anak muda Kota Bawah berhenti berkeliaran malam-malam mencari pisau murah buat melawan Garnisun. Penjualan belati daruratku turun, tapi jujur saja, berdagang di lorong yang tidak mau meledak kerusuhan jauh lebih aman buat leherku sendiri.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Pedagang Malam: Karena kas bengkel Balai Tapak Senja lagi cekak di bawah koperasi desa, sesekali ada pemburu muda datang mencari kulit sabuk dan paku murah di balik terpal ini. Aku tidak banyak tanya; selama mereka bukan mata-mata barak, dagang tetap jalan.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Pedagang Malam: Begitu Balai Tapak Senja masuk Piagam Garnisun, pemburu mereka dapat jatah baja resmi dari atas jadi jarang lagi menawar ke lorong sini. Sebaliknya, pedagang desa kecil yang kehabisan jatah kawal Balai malah mulai diam-diam mencari pelindung dan belati cadangan di lapakku.
+=> more

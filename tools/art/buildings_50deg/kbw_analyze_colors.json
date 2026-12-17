@@ -1,0 +1,986 @@
+{
+  "kbw_arena": {
+    "leastUsed": {
+      "count": 12,
+      "hex": "#8c909a"
+    },
+    "transparentPixels": 2725,
+    "unusedPaletteEntries": [
+      0
+    ],
+    "success": true,
+    "mostUsed": {
+      "count": 4343,
+      "hex": "#2e1e22"
+    },
+    "paletteSize": 31,
+    "uniqueColors": 30,
+    "colors": [
+      {
+        "count": 4343,
+        "hex": "#2e1e22"
+      },
+      {
+        "count": 4147,
+        "hex": "#3a5268"
+      },
+      {
+        "count": 2106,
+        "hex": "#360501"
+      },
+      {
+        "count": 1854,
+        "hex": "#6e686a"
+      },
+      {
+        "count": 1443,
+        "hex": "#5d2214"
+      },
+      {
+        "count": 1050,
+        "hex": "#9d5532"
+      },
+      {
+        "count": 1012,
+        "hex": "#1c2a38"
+      },
+      {
+        "count": 919,
+        "hex": "#2a3e52"
+      },
+      {
+        "count": 898,
+        "hex": "#a2988e"
+      },
+      {
+        "count": 878,
+        "hex": "#74574a"
+      },
+      {
+        "count": 856,
+        "hex": "#526c82"
+      },
+      {
+        "count": 728,
+        "hex": "#b7aca3"
+      },
+      {
+        "count": 584,
+        "hex": "#4a4648"
+      },
+      {
+        "count": 560,
+        "hex": "#e6cca7"
+      },
+      {
+        "count": 393,
+        "hex": "#d2c6b9"
+      },
+      {
+        "count": 384,
+        "hex": "#673827"
+      },
+      {
+        "count": 351,
+        "hex": "#70462e"
+      },
+      {
+        "count": 254,
+        "hex": "#a06a51"
+      },
+      {
+        "count": 216,
+        "hex": "#d6b892"
+      },
+      {
+        "count": 213,
+        "hex": "#b28a6b"
+      },
+      {
+        "count": 149,
+        "hex": "#f2c668"
+      },
+      {
+        "count": 116,
+        "hex": "#60646e"
+      },
+      {
+        "count": 98,
+        "hex": "#c4552c"
+      },
+      {
+        "count": 73,
+        "hex": "#708a9e"
+      },
+      {
+        "count": 46,
+        "hex": "#ba3e2e"
+      },
+      {
+        "count": 44,
+        "hex": "#d58f3a"
+      },
+      {
+        "count": 43,
+        "hex": "#7e241e"
+      },
+      {
+        "count": 36,
+        "hex": "#3a3c44"
+      },
+      {
+        "count": 29,
+        "hex": "#feeed8"
+      },
+      {
+        "count": 12,
+        "hex": "#8c909a"
+      }
+    ],
+    "totalPixels": 26560
+  },
+  "kbw_blacksmith": {
+    "colors": [
+      {
+        "count": 4364,
+        "hex": "#360501"
+      },
+      {
+        "count": 4094,
+        "hex": "#c4552c"
+      },
+      {
+        "count": 2131,
+        "hex": "#5d2214"
+      },
+      {
+        "count": 1725,
+        "hex": "#2e1e22"
+      },
+      {
+        "count": 1667,
+        "hex": "#9d5532"
+      },
+      {
+        "count": 1310,
+        "hex": "#8f3015"
+      },
+      {
+        "count": 1309,
+        "hex": "#a2988e"
+      },
+      {
+        "count": 1279,
+        "hex": "#6e686a"
+      },
+      {
+        "count": 1105,
+        "hex": "#a94322"
+      },
+      {
+        "count": 990,
+        "hex": "#b7aca3"
+      },
+      {
+        "count": 617,
+        "hex": "#74574a"
+      },
+      {
+        "count": 564,
+        "hex": "#673827"
+      },
+      {
+        "count": 537,
+        "hex": "#d56f4d"
+      },
+      {
+        "count": 488,
+        "hex": "#70462e"
+      },
+      {
+        "count": 411,
+        "hex": "#a06a51"
+      },
+      {
+        "count": 304,
+        "hex": "#4a4648"
+      },
+      {
+        "count": 266,
+        "hex": "#3a3c44"
+      },
+      {
+        "count": 234,
+        "hex": "#b28a6b"
+      },
+      {
+        "count": 225,
+        "hex": "#d2c6b9"
+      },
+      {
+        "count": 212,
+        "hex": "#e6cca7"
+      },
+      {
+        "count": 170,
+        "hex": "#60646e"
+      },
+      {
+        "count": 92,
+        "hex": "#d58f3a"
+      },
+      {
+        "count": 70,
+        "hex": "#e39163"
+      },
+      {
+        "count": 49,
+        "hex": "#f2c668"
+      },
+      {
+        "count": 48,
+        "hex": "#8c909a"
+      },
+      {
+        "count": 47,
+        "hex": "#feeed8"
+      },
+      {
+        "count": 27,
+        "hex": "#3a5268"
+      },
+      {
+        "count": 5,
+        "hex": "#708a9e"
+      }
+    ],
+    "success": true,
+    "mostUsed": {
+      "count": 4364,
+      "hex": "#360501"
+    },
+    "totalPixels": 28224,
+    "transparentPixels": 3884,
+    "uniqueColors": 28,
+    "unusedPaletteEntries": [
+      0
+    ],
+    "paletteSize": 29,
+    "leastUsed": {
+      "count": 5,
+      "hex": "#708a9e"
+    }
+  },
+  "kbw_carpenter": {
+    "uniqueColors": 27,
+    "paletteSize": 28,
+    "leastUsed": {
+      "hex": "#8c909a",
+      "count": 3
+    },
+    "totalPixels": 21216,
+    "colors": [
+      {
+        "hex": "#360501",
+        "count": 4478
+      },
+      {
+        "hex": "#c4552c",
+        "count": 3442
+      },
+      {
+        "hex": "#9d5532",
+        "count": 1878
+      },
+      {
+        "hex": "#5d2214",
+        "count": 1712
+      },
+      {
+        "hex": "#8f3015",
+        "count": 1246
+      },
+      {
+        "hex": "#2e1e22",
+        "count": 920
+      },
+      {
+        "hex": "#a94322",
+        "count": 873
+      },
+      {
+        "hex": "#b7aca3",
+        "count": 676
+      },
+      {
+        "hex": "#6e686a",
+        "count": 636
+      },
+      {
+        "hex": "#a2988e",
+        "count": 482
+      },
+      {
+        "hex": "#673827",
+        "count": 469
+      },
+      {
+        "hex": "#d56f4d",
+        "count": 414
+      },
+      {
+        "hex": "#d6b892",
+        "count": 372
+      },
+      {
+        "hex": "#70462e",
+        "count": 346
+      },
+      {
+        "hex": "#a06a51",
+        "count": 301
+      },
+      {
+        "hex": "#e6cca7",
+        "count": 291
+      },
+      {
+        "hex": "#4a4648",
+        "count": 287
+      },
+      {
+        "hex": "#b28a6b",
+        "count": 191
+      },
+      {
+        "hex": "#3a5268",
+        "count": 129
+      },
+      {
+        "hex": "#74574a",
+        "count": 113
+      },
+      {
+        "hex": "#d2c6b9",
+        "count": 109
+      },
+      {
+        "hex": "#e39163",
+        "count": 96
+      },
+      {
+        "hex": "#60646e",
+        "count": 66
+      },
+      {
+        "hex": "#3a3c44",
+        "count": 64
+      },
+      {
+        "hex": "#526c82",
+        "count": 12
+      },
+      {
+        "hex": "#708a9e",
+        "count": 9
+      },
+      {
+        "hex": "#8c909a",
+        "count": 3
+      }
+    ],
+    "transparentPixels": 1601,
+    "success": true,
+    "mostUsed": {
+      "hex": "#360501",
+      "count": 4478
+    },
+    "unusedPaletteEntries": [
+      0
+    ]
+  },
+  "kbw_mine": {
+    "mostUsed": {
+      "hex": "#2e1e22",
+      "count": 1907
+    },
+    "unusedPaletteEntries": [
+      0
+    ],
+    "transparentPixels": 4723,
+    "totalPixels": 20128,
+    "uniqueColors": 30,
+    "leastUsed": {
+      "hex": "#8c909a",
+      "count": 12
+    },
+    "success": true,
+    "paletteSize": 31,
+    "colors": [
+      {
+        "hex": "#2e1e22",
+        "count": 1907
+      },
+      {
+        "hex": "#74574a",
+        "count": 1490
+      },
+      {
+        "hex": "#6e686a",
+        "count": 1347
+      },
+      {
+        "hex": "#a2988e",
+        "count": 1262
+      },
+      {
+        "hex": "#4a4648",
+        "count": 1074
+      },
+      {
+        "hex": "#360501",
+        "count": 1038
+      },
+      {
+        "hex": "#847873",
+        "count": 1012
+      },
+      {
+        "hex": "#673827",
+        "count": 662
+      },
+      {
+        "hex": "#70462e",
+        "count": 616
+      },
+      {
+        "hex": "#a06a51",
+        "count": 552
+      },
+      {
+        "hex": "#5d2214",
+        "count": 530
+      },
+      {
+        "hex": "#9d5532",
+        "count": 503
+      },
+      {
+        "hex": "#422b24",
+        "count": 441
+      },
+      {
+        "hex": "#56463e",
+        "count": 379
+      },
+      {
+        "hex": "#3a3c44",
+        "count": 340
+      },
+      {
+        "hex": "#b28a6b",
+        "count": 332
+      },
+      {
+        "hex": "#3d5b1e",
+        "count": 304
+      },
+      {
+        "hex": "#15141b",
+        "count": 293
+      },
+      {
+        "hex": "#566b39",
+        "count": 285
+      },
+      {
+        "hex": "#211a20",
+        "count": 246
+      },
+      {
+        "hex": "#7d9255",
+        "count": 195
+      },
+      {
+        "hex": "#d6b892",
+        "count": 145
+      },
+      {
+        "hex": "#b7aca3",
+        "count": 143
+      },
+      {
+        "hex": "#60646e",
+        "count": 125
+      },
+      {
+        "hex": "#d58f3a",
+        "count": 56
+      },
+      {
+        "hex": "#f2c668",
+        "count": 56
+      },
+      {
+        "hex": "#a5b569",
+        "count": 23
+      },
+      {
+        "hex": "#feeed8",
+        "count": 20
+      },
+      {
+        "hex": "#c4552c",
+        "count": 17
+      },
+      {
+        "hex": "#8c909a",
+        "count": 12
+      }
+    ]
+  },
+  "kbw_warehouse": {
+    "success": true,
+    "paletteSize": 27,
+    "colors": [
+      {
+        "hex": "#3a5268",
+        "count": 3787
+      },
+      {
+        "hex": "#2e1e22",
+        "count": 3021
+      },
+      {
+        "hex": "#360501",
+        "count": 2552
+      },
+      {
+        "hex": "#9d5532",
+        "count": 1747
+      },
+      {
+        "hex": "#5d2214",
+        "count": 1729
+      },
+      {
+        "hex": "#1c2a38",
+        "count": 984
+      },
+      {
+        "hex": "#6e686a",
+        "count": 981
+      },
+      {
+        "hex": "#e6cca7",
+        "count": 941
+      },
+      {
+        "hex": "#2a3e52",
+        "count": 881
+      },
+      {
+        "hex": "#526c82",
+        "count": 813
+      },
+      {
+        "hex": "#b7aca3",
+        "count": 654
+      },
+      {
+        "hex": "#70462e",
+        "count": 652
+      },
+      {
+        "hex": "#673827",
+        "count": 594
+      },
+      {
+        "hex": "#a2988e",
+        "count": 522
+      },
+      {
+        "hex": "#b28a6b",
+        "count": 444
+      },
+      {
+        "hex": "#4a4648",
+        "count": 427
+      },
+      {
+        "hex": "#74574a",
+        "count": 374
+      },
+      {
+        "hex": "#d6b892",
+        "count": 289
+      },
+      {
+        "hex": "#a06a51",
+        "count": 257
+      },
+      {
+        "hex": "#3a3c44",
+        "count": 179
+      },
+      {
+        "hex": "#d2c6b9",
+        "count": 175
+      },
+      {
+        "hex": "#60646e",
+        "count": 143
+      },
+      {
+        "hex": "#8c909a",
+        "count": 106
+      },
+      {
+        "hex": "#708a9e",
+        "count": 54
+      },
+      {
+        "hex": "#d58f3a",
+        "count": 8
+      },
+      {
+        "hex": "#f2c668",
+        "count": 5
+      }
+    ],
+    "totalPixels": 24648,
+    "transparentPixels": 2329,
+    "unusedPaletteEntries": [
+      0
+    ],
+    "leastUsed": {
+      "hex": "#f2c668",
+      "count": 5
+    },
+    "uniqueColors": 26,
+    "mostUsed": {
+      "hex": "#3a5268",
+      "count": 3787
+    }
+  },
+  "industrial_row": {
+    "mostUsed": {
+      "count": 8428,
+      "hex": "#3a5268"
+    },
+    "success": true,
+    "totalPixels": 49280,
+    "colors": [
+      {
+        "count": 8428,
+        "hex": "#3a5268"
+      },
+      {
+        "count": 3693,
+        "hex": "#360501"
+      },
+      {
+        "count": 2880,
+        "hex": "#2e1e22"
+      },
+      {
+        "count": 2221,
+        "hex": "#2a3e52"
+      },
+      {
+        "count": 2023,
+        "hex": "#dac09d"
+      },
+      {
+        "count": 1734,
+        "hex": "#5d2214"
+      },
+      {
+        "count": 1669,
+        "hex": "#1c2a38"
+      },
+      {
+        "count": 1554,
+        "hex": "#959397"
+      },
+      {
+        "count": 1503,
+        "hex": "#7c8174"
+      },
+      {
+        "count": 1236,
+        "hex": "#757569"
+      },
+      {
+        "count": 1219,
+        "hex": "#708a9e"
+      },
+      {
+        "count": 1109,
+        "hex": "#5b6164"
+      },
+      {
+        "count": 1047,
+        "hex": "#6e686a"
+      },
+      {
+        "count": 1043,
+        "hex": "#656367"
+      },
+      {
+        "count": 898,
+        "hex": "#68452a"
+      },
+      {
+        "count": 853,
+        "hex": "#673827"
+      },
+      {
+        "count": 712,
+        "hex": "#4a4648"
+      },
+      {
+        "count": 706,
+        "hex": "#572e21"
+      },
+      {
+        "count": 568,
+        "hex": "#6f4d32"
+      },
+      {
+        "count": 556,
+        "hex": "#6a4833"
+      },
+      {
+        "count": 549,
+        "hex": "#a7a5a9"
+      },
+      {
+        "count": 518,
+        "hex": "#8d9b83"
+      },
+      {
+        "count": 437,
+        "hex": "#570200"
+      },
+      {
+        "count": 384,
+        "hex": "#5b271d"
+      },
+      {
+        "count": 368,
+        "hex": "#9d5532"
+      },
+      {
+        "count": 310,
+        "hex": "#6c5d50"
+      },
+      {
+        "count": 304,
+        "hex": "#956d54"
+      },
+      {
+        "count": 294,
+        "hex": "#e1cda4"
+      },
+      {
+        "count": 290,
+        "hex": "#7f7d81"
+      },
+      {
+        "count": 268,
+        "hex": "#526c82"
+      },
+      {
+        "count": 255,
+        "hex": "#3f413a"
+      },
+      {
+        "count": 204,
+        "hex": "#a18d71"
+      },
+      {
+        "count": 198,
+        "hex": "#58565a"
+      },
+      {
+        "count": 186,
+        "hex": "#754729"
+      },
+      {
+        "count": 176,
+        "hex": "#bdbbbf"
+      },
+      {
+        "count": 153,
+        "hex": "#cdb292"
+      },
+      {
+        "count": 138,
+        "hex": "#438a9a"
+      },
+      {
+        "count": 126,
+        "hex": "#409ab2"
+      },
+      {
+        "count": 122,
+        "hex": "#faefcf"
+      },
+      {
+        "count": 117,
+        "hex": "#b09f87"
+      },
+      {
+        "count": 108,
+        "hex": "#d3d1d5"
+      },
+      {
+        "count": 104,
+        "hex": "#2e394b"
+      },
+      {
+        "count": 102,
+        "hex": "#4493a1"
+      },
+      {
+        "count": 96,
+        "hex": "#b28a6b"
+      },
+      {
+        "count": 89,
+        "hex": "#31778d"
+      },
+      {
+        "count": 88,
+        "hex": "#3a3c44"
+      },
+      {
+        "count": 80,
+        "hex": "#70462e"
+      },
+      {
+        "count": 52,
+        "hex": "#29222c"
+      },
+      {
+        "count": 50,
+        "hex": "#653747"
+      },
+      {
+        "count": 43,
+        "hex": "#893a4c"
+      },
+      {
+        "count": 42,
+        "hex": "#8c909a"
+      },
+      {
+        "count": 40,
+        "hex": "#a06a51"
+      },
+      {
+        "count": 35,
+        "hex": "#4d3a4b"
+      },
+      {
+        "count": 30,
+        "hex": "#47b2c7"
+      },
+      {
+        "count": 30,
+        "hex": "#388b9f"
+      },
+      {
+        "count": 23,
+        "hex": "#39495a"
+      },
+      {
+        "count": 18,
+        "hex": "#a8522f"
+      },
+      {
+        "count": 17,
+        "hex": "#315026"
+      },
+      {
+        "count": 15,
+        "hex": "#c68b64"
+      },
+      {
+        "count": 12,
+        "hex": "#718d5c"
+      },
+      {
+        "count": 11,
+        "hex": "#985832"
+      },
+      {
+        "count": 9,
+        "hex": "#839671"
+      },
+      {
+        "count": 6,
+        "hex": "#8b898d"
+      },
+      {
+        "count": 6,
+        "hex": "#f3f1f5"
+      },
+      {
+        "count": 5,
+        "hex": "#487081"
+      },
+      {
+        "count": 4,
+        "hex": "#60646e"
+      },
+      {
+        "count": 3,
+        "hex": "#8f8d91"
+      },
+      {
+        "count": 3,
+        "hex": "#435769"
+      },
+      {
+        "count": 3,
+        "hex": "#dd9c63"
+      },
+      {
+        "count": 3,
+        "hex": "#a56f8b"
+      },
+      {
+        "count": 3,
+        "hex": "#d1cfd3"
+      },
+      {
+        "count": 1,
+        "hex": "#efa8d0"
+      },
+      {
+        "count": 1,
+        "hex": "#9d9279"
+      },
+      {
+        "count": 1,
+        "hex": "#2f3648"
+      },
+      {
+        "count": 1,
+        "hex": "#d16da0"
+      }
+    ],
+    "paletteSize": 76,
+    "unusedPaletteEntries": [
+      0
+    ],
+    "leastUsed": {
+      "count": 1,
+      "hex": "#d16da0"
+    },
+    "uniqueColors": 75,
+    "transparentPixels": 7097
+  }
+}

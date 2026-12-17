@@ -61,6 +61,7 @@ const BOUNTY_SPECS: Array[Dictionary] = [
 @onready var close_btn: BaseButton = %CloseBtn
 @onready var gold_label: Label = %GoldLabel
 @onready var hint_label: Label = %HintLabel
+@onready var _hint_glyph_row: HBoxContainer = get_node_or_null("%HintGlyphRow") as HBoxContainer
 @onready var tab_buy: Button = %BuyTab
 @onready var tab_sell: Button = %SellTab
 @onready var scroll_box: ScrollContainer = %Scroll
@@ -119,62 +120,84 @@ static func inspect_info_for_entry(id: StringName, gs: GameStateStore) -> Dictio
 	match kind:
 		"weapon":
 			var w: WeaponData = ItemDatabase.get_weapon(id)
-			var lv: int = gs.get_weapon_upgrade_level(id) if gs != null else 0
-			var cand_atk: int = w.damage_bonus + CraftLogic.weapon_upgrade_atk(lv)
-			var cand_mag: int = w.magic_bonus + CraftLogic.weapon_upgrade_mag(w, lv)
-			var cand_crit: float = w.crit_chance + CraftLogic.weapon_upgrade_crit(lv)
+			var lv: int = gs.get_weapon_upgrade_level(id) if (gs != null and id != &"") else 0
+			var cand_rb: Dictionary = ForgeRuneDatabase.weapon_bonuses_for_id(gs, id)
+			var cand_atk: int = w.damage_bonus + CraftLogic.weapon_base_upgrade_atk(lv) + int(cand_rb.get("atk", 0))
+			var cand_mag: int = w.magic_bonus + CraftLogic.weapon_base_upgrade_mag(w, lv) + int(cand_rb.get("mag", 0))
+			var cand_crit: float = w.crit_chance + CraftLogic.weapon_base_upgrade_crit(lv) + float(cand_rb.get("crit", 0.0))
+			var cand_mp: int = int(cand_rb.get("max_mp", 0))
 			var owned_w: bool = gs != null and gs.owned_weapons.has(id)
 			var is_eq_w: bool = gs != null and gs.equipped_weapon_id == id
 			out["kind_label"] = "Senjata · Terpasang" if is_eq_w else ("Senjata · Dimiliki" if owned_w else "Senjata")
 			out["owned_gear"] = owned_w
 			out["equipped_gear"] = is_eq_w
-			out["desc"] = TranslationServer.translate(w.description_key)
+			out["desc"] = _sanitize_ui_text(String(TranslationServer.translate(w.description_key)))
 			if is_eq_w:
 				out["delta_sign"] = 0
-				out["delta_text"] = "Terpasang · ATK +%d%s" % [cand_atk, (" · MAG +%d" % cand_mag) if cand_mag > 0 else ""]
+				out["delta_text"] = "Terpasang · ATK +%d%s%s" % [
+					cand_atk,
+					(" · MAG +%d" % cand_mag) if cand_mag > 0 else "",
+					(" · +%d MP" % cand_mp) if cand_mp > 0 else "",
+				]
 			else:
 				var eq_id: StringName = gs.equipped_weapon_id if gs != null else &""
 				var eq_w: WeaponData = ItemDatabase.get_weapon(eq_id)
-				var eq_lv: int = gs.get_weapon_upgrade_level(eq_id) if gs != null else 0
-				var d_atk: int = cand_atk - (eq_w.damage_bonus + CraftLogic.weapon_upgrade_atk(eq_lv))
-				var d_mag: int = cand_mag - (eq_w.magic_bonus + CraftLogic.weapon_upgrade_mag(eq_w, eq_lv))
-				var d_crit: int = roundi((cand_crit - (eq_w.crit_chance + CraftLogic.weapon_upgrade_crit(eq_lv))) * 100.0)
+				var eq_lv: int = gs.get_weapon_upgrade_level(eq_id) if (gs != null and eq_id != &"") else 0
+				var eq_rb: Dictionary = ForgeRuneDatabase.weapon_bonuses_for_id(gs, eq_id)
+				var eq_atk: int = eq_w.damage_bonus + CraftLogic.weapon_base_upgrade_atk(eq_lv) + int(eq_rb.get("atk", 0))
+				var eq_mag: int = eq_w.magic_bonus + CraftLogic.weapon_base_upgrade_mag(eq_w, eq_lv) + int(eq_rb.get("mag", 0))
+				var eq_crit: float = eq_w.crit_chance + CraftLogic.weapon_base_upgrade_crit(eq_lv) + float(eq_rb.get("crit", 0.0))
+				var eq_mp: int = int(eq_rb.get("max_mp", 0))
+				var d_atk: int = cand_atk - eq_atk
+				var d_mag: int = cand_mag - eq_mag
+				var d_mp: int = cand_mp - eq_mp
+				var d_crit: int = roundi((cand_crit - eq_crit) * 100.0)
 				var toks: PackedStringArray = PackedStringArray()
 				if d_atk != 0:
 					toks.append("ATK %+d" % d_atk)
 				if d_mag != 0:
 					toks.append("MAG %+d" % d_mag)
+				if d_mp != 0:
+					toks.append("MP %+d" % d_mp)
 				if d_crit != 0:
 					toks.append("Kritis %+d%%" % d_crit)
 				out["delta_text"] = " · ".join(toks) if not toks.is_empty() else ("Stat setara (ATK +%d)" % cand_atk)
-				var score: int = d_atk * 3 + d_mag * 2 + d_crit
+				var score: int = d_atk * 3 + d_mag * 2 + d_mp + d_crit
 				out["delta_sign"] = 1 if score > 0 else (-1 if score < 0 else 0)
 		"armor":
 			var a: ArmorData = ItemDatabase.get_armor(id)
 			var alv: int = gs.get_armor_upgrade_level(id) if gs != null else 0
-			var cand_def: int = a.defense_bonus + CraftLogic.armor_upgrade_def(alv)
-			var cand_hp: int = a.max_hp_bonus + CraftLogic.armor_upgrade_hp(alv)
+			var cand_arb: Dictionary = ForgeRuneDatabase.armor_bonuses_for_id(gs, id)
+			var cand_def: int = a.defense_bonus + CraftLogic.armor_base_upgrade_def(alv) + int(cand_arb.get("def", 0))
+			var cand_hp: int = a.max_hp_bonus + CraftLogic.armor_base_upgrade_hp(alv) + int(cand_arb.get("max_hp", 0))
 			var cand_mag_a: int = a.magic_bonus
+			var cand_mp_a: int = int(cand_arb.get("max_mp", 0))
 			var owned_a: bool = gs != null and gs.owned_armors.has(id)
 			var is_eq_a: bool = gs != null and gs.equipped_armor_id == id
 			out["kind_label"] = "Zirah · Terpasang" if is_eq_a else ("Zirah · Dimiliki" if owned_a else "Zirah")
 			out["owned_gear"] = owned_a
 			out["equipped_gear"] = is_eq_a
-			out["desc"] = TranslationServer.translate(a.description_key)
+			out["desc"] = _sanitize_ui_text(String(TranslationServer.translate(a.description_key)))
 			if is_eq_a:
 				out["delta_sign"] = 0
-				out["delta_text"] = "Terpasang · DEF +%d%s%s" % [
+				out["delta_text"] = "Terpasang · DEF +%d%s%s%s" % [
 					cand_def,
 					(" · +%d HP" % cand_hp) if cand_hp > 0 else "",
 					(" · MAG +%d" % cand_mag_a) if cand_mag_a > 0 else "",
+					(" · +%d MP" % cand_mp_a) if cand_mp_a > 0 else "",
 				]
 			else:
 				var eq_arm_id: StringName = gs.equipped_armor_id if gs != null else &"cloth_tunic"
 				var eq_a: ArmorData = ItemDatabase.get_armor(eq_arm_id)
 				var eq_alv: int = gs.get_armor_upgrade_level(eq_arm_id) if gs != null else 0
-				var d_def: int = cand_def - (eq_a.defense_bonus + CraftLogic.armor_upgrade_def(eq_alv))
-				var d_hp: int = cand_hp - (eq_a.max_hp_bonus + CraftLogic.armor_upgrade_hp(eq_alv))
+				var eq_arb: Dictionary = ForgeRuneDatabase.armor_bonuses_for_id(gs, eq_arm_id)
+				var eq_def: int = eq_a.defense_bonus + CraftLogic.armor_base_upgrade_def(eq_alv) + int(eq_arb.get("def", 0))
+				var eq_hp: int = eq_a.max_hp_bonus + CraftLogic.armor_base_upgrade_hp(eq_alv) + int(eq_arb.get("max_hp", 0))
+				var eq_mp_a: int = int(eq_arb.get("max_mp", 0))
+				var d_def: int = cand_def - eq_def
+				var d_hp: int = cand_hp - eq_hp
 				var d_mag_a: int = cand_mag_a - eq_a.magic_bonus
+				var d_mp_a: int = cand_mp_a - eq_mp_a
 				var a_toks: PackedStringArray = PackedStringArray()
 				if d_def != 0:
 					a_toks.append("DEF %+d" % d_def)
@@ -182,8 +205,10 @@ static func inspect_info_for_entry(id: StringName, gs: GameStateStore) -> Dictio
 					a_toks.append("HP %+d" % d_hp)
 				if d_mag_a != 0:
 					a_toks.append("MAG %+d" % d_mag_a)
+				if d_mp_a != 0:
+					a_toks.append("MP %+d" % d_mp_a)
 				out["delta_text"] = " · ".join(a_toks) if not a_toks.is_empty() else ("Stat setara (DEF +%d)" % cand_def)
-				var a_score: int = d_def * 4 + d_hp + d_mag_a * 4
+				var a_score: int = d_def * 4 + d_hp + d_mag_a * 4 + d_mp_a
 				out["delta_sign"] = 1 if a_score > 0 else (-1 if a_score < 0 else 0)
 		"charm":
 			var ch: Dictionary = CharmDatabase.get_charm(id)
@@ -247,9 +272,133 @@ static func _cooking_meal_for_item(id: StringName) -> Dictionary:
 	return {}
 
 
-## Katalog ringkas bawaan untuk toko 4 desa baru, Akademi Lumina, & Pasar Agung Ibu Kota.
+const SHOP_ID_ALIASES: Dictionary = {
+	&"village_market": &"village_market",
+	&"village_shop": &"village_market",
+	&"village": &"village_market",
+	&"village_inn": &"village_market",
+	&"village_smith": &"village_smith",
+	&"blacksmith": &"village_smith",
+	&"meadow_shop": &"meadow_shop",
+	&"meadow_market": &"meadow_shop",
+	&"meadow": &"meadow_shop",
+	&"road_shop": &"road_shop",
+	&"road_market": &"road_shop",
+	&"road_inn": &"road_shop",
+	&"musafir_kelana": &"road_shop",
+	&"road": &"road_shop",
+	&"city_market": &"city_market",
+	&"city_shop": &"city_market",
+	&"kpasar_shop": &"city_market",
+	&"kpasar_market": &"city_market",
+	&"kpasar": &"city_market",
+	&"city_smith": &"city_smith",
+	&"kpasar_smith": &"city_smith",
+	&"city_auction": &"city_auction",
+	&"kpasar_auction": &"city_auction",
+	&"auction_shop": &"city_auction",
+	&"mercenary_bounty": &"mercenary_bounty",
+	&"bounty_shop": &"mercenary_bounty",
+	&"kgate_shop": &"kgate_shop",
+	&"kgate_market": &"kgate_shop",
+	&"gate_shop": &"kgate_shop",
+	&"kgate": &"kgate_shop",
+	&"night_market": &"night_market",
+	&"kbawah_shop": &"night_market",
+	&"kbawah_market": &"night_market",
+	&"kbawah": &"night_market",
+	&"arena_master": &"arena_master",
+	&"arena_shop": &"arena_master",
+	&"cathedral_sanctum": &"cathedral_sanctum",
+	&"cathedral_shop": &"cathedral_sanctum",
+	&"kpermukiman_shop": &"cathedral_sanctum",
+	&"kpermukiman_market": &"cathedral_sanctum",
+	&"kpermukiman": &"cathedral_sanctum",
+	&"desa_pertanian_shop": &"desa_pertanian_shop",
+	&"desa_pertanian_market": &"desa_pertanian_shop",
+	&"desa_pertanian": &"desa_pertanian_shop",
+	&"pertanian_shop": &"desa_pertanian_shop",
+	&"farm_shop": &"desa_pertanian_shop",
+	&"new_west_shop": &"desa_pertanian_shop",
+	&"new_west": &"desa_pertanian_shop",
+	&"new-west": &"desa_pertanian_shop",
+	&"desa_rempah_shop": &"desa_rempah_shop",
+	&"desa_rempah_market": &"desa_rempah_shop",
+	&"desa_rempah": &"desa_rempah_shop",
+	&"rempah_shop": &"desa_rempah_shop",
+	&"herb_shop": &"desa_rempah_shop",
+	&"spice_shop": &"desa_rempah_shop",
+	&"new_central_shop": &"desa_rempah_shop",
+	&"new_central": &"desa_rempah_shop",
+	&"new-central": &"desa_rempah_shop",
+	&"desa_ternak_shop": &"desa_ternak_shop",
+	&"desa_ternak_market": &"desa_ternak_shop",
+	&"desa_ternak": &"desa_ternak_shop",
+	&"ternak_shop": &"desa_ternak_shop",
+	&"livestock_shop": &"desa_ternak_shop",
+	&"new_east_shop": &"desa_ternak_shop",
+	&"new_east": &"desa_ternak_shop",
+	&"new-east": &"desa_ternak_shop",
+	&"desa_pesisir_shop": &"desa_pesisir_shop",
+	&"desa_pesisir_market": &"desa_pesisir_shop",
+	&"desa_pesisir": &"desa_pesisir_shop",
+	&"pesisir_shop": &"desa_pesisir_shop",
+	&"coastal_shop": &"desa_pesisir_shop",
+	&"fishing_shop": &"desa_pesisir_shop",
+	&"new_south_shop": &"desa_pesisir_shop",
+	&"new_south": &"desa_pesisir_shop",
+	&"new-south": &"desa_pesisir_shop",
+	&"academy_shop": &"academy_shop",
+	&"academy_market": &"academy_shop",
+	&"kakademi_shop": &"academy_shop",
+	&"kakademi_market": &"academy_shop",
+	&"akademi_shop": &"academy_shop",
+	&"kakademi": &"academy_shop",
+	&"capital_market": &"capital_market",
+	&"ibu_kota_shop": &"capital_market",
+	&"ibu_kota_market": &"capital_market",
+	&"ibu_kota": &"capital_market",
+	&"capital_shop": &"capital_market",
+	&"capital": &"capital_market",
+	&"royal_market": &"capital_market",
+	&"royal_shop": &"capital_market",
+	&"snow_shop": &"snow_shop",
+	&"snow_market": &"snow_shop",
+	&"snow": &"snow_shop",
+	&"caravan": &"caravan",
+	&"caravan_shop": &"caravan",
+}
+
+
+## Menormalisasi alias shop_id (mis. ibu_kota_shop -> capital_market, kpasar_shop -> city_market).
+static func canonical_shop_id(shop_id: StringName) -> StringName:
+	if SHOP_ID_ALIASES.has(shop_id):
+		return SHOP_ID_ALIASES[shop_id] as StringName
+	return shop_id
+
+
+## Katalog ringkas bawaan untuk seluruh toko pasar, bengkel, & 6 wilayah baru (beserta seluruh aliasnya).
 static func default_catalog_for_shop(shop_id: StringName) -> Array[StringName]:
-	match shop_id:
+	var canon_id: StringName = canonical_shop_id(shop_id)
+	match canon_id:
+		&"village_market":
+			return [&"potion", &"hi_potion", &"ether", &"bread_mila", &"honey"]
+		&"village_smith":
+			return [&"wood_axe", &"iron_sword", &"steel_sword", &"iron_spear", &"battle_axe", &"leather_vest", &"iron_chainmail", &"nails"]
+		&"meadow_shop":
+			return [&"potion", &"hi_potion", &"ether", &"honey", &"leather_vest", &"wind_feather"]
+		&"road_shop":
+			return [&"potion", &"hi_potion", &"ether", &"bread_mila", &"honey"]
+		&"city_market":
+			return [&"potion", &"hi_potion", &"ether", &"grilled_fish", &"shard"]
+		&"city_smith":
+			return [&"steel_sword", &"crystal_sword", &"iron_spear", &"battle_axe", &"knight_greatsword", &"hunter_bow", &"academy_staff", &"iron_chainmail", &"stone_armor", &"knight_plate_armor", &"ranger_archer_armor", &"academy_mage_robe", &"vanguard_crest"]
+		&"kgate_shop":
+			return [&"potion", &"hi_potion", &"antidote", &"ether", &"ore"]
+		&"night_market":
+			return [&"hi_potion", &"ether", &"grilled_fish", &"steel_sword", &"iron_chainmail"]
+		&"cathedral_sanctum":
+			return [&"potion", &"hi_potion", &"ether", &"honey"]
 		&"desa_pertanian_shop":
 			return [&"wheat_sack", &"carrot", &"cabbage", &"bread_mila", &"potion"]
 		&"desa_rempah_shop":
@@ -259,9 +408,11 @@ static func default_catalog_for_shop(shop_id: StringName) -> Array[StringName]:
 		&"desa_pesisir_shop":
 			return [&"sea_salt", &"grilled_fish", &"fish", &"antidote"]
 		&"academy_shop":
-			return [&"ether", &"potion", &"antidote", &"herb"]
+			return [&"ether", &"potion", &"antidote", &"herb", &"star_signet"]
 		&"capital_market":
-			return [&"hi_potion", &"ether", &"nails", &"ore", &"wool_fleece", &"wheat_sack"]
+			return [&"hi_potion", &"ether", &"nails", &"ore", &"wool_fleece", &"wheat_sack", &"vanguard_crest"]
+		&"snow_shop":
+			return [&"hi_potion", &"ether", &"pelt", &"wool_fleece"]
 		_:
 			return []
 
@@ -285,6 +436,10 @@ const CANONICAL_BM_FLAGS: PackedStringArray = [
 	"bm_buku_protokol_terkendali",
 	"bm_sendaru_reformasi_cakra",
 	"bm_sendaru_pasokan_gandewa",
+	"bm_balai_mandiri_koperasi",
+	"bm_balai_piagam_garnisun",
+	"bm_kuil_rawat_warga",
+	"bm_kuil_jaga_katedral",
 ]
 
 
@@ -315,17 +470,16 @@ static func _branch_shop_mood_text(
 	gs: GameStateStore,
 	flags: Dictionary
 ) -> String:
-	if shop_id == &"city_auction":
+	var canon_id: StringName = canonical_shop_id(shop_id)
+	if canon_id == &"city_auction":
 		return ""
 	var tax_mult: float = _guild_tax_mult_for(gs)
-	if shop_id in [&"city_market", &"city_shop", &"kpasar_shop", &"kpasar_market"] or title_key in ["ui_shop_city", "ui_shop_city_market"]:
+	if canon_id == &"city_market" or title_key in ["ui_shop_city", "ui_shop_city_market", "ui_shop_kpasar"]:
 		if tax_mult >= 0.94:
 			if bool(flags.get("bm3_manifes_timur_terbuka", false)):
 				return "Pasar Kota: monopoli gudang Serikat terbongkar bersama manifes timur; pungutan Serikat melonggar jadi -5% dan stok pangan kembali mengalir ke lapak."
 			if bool(flags.get("bm2_peti_bertanda_dilacak", false)):
 				return "Pasar Kota: monopoli kuota bayangan terbongkar dari peti bertanda; pungutan Serikat melonggar jadi -5% meski kuli pasar tetap waspada."
-			if bool(flags.get("bm_nota_bratasena_buka", false)):
-				return "Pasar Kota: Kapten Bratasena membuka temuan cap ganda secara terbuka; pemeriksaan gerbang makin ketat namun transparan, dan pungutan Serikat melonggar jadi -5%."
 			return "Pasar Kota: monopoli gudang Serikat terbongkar; pungutan Serikat melonggar jadi -5% bagi pedagang lokal."
 		if bool(flags.get("bm1_jalur_pangan_terbuka", false)):
 			return "Pasar Kota: Serikat memperketat razia surat muat dan pungutan -10% setelah karung gandum barat mengalir langsung ke Kota Bawah."
@@ -347,22 +501,32 @@ static func _branch_shop_mood_text(
 			return "Pasar Kota: data lumut lumen dan mutu perairan beredar terbuka dari Akademi Cahaya dan Nimas; pembeli makin teliti memilih ramuan, rempah, dan garam di lapak."
 		if bool(flags.get("bm_sendaru_pasokan_gandewa", false)):
 			return "Pasar Kota: pengadaan darurat Benteng Sendaru dari Panglima Gandewa menaikkan permintaan logistik besi, ransum, dan ternak sehingga stok eceran terasa lebih ketat."
+		if bool(flags.get("bm_balai_mandiri_koperasi", false)):
+			return "Pasar Kota: pemburu Balai Tapak Senja menjual kulit buruan lewat koperasi mandiri; pedagang kulit senang, tetapi paku untuk perawatan senjata makin langka."
+		if bool(flags.get("bm_balai_piagam_garnisun", false)):
+			return "Pasar Kota: Piagam Garnisun mengalirkan baja dan paku ke Balai Tapak Senja, sehingga pedagang kulit kebagian buruan desa lebih sedikit."
+		if bool(flags.get("bm_kuil_rawat_warga", false)):
+			return "Pasar Kota: perajin lima desa merawat lentera sendiri sejak panduan Kuil dibuka; pasir halus kaca di lapak kota agak mengetat karena terbagi ke desa luar."
+		if bool(flags.get("bm_kuil_jaga_katedral", false)):
+			return "Pasar Kota: penjagaan terpusat Katedral dan Akademi menstabilkan stok pasir kaca serta herba pelita di distrik atas, sementara kurir desa menunggu jatah kuota."
 		return ""
-	if shop_id == &"city_smith" or title_key == "ui_shop_city_smith":
+	if canon_id == &"city_smith" or title_key == "ui_shop_city_smith":
 		if tax_mult >= 0.94:
-			if bool(flags.get("bm_nota_bratasena_buka", false)) and not bool(flags.get("bm3_manifes_timur_terbuka", false)) and not bool(flags.get("bm2_peti_bertanda_dilacak", false)) and not bool(flags.get("bm3_serikat_warehouse_leaked", false)):
-				return "Pandai besi kota: temuan cap ganda Kapten Bratasena membuat pemeriksaan bijih di gerbang makin ketat namun transparan, dan pungutan pasar melonggar jadi -5%."
 			return "Pandai besi kota: monopoli izin bijih Serikat melemah dan pungutan pasar melonggar jadi -5% sejak catatan gudang terbongkar."
 		if bool(flags.get("bm3_ekologi_pulih_keras", false)):
 			return "Pandai besi kota: pasokan baja timur tersendat akibat balasan makelar, namun tungku tetap menempa perkakas desa."
 		if bool(flags.get("bm_nota_bratasena_buka", false)):
-			return "Pandai besi kota: Kapten Bratasena membuka temuan cap ganda secara terbuka; pemeriksaan bijih di gerbang makin ketat namun lebih transparan bagi bengkel lokal."
+			return "Pandai besi kota: Kapten Bratasena membuka temuan cap ganda secara terbuka; pemeriksaan bijih di gerbang makin ketat namun lebih transparan bagi bengkel lokal, sementara pungutan pasar tetap -10%."
 		if bool(flags.get("bm_nota_widya_diam", false)):
 			return "Pandai besi kota: audit diam-diam Wakil Dewan Widya mengoreksi kontrak pengadaan tanpa kegaduhan pasar, namun pemeriksaan pembukuan senyap membuat pasokan bijih sempat mengetat."
 		if bool(flags.get("bm_sendaru_pasokan_gandewa", false)):
 			return "Pandai besi kota: pengadaan darurat Benteng Sendaru dari Panglima Gandewa menaikkan permintaan logistik besi, paku, dan perkakas tempur di tungku kota."
+		if bool(flags.get("bm_balai_mandiri_koperasi", false)):
+			return "Pandai besi kota: koperasi mandiri Balai Tapak Senja kehabisan dana perawatan, jadi pesanan paku dan asah bilah pemburu mengecil."
+		if bool(flags.get("bm_balai_piagam_garnisun", false)):
+			return "Pandai besi kota: Piagam Garnisun menambah pesanan baja dan paku dari Balai Tapak Senja, dan tungku kota bekerja lebih lama."
 		return ""
-	if shop_id in [&"village_market", &"village_shop"] or title_key == "ui_shop_village":
+	if canon_id == &"village_market" or title_key == "ui_shop_village":
 		if bool(flags.get("bm2_kontrak_galih_aktif", false)):
 			return "Kios Bu Sari: stok garam dan perkakas pulih lewat kontrak terbatas Galih tanpa lonjakan harga, walau kusir mewaspadai pengumpul liar di tepi hutan."
 		if bool(flags.get("bm2_jalur_tikus_disegel", false)):
@@ -371,8 +535,16 @@ static func _branch_shop_mood_text(
 			return "Kios Bu Sari: gerobak malam tak berbendera berkurang sejak peti bertanda dilacak, pasokan desa kembali tertib."
 		if bool(flags.get("bm_nota_bratasena_buka", false)):
 			return "Kios Bu Sari: gerobak dagang menuju desa membawa surat muat lebih jelas sejak Kapten Bratasena membuka temuan cap ganda, walau pemeriksaan gerbang kota makin ketat."
+		if bool(flags.get("bm_balai_mandiri_koperasi", false)):
+			return "Kios Bu Sari: pemburu Balai menjual kulit buruan lewat koperasi ke warga desa, walau paku dan perkakas perawatan senjata mereka menipis."
+		if bool(flags.get("bm_balai_piagam_garnisun", false)):
+			return "Kios Bu Sari: pemburu berpiagam lebih sering dikirim ke perbatasan, sehingga kulit dan buruan desa datang lebih jarang."
+		if bool(flags.get("bm_kuil_rawat_warga", false)):
+			return "Kios Bu Sari: perajin desa merawat lentera sendiri memakai panduan Pendeta Elian; pasir halus kaca dan herba pelita mudah didapat, walau ronda malam makin waspada."
+		if bool(flags.get("bm_kuil_jaga_katedral", false)):
+			return "Kios Bu Sari: stok pasir kaca lentera menipis di desa sejak pemeliharaan dipusatkan di Katedral, jadi warga menunggu jadwal kiriman kuota kota."
 		return ""
-	if shop_id == &"night_market" or title_key == "ui_shop_night":
+	if canon_id == &"night_market" or title_key in ["ui_shop_night", "ui_shop_kbawah"]:
 		if bool(flags.get("bm1_jalur_pangan_terbuka", false)):
 			return "Kota Bawah: jalur pangan langsung dari Lumbung Barat mengisi Dapur Umum tanpa potong Serikat; suasana pasar malam terasa lebih lega."
 		if bool(flags.get("bm1_pajak_ditinjau_istana", false)):
@@ -390,7 +562,7 @@ static func _branch_shop_mood_text(
 		if bool(flags.get("bm_sendaru_reformasi_cakra", false)):
 			return "Kota Bawah: reformasi kuota sukarela Pangeran Cakra meringankan beban pasokan gandum dan daging dari lumbung desa sehingga pasar malam terasa lebih lega."
 		return ""
-	if shop_id == &"desa_pertanian_shop":
+	if canon_id == &"desa_pertanian_shop" or title_key == "ui_shop_desa_pertanian":
 		if bool(flags.get("bm1_pajak_ditinjau_istana", false)):
 			return "Lumbung Desa Pertanian: penangguhan denda pajak Istana melonggarkan stok kayu dan paku perbaikan lumbung sebelum kafilah gandum berangkat."
 		if bool(flags.get("bm1_jalur_pangan_terbuka", false)):
@@ -402,7 +574,7 @@ static func _branch_shop_mood_text(
 		if bool(flags.get("bm_sendaru_pasokan_gandewa", false)):
 			return "Lumbung Desa Pertanian: pengadaan darurat Benteng Sendaru dari Panglima Gandewa menyerap banyak karung gandum dan ransum sehingga stok lumbung menipis."
 		return ""
-	if shop_id == &"desa_rempah_shop":
+	if canon_id == &"desa_rempah_shop" or title_key == "ui_shop_desa_rempah":
 		if bool(flags.get("bm3_ekologi_pulih_keras", false)):
 			return "Lapak Desa Rempah: kebun berundak Nimas pulih cepat dengan herba segar, meski putusnya botol kaca membuat peramu memakai ulang botol warga."
 		if bool(flags.get("bm3_manifes_timur_terbuka", false)):
@@ -411,8 +583,12 @@ static func _branch_shop_mood_text(
 			return "Lapak Desa Rempah: data lumut lumen dan mutu perairan beredar terbuka dari Akademi Cahaya dan Nimas; pembeli makin teliti memilih rempah dan ramuan."
 		if bool(flags.get("bm_buku_protokol_terkendali", false)):
 			return "Lapak Desa Rempah: protokol distribusi tenang Rektor Seno menjaga stok obat, herba, dan salep stabil tanpa lonjakan panik."
+		if bool(flags.get("bm_kuil_rawat_warga", false)):
+			return "Lapak Desa Rempah: panduan terbuka Kuil membuat perajin lokal memesan herba pelita dan pasir halus lebih rutin untuk merawat lentera lereng secara mandiri."
+		if bool(flags.get("bm_kuil_jaga_katedral", false)):
+			return "Lapak Desa Rempah: sejak stok lentera dipusatkan di Katedral Lumina, pasokan pasir kaca ke lereng rempah bergantung penuh pada jadwal kurir kota."
 		return ""
-	if shop_id == &"desa_ternak_shop":
+	if canon_id == &"desa_ternak_shop" or title_key == "ui_shop_desa_ternak":
 		if bool(flags.get("bm2_kontrak_galih_aktif", false)):
 			return "Lapak Desa Ternak: kandang kuda Juragan Mahesa luput dari penyitaan berkat kontrak Galih; kiriman wol dan kulit pelana kembali penuh."
 		if bool(flags.get("bm2_jalur_tikus_disegel", false)):
@@ -423,8 +599,12 @@ static func _branch_shop_mood_text(
 			return "Lapak Desa Ternak: reformasi kuota sukarela Pangeran Cakra meringankan beban pasokan daging dan ternak dari desa sehingga stok wol serta kiriman kandang pulih."
 		if bool(flags.get("bm_sendaru_pasokan_gandewa", false)):
 			return "Lapak Desa Ternak: pengadaan darurat Benteng Sendaru dari Panglima Gandewa menaikkan permintaan logistik ternak, daging, dan wol hangat dari kandang timur."
+		if bool(flags.get("bm_balai_mandiri_koperasi", false)):
+			return "Lapak Desa Ternak: kulit buruan dari koperasi Balai Tapak Senja dijual langsung ke kandang dan kafilah dengan harga lebih ramah."
+		if bool(flags.get("bm_balai_piagam_garnisun", false)):
+			return "Lapak Desa Ternak: pemburu Balai lebih dulu ke pos perbatasan di bawah Piagam Garnisun, sehingga kulit buruan desa tiba lebih jarang."
 		return ""
-	if shop_id == &"desa_pesisir_shop":
+	if canon_id == &"desa_pesisir_shop" or title_key == "ui_shop_desa_pesisir":
 		if bool(flags.get("bm3_manifes_timur_terbuka", false)):
 			return "Dermaga Desa Pesisir: kayu tambal perahu dan obat tiba bersama manifes timur; dagang garam dan ikan asap ramai meski dermaga dijaga ketat."
 		if bool(flags.get("bm3_ekologi_pulih_keras", false)):
@@ -432,7 +612,7 @@ static func _branch_shop_mood_text(
 		if bool(flags.get("bm_buku_publikasi_terbuka", false)):
 			return "Dermaga Desa Pesisir: data lumut lumen dan mutu perairan beredar terbuka dari Akademi Cahaya dan Nimas; pembeli makin teliti memeriksa garam dan hasil tangkapan."
 		return ""
-	if shop_id == &"academy_shop":
+	if canon_id == &"academy_shop" or title_key in ["ui_shop_academy", "ui_shop_kakademi"]:
 		if bool(flags.get("bm3_ekologi_pulih_keras", false)):
 			return "Koperasi Akademi Lumina: mutu lumut lumen dan herba meningkat tajam, namun stok botol kaca dan obat impor harus dihemat."
 		if bool(flags.get("bm3_manifes_timur_terbuka", false)):
@@ -441,8 +621,12 @@ static func _branch_shop_mood_text(
 			return "Koperasi Akademi Lumina: data lumut lumen dan mutu perairan beredar terbuka dari Akademi Cahaya dan Nimas; pembeli makin teliti memilih ramuan dan rempah."
 		if bool(flags.get("bm_buku_protokol_terkendali", false)):
 			return "Koperasi Akademi Lumina: protokol distribusi tenang Rektor Seno menjaga stok obat, eter, dan salep stabil tanpa lonjakan panik."
+		if bool(flags.get("bm_kuil_rawat_warga", false)):
+			return "Koperasi Akademi Lumina: laporan perawatan lentera dari perajin lima desa mulai masuk rutin ke meja peneliti, meski Rektor Seno tetap mewaspadai kebocoran serpihan."
+		if bool(flags.get("bm_kuil_jaga_katedral", false)):
+			return "Koperasi Akademi Lumina: gudang terpusat bersama Katedral Lumina membuat cadangan bahan kaca dan herba lentera kota stabil dan tercatat ketat."
 		return ""
-	if shop_id == &"capital_market":
+	if canon_id == &"capital_market" or title_key in ["ui_shop_capital", "ui_shop_ibu_kota"]:
 		if bool(flags.get("bm3_manifes_timur_terbuka", false)):
 			return "Pasar Agung Ibu Kota: pertukaran garam, kayu, dan obat timur berjalan terbuka sementara Serikat terpaksa membuka sebagian pembukuan gudang."
 		if bool(flags.get("bm2_peti_bertanda_dilacak", false)):
@@ -461,8 +645,18 @@ static func _branch_shop_mood_text(
 			return "Pasar Agung Ibu Kota: reformasi kuota sukarela Pangeran Cakra meringankan beban pasokan gandum dan daging dari lumbung desa ke gudang Ibu Kota."
 		if bool(flags.get("bm_sendaru_pasokan_gandewa", false)):
 			return "Pasar Agung Ibu Kota: pengadaan darurat Benteng Sendaru dari Panglima Gandewa menaikkan permintaan logistik besi, paku, ransum, dan ternak."
+		if bool(flags.get("bm_balai_mandiri_koperasi", false)):
+			return "Pasar Agung Ibu Kota: kabar koperasi mandiri Balai Tapak Senja sampai ke lapak, dan pedagang kulit mulai menawar langsung ke pemburu."
+		if bool(flags.get("bm_balai_piagam_garnisun", false)):
+			return "Pasar Agung Ibu Kota: Piagam Garnisun mengikat Balai Tapak Senja pada pos perbatasan, dan kiriman baja serta paku ke Gerbang Kota dicatat ketat."
 		return ""
-	if shop_id == &"meadow_shop" or title_key == "ui_shop_meadow":
+	if canon_id == &"kgate_shop" or title_key in ["ui_shop_kgate", "ui_shop_gate"]:
+		if bool(flags.get("bm_balai_mandiri_koperasi", false)):
+			return "Lapak Gerbang Kota: koperasi mandiri Balai Tapak Senja menjual kulit buruan langsung ke desa, tetapi paku perawatan senjata di lapak ini makin langka."
+		if bool(flags.get("bm_balai_piagam_garnisun", false)):
+			return "Lapak Gerbang Kota: Piagam Garnisun mengalirkan baja dan paku ke Balai Tapak Senja, namun buruan desa lebih jarang karena pos perbatasan didahulukan."
+		return ""
+	if canon_id == &"meadow_shop" or title_key == "ui_shop_meadow":
 		if bool(flags.get("bm1_pajak_ditinjau_istana", false)):
 			return "Padang Angin: pelataran kincir Pak Joko menampung antrean gerobak gandum barat yang menunggu giliran pemeriksaan surat jalan."
 		return ""
@@ -471,50 +665,59 @@ static func _branch_shop_mood_text(
 
 ## Catatan suasana singkat per lapak, mengikuti wilayah & progres dunia. Kosong bila tidak ada.
 static func shop_mood_text(shop_id: StringName, title_key: String, gs: GameStateStore) -> String:
-	if shop_id == &"city_auction":
+	var canon_id: StringName = canonical_shop_id(shop_id)
+	if canon_id == &"city_auction":
 		return ""
 	var flags: Dictionary = gs.flags if gs != null else {}
 	if _has_any_bm_flag(flags):
-		var bm_mood: String = _branch_shop_mood_text(shop_id, title_key, gs, flags)
+		var bm_mood: String = _branch_shop_mood_text(canon_id, title_key, gs, flags)
 		if not bm_mood.is_empty():
 			return _sanitize_ui_text(bm_mood)
 	var road_safe: bool = bool(flags.get("boss_slaver_captain", false)) or bool(flags.get("supply_road_recovered", false))
-	if shop_id in [&"village_market", &"village_shop"] or title_key == "ui_shop_village":
+	if canon_id == &"village_market" or title_key == "ui_shop_village":
 		if road_safe:
 			return "Kios Bu Sari: stok pulih sejak jalan selatan aman, gerobak dari kota kembali rutin singgah."
 		return "Kios Bu Sari: rak masih tipis, gerobak dagang jarang berani lewat jalan selatan."
-	if shop_id == &"village_smith" or title_key == "ui_shop_smith":
+	if canon_id == &"village_smith" or title_key == "ui_shop_smith":
 		if road_safe:
 			return "Bengkel Pak Besi: sejak serbuan malam itu, warga antre menambal tombak ronda dan engsel pagar."
 		return "Bengkel Pak Besi: bara tungku menyala sejak subuh, palu menempa mata cangkul warga."
-	if shop_id in [&"city_market", &"city_shop"] or title_key in ["ui_shop_city", "ui_shop_city_market"]:
+	if canon_id == &"city_market" or title_key in ["ui_shop_city", "ui_shop_city_market", "ui_shop_kpasar"]:
 		if bool(flags.get("boss_kryos", false)) or bool(flags.get("snow_braziers_blessed", false)):
 			return "Pasar Kota: bijih dari utara masuk lagi, tapi cap Serikat Dagang tetap menentukan harga."
 		return "Pasar Kota: cap Serikat Dagang menempel di tiap peti, pedagang kecil berbisik soal gandum yang ditahan."
-	if shop_id == &"city_smith" or title_key == "ui_shop_city_smith":
+	if canon_id == &"city_smith" or title_key == "ui_shop_city_smith":
 		return "Pandai besi kota: bajanya bagus, tapi setiap karung bijih harus lewat izin Serikat."
-	if shop_id == &"mercenary_bounty":
+	if canon_id == &"mercenary_bounty" or title_key == "ui_shop_bounty":
 		if gs != null and int(gs.get_flag(&"bounties_completed", 0)) >= 3:
 			return "Balai Pemburu Tapak Senja: Ketua Baskara mencatat setiap kontrak tuntas, papan tak pernah sepi."
 		return "Balai Pemburu Tapak Senja: papan kontrak penuh, monster kian gelisah sejak kristal meredup."
-	if shop_id == &"meadow_shop" or title_key == "ui_shop_meadow":
+	if canon_id == &"meadow_shop" or title_key == "ui_shop_meadow":
 		if bool(flags.get("meadow_chimes_harmonized", false)) or bool(flags.get("meadow_darma_heard", false)):
 			return "Padang Angin: lonceng angin kembali selaras, kafilah mau singgah lagi di dekat kincir."
 		return "Padang Angin: kincir Pak Joko berderit pelan, pajak kincir terus naik dan kafilah jarang singgah."
-	if shop_id == &"night_market" or title_key == "ui_shop_night":
+	if canon_id == &"road_shop" or title_key == "ui_shop_road":
+		return "Pos Jalan Raya: kafilah bertukar bekal sebelum melanjutkan perjalanan lintas wilayah."
+	if canon_id == &"kgate_shop" or title_key == "ui_shop_kgate":
+		return "Gerbang Kota Lumina: pos perbekalan cepat bagi pengawal dan pelintas gerbang."
+	if canon_id == &"night_market" or title_key in ["ui_shop_night", "ui_shop_kbawah"]:
 		return "Kota Bawah: lentera redup, barang datang dan pergi tanpa banyak pertanyaan."
-	if shop_id == &"desa_pertanian_shop":
+	if canon_id == &"cathedral_sanctum" or title_key in ["ui_shop_cathedral", "ui_shop_kpermukiman"]:
+		return "Katedral Cahaya: bekal pemulihan disiapkan para pendeta bagi peziarah dan penjaga."
+	if canon_id == &"desa_pertanian_shop" or title_key == "ui_shop_desa_pertanian":
 		return "Lumbung Desa Pertanian: gandum, wortel, dan kol segar baru dipanen dari ladang barat."
-	if shop_id == &"desa_rempah_shop":
+	if canon_id == &"desa_rempah_shop" or title_key == "ui_shop_desa_rempah":
 		return "Lapak Desa Rempah: aroma herba kering dan madu hutan memenuhi rak kayu."
-	if shop_id == &"desa_ternak_shop":
-		return "Lapak Desa Ternak: gulungan wol bersih dan kulit olahan siap dibawa kafilah."
-	if shop_id == &"desa_pesisir_shop":
+	if canon_id == &"desa_ternak_shop" or title_key == "ui_shop_desa_ternak":
+		return "Lapak Kandang Desa Ternak: gulungan wol bersih dan kulit olahan siap dibawa kafilah."
+	if canon_id == &"desa_pesisir_shop" or title_key == "ui_shop_desa_pesisir":
 		return "Dermaga Desa Pesisir: garam laut dan ikan bakar masih hangat dari tungku pantai."
-	if shop_id == &"academy_shop":
+	if canon_id == &"academy_shop" or title_key in ["ui_shop_academy", "ui_shop_kakademi"]:
 		return "Koperasi Akademi Lumina: stok eter dan herba murni disiapkan bagi para murid sihir."
-	if shop_id == &"capital_market":
+	if canon_id == &"capital_market" or title_key in ["ui_shop_capital", "ui_shop_ibu_kota"]:
 		return "Pasar Agung Ibu Kota: pusat pertemuan barang dagang dari seluruh penjuru Benua Lumina."
+	if canon_id == &"snow_shop" or title_key == "ui_shop_snow":
+		return "Puncak Beku: perbekalan hangat untuk menembus angin dingin pegunungan."
 	return ""
 
 
@@ -618,10 +821,10 @@ func _build_compact_styles() -> void:
 		var base_sb: StyleBox = get_theme_stylebox(st, "Button")
 		if base_sb != null:
 			var dup_sb: StyleBox = base_sb.duplicate()
-			dup_sb.content_margin_left = 3.0
-			dup_sb.content_margin_right = 3.0
-			dup_sb.content_margin_top = 3.0 if st == "pressed" else 2.0
-			dup_sb.content_margin_bottom = 1.0 if st == "pressed" else 2.0
+			dup_sb.content_margin_left = 8.0
+			dup_sb.content_margin_right = 8.0
+			dup_sb.content_margin_top = 5.0 if st == "pressed" else 4.0
+			dup_sb.content_margin_bottom = 4.0 if st == "pressed" else 5.0
 			_row_btn_styles[st] = dup_sb
 	_card_style_normal = _make_card_style("ParchmentPanel")
 	_card_style_sel = _make_card_style("SlotPanel")
@@ -629,11 +832,24 @@ func _build_compact_styles() -> void:
 		var pri_sb: StyleBox = get_theme_stylebox(st, "PrimaryButton")
 		if pri_sb != null:
 			var dup_pri: StyleBox = pri_sb.duplicate()
-			dup_pri.content_margin_left = 6.0
-			dup_pri.content_margin_right = 6.0
-			dup_pri.content_margin_top = 3.5 if st == "pressed" else 3.0
-			dup_pri.content_margin_bottom = 2.0 if st == "pressed" else 3.0
+			dup_pri.content_margin_left = 12.0
+			dup_pri.content_margin_right = 12.0
+			dup_pri.content_margin_top = 5.0 if st == "pressed" else 4.0
+			dup_pri.content_margin_bottom = 4.0 if st == "pressed" else 5.0
 			inspect_action_btn.add_theme_stylebox_override(st, dup_pri)
+	if inspect_price != null:
+		var price_box: PanelContainer = inspect_price.get_parent() as PanelContainer
+		if price_box != null:
+			var price_sb: StyleBoxFlat = StyleBoxFlat.new()
+			price_sb.bg_color = Color(0.890, 0.845, 0.745, 0.72)
+			price_sb.border_color = Color(0.55, 0.43, 0.24, 0.62)
+			price_sb.set_border_width_all(1)
+			price_sb.set_corner_radius_all(3)
+			price_sb.content_margin_left = 10.0
+			price_sb.content_margin_top = 6.0
+			price_sb.content_margin_right = 10.0
+			price_sb.content_margin_bottom = 6.0
+			price_box.add_theme_stylebox_override("panel", price_sb)
 
 
 ## Membungkus InspectDesc dalam ScrollContainer agar asal-usul jimat/makanan tidak terpotong di 480x270.
@@ -660,6 +876,7 @@ func _wrap_inspect_desc_in_scroll() -> void:
 	inspect_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inspect_desc.size_flags_vertical = Control.SIZE_FILL
 	inspect_desc.clip_text = false
+	inspect_desc.max_lines_visible = -1
 	inspect_desc.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	inspect_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inspect_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -671,10 +888,10 @@ func _make_card_style(variation: String) -> StyleBox:
 	if base_sb == null:
 		return null
 	var dup_sb: StyleBox = base_sb.duplicate()
-	dup_sb.content_margin_left = 4.0
-	dup_sb.content_margin_right = 4.0
-	dup_sb.content_margin_top = 3.0
-	dup_sb.content_margin_bottom = 3.0
+	dup_sb.content_margin_left = 11.0
+	dup_sb.content_margin_right = 9.0
+	dup_sb.content_margin_top = 6.0
+	dup_sb.content_margin_bottom = 6.0
 	return dup_sb
 
 
@@ -748,6 +965,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 					if _mode != "sell":
 						_switch_mode("sell")
+				KEY_TAB:
+					get_viewport().set_input_as_handled()
+					_switch_mode("sell" if _mode == "buy" else "buy")
 	elif event is InputEventJoypadButton:
 		var jb: InputEventJoypadButton = event as InputEventJoypadButton
 		if jb.pressed:
@@ -781,33 +1001,144 @@ func _can_open_modal() -> bool:
 	return true
 
 
-func _resolve_shop_title(shop_id: StringName, title_key: String) -> String:
+const SHOP_TITLE_FALLBACKS_BY_KEY: Dictionary = {
+	"ui_shop_village": "Pasar Desa Lumina",
+	"shop_village_title": "Pasar Desa Lumina",
+	"ui_shop_smith": "Tempa Besi Darma",
+	"ui_shop_meadow": "Perbekalan Padang Angin",
+	"ui_shop_road": "Perbekalan Jalan Raya",
+	"ui_shop_city": "Pasar Raya Kota Lumina",
+	"ui_shop_city_market": "Pasar Raya Kota Lumina",
+	"ui_shop_kpasar": "Pasar Raya Kota Lumina",
+	"ui_shop_city_smith": "Pandai Besi Kota Lumina",
+	"ui_shop_night": "Pasar Malam Kota Bawah",
+	"ui_shop_kbawah": "Pasar Malam Kota Bawah",
+	"ui_shop_cathedral": "Perbekalan Suci Katedral",
+	"ui_shop_kpermukiman": "Perbekalan Suci Katedral",
+	"ui_shop_kgate": "Perbekalan Gerbang Kota",
+	"ui_shop_auction": "Balai Lelang Serikat",
+	"ui_shop_bounty": "Papan Kontrak Tentara Bayaran",
+	"ui_shop_arena": "Koperasi Gelanggang Kota Bawah",
+	"ui_shop_desa_pertanian": "Lapak Lumbung Desa Pertanian",
+	"ui_shop_desa_rempah": "Kios Herba Desa Rempah",
+	"ui_shop_desa_ternak": "Lapak Kandang Desa Ternak",
+	"ui_shop_desa_pesisir": "Dermaga Niaga Desa Pesisir",
+	"ui_shop_academy": "Koperasi Akademi Cahaya",
+	"ui_shop_kakademi": "Koperasi Akademi Cahaya",
+	"ui_shop_capital": "Pasar Agung Ibu Kota",
+	"ui_shop_ibu_kota": "Pasar Agung Ibu Kota",
+	"ui_shop_snow": "Perbekalan Puncak Beku",
+}
+
+const SHOP_TITLE_FALLBACKS_BY_ID: Dictionary = {
+	&"village_market": "Pasar Desa Lumina",
+	&"village_shop": "Pasar Desa Lumina",
+	&"village": "Pasar Desa Lumina",
+	&"village_inn": "Pasar Desa Lumina",
+	&"village_smith": "Tempa Besi Darma",
+	&"blacksmith": "Tempa Besi Darma",
+	&"meadow_shop": "Perbekalan Padang Angin",
+	&"meadow_market": "Perbekalan Padang Angin",
+	&"meadow": "Perbekalan Padang Angin",
+	&"road_shop": "Perbekalan Jalan Raya",
+	&"road_market": "Perbekalan Jalan Raya",
+	&"road_inn": "Perbekalan Jalan Raya",
+	&"road": "Perbekalan Jalan Raya",
+	&"city_market": "Pasar Raya Kota Lumina",
+	&"city_shop": "Pasar Raya Kota Lumina",
+	&"kpasar_shop": "Pasar Raya Kota Lumina",
+	&"kpasar_market": "Pasar Raya Kota Lumina",
+	&"kpasar": "Pasar Raya Kota Lumina",
+	&"city_smith": "Pandai Besi Kota Lumina",
+	&"kpasar_smith": "Pandai Besi Kota Lumina",
+	&"night_market": "Pasar Malam Kota Bawah",
+	&"kbawah_shop": "Pasar Malam Kota Bawah",
+	&"kbawah_market": "Pasar Malam Kota Bawah",
+	&"kbawah": "Pasar Malam Kota Bawah",
+	&"cathedral_sanctum": "Perbekalan Suci Katedral",
+	&"cathedral_shop": "Perbekalan Suci Katedral",
+	&"kpermukiman_shop": "Perbekalan Suci Katedral",
+	&"kpermukiman_market": "Perbekalan Suci Katedral",
+	&"kpermukiman": "Perbekalan Suci Katedral",
+	&"kgate_shop": "Perbekalan Gerbang Kota",
+	&"kgate_market": "Perbekalan Gerbang Kota",
+	&"gate_shop": "Perbekalan Gerbang Kota",
+	&"kgate": "Perbekalan Gerbang Kota",
+	&"city_auction": "Balai Lelang Serikat",
+	&"kpasar_auction": "Balai Lelang Serikat",
+	&"auction_shop": "Balai Lelang Serikat",
+	&"mercenary_bounty": "Papan Kontrak Tentara Bayaran",
+	&"bounty_shop": "Papan Kontrak Tentara Bayaran",
+	&"arena_master": "Koperasi Gelanggang Kota Bawah",
+	&"arena_shop": "Koperasi Gelanggang Kota Bawah",
+	&"musafir_kelana": "Kafilah Musafir Kelana",
+	&"desa_pertanian_shop": "Lapak Lumbung Desa Pertanian",
+	&"desa_pertanian_market": "Lapak Lumbung Desa Pertanian",
+	&"desa_pertanian": "Lapak Lumbung Desa Pertanian",
+	&"pertanian_shop": "Lapak Lumbung Desa Pertanian",
+	&"farm_shop": "Lapak Lumbung Desa Pertanian",
+	&"new_west_shop": "Lapak Lumbung Desa Pertanian",
+	&"desa_rempah_shop": "Kios Herba Desa Rempah",
+	&"desa_rempah_market": "Kios Herba Desa Rempah",
+	&"desa_rempah": "Kios Herba Desa Rempah",
+	&"rempah_shop": "Kios Herba Desa Rempah",
+	&"herb_shop": "Kios Herba Desa Rempah",
+	&"spice_shop": "Kios Herba Desa Rempah",
+	&"new_central_shop": "Kios Herba Desa Rempah",
+	&"desa_ternak_shop": "Lapak Kandang Desa Ternak",
+	&"desa_ternak_market": "Lapak Kandang Desa Ternak",
+	&"desa_ternak": "Lapak Kandang Desa Ternak",
+	&"ternak_shop": "Lapak Kandang Desa Ternak",
+	&"livestock_shop": "Lapak Kandang Desa Ternak",
+	&"new_east_shop": "Lapak Kandang Desa Ternak",
+	&"desa_pesisir_shop": "Dermaga Niaga Desa Pesisir",
+	&"desa_pesisir_market": "Dermaga Niaga Desa Pesisir",
+	&"desa_pesisir": "Dermaga Niaga Desa Pesisir",
+	&"pesisir_shop": "Dermaga Niaga Desa Pesisir",
+	&"coastal_shop": "Dermaga Niaga Desa Pesisir",
+	&"fishing_shop": "Dermaga Niaga Desa Pesisir",
+	&"new_south_shop": "Dermaga Niaga Desa Pesisir",
+	&"academy_shop": "Koperasi Akademi Cahaya",
+	&"academy_market": "Koperasi Akademi Cahaya",
+	&"kakademi_shop": "Koperasi Akademi Cahaya",
+	&"kakademi_market": "Koperasi Akademi Cahaya",
+	&"kakademi": "Koperasi Akademi Cahaya",
+	&"akademi_shop": "Koperasi Akademi Cahaya",
+	&"capital_market": "Pasar Agung Ibu Kota",
+	&"ibu_kota_shop": "Pasar Agung Ibu Kota",
+	&"ibu_kota_market": "Pasar Agung Ibu Kota",
+	&"ibu_kota": "Pasar Agung Ibu Kota",
+	&"capital_shop": "Pasar Agung Ibu Kota",
+	&"capital": "Pasar Agung Ibu Kota",
+	&"royal_market": "Pasar Agung Ibu Kota",
+	&"royal_shop": "Pasar Agung Ibu Kota",
+	&"snow_shop": "Perbekalan Puncak Beku",
+	&"snow_market": "Perbekalan Puncak Beku",
+	&"snow": "Perbekalan Puncak Beku",
+}
+
+
+static func resolve_shop_title(shop_id: StringName, title_key: String, fallback_label: String = "") -> String:
+	var canon_id: StringName = canonical_shop_id(shop_id)
 	var raw: String = title_key.strip_edges()
 	if not raw.is_empty():
-		var translated: String = tr(raw)
+		var translated: String = TranslationServer.translate(raw)
 		if translated != raw or not raw.contains("_"):
-			return translated
-	match shop_id:
-		&"village_market", &"village_shop":
-			return tr("ui_shop_village")
-		&"village_smith":
-			return tr("ui_shop_smith")
-		&"city_market", &"city_shop":
-			return tr("ui_shop_city")
-		&"city_smith":
-			return "Pandai Besi Kota Lumina"
-		&"desa_pertanian_shop":
-			return "Lapak Lumbung Pertanian"
-		&"desa_rempah_shop":
-			return "Kedai Herba Desa Rempah"
-		&"desa_ternak_shop":
-			return "Lapak Wol & Susu Desa Ternak"
-		&"desa_pesisir_shop":
-			return "Dermaga Garam Desa Pesisir"
-		&"ibu_kota_shop":
-			return "Bursa Ibu Kota Kerajaan"
-		_:
-			return "Toko & Perdagangan"
+			return _sanitize_ui_text(translated)
+		var by_key: String = str(SHOP_TITLE_FALLBACKS_BY_KEY.get(raw, ""))
+		if not by_key.is_empty():
+			return by_key
+	var by_id: String = str(SHOP_TITLE_FALLBACKS_BY_ID.get(shop_id, SHOP_TITLE_FALLBACKS_BY_ID.get(canon_id, "")))
+	if not by_id.is_empty():
+		return by_id
+	var clean_fb: String = fallback_label.strip_edges()
+	if not clean_fb.is_empty() and not clean_fb.contains("_"):
+		return _sanitize_ui_text(clean_fb)
+	return "Toko & Perdagangan"
+
+
+func _resolve_shop_title(shop_id: StringName, title_key: String) -> String:
+	return ShopMenu.resolve_shop_title(shop_id, title_key)
 
 
 func open_shop(shop_id: StringName, title_key: String, item_ids: Array[StringName] = []) -> void:
@@ -815,7 +1146,8 @@ func open_shop(shop_id: StringName, title_key: String, item_ids: Array[StringNam
 
 
 func _on_shop_requested(shop_id: StringName, title_key: String, item_ids: Array[StringName]) -> void:
-	if shop_id == &"caravan":
+	var canon_id: StringName = canonical_shop_id(shop_id)
+	if canon_id == &"caravan":
 		var gs_car: GameStateStore = GameStateStore.ref
 		var origin_id: StringName = WorldLayout.id_from_path(gs_car.current_map) if gs_car != null else &"village"
 		if CaravanModal.ref != null and CaravanModal.ref.has_method(&"open_for_origin"):
@@ -825,10 +1157,10 @@ func _on_shop_requested(shop_id: StringName, title_key: String, item_ids: Array[
 		return
 	if not _can_open_modal():
 		return
-	_shop_id = shop_id
+	_shop_id = canon_id
 	_shop_title_key = title_key
 	title_label.text = _resolve_shop_title(shop_id, title_key)
-	var def_catalog: Array[StringName] = default_catalog_for_shop(shop_id)
+	var def_catalog: Array[StringName] = default_catalog_for_shop(canon_id)
 	if item_ids.is_empty() and not def_catalog.is_empty():
 		_shop_items = def_catalog.duplicate()
 	else:
@@ -838,7 +1170,7 @@ func _on_shop_requested(shop_id: StringName, title_key: String, item_ids: Array[
 	var gs: GameStateStore = GameStateStore.ref
 	if _shop_items.has(&"potion") and not _shop_items.has(&"antidote"):
 		_shop_items.append(&"antidote")
-	if shop_id == &"village_shop" or shop_id == &"village_market" or title_key == "ui_shop_village":
+	if canon_id == &"village_market" or title_key == "ui_shop_village":
 		for vloc: StringName in [&"wood", &"honey"]:
 			if not _shop_items.has(vloc):
 				_shop_items.append(vloc)
@@ -846,7 +1178,7 @@ func _on_shop_requested(shop_id: StringName, title_key: String, item_ids: Array[
 			for vid: StringName in [&"hi_potion", &"ether"]:
 				if not _shop_items.has(vid):
 					_shop_items.append(vid)
-	elif (shop_id == &"city_shop" or shop_id == &"city_market" or title_key == "ui_shop_city"):
+	elif canon_id == &"city_market" or title_key in ["ui_shop_city", "ui_shop_city_market", "ui_shop_kpasar"]:
 		for cloc: StringName in [&"nails", &"ore"]:
 			if not _shop_items.has(cloc):
 				_shop_items.append(cloc)
@@ -857,18 +1189,29 @@ func _on_shop_requested(shop_id: StringName, title_key: String, item_ids: Array[
 			for nid: StringName in [&"ore", &"shard"]:
 				if not _shop_items.has(nid):
 					_shop_items.append(nid)
-	elif shop_id == &"village_smith":
+	elif canon_id == &"village_smith" or title_key == "ui_shop_smith":
 		if not _shop_items.has(&"wood_axe"):
 			_shop_items.insert(0, &"wood_axe")
-	elif shop_id == &"mercenary_bounty":
-		for mid: StringName in [&"antidote", &"garrison_crest"]:
+	elif canon_id == &"mercenary_bounty" or title_key == "ui_shop_bounty":
+		for mid: StringName in [&"antidote", &"garrison_crest", &"wind_feather"]:
 			if not _shop_items.has(mid):
 				_shop_items.append(mid)
-	elif shop_id == &"meadow_shop" or title_key == "ui_shop_meadow":
+	elif canon_id == &"meadow_shop" or title_key == "ui_shop_meadow":
+		if not _shop_items.has(&"wind_feather"):
+			_shop_items.append(&"wind_feather")
 		if gs != null and (bool(gs.flags.get("meadow_chimes_harmonized", false)) or bool(gs.flags.get("meadow_darma_heard", false))):
 			for mwid: StringName in [&"wind_ring", &"grilled_fish"]:
 				if not _shop_items.has(mwid):
 					_shop_items.append(mwid)
+	elif canon_id == &"city_smith" or title_key == "ui_shop_city_smith":
+		if not _shop_items.has(&"vanguard_crest"):
+			_shop_items.append(&"vanguard_crest")
+	elif canon_id == &"academy_shop" or title_key in ["ui_shop_academy", "ui_shop_kakademi"]:
+		if not _shop_items.has(&"star_signet"):
+			_shop_items.append(&"star_signet")
+	elif canon_id == &"capital_market" or title_key in ["ui_shop_capital", "ui_shop_ibu_kota"]:
+		if not _shop_items.has(&"vanguard_crest"):
+			_shop_items.append(&"vanguard_crest")
 	_mode = "buy"
 	_selected_idx = 0
 	if scroll_box != null:
@@ -952,11 +1295,12 @@ func _switch_mode(m: String) -> void:
 
 
 func _style_tabs() -> void:
-	if _shop_id == &"city_auction":
+	var canon_id: StringName = canonical_shop_id(_shop_id)
+	if canon_id == &"city_auction":
 		tab_buy.text = tr("ui_auction_lots")
-	elif _shop_id == &"mercenary_bounty":
+	elif canon_id == &"mercenary_bounty":
 		tab_buy.text = tr("ui_bounty_tab")
-	elif _shop_id == &"arena_master":
+	elif canon_id == &"arena_master":
 		tab_buy.text = tr("ui_arena_tab")
 	else:
 		tab_buy.text = tr("ui_shop_buy")
@@ -966,15 +1310,23 @@ func _style_tabs() -> void:
 
 
 func _rebuild() -> void:
-	_style_tabs()
 	var gs: GameStateStore = GameStateStore.ref
-	if hint_label != null:
-		hint_label.visible = gs == null or not gs.is_touch_enabled()
+	if gs != null and gs.economy_sim != null:
+		gs.economy_sim.try_daily_reset(gs.world_day, gs.play_time_sec)
+	var canon_id: StringName = canonical_shop_id(_shop_id)
+	_style_tabs()
+	var show_pc_hint: bool = gs == null or not gs.is_touch_enabled()
+	if _hint_glyph_row != null:
+		_hint_glyph_row.visible = show_pc_hint
+		if hint_label != null:
+			hint_label.visible = false
+	elif hint_label != null:
+		hint_label.visible = show_pc_hint
 	var gold_val: int = gs.gold if gs != null else 0
-	if _shop_id == &"arena_master" and gs != null:
+	if canon_id == &"arena_master" and gs != null:
 		var wins: int = int(gs.get_flag(&"arena_wins", 0))
 		gold_label.text = "%s: %d G · %s: %d" % [tr("ui_gold"), gold_val, tr("ui_arena_wins"), wins]
-	elif _shop_id == &"mercenary_bounty" and gs != null:
+	elif canon_id == &"mercenary_bounty" and gs != null:
 		var done_cnt: int = int(gs.get_flag(&"bounties_completed", 0))
 		gold_label.text = "%s: %d G · %s: %d" % [tr("ui_gold"), gold_val, tr("ui_bounty_done"), done_cnt]
 	elif is_market_discount_active(gs):
@@ -993,8 +1345,8 @@ func _rebuild() -> void:
 	var reg_id: StringName = _active_region_id(gs)
 	var has_tax_exempt: bool = _has_tax_exemption(gs)
 	if _mode == "buy":
-		var base_mood: String = shop_mood_text(_shop_id, _shop_title_key, gs)
-		var include_tax_note: bool = not base_mood.contains("-5%")
+		var base_mood: String = shop_mood_text(canon_id, _shop_title_key, gs)
+		var include_tax_note: bool = not base_mood.contains("-5%") and not base_mood.contains("-10%")
 		var econ_mood: String = _build_economy_mood_note(gs, econ, reg_id, has_tax_exempt, include_tax_note) if is_regular_market_shop() else ""
 		var combined_mood: String = base_mood
 		if not econ_mood.is_empty():
@@ -1006,12 +1358,12 @@ func _rebuild() -> void:
 			_add_mood_header(econ_mood_sell)
 
 	if _mode == "buy" and gs != null:
-		if _shop_id == &"city_auction":
+		if canon_id == &"city_auction":
 			_build_auction_rows(gs)
 		else:
-			if _shop_id == &"mercenary_bounty":
+			if canon_id == &"mercenary_bounty":
 				_build_bounty_rows(gs)
-			elif _shop_id == &"arena_master":
+			elif canon_id == &"arena_master":
 				_build_arena_rows(gs)
 			for id: StringName in _shop_items:
 				var base_p: int = ItemDatabase.buy_price(id)
@@ -1120,12 +1472,23 @@ func _rebuild() -> void:
 				elif not stag_lbl.is_empty():
 					sub_s = "%s · Tas: x%d" % [stag_lbl, qty]
 					sub_s_col = COL_LOSS if sp < base_sp else COL_MUTED
-				if reg_id == &"kpasar" and has_tax_exempt:
-					sub_s = "%s · Bebas Pungutan" % sub_s
-					sub_s_col = COL_GAIN
-				elif reg_id == &"kpasar" and _guild_tax_mult_for(gs) >= 0.94:
-					sub_s = "%s · Pungutan -5%%" % sub_s
-					sub_s_col = COL_GAIN
+				if reg_id == &"kpasar":
+					var desc_base: String = str(sell_meta.get("desc", ""))
+					var tax_detail_note: String = _kpasar_tax_detail_note(gs, has_tax_exempt)
+					if not tax_detail_note.is_empty():
+						sell_meta["desc"] = ("%s\n%s" % [desc_base, tax_detail_note]) if not desc_base.is_empty() else tax_detail_note
+					if has_tax_exempt:
+						sub_s = "%s · Bebas Pungutan" % sub_s
+						sub_s_col = COL_GAIN
+					else:
+						var tax_m: float = _guild_tax_mult_for(gs)
+						var tax_pct: int = int(round((1.0 - tax_m) * 100.0))
+						if tax_pct > 0:
+							sub_s = "%s · Pungutan -%d%%" % [sub_s, tax_pct]
+							if tax_m >= 0.94:
+								sub_s_col = COL_GAIN
+							elif sub_s_col == COL_MUTED:
+								sub_s_col = COL_LOSS
 			sell_meta["price_mode"] = "sell"
 			sell_meta["eff_price"] = sp
 			sell_meta["base_price"] = base_sp
@@ -1145,25 +1508,46 @@ func _rebuild() -> void:
 	_restore_focus_after_rebuild()
 
 
-func _auction_cycle(gs: GameStateStore) -> int:
-	return int(floor(gs.play_time_sec / 150.0)) + int(floor(gs.world_hour / 6.0))
+static func _auction_cycle(gs: GameStateStore) -> int:
+	if gs == null:
+		return 0
+	return int(floor((float(maxi(1, gs.world_day) - 1) * 24.0 + clampf(gs.world_hour, 0.0, 23.999)) / 6.0))
 
 
-func _prune_stale_auction_flags(gs: GameStateStore, cur_cyc: int) -> void:
+## Memangkas seluruh flag lelang siklus lama (auc_<old_cyc>_<slot>) agar gs.flags tetap O(1).
+static func prune_old_auction_flags(gs: GameStateStore) -> void:
 	if gs == null or gs.flags.is_empty():
 		return
+	var cur_cyc: int = _auction_cycle(gs)
 	var stale_keys: Array[Variant] = []
+	var active_slots: Dictionary = {}
 	for raw_k: Variant in gs.flags.keys():
 		var ks: String = str(raw_k)
 		if not ks.begins_with("auc_"):
 			continue
 		var parts: PackedStringArray = ks.split("_")
-		if parts.size() >= 3 and parts[1].is_valid_int():
-			var cyc_lama: int = parts[1].to_int()
-			if cyc_lama < cur_cyc - 1:
-				stale_keys.append(raw_k)
+		if parts.size() != 3 or not parts[1].is_valid_int() or not parts[2].is_valid_int():
+			stale_keys.append(raw_k)
+			continue
+		var old_cyc: int = parts[1].to_int()
+		var slot_idx: int = parts[2].to_int()
+		if old_cyc != cur_cyc or slot_idx < 0 or slot_idx > 3:
+			stale_keys.append(raw_k)
+			continue
+		if bool(gs.flags[raw_k]):
+			active_slots[slot_idx] = true
+		if not (raw_k is String):
+			stale_keys.append(raw_k)
 	for sk: Variant in stale_keys:
 		gs.flags.erase(sk)
+	for slot_v: Variant in active_slots.keys():
+		var canonical_k: String = "auc_%d_%d" % [cur_cyc, int(slot_v)]
+		if not gs.flags.has(canonical_k):
+			gs.flags[canonical_k] = true
+
+
+func _prune_stale_auction_flags(gs: GameStateStore, _cur_cyc: int = -1) -> void:
+	ShopMenu.prune_old_auction_flags(gs)
 
 
 func _build_auction_rows(gs: GameStateStore) -> void:
@@ -1210,7 +1594,7 @@ func _build_auction_rows(gs: GameStateStore) -> void:
 			disp_title = "%s x%d (-%d%%)" % [disp_title, qty, disc_pct]
 		else:
 			disp_title = "%s (-%d%%)" % [disp_title, disc_pct]
-		var btn_txt: String = "%s (%d G)" % [tr("ui_auction_bid"), auc_price]
+		var btn_txt: String = "%s (%dG)" % [tr("ui_auction_bid"), auc_price]
 		if equipped_gear:
 			btn_txt = tr("ui_equipped")
 		elif owned_gear:
@@ -1237,7 +1621,7 @@ func _on_buy_auction_lot(flag_key: StringName, id: StringName, qty: int, price: 
 	if gs.buy_entry_discounted(id, price, qty):
 		gs.set_flag(flag_key, true)
 		if AudioService.ref != null:
-			AudioService.ref.play_sfx_id(&"coin")
+			AudioService.ref.play_sfx_id(&"coin", &"SFX", -6.0, 0.98)
 		var label_str: String = ItemDatabase.display_name(id) if qty <= 1 else ("%s x%d" % [ItemDatabase.display_name(id), qty])
 		if EventsBus.ref != null:
 			EventsBus.ref.notification_requested.emit(tr("msg_bought") % [label_str, price])
@@ -1423,7 +1807,10 @@ func _add_row(id: StringName, title: String, btn_text: String, disabled: bool, o
 	var lbl: Label = Label.new()
 	lbl.theme_type_variation = &"HeadLabel"
 	lbl.text = title
-	lbl.clip_text = true
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.add_theme_font_size_override(&"font_size", 10)
+	lbl.add_theme_constant_override(&"line_spacing", 0)
+	lbl.max_lines_visible = 2
 	lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	txt_col.add_child(lbl)
 
@@ -1431,7 +1818,9 @@ func _add_row(id: StringName, title: String, btn_text: String, disabled: bool, o
 	if not sub_txt.is_empty():
 		var sub_lbl: Label = Label.new()
 		sub_lbl.text = sub_txt
-		sub_lbl.clip_text = true
+		sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sub_lbl.add_theme_constant_override(&"line_spacing", 0)
+		sub_lbl.max_lines_visible = 2
 		sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var sub_col: Color = meta.get("sub_col", COL_MUTED) as Color
 		sub_lbl.add_theme_color_override("font_color", sub_col)
@@ -1444,7 +1833,7 @@ func _add_row(id: StringName, title: String, btn_text: String, disabled: bool, o
 	btn.focus_mode = Control.FOCUS_ALL
 	btn.clip_text = true
 	btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	btn.custom_minimum_size = Vector2(78, 20)
+	btn.custom_minimum_size = Vector2(92 if (_mode == "auction" or btn_text.length() >= 12) else 78, 20)
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if not _row_btn_styles.is_empty():
 		for st: String in _row_btn_styles.keys():
@@ -1772,7 +2161,8 @@ func _activate_selected_row() -> void:
 
 
 func is_regular_market_shop() -> bool:
-	return not (_shop_id in [&"city_auction", &"mercenary_bounty", &"arena_master"])
+	var canon_id: StringName = canonical_shop_id(_shop_id)
+	return not (canon_id in [&"city_auction", &"mercenary_bounty", &"arena_master"])
 
 
 func is_market_discount_active(gs: GameStateStore) -> bool:
@@ -1787,9 +2177,10 @@ func _economy_sim(gs: GameStateStore) -> Object:
 
 func _active_region_id(gs: GameStateStore) -> StringName:
 	var fallback: StringName = WorldLayout.id_from_path(gs.current_map) if gs != null else &"village"
+	var canon_id: StringName = canonical_shop_id(_shop_id)
 	var econ: Object = _economy_sim(gs)
 	if econ != null and econ.has_method(&"normalize_region_from_shop"):
-		return econ.call(&"normalize_region_from_shop", _shop_id, fallback) as StringName
+		return econ.call(&"normalize_region_from_shop", canon_id, fallback) as StringName
 	return fallback
 
 
@@ -1803,9 +2194,57 @@ func _is_trade_commodity(gs: GameStateStore, id: StringName) -> bool:
 func _has_tax_exemption(gs: GameStateStore) -> bool:
 	if gs == null:
 		return false
-	if gs.has_method(&"has_guild_tax_exemption"):
-		return bool(gs.call(&"has_guild_tax_exemption"))
-	return int(gs.flags.get("guild_tax_exempt_day", 0)) == gs.world_day
+	var econ: Object = _economy_sim(gs)
+	if econ != null and econ.has_method(&"has_kpasar_tax_exemption"):
+		if bool(econ.call(&"has_kpasar_tax_exemption", gs)):
+			return true
+	if bool(gs.flags.get("serikat_tax_exempt_permit", false)) or bool(gs.flags.get(&"serikat_tax_exempt_permit", false)):
+		return true
+	if InventoryLogic.count_item(gs.inventory, &"serikat_tax_exempt_permit") > 0:
+		return true
+	if gs.owned_charms.has(&"serikat_tax_exempt_permit") or gs.equipped_charm_id == &"serikat_tax_exempt_permit":
+		return true
+	if gs.flags.has("guild_tax_exempt_until_h") or gs.flags.has(&"guild_tax_exempt_until_h"):
+		var raw_u: Variant = gs.flags.get("guild_tax_exempt_until_h", gs.flags.get(&"guild_tax_exempt_until_h", -1.0))
+		var until_h: float = -1.0
+		if raw_u is float:
+			until_h = raw_u as float
+		elif raw_u is int:
+			until_h = float(raw_u as int)
+		elif raw_u is String or raw_u is StringName:
+			var su: String = str(raw_u)
+			if su.is_valid_float():
+				until_h = su.to_float()
+		var safe_h: float = clampf(gs.world_hour, 0.0, 24.0) if is_finite(gs.world_hour) else 0.0
+		var total_h: float = float(maxi(1, gs.world_day) - 1) * 24.0 + safe_h
+		return is_finite(until_h) and until_h > 0.0 and total_h < until_h
+	if gs.has_method(&"has_guild_tax_exemption") and bool(gs.call(&"has_guild_tax_exemption")):
+		return true
+	var raw_d: Variant = gs.flags.get("guild_tax_exempt_day", gs.flags.get(&"guild_tax_exempt_day", 0))
+	var exempt_day: int = 0
+	if raw_d is int:
+		exempt_day = raw_d as int
+	elif raw_d is float:
+		var fd: float = raw_d as float
+		exempt_day = int(fd) if is_finite(fd) else 0
+	elif raw_d is String or raw_d is StringName:
+		var sd: String = str(raw_d)
+		if sd.is_valid_int():
+			exempt_day = sd.to_int()
+	return exempt_day == gs.world_day
+
+
+func _kpasar_tax_detail_note(gs: GameStateStore, has_tax_exempt: bool) -> String:
+	if gs == null:
+		return ""
+	if has_tax_exempt:
+		return "Bebas Pungutan Serikat aktif di Pasar Kota hari ini."
+	var tax_m: float = _guild_tax_mult_for(gs)
+	if tax_m >= 0.94:
+		return "Pungutan Serikat melonggar jadi -5% karena monopoli terbongkar."
+	if bool(gs.flags.get("bm_nota_bratasena_buka", false)):
+		return "Temuan cap ganda Bratasena dibuka; pungutan Serikat Pasar Raya tetap -10% tanpa Izin Bebas Pungutan."
+	return "Pungutan Serikat Pasar Raya aktif: harga jual dipotong -10% tanpa Izin Bebas Pungutan."
 
 
 func _build_economy_mood_note(
@@ -1841,17 +2280,10 @@ func _build_economy_mood_note(
 			notes.append("Bebas Pungutan Serikat aktif di Pasar Kota hari ini.")
 		else:
 			notes.append("Surat Bebas Pungutan Serikat aktif hari ini.")
-	elif include_reduced_tax_note and gs != null and reg_id == &"kpasar" and _guild_tax_mult_for(gs) >= 0.94:
-		var bratasena_only: bool = (
-			bool(gs.flags.get("bm_nota_bratasena_buka", false))
-			and not bool(gs.flags.get("bm3_manifes_timur_terbuka", false))
-			and not bool(gs.flags.get("bm3_serikat_warehouse_leaked", false))
-			and not bool(gs.flags.get("bm2_peti_bertanda_dilacak", false))
-		)
-		if bratasena_only:
-			notes.append("Pungutan Serikat melonggar jadi -5% sejak temuan cap ganda dibuka.")
-		else:
-			notes.append("Pungutan Serikat melonggar jadi -5% karena monopoli terbongkar.")
+	elif include_reduced_tax_note and gs != null and reg_id == &"kpasar":
+		var kpasar_note: String = _kpasar_tax_detail_note(gs, false)
+		if not kpasar_note.is_empty():
+			notes.append(kpasar_note)
 	return _sanitize_ui_text(" ".join(notes))
 
 
@@ -1887,6 +2319,13 @@ func _on_buy(id: StringName) -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
 		return
+	if (
+		(ItemDatabase.has_weapon(id) and gs.owned_weapons.has(id))
+		or (ItemDatabase.has_armor(id) and gs.owned_armors.has(id))
+		or (CharmDatabase.has_charm(id) and gs.owned_charms.has(id))
+	):
+		_rebuild()
+		return
 	var econ: Object = _economy_sim(gs)
 	var reg_id: StringName = _active_region_id(gs)
 	var is_comm: bool = is_regular_market_shop() and _is_trade_commodity(gs, id)
@@ -1903,7 +2342,7 @@ func _on_buy(id: StringName) -> void:
 		if is_comm and econ != null and econ.has_method(&"record_player_buy"):
 			econ.call(&"record_player_buy", reg_id, id, 1)
 		if AudioService.ref != null:
-			AudioService.ref.play_sfx_id(&"coin")
+			AudioService.ref.play_sfx_id(&"coin", &"SFX", -6.0, 0.98)
 		if EventsBus.ref != null:
 			EventsBus.ref.notification_requested.emit(tr("msg_bought") % [ItemDatabase.display_name(id), price])
 	else:
@@ -1934,7 +2373,7 @@ func _on_sell(id: StringName) -> void:
 			var reg_id: StringName = _active_region_id(gs)
 			econ.call(&"record_player_sell", reg_id, id, 1)
 		if AudioService.ref != null:
-			AudioService.ref.play_sfx_id(&"coin")
+			AudioService.ref.play_sfx_id(&"coin", &"SFX", -6.0, 1.04)
 		if EventsBus.ref != null:
 			EventsBus.ref.notification_requested.emit(tr("msg_sold") % [ItemDatabase.display_name(id), sp])
 	_rebuild()

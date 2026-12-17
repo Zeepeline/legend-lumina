@@ -115,3 +115,79 @@ static func dominant_tint(active_statuses: Dictionary) -> Color:
 			var sp: Dictionary = get_spec(sid)
 			return sp.get("tint", Color.WHITE) as Color
 	return Color.WHITE
+
+
+## Memeriksa apakah elemen/status masuk memicu reaksi elemental terhadap status aktif target.
+static func check_elemental_reaction(
+	existing_statuses: Dictionary,
+	incoming_element: StringName,
+	incoming_status: StringName = &""
+) -> Dictionary:
+	var has_burn: bool = float(existing_statuses.get(&"burn", 0.0)) > 0.05
+	var has_freeze: bool = float(existing_statuses.get(&"freeze", 0.0)) > 0.05
+	var has_poison: bool = float(existing_statuses.get(&"poison", 0.0)) > 0.05
+	var inc_fire: bool = incoming_element == &"fire" or incoming_status == &"burn"
+	var inc_ice: bool = incoming_element == &"ice" or incoming_status == &"freeze"
+	var inc_poison: bool = incoming_element == &"poison" or incoming_status == &"poison"
+	var inc_holy: bool = incoming_element == &"holy"
+	var inc_wind: bool = incoming_element == &"wind" or incoming_element == &"gale"
+
+	if inc_fire and has_freeze:
+		return {
+			"id": &"shatter_steam",
+			"label": "KEJUT UAP!",
+			"color": Color(0.55, 0.95, 1.0, 1.0),
+			"consume_status": &"freeze",
+			"aoe_radius": 44.0,
+			"mp_restore": 0,
+		}
+	if inc_ice and has_burn:
+		return {
+			"id": &"shatter_steam",
+			"label": "KEJUT UAP!",
+			"color": Color(0.55, 0.95, 1.0, 1.0),
+			"consume_status": &"burn",
+			"aoe_radius": 44.0,
+			"mp_restore": 0,
+		}
+	if inc_fire and has_poison:
+		return {
+			"id": &"toxin_ignite",
+			"label": "LEDAKAN TOKSIN!",
+			"color": Color(0.76, 1.0, 0.34, 1.0),
+			"consume_status": &"poison",
+			"aoe_radius": 64.0,
+			"mp_restore": 0,
+		}
+	if inc_poison and has_burn:
+		return {
+			"id": &"toxin_ignite",
+			"label": "LEDAKAN TOKSIN!",
+			"color": Color(0.76, 1.0, 0.34, 1.0),
+			"consume_status": &"burn",
+			"aoe_radius": 64.0,
+			"mp_restore": 0,
+		}
+	if inc_holy and (has_burn or has_freeze or has_poison):
+		var consumed: StringName = &"poison" if has_poison else (&"burn" if has_burn else &"freeze")
+		return {
+			"id": &"lumina_purify",
+			"label": "PEMURNIAN!",
+			"color": Color(1.0, 0.95, 0.62, 1.0),
+			"consume_status": consumed,
+			"aoe_radius": 52.0,
+			"mp_restore": 5,
+		}
+	if inc_wind and (has_burn or has_freeze or has_poison):
+		var spread: StringName = &"burn" if has_burn else (&"poison" if has_poison else &"freeze")
+		return {
+			"id": &"gale_swirl",
+			"label": "PUSARAN ANGIN!",
+			"color": Color(0.55, 0.98, 0.85, 1.0),
+			"consume_status": &"",
+			"spread_status": spread,
+			"aoe_radius": 56.0,
+			"bonus_mult": 0.40,
+			"mp_restore": 0,
+		}
+	return {}

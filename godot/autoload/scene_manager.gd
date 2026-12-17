@@ -12,6 +12,7 @@ var _player_scene: PackedScene = null
 var _world_root: Node = null
 var _fade_rect: ColorRect = null
 var _fade_mat: ShaderMaterial = null
+var _fade_tween: Tween = null
 var _current_map: Node = null
 var _current_player: Node2D = null
 var _benua_world: BenuaWorld = null
@@ -26,6 +27,9 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	_fade_tween = null
 	if ref == self:
 		ref = null
 	if EventsBus.ref != null:
@@ -46,6 +50,7 @@ func setup(world_root: Node, fade_rect: ColorRect) -> void:
 	_world_root = world_root
 	_fade_rect = fade_rect
 	if _fade_rect != null:
+		_fade_rect.process_mode = Node.PROCESS_MODE_ALWAYS
 		_fade_mat = ShaderMaterial.new()
 		_fade_mat.shader = TRANSITION_SHADER
 		_fade_mat.set_shader_parameter(&"progress", 0.0)
@@ -116,9 +121,7 @@ func get_player_map_position() -> Vector2:
 func change_map(path: String, spawn_id: StringName = &"default", use_fade: bool = true) -> void:
 	if _busy or _world_root == null:
 		return
-	var hit_stop_cls: Script = HitStop
-	if hit_stop_cls.has_method(&"cancel"):
-		hit_stop_cls.call(&"cancel")
+	HitStop.cancel()
 	if StoryManager.ref != null and StoryManager.ref.has_method(&"abort_cutscene_on_map_change"):
 		StoryManager.ref.call(&"abort_cutscene_on_map_change")
 	if DialogueBox.ref != null and DialogueBox.ref.visible:
@@ -142,6 +145,10 @@ func change_map(path: String, spawn_id: StringName = &"default", use_fade: bool 
 				await _fade_to(1.0, 0.18)
 			_benua_world.teleport_player_to(target_id, spawn_id)
 			_current_player = _benua_world.get_player()
+			if _current_player is CharacterBody2D:
+				(_current_player as CharacterBody2D).velocity = Vector2.ZERO
+			if _current_player != null and _current_player.has_method("snap_camera"):
+				_current_player.call("snap_camera")
 			if gs != null:
 				gs.is_indoor = false
 				gs.is_dark_cave = false
@@ -152,6 +159,7 @@ func change_map(path: String, spawn_id: StringName = &"default", use_fade: bool 
 				EventsBus.ref.map_changed.emit(path, spawn_id)
 			if use_fade:
 				await _fade_to(0.0, 0.2)
+			HitStop.cancel()
 			tree.paused = false
 			_busy = false
 			return
@@ -171,6 +179,10 @@ func change_map(path: String, spawn_id: StringName = &"default", use_fade: bool 
 		_current_map = bw
 		_world_root.add_child(bw)
 		_current_player = bw.start_at(target_id, spawn_id)
+		if _current_player is CharacterBody2D:
+			(_current_player as CharacterBody2D).velocity = Vector2.ZERO
+		if _current_player != null and _current_player.has_method("snap_camera"):
+			_current_player.call("snap_camera")
 		if gs != null:
 			gs.is_indoor = false
 			gs.is_dark_cave = false
@@ -181,6 +193,7 @@ func change_map(path: String, spawn_id: StringName = &"default", use_fade: bool 
 			EventsBus.ref.map_changed.emit(path, spawn_id)
 		if use_fade:
 			await _fade_to(0.0, 0.22)
+		HitStop.cancel()
 		tree.paused = false
 		_busy = false
 		return
@@ -202,6 +215,7 @@ func change_map(path: String, spawn_id: StringName = &"default", use_fade: bool 
 		push_error("SceneService: failed to load map '%s'" % path)
 		if use_fade:
 			await _fade_to(0.0, 0.2)
+		HitStop.cancel()
 		tree.paused = false
 		_busy = false
 		return
@@ -236,6 +250,7 @@ func change_map(path: String, spawn_id: StringName = &"default", use_fade: bool 
 
 	if use_fade:
 		await _fade_to(0.0, 0.22)
+	HitStop.cancel()
 	tree.paused = false
 	_busy = false
 
@@ -347,21 +362,32 @@ func _set_transition_progress(val: float) -> void:
 
 
 func _fade_to(target_alpha: float, duration: float) -> void:
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	_fade_tween = null
 	if _fade_rect == null:
 		return
+	var dur: float = duration if (is_finite(duration) and duration >= 0.0) else 0.0
+	var safe_target: float = clampf(target_alpha, 0.0, 1.0) if is_finite(target_alpha) else 0.0
 	_fade_rect.visible = true
 	if _fade_mat != null:
 		_fade_mat.set_shader_parameter(&"mode", _transition_mode)
 		_fade_mat.set_shader_parameter(&"center_uv", _player_screen_uv())
-		var dur: float = maxf(duration, 0.24)
-		var tw: Tween = create_tween()
-		tw.tween_method(_set_transition_progress, _transition_progress, target_alpha, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		var shader_dur: float = maxf(dur, 0.24) if dur > 0.0 else 0.0
+		var tw: Tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_ignore_time_scale(true)
+		_fade_tween = tw
+		tw.tween_method(_set_transition_progress, _transition_progress, safe_target, shader_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 		await tw.finished
+		if _fade_tween == tw:
+			_fade_tween = null
 	else:
-		var tw2: Tween = create_tween()
-		tw2.tween_property(_fade_rect, "color:a", target_alpha, duration)
+		var tw2: Tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_ignore_time_scale(true)
+		_fade_tween = tw2
+		tw2.tween_property(_fade_rect, "color:a", safe_target, dur)
 		await tw2.finished
-	if target_alpha <= 0.01:
+		if _fade_tween == tw2:
+			_fade_tween = null
+	if safe_target <= 0.01:
 		_fade_rect.visible = false
 
 

@@ -1,0 +1,97 @@
+~ start
+if GameState.get_flag("bm_sendaru_done", false)
+	=> sendaru_epilogue
+elif GameState.get_flag("sendaru_branch_choice", "") == "opsi_a"
+	=> sendaru_resolve_a
+elif GameState.get_flag("sendaru_branch_choice", "") == "opsi_b"
+	=> sendaru_resolve_b
+elif GameState.get_flag("bm_sendaru_ready_for_verdict", false)
+	=> sendaru_verdict
+elif GameState.get_flag("bm_sendaru_started", false)
+	=> sendaru_hub
+else
+	=> sendaru_intro
+
+~ sendaru_intro
+Ksatria Wira: Berhenti sejenak di sisi tangga Istana, {{GameState.player_name}}. Sebagai pengawal Garda Surya, aku bersumpah setia pada Takhta, tetapi catatan patroli bulan ini tidak lagi masuk akal bila kudiamkan.
+Ksatria Wira: Panglima Agung Gandewa baru saja menurunkan surat wajib militer tambahan bagi pemuda Desa Ternak dan Kota Bawah, lengkap dengan daftar tarik paksa kuda beban Juragan Mahesa dan ransum gandum Bu Prapti untuk dikirim cepat ke Benteng Sendaru. Di sisi lain, Bendahara Utama Dananjaya menutup lubang ongkosnya dengan buku kas bertinta ganda.
+Ksatria Wira: Pangeran Cakra meminta siapa pun yang pernah melihat langsung kondisi desa dan gerbang kota ikut menimbang perkara ini. Maukah kamu mendengar sendiri alasan Panglima Gandewa dan Bendahara Dananjaya, lalu membandingkannya dengan rancangan reformasi Pangeran Cakra?
+- Aku akan memeriksa laporan garnisun, neraca kas, dan reformasi Pangeran Cakra.
+	do GameState.set_flag("bm_sendaru_started", true)
+	Ksatria Wira: Bagus. Temui Panglima Agung Gandewa di Lapangan Baris dan Bendahara Dananjaya di Ruang Perbendaharaan, lalu bandingkan dengan catatan lapanganku dan Pangeran Cakra di Ruang Peta sebelum surat perintah ini disahkan sore nanti.
+	=> END
+- Aku masih perlu mengurus hal lain di Ibu Kota sebelum meninjau perkara garnisun ini.
+	Ksatria Wira: Pahami saja waktunya sempit. Rombongan pengawal pajak dan perekrut barak sudah menyiapkan kuda di pelataran barat.
+	=> END
+
+~ sendaru_hub
+Ksatria Wira: Bagaimana hasil telaahmu atas surat wajib militer dan logistik Benteng Sendaru, {{GameState.player_name}}?
+- Aku ingin dengar laporan Panglima Gandewa dan neraca Bendahara Dananjaya. [if not GameState.get_flag("bm_sendaru_clue_garnisun", false) /]
+	=> sendaru_clue_garnisun
+- Aku ingin memeriksa patroli Ksatria Wira dan reformasi Pangeran Cakra. [if not GameState.get_flag("bm_sendaru_clue_reformasi", false) /]
+	=> sendaru_clue_reformasi
+- Seluruh laporan garnisun, neraca kas, dan peta reformasi sudah kuperiksa utuh. [if GameState.get_flag("bm_sendaru_clue_garnisun", false) and GameState.get_flag("bm_sendaru_clue_reformasi", false) /]
+	do GameState.set_flag("bm_sendaru_ready_for_verdict", true)
+	=> sendaru_verdict
+- Aku akan melengkapi pertemuan lainnya dulu.
+	Ksatria Wira: Tetap tenang saat berbicara di depan Panglima Gandewa. Dia menghargai ketegasan, bukan basa-basi istana.
+	=> END
+
+~ sendaru_clue_garnisun
+Panglima Agung Gandewa: Kapten Bratasena bilang tanganmu tidak gemetar di hutan selatan, {{GameState.player_name}}. Jadi dengarkan aku tanpa dongeng ruang baca: pengintaiku di Benteng Sendaru melihat kawanan monster perbatasan berkumpul dua kali lebih padat dibanding tahun lalu.
+Panglima Agung Gandewa: Aku tahu petani Desa Pertanian dan peternak Desa Ternak memaki namaku tiap kali surat wajib militer dan tarik ransum turun. Biar saja. Lebih baik mereka hidup sambil mengutukku daripada mati sopan karena tembok perbatasan jebol sementara Istana sibuk berdebat.
+Bendahara Utama Dananjaya: Dan sebelum kamu menudingku sebagai tukang palak, lihat sempoa serta dua baris tinta di buku kas ini. Tiga ratus prajurit dan dua ribu karung gandum tidak bisa dibayar pakai kehormatan. Tanpa cukai keras dan neraca darurat untuk baja serta obat, Benteng Sendaru akan kehabisan panah dan tepung sebelum bulan depan.
+do GameState.set_flag("bm_sendaru_clue_garnisun", true)
+if GameState.get_flag("bm_sendaru_clue_reformasi", false)
+	do GameState.set_flag("bm_sendaru_ready_for_verdict", true)
+=> END
+
+~ sendaru_clue_reformasi
+Ksatria Wira: Lihat selisih angka di catatanku, {{GameState.player_name}}. Panglima Gandewa mengirim satuan pengintai dan menyewa pasukan bayaran di luar persetujuan Dewan, sehingga beban ransum dan kuda tarik menumpuk di punggung warga kecil yang sebenarnya sudah tercekik gagal panen.
+Pangeran Cakra: Aku tidak menyangkal Benteng Sendaru sedang genting, tapi merampas putra tunggal keluarga penggembala di Desa Ternak dan memaksa pemuda Kota Bawah berbaris dengan perut kosong hanya akan menghancurkan negeri dari dalam sebelum musuh tiba.
+Pangeran Cakra: Aku sudah menyusun rancangan reformasi: cabut surat wajib militer paksa, buka daftar anggaran garnisun agar kebocoran makelar dipotong, dan bentuk giliran sukarelawan berupah yang dikoordinasikan bersama Ksatria Wira. Memang jumlah barak perbatasan akan sempat menipis selama masa peralihan, tapi rakyat desa tetap bisa bernapas dan berdiri di pihak kita dengan sukarela.
+do GameState.set_flag("bm_sendaru_clue_reformasi", true)
+if GameState.get_flag("bm_sendaru_clue_garnisun", false)
+	do GameState.set_flag("bm_sendaru_ready_for_verdict", true)
+=> END
+
+~ sendaru_verdict
+Pangeran Cakra: Tinta stempel Istana sudah disiapkan di meja sidang, {{GameState.player_name}}. Panglima Agung Gandewa dan Bendahara Dananjaya menunggu pengesahan paket pasokan cepat demi menutup lubang barak Benteng Sendaru hari ini juga, sementara aku dan Ksatria Wira mengajukan reformasi wajib militer dan anggaran terbuka. Arah mana yang kamu dukung?
+- Dukung reformasi Cakra agar desa bebas tarik paksa dan anggaran terbuka.
+	do GameState.set_flag("sendaru_branch_choice", "opsi_a")
+	Pangeran Cakra: Terima kasih karena berdiri bersama warga desa dan Kota Bawah. Aku dan Ksatria Wira akan langsung mencabut surat tarik paksa dan menyusun barisan sukarelawan secepatnya.
+	=> sendaru_resolve_a
+- Dukung pasokan cepat Gandewa dan Dananjaya agar Benteng Sendaru kokoh.
+	do GameState.set_flag("sendaru_branch_choice", "opsi_b")
+	Panglima Agung Gandewa: Akhirnya ada orang muda yang sanggup menelan pahitnya kenyataan perang. Rombongan ransum, baja, dan kuda beban berangkat ke Benteng Sendaru fajar besok.
+	=> sendaru_resolve_b
+- Beri aku waktu sebentar untuk menimbang kembali laporan garnisun dan peta desa ini.
+	Ksatria Wira: Ambil waktu yang kamu perlukan, tapi lonceng apel sore Garnisun Istana sebentar lagi berbunyi.
+	=> END
+
+~ sendaru_resolve_a
+Pangeran Cakra: Surat wajib militer paksa untuk Desa Ternak dan Kota Bawah resmi dibatalkan, dan untuk pertama kalinya buku anggaran garnisun dibuka di meja pengawasan Istana. Keluarga penggembala dan petani bisa menjaga ladang serta kandang mereka tanpa rasa takut.
+Ksatria Wira: Giliran sukarelawan berupah sudah mulai mendaftar bersama sebagian anggota Garda Surya. Kesiapan barak di Benteng Sendaru memang sempat menipis selama masa penataan ini, jadi patroli kita di Jalan Raya Lama harus bekerja dua kali lebih waspada.
+Panglima Agung Gandewa: Kalian berdua bertaruh dengan nyawa prajurit di tembok tenggara, {{GameState.player_name}}. Kuharap semangat sukarelawan kalian sekuat baja bila makhluk dari perbatasan benar-benar datang serombongan.
+do GameState.set_flag("bm_sendaru_outcome", "reformasi_wajib_militer_cakra")
+do GameState.set_flag("bm_sendaru_reformasi_cakra", true)
+do GameState.set_flag("bm_sendaru_barracks_thin_temp", true)
+do GameState.set_flag("bm_sendaru_done", true)
+=> END
+
+~ sendaru_resolve_b
+Panglima Agung Gandewa: Kereta baja, ransum kering, dan pasukan tambahan sudah diberangkatkan penuh menuju Benteng Sendaru. Tembok perbatasan dan barisan Garda Surya kini berdiri kokoh menghadapi gelombang ancaman apa pun dari tepian Rawa Senja dan celah tenggara.
+Bendahara Utama Dananjaya: Neraca darurat sudah terkunci rapi dan seluruh upah prajurit aman untuk dua musim ke depan. Benar bahwa cukai dan penarikan ransum desa masih terasa berat bagi warga, tetapi negeri yang temboknya runtuh tidak punya desa lagi untuk diselamatkan.
+Pangeran Cakra: Aku menghormati perhitunganmu soal keamanan tembok, {{GameState.player_name}}, tapi hatiku berat melihat beban terbesar lagi-lagi jatuh ke bahu petani dan peternak kecil. Aku akan turun sendiri ke desa-desa untuk memastikan tidak ada penyalahgunaan di lapangan.
+do GameState.set_flag("bm_sendaru_outcome", "pasokan_cepat_gandewa")
+do GameState.set_flag("bm_sendaru_pasokan_gandewa", true)
+do GameState.set_flag("bm_sendaru_village_levy_heavy", true)
+do GameState.set_flag("bm_sendaru_done", true)
+=> END
+
+~ sendaru_epilogue
+if GameState.get_flag("bm_sendaru_outcome", "") == "reformasi_wajib_militer_cakra"
+	Pangeran Cakra: Reformasi wajib militer dan anggaran terbuka mulai memulihkan kepercayaan warga desa terhadap Ibu Kota, sementara Ksatria Wira giat melatih sukarelawan baru guna menambal tipisnya barak Benteng Sendaru.
+else
+	Panglima Agung Gandewa: Benteng Sendaru kini penuh dengan pasokan baja, ransum, dan prajurit siaga berkat keputusan cepat kita, meski keluhan atas beratnya cukai dan penarikan pasokan desa masih terdengar di sepanjang Jalan Raya Lama.
+=> END

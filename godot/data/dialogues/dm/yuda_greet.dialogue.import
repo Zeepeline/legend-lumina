@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://ddu5yo7wa7qy0"
+path="res://.godot/imported/yuda_greet.dialogue-148114606e42c8658772a6156d697a00.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/yuda_greet.dialogue"
+dest_files=["res://.godot/imported/yuda_greet.dialogue-148114606e42c8658772a6156d697a00.tres"]
+
+[params]
+
+defaults=true

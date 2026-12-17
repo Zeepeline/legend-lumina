@@ -29,6 +29,14 @@
 [ext_resource type="Script" path="res://systems/world/spawn_point.gd" id="27_yk6ky"]
 [ext_resource type="PackedScene" path="res://systems/world/portal.tscn" id="28_sxscg"]
 [ext_resource type="Script" path="res://systems/world/portal.gd" id="29_iem52"]
+[ext_resource type="Texture2D" path="res://assets/art/props/bench.png" id="bench_v2_tex"]
+[ext_resource type="Script" path="res://systems/world/seat_interactable.gd" id="seat_v2_script"]
+
+[sub_resource type="CircleShape2D" id="BenchSeatArea_v2"]
+radius = 20.0
+
+[sub_resource type="RectangleShape2D" id="BenchBackShape_v2"]
+size = Vector2(36, 8)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_5low3"]
 size = Vector2(18, 8)
@@ -389,31 +397,31 @@ variant = "dry_tall"
 position = Vector2(191.07999, 53.458096)
 collision_mask = 0
 script = ExtResource("19_pxn6m")
-variant = "dry_big"
+variant = "pine"
 
 [node name="NatTree_1" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_ftpuk")]
 position = Vector2(141.24742, 61.75197)
 collision_mask = 0
 script = ExtResource("19_pxn6m")
-variant = "dry_big"
+variant = "pine"
 
 [node name="NatTree_2" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_ftpuk")]
 position = Vector2(713.9495, 190.56758)
 collision_mask = 0
 script = ExtResource("19_pxn6m")
-variant = "dry_big"
+variant = "pine"
 
 [node name="NatTree_3" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_ftpuk")]
 position = Vector2(767.0323, 177.81068)
 collision_mask = 0
 script = ExtResource("19_pxn6m")
-variant = "dry_big"
+variant = "pine"
 
 [node name="NatTree_4" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_ftpuk")]
 position = Vector2(680.3957, 161.82166)
 collision_mask = 0
 script = ExtResource("19_pxn6m")
-variant = "dry_big"
+variant = "pine"
 
 [node name="NatTree_5" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_ftpuk")]
 position = Vector2(45.261017, 297.8017)
@@ -526,7 +534,7 @@ variant = "dry_tall"
 position = Vector2(487.06934, 1004.2535)
 collision_mask = 0
 script = ExtResource("19_pxn6m")
-variant = "dry_big"
+variant = "willow"
 
 [node name="NatTree_23" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_ftpuk")]
 position = Vector2(196.43912, 1076.7761)
@@ -574,7 +582,7 @@ variant = "dry_tall"
 position = Vector2(717.19006, 1346.752)
 collision_mask = 0
 script = ExtResource("19_pxn6m")
-variant = "dry_big"
+variant = "savanna"
 
 [node name="NatTree_31" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_ftpuk")]
 position = Vector2(741.9811, 1302.8253)
@@ -605,7 +613,7 @@ young = true
 position = Vector2(81.36867, 1742.4858)
 collision_mask = 0
 script = ExtResource("19_pxn6m")
-variant = "dry_big"
+variant = "savanna"
 
 [node name="NatTree_36" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_ftpuk")]
 position = Vector2(118.220024, 1763.4908)
@@ -624,7 +632,7 @@ variant = "dry_tall"
 position = Vector2(582.984, 1744.6364)
 collision_mask = 0
 script = ExtResource("19_pxn6m")
-variant = "dry_big"
+variant = "savanna"
 
 [node name="NatTree_39" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_ftpuk")]
 position = Vector2(629.1766, 1738.1732)
@@ -636,19 +644,39 @@ variant = "dry_tall"
 position = Vector2(203.38954, 1865.7932)
 collision_mask = 0
 script = ExtResource("19_pxn6m")
-variant = "dry_tall"
+variant = "savanna"
 
 [node name="NatTree_41" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_ftpuk")]
 position = Vector2(180.5782, 1896.1277)
 collision_mask = 0
 script = ExtResource("19_pxn6m")
-variant = "dry_big"
+variant = "willow"
 
 [node name="NatTree_42" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_ftpuk")]
 position = Vector2(188.9822, 1827.9978)
 collision_mask = 0
 script = ExtResource("19_pxn6m")
 variant = "dry_big"
+
+[node name="KusirBench" type="StaticBody2D" parent="YSorted"]
+position = Vector2(395, 1183)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="YSorted/KusirBench"]
+texture = ExtResource("bench_v2_tex")
+offset = Vector2(0, -17)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/KusirBench"]
+position = Vector2(0, -12)
+shape = SubResource("BenchBackShape_v2")
+
+[node name="SeatInteractable" type="Area2D" parent="YSorted/KusirBench"]
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("seat_v2_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/KusirBench/SeatInteractable"]
+shape = SubResource("BenchSeatArea_v2")
 
 [node name="NatDeco_0" type="Sprite2D" parent="YSorted"]
 z_index = -5

@@ -19,7 +19,7 @@ var _melee_impact_triggered: bool = false
 func enter(_msg: Dictionary) -> void:
 	var e: EnemyBase = actor as EnemyBase
 	_atk_sec = e.get_attack_phase_duration()
-	_rec_sec = e.data.recover_sec if e.data != null else 0.55
+	_rec_sec = float(e.strike.get("recover", e.data.recover_sec if e.data != null else 0.55))
 	_chain_total = 2 if e.supports_chain_attack() else 1
 	_strike_idx = 0
 	_in_recovery = false
@@ -39,7 +39,7 @@ func _start_strike(e: EnemyBase) -> void:
 		e.velocity = Vector2.ZERO
 		_hit_disabled = true
 	else:
-		var spd: float = e.data.lunge_speed if e.data != null else 150.0
+		var spd: float = float(e.strike.get("lunge", e.data.lunge_speed if e.data != null else 150.0))
 		e.velocity = e.facing * spd
 		e.set_attack_hitbox(true)
 		e.trigger_melee_boss_special(true)
@@ -49,14 +49,15 @@ func _start_strike(e: EnemyBase) -> void:
 func exit() -> void:
 	var e: EnemyBase = actor as EnemyBase
 	CombatDirector.release_token(e)
-	e.release_pack_turn()
-	e.set_punishable(false)
+	if e.stagger_broken_timer <= 0.0:
+		e.set_punishable(false)
 	e.clear_active_telegraph()
 	e.set_telegraph_glow(false)
 	e.set_attack_hitbox(false)
 	var is_ranged: bool = e.uses_ranged_attack()
-	if not is_ranged:
+	if not is_ranged and not _hit_disabled:
 		e.trigger_melee_boss_special(false)
+	e.strike = {}
 	e.velocity = Vector2.ZERO
 
 
@@ -121,7 +122,6 @@ func physics_update(delta: float) -> void:
 	_in_recovery = true
 	_elapsed = 0.0
 	CombatDirector.release_token(e)
-	e.release_pack_turn()
 	if _chain_total >= 2 or (e.data != null and e.data.is_boss):
 		e.set_punishable(true)
 	e.play_anim(&"idle")

@@ -20,8 +20,17 @@ const VIEW: Vector2i = Vector2i(128, 104)
 const GROUND_Y: float = 97.0
 const BODY_CELL: float = 80.0
 const LIMB_CELL: float = 64.0
+const TIME_ROLLOVER_SECONDS: float = 3600.0
 const DIR_COL: Dictionary = {"south": 0, "south_west": 1, "west": 2, "north_west": 3, "north": 4}
+const DIR_ORDER: Array[String] = ["south", "south_west", "west", "north_west", "north"]
+const OCTANT_DIRS: Array[String] = ["west", "south_west", "south", "south_west", "west", "north_west", "north", "north_west"]
 const LEG_NAMES: Array[String] = ["LegFN", "LegFF", "LegHN", "LegHF"]
+const MOUNT_ORDER: Array[String] = ["LegFF", "LegHF", "Tail", "Head", "LegFN", "LegHN"]
+const PART_INDEX_BY_NAME: Dictionary = {"LegFN": 0, "LegFF": 1, "LegHN": 2, "LegHF": 3, "Head": 8, "Tail": 9}
+const HEAD_TAIL_NAMES: Array[String] = ["Head", "Tail"]
+const FAR_LEG_NAMES: Array[String] = ["LegFF", "LegHF"]
+
+static var _rig_json_cache: Dictionary = {}
 
 var _data: Dictionary = {}
 var _limb_tex: Texture2D = null
@@ -34,21 +43,42 @@ var _lowers: Dictionary = {}   # nama kaki → RigLimb bawah
 var _dir: String = "south"
 var _flip: bool = false
 var _base: String = "idle"
+var _anim_clock: float = 0.0
 var anim: AnimationPlayer = null
+
+
+static func _load_rig_json(skin_name: String) -> Dictionary:
+	if _rig_json_cache.has(skin_name):
+		return _rig_json_cache[skin_name] as Dictionary
+	var json_path: String = "res://assets/rig/%s/rig.json" % skin_name
+	var f: FileAccess = FileAccess.open(json_path, FileAccess.READ)
+	if f == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	if not (parsed is Dictionary):
+		return {}
+	var data_dict: Dictionary = parsed as Dictionary
+	_rig_json_cache[skin_name] = data_dict
+	return data_dict
 
 
 func _ready() -> void:
 	var base_path: String = "res://assets/rig/%s/" % skin
-	var f: FileAccess = FileAccess.open(base_path + "rig.json", FileAccess.READ)
-	if f == null:
+	_data = _load_rig_json(skin)
+	if _data.is_empty():
 		push_warning("rig hewan '%s' tidak ada" % skin)
 		return
-	_data = JSON.parse_string(f.get_as_text()) as Dictionary
 	_limb_tex = ResourceLoader.load(base_path + "limbs_rot.png") as Texture2D
 	_build_nodes(ResourceLoader.load(base_path + "body.png") as Texture2D)
 	_build_anims()
 	face(Vector2.DOWN)
 	play_pose("idle")
+
+
+func _process(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	_anim_clock = fmod(_anim_clock + delta, TIME_ROLLOVER_SECONDS)
 
 
 func _build_nodes(body_tex: Texture2D) -> void:
@@ -70,14 +100,14 @@ func _build_nodes(body_tex: Texture2D) -> void:
 	_body.region_enabled = true
 	_rig.add_child(_body)
 	# urutan gambar: kaki jauh & (kadang) ekor/kepala di balik badan, lalu kaki dekat di depan
-	for nm: String in ["LegFF", "LegHF", "Tail", "Head", "LegFN", "LegHN"]:
+	for nm: String in MOUNT_ORDER:
 		var mount: Node2D = Node2D.new()
 		mount.name = "Mount" + nm
 		_body.add_child(mount)
 		_mounts[nm] = mount
 		var limb: RigLimb = RigLimb.new()
 		limb.name = nm
-		limb.part = {"LegFN": 0, "LegFF": 1, "LegHN": 2, "LegHF": 3, "Head": 8, "Tail": 9}[nm] as int
+		limb.part = PART_INDEX_BY_NAME[nm] as int
 		mount.add_child(limb)
 		_limbs[nm] = limb
 		if nm.begins_with("Leg"):
@@ -89,7 +119,7 @@ func _build_nodes(body_tex: Texture2D) -> void:
 	var joints: Array = []
 	for k: int in 4:
 		var row: Array = []
-		for dn: String in ["south", "south_west", "west", "north_west", "north"]:
+		for dn: String in DIR_ORDER:
 			var li: Variant = ((_data[dn] as Dictionary)["legs"] as Array)[k]
 			var j: Vector2 = Vector2(0, 5)
 			if li != null:
@@ -97,7 +127,8 @@ func _build_nodes(body_tex: Texture2D) -> void:
 				j = Vector2(float(ja[0]), float(ja[1]))
 			row.append(j)
 		joints.append(row)
-	for nm: String in _limbs:
+	for nm_v: Variant in _limbs.keys():
+		var nm: String = str(nm_v)
 		var limb: RigLimb = _limbs[nm] as RigLimb
 		limb.apply_skin(_limb_tex, joints)
 		limb.material = null   # garis tepi asli dipertahankan
@@ -125,14 +156,15 @@ func face(dir: Vector2) -> void:
 		return
 	var a: float = rad_to_deg(dir.angle())   # 0 = kanan, 90 = bawah
 	var oct: int = posmod(roundi(a / 45.0), 8)
-	var names: Array[String] = ["west", "south_west", "south", "south_west", "west", "north_west", "north", "north_west"]
-	_dir = names[oct]
+	_dir = OCTANT_DIRS[oct]
 	_flip = oct in [0, 1, 7]   # timur = cermin barat
 	_apply_dir()
 	play_pose(_base, true)
 
 
 func _apply_dir() -> void:
+	if _body == null or not _data.has(_dir):
+		return
 	var info: Dictionary = _data[_dir] as Dictionary
 	var col: int = DIR_COL[_dir] as int
 	_body.region_rect = Rect2(float(col) * BODY_CELL, 0.0, BODY_CELL, BODY_CELL)
@@ -145,16 +177,17 @@ func _apply_dir() -> void:
 		if li != null:
 			var p: Array = (li as Dictionary)["pos"] as Array
 			(_mounts[nm] as Node2D).position = Vector2(float(p[0]), float(p[1]))
-	for nm: String in ["Head", "Tail"]:
+	for nm: String in HEAD_TAIL_NAMES:
 		var key: String = nm.to_lower()
 		var pv: Variant = info.get(key)
 		(_mounts[nm] as Node2D).visible = pv != null
 		if pv != null:
 			(_mounts[nm] as Node2D).position = Vector2(float((pv as Array)[0]), float((pv as Array)[1]))
 		(_limbs[nm] as RigLimb).show_behind_parent = bool(info.get(key + "_behind", false))
-	for nm: String in ["LegFF", "LegHF"]:
+	for nm: String in FAR_LEG_NAMES:
 		(_limbs[nm] as RigLimb).show_behind_parent = true
-	for nm: String in _limbs:
+	for nm_v: Variant in _limbs.keys():
+		var nm: String = str(nm_v)
 		(_limbs[nm] as RigLimb).set_dir_col(col)
 	_display.flip_h = _flip
 
@@ -190,8 +223,11 @@ func play_pose(base: String, restart: bool = false) -> void:
 
 ## Semua sudut & geseran animasi kembali ke 0 (dipanggil sebelum ganti animasi).
 func reset_pose() -> void:
+	if _rig == null:
+		return
 	_rig.position.y = GROUND_Y
-	for nm: String in _limbs:
+	for nm_v: Variant in _limbs.keys():
+		var nm: String = str(nm_v)
 		var limb: RigLimb = _limbs[nm] as RigLimb
 		limb.position = Vector2.ZERO
 		limb.pose_angle = 0.0
@@ -276,7 +312,8 @@ func _build_anims() -> void:
 		[B + "MountHead/Head:position:y", [0.0, 0.4, 0.8, 1.2, 1.6], [3.0, 4.0, 3.0, 4.0, 3.0]],
 		[B + "MountTail/Tail:pose_angle", t_idle, [0.0, 0.2, 0.0, -0.15, 0.0]],
 	]]
-	for nm: String in defs:
+	for nm_v: Variant in defs.keys():
+		var nm: String = str(nm_v)
 		var d: Array = defs[nm] as Array
 		var an: Animation = Animation.new()
 		an.length = float(d[0])

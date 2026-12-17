@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://nb80vj2xjucb"
+path="res://.godot/imported/prapti_greet.dialogue-916df4ebdb733885d8e19af3f5556a98.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/prapti_greet.dialogue"
+dest_files=["res://.godot/imported/prapti_greet.dialogue-916df4ebdb733885d8e19af3f5556a98.tres"]
+
+[params]
+
+defaults=true

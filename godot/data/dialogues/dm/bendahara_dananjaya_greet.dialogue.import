@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cs53dw85xki23"
+path="res://.godot/imported/bendahara_dananjaya_greet.dialogue-1de82b4744fb1d557bb0e2e9e880386a.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/bendahara_dananjaya_greet.dialogue"
+dest_files=["res://.godot/imported/bendahara_dananjaya_greet.dialogue-1de82b4744fb1d557bb0e2e9e880386a.tres"]
+
+[params]
+
+defaults=true

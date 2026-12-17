@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/dialogue_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/dialogues/dm/guild_baskara_greet.dialogue" id="2_dm"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"guild_baskara_greet"
+speaker_key = "npc_guild_baskara_name"
+line_keys = PackedStringArray("dlg_guild_baskara_1", "dlg_guild_baskara_2")
+dm_resource = ExtResource("2_dm")

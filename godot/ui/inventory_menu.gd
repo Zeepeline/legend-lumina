@@ -6,12 +6,28 @@ var _wardrobe: Wardrobe
 
 const GRID_SLOTS: int = 36
 const GRID_COLS: int = 9
-const SLOT_SIZE: Vector2 = Vector2(28, 28)
+const SLOT_SIZE: Vector2 = Vector2(26, 26)
 const DOUBLE_TAP_MS: int = 400
 const TWEEN_DUR: float = 0.14
 const MODAL_OPEN_SCALE: Vector2 = Vector2(0.95, 0.95)
 const BACKDROP_COLOR: Color = Color(0.08, 0.06, 0.11, 0.56)
 const TAB_ORDER: Array[String] = ["items", "weapons", "armors", "charms"]
+const TRADE_HINT_REGIONS: Array[StringName] = [
+	&"kpasar",
+	&"ibu_kota",
+	&"village",
+	&"desa_pertanian",
+	&"desa_rempah",
+	&"desa_ternak",
+	&"desa_pesisir",
+	&"snow",
+	&"kbawah",
+	&"kgate",
+	&"kakademi",
+	&"kpermukiman",
+	&"meadow",
+	&"road",
+]
 
 const MC_PIXEL_SKIN: String = "hero_arka_v7"
 const HERO_TEX_MC2: Texture2D = preload("res://assets/rig/hero_arka_v7/sheet.png")
@@ -62,6 +78,7 @@ static var _icon_cache: Dictionary = {}
 @onready var stat_upgrade_box: HBoxContainer = %StatUpgradeBox
 @onready var count_label: Label = %CountLabel
 @onready var hint_label: Label = %HintLabel
+@onready var _hint_glyph_row: HBoxContainer = get_node_or_null("%HintGlyphRow") as HBoxContainer
 @onready var grid: GridContainer = %Grid
 @onready var detail_icon: TextureRect = %DetailIcon
 @onready var detail_name: Label = %DetailName
@@ -79,6 +96,9 @@ var _slot_qty_labels: Array[Label] = []
 var _stat_val_labels: Dictionary = {}
 var _upgrade_btns: Dictionary = {}
 var _fig_atlas: AtlasTexture = null
+var _portrait_look: CharacterAppearance = null
+var _portrait_skin: String = ""
+var _portrait_v2_tex: Texture2D = null
 var _sb: StorybookStyleBox = null
 var _sb_sel: StorybookStyleBox = null
 var _slot_sbs: Array[StorybookStyleBox] = []
@@ -91,33 +111,13 @@ var _btn_style_cache: Dictionary = {}
 const DESC_SCROLL_STEP: int = 20
 
 
-## Mengambil tekstur ikon untuk ID senjata/zirah/jimat/barang secara aman dan ter-cache.
+## Mengambil tekstur ikon untuk ID senjata/zirah/jimat/barang secara aman dan ter-cache via IconRegistry.
 static func icon_for(id: StringName) -> Texture2D:
 	if id == &"":
 		return null
 	if _icon_cache.has(id):
 		return _icon_cache[id] as Texture2D
-	var tex: Texture2D = null
-	var kind: String = ItemDatabase.entry_kind(id)
-	if kind == "charm":
-		var cpath: String = "res://assets/art/ui/ic_charm_%s.png" % String(id)
-		if ResourceLoader.exists(cpath):
-			tex = ResourceLoader.load(cpath) as Texture2D
-		else:
-			var ch: Dictionary = CharmDatabase.get_charm(id)
-			var hint: String = str(ch.get("icon_hint", "shard"))
-			var hpath: String = "res://assets/art/ui/ic_item_%s.png" % hint
-			if ResourceLoader.exists(hpath):
-				tex = ResourceLoader.load(hpath) as Texture2D
-	else:
-		var prefix: String = "wpn_" if kind == "weapon" else ("arm_" if kind == "armor" else "item_")
-		var path: String = "res://assets/art/ui/ic_%s%s.png" % [prefix, String(id)]
-		if ResourceLoader.exists(path):
-			tex = ResourceLoader.load(path) as Texture2D
-		elif id == &"antidote":
-			var fallback_path: String = "res://assets/art/ui/ic_item_potion.png"
-			if ResourceLoader.exists(fallback_path):
-				tex = ResourceLoader.load(fallback_path) as Texture2D
+	var tex: Texture2D = IconRegistry.for_item(id)
 	_icon_cache[id] = tex
 	return tex
 
@@ -154,6 +154,7 @@ static func compute_equip_deltas(gs: GameStateStore, entry_id: StringName, kind:
 			var nxt_crit: float = nxt_wpn.crit_chance + CraftLogic.weapon_base_upgrade_crit(nxt_lv) + float(nxt_rb["crit"])
 			res["atk"] = nxt_atk - cur_atk
 			res["mag"] = nxt_mag - cur_mag
+			res["mp"] = int(nxt_rb.get("max_mp", 0)) - int(cur_rb.get("max_mp", 0))
 			res["crit"] = nxt_crit - cur_crit
 			res["is_unequip"] = is_unequip
 		"armor":
@@ -171,6 +172,8 @@ static func compute_equip_deltas(gs: GameStateStore, entry_id: StringName, kind:
 			var nxt_hp: int = nxt_arm.max_hp_bonus + CraftLogic.armor_base_upgrade_hp(nxt_alv) + int(nxt_arb["max_hp"])
 			res["def"] = nxt_def - cur_def
 			res["hp"] = nxt_hp - cur_hp
+			res["mag"] = nxt_arm.magic_bonus - cur_arm.magic_bonus
+			res["mp"] = int(nxt_arb.get("max_mp", 0)) - int(cur_arb.get("max_mp", 0))
 		"charm":
 			var is_ch_unequip: bool = (entry_id == gs.equipped_charm_id and entry_id != &"") or (entry_id == &"" and gs.equipped_charm_id != &"")
 			var cur_b: Dictionary = CharmDatabase.bonuses_for(gs.equipped_charm_id)
@@ -270,14 +273,26 @@ func _ready() -> void:
 	_fig_atlas = fig_at
 	figure_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	figure_tex.texture = _fig_atlas
+	_update_skin_portrait()
 
 	title_label.text = tr("ui_bag")
-	%WardrobeBtn.pressed.connect(_open_wardrobe)
+	var wardrobe_btn_init: Button = get_node_or_null("%WardrobeBtn") as Button
+	if wardrobe_btn_init != null:
+		wardrobe_btn_init.text = tr("wardrobe_title")
+		wardrobe_btn_init.focus_mode = Control.FOCUS_ALL
+		wardrobe_btn_init.pressed.connect(_open_wardrobe)
 	tab_items.text = tr("ui_tab_items")
 	tab_weapons.text = tr("ui_tab_weapons")
 	tab_armors.text = tr("ui_tab_armors")
 	_tab_charms.text = tr("ui_tab_charms")
 	close_btn.tooltip_text = tr("ui_close")
+
+	tab_items.focus_mode = Control.FOCUS_ALL
+	tab_weapons.focus_mode = Control.FOCUS_ALL
+	tab_armors.focus_mode = Control.FOCUS_ALL
+	_tab_charms.focus_mode = Control.FOCUS_ALL
+	close_btn.focus_mode = Control.FOCUS_ALL
+	action_btn.focus_mode = Control.FOCUS_ALL
 
 	close_btn.pressed.connect(_close)
 	tab_items.pressed.connect(func() -> void: _switch_tab("items"))
@@ -372,6 +387,16 @@ func _build_slot_grid() -> void:
 
 		var idx: int = i
 		b.pressed.connect(func() -> void: _on_slot_pressed(idx))
+		b.focus_entered.connect(func() -> void:
+			if idx < _entries.size() and idx != _selected:
+				_select_slot(idx)
+		)
+		b.gui_input.connect(func(ev: InputEvent) -> void:
+			if not (ev is InputEventMouseButton) and not (ev is InputEventScreenTouch) and ev.is_action_pressed(&"ui_accept"):
+				b.accept_event()
+				if idx < _entries.size() and not action_btn.disabled:
+					_on_action()
+		)
 		grid.add_child(b)
 		_slot_btns.append(b)
 		_slot_eq_badges.append(eq_lbl)
@@ -406,18 +431,23 @@ func _build_stats_rows() -> void:
 func _compact_left_column_layout() -> void:
 	if left_vbox != null:
 		left_vbox.add_theme_constant_override(&"separation", 1)
-		var eq_inset_sb: StorybookStyleBox = StorybookStyleBox.create(&"slot_inset", 137)
-		eq_inset_sb.draw_shadow = false
+		var eq_inset_sb: StyleBoxFlat = StyleBoxFlat.new()
+		eq_inset_sb.bg_color = Color(0.180, 0.135, 0.160, 0.92)
+		eq_inset_sb.border_color = Color(0.471, 0.412, 0.431, 0.90)
+		eq_inset_sb.set_border_width_all(1)
+		eq_inset_sb.set_corner_radius_all(2)
+		eq_inset_sb.corner_detail = 1
+		eq_inset_sb.anti_aliasing = false
 		eq_inset_sb.content_margin_left = 2.0
 		eq_inset_sb.content_margin_right = 2.0
 		eq_inset_sb.content_margin_top = 1.0
 		eq_inset_sb.content_margin_bottom = 1.0
 		var box_inset_sb: StorybookStyleBox = StorybookStyleBox.create(&"slot_inset", 141)
 		box_inset_sb.draw_shadow = false
-		box_inset_sb.content_margin_left = 2.0
-		box_inset_sb.content_margin_right = 2.0
-		box_inset_sb.content_margin_top = 2.0
-		box_inset_sb.content_margin_bottom = 2.0
+		box_inset_sb.content_margin_left = 4.0
+		box_inset_sb.content_margin_right = 4.0
+		box_inset_sb.content_margin_top = 4.0
+		box_inset_sb.content_margin_bottom = 4.0
 		var prof_row: Control = left_vbox.get_node_or_null(^"ProfileRow") as Control
 		if prof_row != null:
 			prof_row.custom_minimum_size.y = 32.0
@@ -487,17 +517,17 @@ func _polish_detail_and_button_padding() -> void:
 		var base_parch: StyleBox = get_theme_stylebox(&"panel", &"ParchmentPanel")
 		if base_parch != null:
 			var left_sb: StyleBox = base_parch.duplicate()
-			left_sb.content_margin_left = 9.0
-			left_sb.content_margin_right = 9.0
-			left_sb.content_margin_top = 6.0
-			left_sb.content_margin_bottom = 7.0
+			left_sb.content_margin_left = 15.0
+			left_sb.content_margin_right = 13.0
+			left_sb.content_margin_top = 10.0
+			left_sb.content_margin_bottom = 11.0
 			left_panel.add_theme_stylebox_override(&"panel", left_sb)
 	var detail_card: GrimoireCard = get_node_or_null("Center/Root/Panel/MainHBox/Right/Detail") as GrimoireCard
 	if detail_card != null:
-		detail_card.set_card_padding(10.0, 7.0)
+		detail_card.set_card_padding(11.0, 6.5)
 	if action_btn != null:
-		action_btn.custom_minimum_size = Vector2(68.0, 19.0)
-		_apply_integer_button_padding(action_btn, 10.0, 3.0, 5.0, 4.0)
+		action_btn.custom_minimum_size = Vector2(72.0, 19.0)
+		_apply_integer_button_padding(action_btn, 13.0, 3.0, 5.0, 4.0)
 	var wardrobe_btn: Button = get_node_or_null("%WardrobeBtn") as Button
 	if wardrobe_btn != null:
 		_apply_integer_button_padding(wardrobe_btn, 8.0, 3.0, 5.0, 4.0)
@@ -538,6 +568,8 @@ func _wrap_detail_desc_in_scroll() -> void:
 	detail_desc.size_flags_vertical = Control.SIZE_FILL
 	detail_desc.clip_text = false
 	detail_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_desc.add_theme_font_size_override(&"font_size", 8)
+	detail_desc.add_theme_constant_override(&"line_spacing", 0)
 	detail_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_desc_scroll = sc
 
@@ -632,7 +664,7 @@ func _build_stat_upgrade_buttons() -> void:
 			var btn: Button = Button.new()
 			btn.text = spec[1] as String
 			btn.tooltip_text = spec[2] as String
-			btn.focus_mode = Control.FOCUS_NONE
+			btn.focus_mode = Control.FOCUS_ALL
 			btn.custom_minimum_size = Vector2(0.0, 18.0)
 			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			btn.add_theme_font_size_override(&"font_size", 8)
@@ -681,6 +713,7 @@ func _open_wardrobe() -> void:
 func _close_wardrobe() -> void:
 	_wardrobe.close()
 	root_panel.show()
+	_update_skin_portrait()
 	%WardrobeBtn.grab_focus()
 
 
@@ -716,7 +749,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				_cycle_tab(-1)
 				return
-			if kev.keycode == KEY_E:
+			if kev.keycode == KEY_E or kev.keycode == KEY_TAB:
 				get_viewport().set_input_as_handled()
 				_cycle_tab(1)
 				return
@@ -755,6 +788,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _open() -> void:
+	HitStop.cancel()
 	visible = true
 	if get_tree() != null:
 		get_tree().paused = true
@@ -774,8 +808,8 @@ func _play_open_tween() -> void:
 		_open_tween = null
 	if root_panel == null:
 		return
-	var sz: Vector2 = root_panel.size if (root_panel.size.x > 0.0 and root_panel.size.y > 0.0) else root_panel.custom_minimum_size
-	root_panel.pivot_offset = sz * 0.5
+	root_panel.pivot_offset = Vector2.ZERO
+	root_panel.pivot_offset_ratio = Vector2(0.5, 0.5)
 	if DisplayServer.get_name() == "headless" or not is_inside_tree():
 		root_panel.scale = Vector2.ONE
 		root_panel.modulate.a = 1.0
@@ -788,6 +822,7 @@ func _play_open_tween() -> void:
 		backdrop.modulate.a = 0.0
 	_open_tween = create_tween()
 	_open_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_open_tween.set_ignore_time_scale(true)
 	_open_tween.set_parallel(true)
 	_open_tween.tween_property(root_panel, "scale", Vector2.ONE, TWEEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_open_tween.tween_property(root_panel, "modulate:a", 1.0, TWEEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -866,22 +901,49 @@ func _on_skin_changed(_skin_id: StringName) -> void:
 
 func _update_skin_portrait() -> void:
 	var gs: GameStateStore = GameStateStore.ref
-	if _fig_atlas == null or gs == null:
+	if figure_tex == null or gs == null:
 		return
 	var skin_name: String = gs.get_player_rig_skin()
+	var look: CharacterAppearance = gs.visible_appearance()
+	figure_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if skin_name == _portrait_skin and _portrait_look != null and look != null and look.same_as(_portrait_look) and _portrait_v2_tex != null:
+		figure_tex.texture = _portrait_v2_tex
+		return
+	var v2_tex: Texture2D = V2Portrait.for_player(look, skin_name == MC_PIXEL_SKIN) if look != null else null
+	if v2_tex != null:
+		_portrait_look = look
+		_portrait_skin = skin_name
+		_portrait_v2_tex = v2_tex
+		figure_tex.texture = v2_tex
+		return
+	_portrait_look = null
+	_portrait_skin = ""
+	_portrait_v2_tex = null
+	if _fig_atlas == null:
+		_fig_atlas = AtlasTexture.new()
 	var tex: Texture2D = GameStateStore.get_hero_sheet_for_skin(skin_name)
 	_fig_atlas.atlas = tex if tex != null else (HERO_TEX_MC2 if gs.skin_id == &"mc2" else HERO_TEX_SLAVE)
 	_fig_atlas.region = PixelKitRig.get_skin_idle_rect(skin_name)
+	figure_tex.texture = _fig_atlas
 
 
 func _update_hint() -> void:
 	if hint_label == null:
 		return
 	var gs: GameStateStore = GameStateStore.ref
-	if gs != null and gs.is_touch_enabled():
+	var touch_on: bool = gs != null and gs.is_touch_enabled()
+	if touch_on:
 		hint_label.text = "Ketuk 2x pakai"
+		hint_label.visible = true
+		if _hint_glyph_row != null:
+			_hint_glyph_row.visible = false
 	else:
 		hint_label.text = "[Q/E] Tab  [Enter] Aksi  [Esc] Tutup"
+		if _hint_glyph_row != null:
+			_hint_glyph_row.visible = true
+			hint_label.visible = false
+		else:
+			hint_label.visible = true
 
 
 func _rebuild_if_open() -> void:
@@ -967,6 +1029,7 @@ func _rebuild() -> void:
 	_refresh_stat_upgrade_panel(gs)
 	_refresh_grid_slots(gs)
 	_select_slot(_selected)
+	_ensure_inventory_focus()
 
 
 func _refresh_stat_upgrade_panel(gs: GameStateStore) -> void:
@@ -998,6 +1061,7 @@ func _refresh_grid_slots(gs: GameStateStore) -> void:
 			var eid: StringName = e["id"] as StringName
 			var kind: String = e["kind"] as String
 			var qty: int = int(e.get("qty", 1))
+			b.focus_mode = Control.FOCUS_ALL
 			b.icon = icon_for(eid)
 			b.self_modulate = Color(1.0, 1.0, 1.0, 1.0)
 			var is_eq: bool = (
@@ -1025,10 +1089,42 @@ func _refresh_grid_slots(gs: GameStateStore) -> void:
 			else:
 				qty_lbl.visible = false
 		else:
+			b.focus_mode = Control.FOCUS_NONE
 			b.icon = null
 			b.self_modulate = Color(1.0, 1.0, 1.0, 0.62)
 			eq_lbl.visible = false
 			qty_lbl.visible = false
+
+
+func _ensure_inventory_focus() -> void:
+	if not is_visible_in_tree():
+		return
+	if _wardrobe != null and _wardrobe.visible:
+		return
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		var cur_f: Control = vp.gui_get_focus_owner()
+		if cur_f != null and is_ancestor_of(cur_f) and cur_f.is_visible_in_tree() and cur_f.focus_mode == Control.FOCUS_ALL:
+			if not (cur_f is BaseButton and (cur_f as BaseButton).disabled):
+				return
+	if not _entries.is_empty() and _selected >= 0 and _selected < _slot_btns.size():
+		var sb_btn: Button = _slot_btns[_selected]
+		if sb_btn != null and sb_btn.is_visible_in_tree() and sb_btn.focus_mode == Control.FOCUS_ALL:
+			sb_btn.grab_focus()
+			return
+	var tab_btn: Button = tab_items
+	match _tab:
+		"weapons":
+			tab_btn = tab_weapons
+		"armors":
+			tab_btn = tab_armors
+		"charms":
+			tab_btn = _tab_charms
+	if tab_btn != null and tab_btn.is_visible_in_tree() and not tab_btn.disabled:
+		tab_btn.grab_focus()
+		return
+	if close_btn != null and close_btn.is_visible_in_tree() and not close_btn.disabled:
+		close_btn.grab_focus()
 
 
 func _select_slot(idx: int) -> void:
@@ -1122,7 +1218,11 @@ func _show_detail(entry: Dictionary) -> void:
 		"item":
 			var it_desc: ItemData = ItemDatabase.get_item(eid)
 			var base_item_desc: String = tr(it_desc.description_key) if it_desc != null else ""
-			detail_desc.text = item_lore_text(eid, base_item_desc)
+			var item_blocks: Array[String] = [item_lore_text(eid, base_item_desc)]
+			var trade_hint: String = commodity_trade_hint(gs, eid)
+			if not trade_hint.is_empty():
+				item_blocks.append(trade_hint)
+			detail_desc.text = _join_desc_blocks(item_blocks)
 			var usable: bool = it_desc != null and it_desc.category == "consumable"
 			action_btn.text = tr("ui_use") if usable else "Bahan"
 			action_btn.disabled = not usable
@@ -1159,6 +1259,58 @@ static func item_lore_text(item_id: StringName, base_desc: String) -> String:
 		if not note.is_empty():
 			blocks.append(note)
 	return _join_desc_blocks(blocks)
+
+
+## Menyusun petunjuk niaga regional live (1-2 baris) untuk komoditas perdagangan di panel keterangan Tas.
+static func commodity_trade_hint(gs: GameStateStore, item_id: StringName) -> String:
+	if gs == null or gs.economy_sim == null or item_id == &"":
+		return ""
+	var econ: WorldEconomySim = gs.economy_sim
+	if not econ.is_trade_commodity(item_id):
+		return ""
+	var flags: Dictionary = gs.flags
+	var surplus_high: Array[String] = []
+	var surplus_low: Array[String] = []
+	var urgent_list: Array[String] = []
+	var deficit_list: Array[String] = []
+	for reg: StringName in TRADE_HINT_REGIONS:
+		var lvl: int = econ.get_supply_level(reg, item_id, flags)
+		if lvl == 0:
+			continue
+		var rname: String = ContinentGeography.canonical_region_name(String(reg)).replace("\u2013", "-").replace("\u2014", "-")
+		if lvl >= 2:
+			surplus_high.append(rname)
+		elif lvl == 1:
+			surplus_low.append(rname)
+		elif lvl <= -2:
+			urgent_list.append("%s (Mendesak)" % rname)
+		elif lvl == -1:
+			deficit_list.append(rname)
+	var surplus_pick: PackedStringArray = PackedStringArray()
+	for s_hi: String in surplus_high:
+		if surplus_pick.size() >= 2:
+			break
+		surplus_pick.append(s_hi)
+	for s_lo: String in surplus_low:
+		if surplus_pick.size() >= 2:
+			break
+		surplus_pick.append(s_lo)
+	var demand_pick: PackedStringArray = PackedStringArray()
+	for d_urg: String in urgent_list:
+		if demand_pick.size() >= 2:
+			break
+		demand_pick.append(d_urg)
+	for d_def: String in deficit_list:
+		if demand_pick.size() >= 2:
+			break
+		demand_pick.append(d_def)
+	if not surplus_pick.is_empty() and not demand_pick.is_empty():
+		return "Niaga: Surplus di %s • Dicari di %s" % [", ".join(surplus_pick), ", ".join(demand_pick)]
+	if not surplus_pick.is_empty():
+		return "Niaga: Surplus di %s • Harga normal di pasar kota" % ", ".join(surplus_pick)
+	if not demand_pick.is_empty():
+		return "Niaga: Dicari di %s" % ", ".join(demand_pick)
+	return "Niaga: Pasokan komoditas stabil di pasar benua"
 
 
 ## Teks keterangan jimat lengkap: ringkasan efek, deskripsi, asal-usul, lalu kisahnya.

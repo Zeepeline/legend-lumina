@@ -1,14 +1,17 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://ui/title_screen.gd" id="1_title"]
 [ext_resource type="Texture2D" path="res://assets/rig/hero_arka_v7/sheet.png" id="2_hero"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_holy.png" id="3_holy"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/ic_scroll.png" id="4_scroll"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/ic_sun.png" id="5_sun"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/ic_book.png" id="6_book"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_title_continue.png" id="4_scroll"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_title_newgame.png" id="5_sun"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_title_slots.png" id="6_book"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/grimoire_vine_tl.png" id="7_vinetl"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/grimoire_star4.png" id="8_star4"]
 [ext_resource type="Script" path="res://ui/grimoire_dotted_rule.gd" id="9_grule"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/title_crest_lumina.png" id="10_crest"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/title_flourish_lumina.png" id="11_flourish"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_title_quit.png" id="12_quit"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_mini_face"]
 atlas = ExtResource("2_hero")
@@ -71,12 +74,13 @@ theme_override_constants/separation = 6
 
 [node name="BannerPlank" type="PanelContainer" parent="Center/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(204, 0)
+custom_minimum_size = Vector2(210, 0)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_type_variation = &"PlankPanel"
+theme_override_styles/panel = SubResource("StyleBoxEmpty_main")
 
 [node name="BannerVine" type="TextureRect" parent="Center/VBox/BannerPlank"]
+visible = false
 texture_filter = 2
 custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
@@ -89,53 +93,50 @@ stretch_mode = 5
 
 [node name="BannerMargin" type="MarginContainer" parent="Center/VBox/BannerPlank"]
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 4
+theme_override_constants/margin_left = 2
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 2
+theme_override_constants/margin_bottom = 2
 
 [node name="BannerBox" type="VBoxContainer" parent="Center/VBox/BannerPlank/BannerMargin"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="TopTrim" type="Control" parent="Center/VBox/BannerPlank/BannerMargin/BannerBox"]
-custom_minimum_size = Vector2(0, 4)
+[node name="CrestIcon" type="TextureRect" parent="Center/VBox/BannerPlank/BannerMargin/BannerBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(48, 20)
 layout_mode = 2
+size_flags_horizontal = 4
 mouse_filter = 2
-script = ExtResource("9_grule")
-dot_color = Color(0.925, 0.78, 0.431, 0.85)
-dot_seed = 61
+texture = ExtResource("10_crest")
+stretch_mode = 5
 
 [node name="TitleRow" type="HBoxContainer" parent="Center/VBox/BannerPlank/BannerMargin/BannerBox"]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 4
 alignment = 1
-
-[node name="EmblemLeft" type="TextureRect" parent="Center/VBox/BannerPlank/BannerMargin/BannerBox/TitleRow"]
-custom_minimum_size = Vector2(10, 10)
-layout_mode = 2
-size_flags_vertical = 4
-texture = ExtResource("3_holy")
-expand_mode = 1
-stretch_mode = 5
 
 [node name="LogoLabel" type="Label" parent="Center/VBox/BannerPlank/BannerMargin/BannerBox/TitleRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
-theme_override_colors/font_color = Color(0.98, 0.914, 0.706, 1)
-theme_override_colors/font_shadow_color = Color(0.11, 0.08, 0.13, 0.95)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.996, 0.933, 0.725, 1)
+theme_override_colors/font_outline_color = Color(0.114, 0.082, 0.098, 1)
+theme_override_colors/font_shadow_color = Color(0.08, 0.055, 0.075, 0.95)
+theme_override_constants/outline_size = 4
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 20
 text = "LEGENDA LUMINA"
 
-[node name="EmblemRight" type="TextureRect" parent="Center/VBox/BannerPlank/BannerMargin/BannerBox/TitleRow"]
-custom_minimum_size = Vector2(10, 10)
+[node name="TitleFlourish" type="TextureRect" parent="Center/VBox/BannerPlank/BannerMargin/BannerBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(140, 11)
 layout_mode = 2
-size_flags_vertical = 4
-texture = ExtResource("3_holy")
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("11_flourish")
 expand_mode = 1
 stretch_mode = 5
 
@@ -143,18 +144,12 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"LightLabel"
-theme_override_colors/font_color = Color(0.91, 0.855, 0.75, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.955, 0.91, 0.805, 1)
+theme_override_colors/font_outline_color = Color(0.114, 0.082, 0.098, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 9
 text = "Cahaya Benua & Kristal Kuno"
 horizontal_alignment = 1
-
-[node name="BottomTrim" type="Control" parent="Center/VBox/BannerPlank/BannerMargin/BannerBox"]
-custom_minimum_size = Vector2(0, 4)
-layout_mode = 2
-mouse_filter = 2
-script = ExtResource("9_grule")
-dot_color = Color(0.925, 0.78, 0.431, 0.85)
-dot_seed = 62
 
 [node name="MainPanel" type="PanelContainer" parent="Center/VBox"]
 unique_name_in_owner = true
@@ -240,7 +235,9 @@ alignment = 0
 unique_name_in_owner = true
 custom_minimum_size = Vector2(204, 21)
 layout_mode = 2
+texture_filter = 1
 text = "Keluar"
+icon = ExtResource("12_quit")
 alignment = 0
 
 [node name="SlotsPanel" type="PanelContainer" parent="Center/VBox"]
@@ -252,9 +249,9 @@ size_flags_horizontal = 0
 
 [node name="Margin" type="MarginContainer" parent="Center/VBox/SlotsPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 0
+theme_override_constants/margin_left = 2
 theme_override_constants/margin_top = 0
-theme_override_constants/margin_right = 0
+theme_override_constants/margin_right = 2
 theme_override_constants/margin_bottom = 0
 
 [node name="VBox" type="VBoxContainer" parent="Center/VBox/SlotsPanel/Margin"]

@@ -1,0 +1,69 @@
+~ start
+if GameState.story_stage >= 14
+	Juragan Mahesa: Duduk dulu di dekat kandang, Nak. Garam pakan dari Nahkoda Pandu akhirnya lancar lagi sejak kabut rawa reda, lumayan buat bikin kuda-kudaku berhenti rewel. Mau susu hangat?
+elif GameState.story_stage >= 12
+	Juragan Mahesa: Jangan berdiri terlalu dekat kandang timur, kuda beban yang baru pulang semalam masih gelisah. Duduk sini saja di depan gudang pakan, aku ada susu hangat kalau mau dengar kabar jalanan.
+else
+	Juragan Mahesa: Kuda nggak peduli siapa yang punya peti, Nak. Mau pejabat Istana kek, pedagang garam kek, yang penting rumputnya kering dan rodanya nggak patah. Mau cari kabar jalanan?
+- Bagaimana keadaan kandang dan kafilah akhir-akhir ini?
+	Juragan Mahesa: Pajak kandang naik, pesanan wol dari kota anjlok, dan kemarin garam pakan sempat mahal gara-gara jalur rawa kacau. Aku ini ngasih makan dua puluh keluarga peternak di sini, bukan cuma dua ekor kuda.
+	if GameState.story_stage >= 12
+		Juragan Mahesa: Jujur saja, aku memang masih menyewakan kuda cadangan buat gerobak tak berbendera yang lewat tengah malam. Tapi belakangan hatiku mulai tidak enak, tiap kali menarik peti dingin itu, kuda kami pulang gemetar dengan mata memerah.
+	else
+		Juragan Mahesa: Kadang memang ada gerobak tak berbendera numpang ganti kuda di pelataran ini tengah malam. Aku tidak ikut campur isinya, selama ongkos sewa dibayar tunai biar kandang nggak gulung tikar.
+	=> more
+- Istana dan Serikat sering memakai jalur kafilah timur ini?
+	Juragan Mahesa: Panglima Gandewa tiap bulan minta jatah kuda angkut dan tenaga buat garnisun, sementara Bendahara Dananjaya mengunci tarif sewa resmi serendah mungkin.
+	if GameState.story_stage >= 17
+		Juragan Mahesa: Di sisi lain, anak buah Saudagar Prawira bayar tunai tanpa banyak tanya asal jalan tikus berbatu timur lolos dari pos Kapten Bratasena di Gerbang Kota. Enak ngomong benar-salah kalau perut sudah kenyang.
+		Juragan Mahesa: Tapi kalau suatu hari kamu melihat peti-peti dingin itu bikin jalur timur tak bisa dilewati lagi, kabari aku. Aku nggak mau dua puluh keluarga sini ikut terseret runtuh.
+	else
+		Juragan Mahesa: Di sisi lain, anak buah Saudagar Prawira bayar tunai tanpa banyak tanya asal jalan tikus timur lolos dari pos Kapten Bratasena. Enak ngomong benar-salah kalau kamu nggak ikut menanggung makan dua puluh keluarga.
+	=> more
+- Gimana keadaan kandang, jalur timur, dan kafilah setelah keputusan kemarin? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Aku lanjut perjalanan dulu, Juragan.
+	Juragan Mahesa: Silakan. Kalau di jalur timur kamu mendengar lonceng kuningan kafilah lewat tengah malam, minggir saja ke bahu jalan dan jangan tanya nama kusirnya.
+	=> END
+
+~ more
+Juragan Mahesa: Masih ada yang mau ditanyakan sebelum meninggalkan pelataran kandang?
+- Gimana keadaan kandang, jalur timur, dan kafilah setelah keputusan kemarin? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Bagaimana keadaan kandang dan kafilah akhir-akhir ini?
+	Juragan Mahesa: Pajak kandang naik, pesanan wol dari kota anjlok, dan kemarin garam pakan sempat mahal gara-gara jalur rawa kacau. Aku ini ngasih makan dua puluh keluarga peternak di sini, bukan cuma dua ekor kuda.
+	if GameState.story_stage >= 12
+		Juragan Mahesa: Jujur saja, aku memang masih menyewakan kuda cadangan buat gerobak tak berbendera yang lewat tengah malam. Tapi belakangan hatiku mulai tidak enak, tiap kali menarik peti dingin itu, kuda kami pulang gemetar dengan mata memerah.
+	else
+		Juragan Mahesa: Kadang memang ada gerobak tak berbendera numpang ganti kuda di pelataran ini tengah malam. Aku tidak ikut campur isinya, selama ongkos sewa dibayar tunai biar kandang nggak gulung tikar.
+	=> more
+- Istana dan Serikat sering memakai jalur kafilah timur ini?
+	Juragan Mahesa: Panglima Gandewa tiap bulan minta jatah kuda angkut dan tenaga buat garnisun, sementara Bendahara Dananjaya mengunci tarif sewa resmi serendah mungkin.
+	if GameState.story_stage >= 17
+		Juragan Mahesa: Di sisi lain, anak buah Saudagar Prawira bayar tunai tanpa banyak tanya asal jalan tikus berbatu timur lolos dari pos Kapten Bratasena di Gerbang Kota. Enak ngomong benar-salah kalau perut sudah kenyang.
+		Juragan Mahesa: Tapi kalau suatu hari kamu melihat peti-peti dingin itu bikin jalur timur tak bisa dilewati lagi, kabari aku. Aku nggak mau dua puluh keluarga sini ikut terseret runtuh.
+	else
+		Juragan Mahesa: Di sisi lain, anak buah Saudagar Prawira bayar tunai tanpa banyak tanya asal jalan tikus timur lolos dari pos Kapten Bratasena. Enak ngomong benar-salah kalau kamu nggak ikut menanggung makan dua puluh keluarga.
+	=> more
+- Aku lanjut perjalanan dulu, Juragan.
+	Juragan Mahesa: Silakan. Kalau di jalur timur kamu mendengar lonceng kuningan kafilah lewat tengah malam, minggir saja ke bahu jalan dan jangan tanya nama kusirnya.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Juragan Mahesa: Dua puluh keluarga di kandang ini masih makan penuh tiap sore tanpa digeledah garnisun, dan kios Bu Sari di Desa Lumina kembali ramai. Aku pegang sumpahku di atas lonceng kuningan: nggak ada lagi kuda dari sini yang menarik peti gelap, meski pengumpul liar di pinggir hutan bikin kusirku harus lebih awas.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Juragan Mahesa: Jalan tikus berbatu sudah dipalang Garnisun dan jadwal kafilahku agak macet tiap pekan gara-gara pemeriksaan surat jalan di gerbang. Berat di ongkos, iya, tapi jujur saja aku lega nggak pernah lagi melihat kuda pulang menggigil sambil bermata merah.
+elif GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Juragan Mahesa: Jebakan serbuk lumut lumen kemarin lumayan bikin deg-degan, Nak, apalagi preman makelar pasar masih sempat melotot ke arah kusirku. Tapi begitu jejaknya naik sampai ke nota Bendahara Dananjaya, kandang Desa Ternak aman dan nama dua puluh keluarga sini nggak jadi kambing hitam.
+if GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Juragan Mahesa: Dari dermaga Nahkoda Pandu aku dengar kapal timur akhirnya menurunkan peti kayu dan obat penuh setelah buku manifesnya dibuka bareng Kinanti. Gerobak angkutku di jalur pesisir jadi ikut kebagian ongkos resmi lagi, walau warga Desa Rempah kelihatannya masih agak kecut soal dua peti yang keburu berlayar.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Juragan Mahesa: Surat pembatalan wajib militer paksa dari Pangeran Cakra itu kabar paling enak didengar sepanjang tahun ini! Anak-anak muda di kandang bisa kembali mengurus kuda dan wol tanpa ketakutan diseret ke Benteng Sendaru, meski aku tahu patroli di jalan raya lagi agak tipis selama barak menata ulang regu.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Juragan Mahesa: Pasokan cepat Panglima Gandewa memang bikin Benteng Sendaru kokoh, tapi lihat sendiri kandang sebelahku: dua kuda beban terbaik dan jatah rumput kering lagi-lagi ditarik untuk iring-iringan ke tenggara. Kalau tarikan macam begini terus-terusan, lama-lama peternak kecil yang tumbang duluan sebelum monster datang.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Juragan Mahesa: Aku langsung teken iuran koperasi kafilah bareng Ketua Baskara begitu dengar Balai Tapak Senja memilih berdiri mandiri. Harga kulit pelana dan paku di jalur gerbang memang agak bergerak karena bengkel mereka berhemat, tapi gerobak Desa Ternak selalu kebagian kawal cepat tiap lewat padang rawan.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Juragan Mahesa: Piagam Garnisun memang bikin Balai Tapak Senja dan prajurit gerbang kompak menjaga jalan raya utama, jadi pengiriman besar ke kota aman. Tapi di luar poros utama, kusir kami dari kandang timur sekarang sering diminta menunggu giliran setelah pos perbatasan beres.
+=> more

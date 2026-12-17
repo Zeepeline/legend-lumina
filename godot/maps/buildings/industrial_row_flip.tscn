@@ -1,31 +1,88 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_ipgpw"]
-[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_industrial_row.png" id="2_w6wql"]
+[ext_resource type="Script" path="res://systems/world/layered_building.gd" id="1_lb"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/industrial_row_porch_floor.png" id="2_pf"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/industrial_row_body.png" id="3_bd"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/industrial_row_front_railing.png" id="4_fr"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/industrial_row_roof.png" id="5_rf"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_n4rq6"]
-size = Vector2(132, 46)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(198, 50)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_8fjfl"]
-size = Vector2(144, 114)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bl"]
+size = Vector2(16, 14)
 
-[node name="Industrial Row Flip" type="StaticBody2D"]
-collision_mask = 0
-script = ExtResource("1_ipgpw")
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_br"]
+size = Vector2(16, 14)
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-texture = ExtResource("2_w6wql")
-offset = Vector2(0, -84)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fade"]
+size = Vector2(216, 110)
+
+[node name="Industrial Row Flip" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_lb")
+roof_fade_alpha = 0.32
+has_dirt_apron = false
+is_flipped_h = true
+enable_ground_polish = false
+porch_light_pos = Vector2(31, -46)
+porch_light_scale = Vector2(0.76, 0.5)
+chimney_positions = PackedVector2Array(-71, -214, 71, -214)
+
+[node name="PorchFloor" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+texture = ExtResource("2_pf")
+centered = false
+offset = Vector2(-112, -220)
 flip_h = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -25)
-shape = SubResource("RectangleShape2D_n4rq6")
+[node name="Body" type="StaticBody2D" parent="."]
+position = Vector2(0, -34)
+collision_mask = 0
 
-[node name="FadeArea" type="Area2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="Body"]
+texture_filter = 1
+texture = ExtResource("3_bd")
+centered = false
+offset = Vector2(-112, -186)
+flip_h = true
+
+[node name="WallMainCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(0, -25)
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="FrontRailing" type="StaticBody2D" parent="."]
+position = Vector2(0, -6)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="FrontRailing"]
+texture_filter = 1
+texture = ExtResource("4_fr")
+centered = false
+offset = Vector2(-112, -214)
+flip_h = true
+
+[node name="BarrelLeftCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(-87, -7)
+shape = SubResource("RectangleShape2D_bl")
+
+[node name="BarrelRightCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(87, -7)
+shape = SubResource("RectangleShape2D_br")
+
+[node name="Roof" type="Sprite2D" parent="."]
+z_index = 7
+texture_filter = 1
+texture = ExtResource("5_rf")
+centered = false
+offset = Vector2(-112, -220)
+flip_h = true
+
+[node name="RoofFadeArea" type="Area2D" parent="."]
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea"]
-position = Vector2(0, -107)
-shape = SubResource("RectangleShape2D_8fjfl")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoofFadeArea"]
+position = Vector2(0, -162)
+shape = SubResource("RectangleShape2D_fade")

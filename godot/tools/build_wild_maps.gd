@@ -140,9 +140,9 @@ static func _build_forest(ts: TileSet) -> void:
 	MapBuilderHelper.add_animal(ysorted, root, "RabbitForest1", "rabbit", Vector2(420, 175))
 	MapBuilderHelper.add_animal(ysorted, root, "RabbitForest2", "rabbit", Vector2(820, 920))
 
-	MapBuilderHelper.add_enemy(ysorted, root, "SlaverF1", "slaver", Vector2(490, 230))
+	MapBuilderHelper.add_enemy(ysorted, root, "SlaverF1", "slaver", Vector2(600, 470))
 	MapBuilderHelper.add_enemy(ysorted, root, "PlantF1", "plant", Vector2(760, 460))
-	MapBuilderHelper.add_enemy(ysorted, root, "ArcherF1", "bandit_archer", Vector2(440, 390))
+	MapBuilderHelper.add_enemy(ysorted, root, "ArcherF1", "bandit_archer", Vector2(440, 520))
 	MapBuilderHelper.add_enemy(ysorted, root, "WispF1", "wisp", Vector2(680, 740))
 	MapBuilderHelper.add_enemy(ysorted, root, "ShroomF1", "shroom", Vector2(205, 760))
 	MapBuilderHelper.add_enemy(ysorted, root, "ShroomF2", "shroom", Vector2(480, 960))

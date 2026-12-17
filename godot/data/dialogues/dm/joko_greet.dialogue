@@ -1,23 +1,63 @@
 ~ start
-Pak Joko: Dengar bunyinya? Kriet, kriet... itu lagu favoritku.
-- Itu bunyi apa?
-	Pak Joko: Desa Kincir paling ramai saat angin timur berembus kencang memutar baling-baling penggilingan gandum.
+if GameState.story_stage >= 17
+	Pak Joko: Dengar derit baling-baling kayu di atas sana? Angin timur hari ini kencang, tapi hatiku tetap sepat habis membaca surat cukai gilingan yang baru datang dari kota.
+elif GameState.story_stage >= 12
+	Pak Joko: Pagi, Nak. Maaf debu tepung agak tebal di pelataran kincir angin Padang Angin ini. Kami lagi kejar gilingan sebelum makelar kota datang menawar seenaknya.
+else
+	Pak Joko: Dengar derit halus baling-baling kayu kincir di atas kepalamu? Itu lagu paling menenangkan di seluruh Padang Angin.
+- Baling-baling kincir ini selalu berputar tiap hari?
+	Pak Joko: Kincir angin Padang Angin paling ramai saat angin timur berembus kencang memutar roda batu penggilingan gandum. Sebagian besar karung gandum di sini datang dari ladang Bu Prapti di Desa Pertanian.
+	Pak Joko: Kalau angin mendadak berhenti total, satu desa ikut melongo menunggu langit. Lucu juga, hidup kami sehari-hari benar-benar bergantung pada embusan angin.
 	=> more
-- Kalau anginnya berhenti?
-	Pak Joko: Kami semua ikut lesu. Lucu, ya, hidup bergantung pada angin.
+- Bagaimana urusan harga tepung dan pajak sekarang?
+	if GameState.story_stage >= 12
+		Pak Joko: Makin bikin kepala berdenyut, jujur saja. Pajak gilingan naik, sementara tengkulak anak buah Saudagar Prawira dari Pasar Kota menekan harga beli tepung sampai nyaris tak balik modal.
+		Pak Joko: Untung Bu Prapti di Lumbung Barat itu orangnya keras kepala. Dia mati-matian menahan cadangan benih desa dan menentang permainan harga makelar.
+	else
+		Pak Joko: Masih bisa nutup makan harian, walau belakangan penagih dari Balai Dewan makin sering datang menghitung jumlah karung di pelataran kincir.
+		Pak Joko: Aku dan Bu Prapti sudah puluhan tahun saling menjaga urusan panen dan gilingan. Kalau orang desa tidak kompak, bisa habis dimakan tengkulak kota.
 	=> more
-- Sampai jumpa, Pak.
-	Pak Joko: Sampai jumpa! Semoga anginnya bersahabat.
+- Bagaimana kincir dan gandum setelah urusan pajak di kota? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Sampai jumpa, Pak Joko.
+	Pak Joko: Sampai jumpa, Nak! Semoga angin timur selalu bertiup ramah di punggungmu.
 	=> END
 
 ~ more
-Pak Joko: Ada lagi?
-- Itu bunyi apa?
-	Pak Joko: Desa Kincir paling ramai saat angin timur berembus kencang memutar baling-baling penggilingan gandum.
+Pak Joko: Ada lagi yang mau ditanyakan soal kincir atau kabar gandum?
+- Baling-baling kincir ini selalu berputar tiap hari?
+	Pak Joko: Kincir angin Padang Angin paling ramai saat angin timur berembus kencang memutar roda batu penggilingan gandum. Sebagian besar karung gandum di sini datang dari ladang Bu Prapti di Desa Pertanian.
+	Pak Joko: Kalau angin mendadak berhenti total, satu desa ikut melongo menunggu langit. Lucu juga, hidup kami sehari-hari benar-benar bergantung pada embusan angin.
 	=> more
-- Kalau anginnya berhenti?
-	Pak Joko: Kami semua ikut lesu. Lucu, ya, hidup bergantung pada angin.
+- Bagaimana urusan harga tepung dan pajak sekarang?
+	if GameState.story_stage >= 12
+		Pak Joko: Makin bikin kepala berdenyut, jujur saja. Pajak gilingan naik, sementara tengkulak anak buah Saudagar Prawira dari Pasar Kota menekan harga beli tepung sampai nyaris tak balik modal.
+		Pak Joko: Untung Bu Prapti di Lumbung Barat itu orangnya keras kepala. Dia mati-matian menahan cadangan benih desa dan menentang permainan harga makelar.
+	else
+		Pak Joko: Masih bisa nutup makan harian, walau belakangan penagih dari Balai Dewan makin sering datang menghitung jumlah karung di pelataran kincir.
+		Pak Joko: Aku dan Bu Prapti sudah puluhan tahun saling menjaga urusan panen dan gilingan. Kalau orang desa tidak kompak, bisa habis dimakan tengkulak kota.
 	=> more
-- Sampai jumpa, Pak.
-	Pak Joko: Sampai jumpa! Semoga anginnya bersahabat.
+- Bagaimana kincir dan gandum setelah urusan pajak di kota? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Sampai jumpa, Pak Joko.
+	Pak Joko: Sampai jumpa, Nak! Semoga angin timur selalu bertiup ramah di punggungmu.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Pak Joko: Aku sudah bersaksi soal cukai gilingan Padang Angin, dan syukurlah audit Istana jalan. Petani barat bernapas lega, walau kereta gandum sempat antre panjang di gerbang kota.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Pak Joko: Kuota baru dari Balai Dewan membuat kincir ini menggiling teratur. Aman, tapi petani yang antre di sini masih mengeluh margin mereka sempit.
+elif GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Pak Joko: Sebagian tepung dari kincir ini kini ikut dikirim langsung ke Kota Bawah lewat jalur Bu Prapti. Baling-balingku berputar untuk perut yang lebih banyak, itu cukup membuatku senang.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Pak Joko: Subsidi tepung dari kota membuat harga gilingan tidak melonjak, tapi para kusir berbisik soal satu peti kristal yang lolos di gerbang. Aku tidak ikut campur, hanya mendengar.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Pak Joko: Kapten Bratasena membongkar peti gelap di gerbang, dan Serikat sempat menahan pinjaman kota. Kusir yang singgah di sini bilang pasar tegang, tapi banyak yang menghormati keberaniannya.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Pak Joko: Iring-iringan ransum menuju Benteng Sendaru di tenggara melintasi Padang Angin hampir tiap pekan. Roda gerobak mereka berat, dan petani sini ikut menanggung setoran. Jalan aman, dompet yang sesak.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Pak Joko: Tiap selesai giling, aku menyisihkan sekantung tepung buat kas koperasi Balai Tapak Senja. Selama Balai tetap merdeka, tiap kali hama ladang mendekati pagar Padang Angin, regu mereka langsung turun cepat tanpa menunggu surat atasan.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Pak Joko: Regu Balai berpiagam sering kulihat melintas gagah dengan zirah baru menuju pos perbatasan timur. Jalan raya besar memang aman, tapi petani gandum di sekitar kincir sini harus menunggu lebih lama saat butuh bantuan mengusir satwa liar.
+=> more

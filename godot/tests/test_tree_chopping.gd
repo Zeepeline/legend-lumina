@@ -160,6 +160,11 @@ func _test_protected_vs_choppable_trees() -> void:
 	stage.free()
 
 
+func _pick_logs(tree_node: SproutTree) -> void:
+	_check(tree_node._log_pile != null and is_instance_valid(tree_node._log_pile), "%s menjatuhkan kayu" % tree_node.name)
+	tree_node._log_pile.interact(null)
+
+
 func _hit_tree_via_hurtbox(tree: SproutTree, hb: Hitbox) -> void:
 	var chop_hb: Hurtbox = tree.get_node_or_null("ChopHurtbox") as Hurtbox
 	_check(chop_hb != null, "%s punya ChopHurtbox untuk simulasi hantaman" % tree.name)
@@ -242,6 +247,9 @@ func _test_chopping_gameplay_persistence_and_regrowth(gs: GameStateStore) -> voi
 	_hit_tree_via_hurtbox(t_young, test_hb)
 	_check(t_young.chop_hits_remaining() == 1 and not t_young.is_felled(), "Pohon muda butuh 2 hit dengan wood_axe (sisa 1)")
 	_hit_tree_via_hurtbox(t_young, test_hb)
+	_check(InventoryLogic.count_item(gs.inventory, &"wood") == 0, "Kayu jatuh ke tanah dulu, belum masuk tas")
+	await process_frame
+	_pick_logs(t_young)
 	_check(t_young.is_felled() and InventoryLogic.count_item(gs.inventory, &"wood") == 1 and gs.exp - exp_before == 3,
 		"Pohon muda tumbang -> +1 Kayu, +3 EXP")
 
@@ -252,6 +260,8 @@ func _test_chopping_gameplay_persistence_and_regrowth(gs: GameStateStore) -> voi
 		_check(not t_adult.is_felled() and t_adult.chop_hits_remaining() == 3 - step,
 			"Pohon dewasa hit %d/4 -> sisa %d" % [step + 1, 3 - step])
 	_hit_tree_via_hurtbox(t_adult, test_hb)
+	await process_frame
+	_pick_logs(t_adult)
 	_check(t_adult.is_felled() and InventoryLogic.count_item(gs.inventory, &"wood") == 3 and gs.exp - exp_adult0 == 5,
 		"Pohon dewasa tumbang pada hit ke-4 -> total +2 Kayu (total 3), +5 EXP")
 
@@ -274,6 +284,8 @@ func _test_chopping_gameplay_persistence_and_regrowth(gs: GameStateStore) -> voi
 	_hit_tree_via_hurtbox(t_dark, test_hb)
 	_check(t_dark.chop_hits_remaining() == 2 and not t_dark.is_felled(), "battle_axe mengurangi 2 HP per ayunan")
 	_hit_tree_via_hurtbox(t_dark, test_hb)
+	await process_frame
+	_pick_logs(t_dark)
 	_check(t_dark.is_felled() and InventoryLogic.count_item(gs.inventory, &"wood") == 6 and gs.exp - exp_dark0 == 6,
 		"tall_dark dewasa tumbang dalam 2 ayunan battle_axe -> +3 Kayu (total 6), +6 EXP")
 	_check(int(gs.flags.get("env_wood_chopped", 0)) == 3, "Statistik env_wood_chopped tercatat == 3")

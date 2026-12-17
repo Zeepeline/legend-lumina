@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://75qlr0i88826"
+path="res://.godot/imported/kinanti_greet.dialogue-bf1476de0100b645826cf3d3ba82e816.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/kinanti_greet.dialogue"
+dest_files=["res://.godot/imported/kinanti_greet.dialogue-bf1476de0100b645826cf3d3ba82e816.tres"]
+
+[params]
+
+defaults=true

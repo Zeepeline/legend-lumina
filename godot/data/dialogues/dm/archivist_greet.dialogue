@@ -1,23 +1,57 @@
 ~ start
-Arsiparis Akademi: Hati-hati melangkah, lantai di sini berderit. Aku sudah hafal bunyinya satu per satu.
-- Apa isi arsip ini?
-	Arsiparis Akademi: Rak-rak ini mencatat Runtuhnya Aurel, rahasia Morgath, dan kesetiaan para Penjaga.
+if GameState.story_stage >= 18
+	Arsiparis Akademi: Hati-hati melangkah, lantai di sini berderit. Setelah melihat Kepingan Lencana Kuningan Ordo yang cocok dengan katalog milik Selene tadi, jujur saja tanganku masih sedikit gemetar merapikan tiga gulungan itu.
+else
+	Arsiparis Akademi: Hati-hati melangkah, lantai di sini berderit. Aku sudah hafal bunyinya satu per satu, termasuk langkah diam-diam Kinanti tiap sore.
+- Apa saja isi arsip di ruangan ini?
+	Arsiparis Akademi: Rak-rak umum mencatat Perang Akar dan Runtuhnya Kerajaan Aurel seribu tahun silam, serta catatan pengusiran Morgath oleh Rektor Seno dan Tetua Bram.
+	Arsiparis Akademi: Sedangkan rak terdalam disegel langsung atas perintah Rektor Seno. Aku tidak berani membuka gemboknya sembarangan, tapi Kinanti belakangan sering meminjam buku cukai dan peta jalur kristal timur di meja sebelah.
 	=> more
-- Ada yang bisa kuambil?
-	Arsiparis Akademi: Peti penelitian di sudut ruangan itu boleh kamu buka. Ada bekal pecahan kristal di dalamnya.
+- Tentang Kepingan Lencana Kuningan Selene dan jalur kristal timur... [if GameState.story_stage >= 18 /]
+	Arsiparis Akademi: Di katalog enam belas tahun lalu, lencana kuningan itu tercatat sebagai kunci mekanik resmi milik Selene, Penjaga Cahaya terakhir, sebelum jejaknya menghilang mengarah ke jalur tambang dan pelabuhan timur.
+	Arsiparis Akademi: Sekarang setelah tiga gulungan itu terbuka, jelas sudah kenapa Kinanti ribut soal selisih peti di gerbang dan kenapa Rektor Seno begitu cemas. Jangan simpan catatan itu sendirian, cocokkan bersama Kinanti dan dengarkan juga pertimbangan Rektor Seno.
 	=> more
+- Ada bekal penelitian yang boleh kuambil?
+	Arsiparis Akademi: Peti penelitian di sudut ruangan itu boleh kamu buka. Ada bekal pecahan kristal sisa praktikum di dalamnya, lebih berguna di tasmu daripada berdebu di pojok sini.
+	=> more
+- Bagaimana keputusan Dewan, Akademi, dan dermaga memengaruhi arsipmu? [if GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
 - Aku pamit dulu.
-	Arsiparis Akademi: Kembalikan buku ke raknya, ya. Eh, kamu tidak pinjam apa-apa? Bagus.
+	Arsiparis Akademi: Kembalikan buku ke raknya, ya. Eh, kamu tidak pinjam apa-apa? Bagus, catatanku aman.
 	=> END
 
 ~ more
-Arsiparis Akademi: Ada lagi yang mau kamu cari?
-- Apa isi arsip ini?
-	Arsiparis Akademi: Rak-rak ini mencatat Runtuhnya Aurel, rahasia Morgath, dan kesetiaan para Penjaga.
+Arsiparis Akademi: Ada lagi berkas atau rak yang mau kamu tanyakan?
+- Bagaimana keputusan Dewan, Akademi, dan dermaga memengaruhi arsipmu? [if GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Apa saja isi arsip di ruangan ini?
+	Arsiparis Akademi: Rak-rak umum mencatat Perang Akar dan Runtuhnya Kerajaan Aurel seribu tahun silam, serta catatan pengusiran Morgath oleh Rektor Seno dan Tetua Bram.
+	Arsiparis Akademi: Sedangkan rak terdalam disegel langsung atas perintah Rektor Seno. Aku tidak berani membuka gemboknya sembarangan, tapi Kinanti belakangan sering meminjam buku cukai dan peta jalur kristal timur di meja sebelah.
 	=> more
-- Ada yang bisa kuambil?
-	Arsiparis Akademi: Peti penelitian di sudut ruangan itu boleh kamu buka. Ada bekal pecahan kristal di dalamnya.
+- Tentang Kepingan Lencana Kuningan Selene dan jalur kristal timur... [if GameState.story_stage >= 18 /]
+	Arsiparis Akademi: Di katalog enam belas tahun lalu, lencana kuningan itu tercatat sebagai kunci mekanik resmi milik Selene, Penjaga Cahaya terakhir, sebelum jejaknya menghilang mengarah ke jalur tambang dan pelabuhan timur.
+	Arsiparis Akademi: Sekarang setelah tiga gulungan itu terbuka, jelas sudah kenapa Kinanti ribut soal selisih peti di gerbang dan kenapa Rektor Seno begitu cemas. Jangan simpan catatan itu sendirian, cocokkan bersama Kinanti dan dengarkan juga pertimbangan Rektor Seno.
+	=> more
+- Ada bekal penelitian yang boleh kuambil?
+	Arsiparis Akademi: Peti penelitian di sudut ruangan itu boleh kamu buka. Ada bekal pecahan kristal sisa praktikum di dalamnya, lebih berguna di tasmu daripada berdebu di pojok sini.
 	=> more
 - Aku pamit dulu.
-	Arsiparis Akademi: Kembalikan buku ke raknya, ya. Eh, kamu tidak pinjam apa-apa? Bagus.
+	Arsiparis Akademi: Kembalikan buku ke raknya, ya. Eh, kamu tidak pinjam apa-apa? Bagus, catatanku aman.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Arsiparis Akademi: Di bundel salinan cukai gerbang bulan ini, ada satu nomor gerobak jalur cepat yang kolom isinya dibiarkan kosong dengan cap lunas Balai Dewan. Aku paham gaji kota perlu diselamatkan malam itu, tapi sebagai penjaga catatan, melihat satu lubang sengaja dibiarkan di buku arsip tetap bikin tanganku gatal.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Arsiparis Akademi: Kapten Bratasena sudah mengirimkan salinan berita acara penyitaan peti kristal gelap dari gerbang langsung ke meja katalogku. Anggaran kertas Akademi memang ikut kena imbas pemotongan kas Dewan setelah pinjaman Serikat dibekukan, tetapi setidaknya selisih angka yang dulu diburu Kinanti kini tercatat lengkap hitam di atas putih.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Arsiparis Akademi: Ruang baca di luar tidak pernah seramai minggu ini sejak buku data tandingan Kinanti dan Pangeran Cakra diterbitkan terbuka. Dua hari pertama aku kewalahan menenangkan pengunjung yang cemas, tapi sekarang pengrajin lentera, utusan Dewan, dan pelajar datang membawa catatan ukuran nyata, bukan sekadar desas-desus.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Arsiparis Akademi: Surat izin resmi dari Rektor Seno dan Ratu Wali Nirmala akhirnya membuka gembok rak terdalam untuk tim riset terbatas bersama Duta Soraya. Ruang arsip memang tetap sunyi dan aman dari keributan pasar, hanya saja aku tetap merasa canggung tiap kali harus menolak warga luar yang datang bertanya dengan wajah khawatir.
+if GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Arsiparis Akademi: Tiga jilid manifes dan catatan sepuluh tahun mercusuar dari Duta Soraya sedang kuberi nomor induk di rak utara sekarang. Aku tahu lereng kebun Nimas di selatan harus menanggung pemulihan yang lebih lambat demi menukar jilid-jilid ini, jadi tugasku memastikan tidak satu halaman pun dari data mahal ini sia-sia berdebu.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Arsiparis Akademi: Aku baru saja mencatat salinan panduan perawatan lentera Pendeta Elian dan catatan tanda retakan Pertapa Sura yang dikirim ke lima desa. Kinanti senang karena desa-desa kini rajin menyetor angka pendar lokal, meski Rektor Seno dan Katedral cemas salinan itu bisa disalahgunakan pemburu liar bila serpihan cadangan tidak diawasi.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Arsiparis Akademi: Meja katalogku kini penuh buku stok serpihan terpusat yang disusun bersama Katedral Uskup Vaelen dan Rektor Seno. Lentera kota stabil dan laporan pencurian di jalur kuil menurun tajam, namun di sudut rak sebelah kanan menumpuk berkas permintaan kuota dari lima desa luar yang menunggu giliran.
+=> more

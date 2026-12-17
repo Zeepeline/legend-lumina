@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cel2skq7wwtqn"
+path="res://.godot/imported/guild_damar_greet.dialogue-0e183a3eeb5202130615f1886a3f58a8.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/guild_damar_greet.dialogue"
+dest_files=["res://.godot/imported/guild_damar_greet.dialogue-0e183a3eeb5202130615f1886a3f58a8.tres"]
+
+[params]
+
+defaults=true

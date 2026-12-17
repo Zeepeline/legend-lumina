@@ -28,6 +28,7 @@ static var _active_zones_by_actor: Dictionary = {}
 
 ## Data pelacakan per aktor di dalam zona ini: instance_id (int) -> Dictionary
 var _tracked: Dictionary = {}
+var _stale_ids: Array[int] = []
 var _step_alt: bool = false
 var _last_step_pitch: float = 1.0
 var _step_trigger_count: int = 0
@@ -54,11 +55,14 @@ func _exit_tree() -> void:
 	for aid_v: Variant in _tracked.keys().duplicate():
 		var aid: int = int(aid_v)
 		var entry: Dictionary = _tracked[aid] as Dictionary
-		var actor: Node2D = entry.get("actor", null) as Node2D
-		if actor != null and is_instance_valid(actor):
-			_reset_actor_visuals(actor)
+		var actor_v: Variant = entry.get("actor", null)
+		if actor_v != null and is_instance_valid(actor_v):
+			var actor: Node2D = actor_v as Node2D
+			if actor != null:
+				_reset_actor_visuals(actor)
 		_unregister_actor_zone(aid, self)
 	_tracked.clear()
+	_stale_ids.clear()
 	if body_entered.is_connected(_on_body_entered):
 		body_entered.disconnect(_on_body_entered)
 	if body_exited.is_connected(_on_body_exited):
@@ -93,8 +97,11 @@ static func active_zone_for(actor: Node2D) -> StairZone:
 		return null
 	var arr: Array = _active_zones_by_actor[aid] as Array
 	for i: int in range(arr.size() - 1, -1, -1):
-		var z: StairZone = arr[i] as StairZone
-		if z != null and is_instance_valid(z) and z.is_inside_tree():
+		var z_v: Variant = arr[i]
+		if z_v == null or not is_instance_valid(z_v):
+			continue
+		var z: StairZone = z_v as StairZone
+		if z != null and z.is_inside_tree():
 			return z
 	return null
 
@@ -215,17 +222,23 @@ static func _unregister_actor_zone(aid: int, zone: StairZone) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
 	if _tracked.is_empty():
 		set_physics_process(false)
 		return
 	var safe_dt: float = maxf(0.001, delta)
-	var stale_ids: Array[int] = []
+	_stale_ids.clear()
 	for aid_v: Variant in _tracked.keys():
 		var aid: int = int(aid_v)
 		var entry: Dictionary = _tracked[aid] as Dictionary
-		var actor: CharacterBody2D = entry.get("actor", null) as CharacterBody2D
-		if actor == null or not is_instance_valid(actor) or not actor.is_inside_tree():
-			stale_ids.append(aid)
+		var actor_v: Variant = entry.get("actor", null)
+		if actor_v == null or not is_instance_valid(actor_v):
+			_stale_ids.append(aid)
+			continue
+		var actor: CharacterBody2D = actor_v as CharacterBody2D
+		if actor == null or not actor.is_inside_tree():
+			_stale_ids.append(aid)
 			continue
 		if active_zone_for(actor) != self:
 			continue
@@ -277,9 +290,10 @@ func _physics_process(delta: float) -> void:
 			if stair_speed > 4.0:
 				_trigger_rung_step(actor, cur_rung, cur_rung < prev_rung)
 
-	for sid: int in stale_ids:
+	for sid: int in _stale_ids:
 		_tracked.erase(sid)
 		_unregister_actor_zone(sid, self)
+	_stale_ids.clear()
 	if _tracked.is_empty():
 		set_physics_process(false)
 
@@ -297,12 +311,12 @@ func _trigger_rung_step(actor: CharacterBody2D, rung_idx: int, is_going_up: bool
 		pitch = lerpf(1.08, 0.92, clampf(prog_dn, 0.0, 1.0))
 	_last_step_pitch = pitch
 
-	var is_player: bool = actor.is_in_group(&"player")
-	if AudioService.ref != null:
-		if is_player:
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+		if actor.is_in_group(&"player"):
 			AudioService.ref.play_footstep_pitched(surface_type, pitch, -11.5)
 		else:
-			var cam: Camera2D = get_viewport().get_camera_2d() if get_viewport() != null else null
+			var vp: Viewport = get_viewport()
+			var cam: Camera2D = vp.get_camera_2d() if vp != null else null
 			if cam != null and cam.global_position.distance_squared_to(actor.global_position) <= 19600.0:
 				AudioService.ref.play_footstep_pitched(surface_type, pitch, -21.0)
 
@@ -312,11 +326,10 @@ func _trigger_rung_step(actor: CharacterBody2D, rung_idx: int, is_going_up: bool
 func _spawn_rung_dust(actor: Node2D, is_going_up: bool) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	if GameStateStore.ref != null and not GameStateStore.ref.visual_quality_high:
+		return
 	var parent_n: Node = actor.get_parent()
 	if parent_n == null:
-		return
-	var gs: GameStateStore = GameStateStore.ref
-	if gs != null and not gs.visual_quality_high and not actor.is_in_group(&"player"):
 		return
 	var dust: _StairRungDust = _StairRungDust.new()
 	var side_x: float = 2.5 if _step_alt else -2.5
@@ -414,6 +427,8 @@ class _StairRungDust extends Node2D:
 		_vy = 5.0 if going_up else -4.0
 
 	func _process(delta: float) -> void:
+		if not is_finite(delta) or delta <= 0.0:
+			return
 		_age += delta
 		if _age >= _life:
 			queue_free()

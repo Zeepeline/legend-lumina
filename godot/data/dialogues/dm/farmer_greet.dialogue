@@ -1,25 +1,89 @@
 ~ start
-Pak Darto: Uh, punggungku... Eh, kamu. Sini, temani aku istirahat sebentar.
-- Bagaimana ladangnya?
-	Pak Darto: Ladang barat butuh pengairan lagi. Semoga hutan selatan tetap aman.
+if GameState.story_stage >= 18
+	Pak Darto: Wah, kamu sudah balik dari Kota Lumina, {{GameState.player_name}}! Syukurlah; kemarin aku dengar kabar pajak gandum dan penyelundupan kristal bikin orang kota gaduh, sampai-sampai bibit dari Desa Pertanian telat datang dua hari.
+elif GameState.story_stage >= 17
+	Pak Darto: Kamu mau berangkat jauh ke Kota Lumina, Nak? Ambil saja dua lobak manis di keranjang pinggir sana buat bekal di Jalan Raya Lama.
+elif GameState.story_stage >= 8 and GameState.story_stage <= 11
+	Pak Darto: Aduh, punggungku masih kaku habis ikut menambal pagar ladang barat semalam. Duduk dulu sebentar, {{GameState.player_name}}, aku butuh teman menarik napas.
+elif GameState.story_stage >= 12
+	Pak Darto: Eh, kamu lewat ladang barat. Syukurlah parit pengairan minggu ini mulai jernih lagi, aku hampir putus asa melihat daun kubisku menguning kemarin.
+else
+	Pak Darto: Aduh, pinggangku... Eh, kamu. Sini, temani aku istirahat sebentar di pinggir parit ladang barat ini.
+- Bagaimana keadaan ladang sekarang?
+	if GameState.story_stage <= 6
+		Pak Darto: Parit pengairan butuh dibersihkan dari ranting, terus kemarin pagar kayu di sudut selatan patah lagi.
+		Pak Darto: Anehnya, bekas patahnya rapi seperti didorong orang bersepatu bot berat, bukan serudukan babi hutan. Semoga hutan selatan tetap aman.
+	elif GameState.story_stage <= 11
+		Pak Darto: Untung lumbung kecilku tidak ikut diobrak-abrik waktu malam badai. Kami warga ladang bergantian membantu Penjaga Desa memperbaiki pagar kayu.
+		Pak Darto: Rasanya masih pedih mengingat Mila sering ikut memetik lobak di bedengan ini.
+	elif GameState.story_stage >= 18
+		Pak Darto: Di Desa Pertanian, Bu Prapti bilang setoran gandum ke Ibu Kota ditekan habis-habisan oleh Bendahara, sementara makelar kota malah sibuk memburu serpihan kristal daripada memperbaiki irigasi.
+		Pak Darto: Tanah di ujung ladang barat ini juga terasa sedikit lebih dingin waktu subuh, seperti kehilangan hangatnya pendar Pohon Induk. Mudah-mudahan urusan di Akademi sana segera membawa jalan keluar.
+	elif GameState.story_stage >= 17
+		Pak Darto: Harga gandum dan ongkos angkut ke Kota Lumina pekan ini naik lagi. Untung warga Desa Lumina saling berbagi benih, jadi dapur desa tidak sampai kosong.
+		Pak Darto: Kalau nanti kamu bertemu pejabat Balai Dewan di kota, bilang saja petani desa tidak minta macam-macam, cukup pajak yang masuk akal dan jalan kafilah yang aman.
+	else
+		Pak Darto: Bibit gandum yang kutukar dari Bu Prapti di Desa Pertanian akhirnya mulai tumbuh rapat. Dia sempat mengeluh pajak kota dan makelar gandum makin galak.
+		Pak Darto: Untung desa kita masih punya tanah subur sendiri. Kalau sampai ikut dicekik harga pasar, repot semua.
 	=> more
-- Ada tips perjalanan?
-	Pak Darto: Kalau ketemu Patung Cahaya di luar desa, nyalakan. Nanti bisa teleport lewat Peta Benua.
-	Pak Darto: Coba dari dulu ada begitu. Kakiku tak perlu pegal bolak-balik ke pasar.
+- Ada petunjuk buat perjalanan di luar desa?
+	Pak Darto: Kalau kamu menemukan Patung Cahaya di luar desa, jangan lupa dinyalakan supaya bisa berpindah cepat lewat Peta Benua. Selain itu, manfaatkan juga jaringan Pos Kereta Kafilah yang menghubungkan desa-desa ke Gerbang Kota, Pasar Raya, sampai Ibu Kota.
+	Pak Darto: Kata para kusir, setiap Hari Pasar pekanan ongkos tumpangan kereta dipangkas separuh harga. Lumayan sekali biar kaki tidak pegal bolak-balik jalan jauh seperti bapak tua ini.
 	=> more
+- Bagaimana kabar ladang setelah keputusan-keputusan di kota? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
 - Aku jalan dulu, Pak.
-	Pak Darto: Ya, ya. Punggungku juga harus kerja lagi.
+	Pak Darto: Ya, ya. Cangkulku juga sudah menunggu di bedengan sana.
 	=> END
 
 ~ more
-Pak Darto: Mau ngobrol apa lagi?
-- Bagaimana ladangnya?
-	Pak Darto: Ladang barat butuh pengairan lagi. Semoga hutan selatan tetap aman.
+Pak Darto: Mau ngobrol apa lagi sambil meluruskan kaki?
+- Bagaimana keadaan ladang sekarang?
+	if GameState.story_stage <= 6
+		Pak Darto: Parit pengairan butuh dibersihkan dari ranting, terus kemarin pagar kayu di sudut selatan patah lagi.
+		Pak Darto: Anehnya, bekas patahnya rapi seperti didorong orang bersepatu bot berat, bukan serudukan babi hutan. Semoga hutan selatan tetap aman.
+	elif GameState.story_stage <= 11
+		Pak Darto: Untung lumbung kecilku tidak ikut diobrak-abrik waktu malam badai. Kami warga ladang bergantian membantu Penjaga Desa memperbaiki pagar kayu.
+		Pak Darto: Rasanya masih pedih mengingat Mila sering ikut memetik lobak di bedengan ini.
+	elif GameState.story_stage >= 18
+		Pak Darto: Di Desa Pertanian, Bu Prapti bilang setoran gandum ke Ibu Kota ditekan habis-habisan oleh Bendahara, sementara makelar kota malah sibuk memburu serpihan kristal daripada memperbaiki irigasi.
+		Pak Darto: Tanah di ujung ladang barat ini juga terasa sedikit lebih dingin waktu subuh, seperti kehilangan hangatnya pendar Pohon Induk. Mudah-mudahan urusan di Akademi sana segera membawa jalan keluar.
+	elif GameState.story_stage >= 17
+		Pak Darto: Harga gandum dan ongkos angkut ke Kota Lumina pekan ini naik lagi. Untung warga Desa Lumina saling berbagi benih, jadi dapur desa tidak sampai kosong.
+		Pak Darto: Kalau nanti kamu bertemu pejabat Balai Dewan di kota, bilang saja petani desa tidak minta macam-macam, cukup pajak yang masuk akal dan jalan kafilah yang aman.
+	else
+		Pak Darto: Bibit gandum yang kutukar dari Bu Prapti di Desa Pertanian akhirnya mulai tumbuh rapat. Dia sempat mengeluh pajak kota dan makelar gandum makin galak.
+		Pak Darto: Untung desa kita masih punya tanah subur sendiri. Kalau sampai ikut dicekik harga pasar, repot semua.
 	=> more
-- Ada tips perjalanan?
-	Pak Darto: Kalau ketemu Patung Cahaya di luar desa, nyalakan. Nanti bisa teleport lewat Peta Benua.
-	Pak Darto: Coba dari dulu ada begitu. Kakiku tak perlu pegal bolak-balik ke pasar.
+- Ada petunjuk buat perjalanan di luar desa?
+	Pak Darto: Kalau kamu menemukan Patung Cahaya di luar desa, jangan lupa dinyalakan supaya bisa berpindah cepat lewat Peta Benua. Selain itu, manfaatkan juga jaringan Pos Kereta Kafilah yang menghubungkan desa-desa ke Gerbang Kota, Pasar Raya, sampai Ibu Kota.
+	Pak Darto: Kata para kusir, setiap Hari Pasar pekanan ongkos tumpangan kereta dipangkas separuh harga. Lumayan sekali biar kaki tidak pegal bolak-balik jalan jauh seperti bapak tua ini.
 	=> more
+- Bagaimana kabar ladang setelah keputusan-keputusan di kota? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
 - Aku jalan dulu, Pak.
-	Pak Darto: Ya, ya. Punggungku juga harus kerja lagi.
+	Pak Darto: Ya, ya. Cangkulku juga sudah menunggu di bedengan sana.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Pak Darto: Kabarnya Istana akhirnya memeriksa pajak gandum Bu Prapti. Semoga itu berarti petani desa ikut didengar, walau kata orang pasar kota sempat tersendat beberapa hari.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Pak Darto: Katanya Dewan dan Serikat sepakat soal kuota gandum. Harga tenang, tapi Bu Prapti bilang untung petani tetap tipis. Aku cuma bisa menjaga benih sendiri baik-baik.
+elif GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Pak Darto: Dengar-dengar gandum Bu Prapti sekarang langsung mengalir ke dapur umum Kota Bawah. Aku ikut senang ada yang tidak tidur lapar, asal petaninya tidak dihukum karena itu.
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Pak Darto: Kios Bu Sari penuh garam lagi sejak kontrak Galih jalan. Lumayan, bedengan kami tidak lagi kekurangan perkakas. Tapi Pemburu Raka masih sering mengusir pengumpul liar di tepi hutan.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Pak Darto: Jalan tikus timur disegel, katanya. Hutan selatan memang terasa lebih sepi dari bekas sepatu bot berat, tapi Galih sampai harus menanggung denda. Kasihan juga anak itu.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Pak Darto: Lereng Nimas pelan-pelan pulih setelah panen liar ditertibkan. Tanah di ujung ladang ini juga mulai terasa hangat lagi waktu subuh, walau botol kaca untuk obat makin susah dicari.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Pak Darto: Anak-anak muda desa tidak lagi was-was surat tarik paksa sejak Pangeran Cakra mengubah aturan wajib militer. Mereka kembali rajin memegang cangkul bersamaku.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Pak Darto: Gandewa memperkuat barisan Benteng Sendaru di tenggara, jalan raya memang lebih aman. Tapi setoran ransum desa-desa ikut naik, dan aku harus mengencangkan ikat pinggang musim ini.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Pak Darto: Aku ikut menyumbang sekeranjang lobak dan sayur kebun buat iuran koperasi Balai Tapak Senja. Kemarin ada kawanan babi hutan merusak pagar ladang barat, tak sampai sore pemburu Balai sudah datang membantu meski senjata mereka serba tambalan.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Pak Darto: Balai Pemburu sekarang bergabung lewat Piagam Garnisun, katanya baja dan upah mereka aman di bawah gerbang. Bagus buat pemburunya, tapi waktu pagar ladang kami butuh pengawalan, kabar dari kota bilang regu mereka lagi sibuk di pos perbatasan.
+=> more

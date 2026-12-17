@@ -1,23 +1,52 @@
 ~ start
-Perekrut Bayaran: Lihat lengan itu. Hm, lumayan. Masih perlu banyak latihan, tapi lumayan.
-- Ada pekerjaan?
-	Perekrut Bayaran: Barak Tentara Bayaran membuka kontrak untuk petualang berpengalaman.
+if GameState.story_stage >= 17
+	Perekrut Bayaran: Wajahmu sudah tidak lagi seperti pelancong desa yang baru pertama melihat tembok kota. Barak kami lagi kebanjiran pesanan pengawalan kafilah, tertarik mendengar tarif hari ini?
+else
+	Perekrut Bayaran: Lihat bahu dan langkah itu. Hm, lumayan. Masih perlu banyak jam terbang, tapi bukan kaki pemula yang gampang goyah.
+- Kontrak seperti apa yang dibuka Barak Tentara Bayaran?
+	Perekrut Bayaran: Kami mengambil pekerjaan yang terlalu mendesak buat menunggu stempel Balai Dewan, mulai dari mengawal kafilah melintasi Padang Angin, menyapu perampok di pinggir Jalan Raya Lama, sampai tugas jaga malam di luar gerbang.
+	Perekrut Bayaran: Bedanya dengan Balai Pemburu Tapak Senja di sebelah? Ketua Baskara dan Juru Kontrak Tantri punya banyak pantangan soal siapa pemesannya; kami cuma memastikan upahnya cair di muka dan orang yang kami kirim cukup kuat buat pulang hidup-hidup.
 	=> more
-- Bagaimana caranya diterima?
-	Perekrut Bayaran: Mau dibayar mahal? Buktikan dulu dirimu di Gelanggang Kota Bawah.
+- Bagaimana caranya diterima mengambil kontrak bayaran tinggi?
+	Perekrut Bayaran: Mau dibayar mahal? Buktikan dulu dirimu di Gelanggang Uji Tempur Kota Bawah. Kalau Pengawas Gelanggang sudah memberi cap dan kamu sanggup bertahan tiga ronde tanpa mundur, barulah namamu kami naikkan ke daftar atas.
 	=> more
-- Akan kupikirkan.
-	Perekrut Bayaran: Pikirkan cepat. Kontrak bagus tidak menunggu.
+- Ada kabar kontrak rahasia dari arah Ibu Kota atau tenggara?
+	Perekrut Bayaran: Pelankan suaramu sedikit di dekat gerbang. Memang ada utusan lapangan Panglima Gandewa yang keliling merekrut petarung lepas di luar anggaran Dewan, katanya untuk memperkuat pos pengintaian di sekitar Benteng Sendaru.
+	Perekrut Bayaran: Tarifnya tinggi, tapi siapa pun yang hafal bau kabut rawa dan gelisahnya monster timur tahu tugas di sana bukan sekadar menjaga pagar kayu.
+	=> more
+- Bagaimana kontrak dan rekrutmen setelah keputusan-keputusan terakhir? [if GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Akan kupikirkan dulu.
+	Perekrut Bayaran: Pikirkan cepat. Di musim jalanan makin liar begini, kontrak bagus tidak pernah menunggu terlalu lama.
 	=> END
 
 ~ more
-Perekrut Bayaran: Ada lagi?
-- Ada pekerjaan?
-	Perekrut Bayaran: Barak Tentara Bayaran membuka kontrak untuk petualang berpengalaman.
+Perekrut Bayaran: Ada lagi yang mau kamu tanyakan soal barak atau kabar jalanan?
+- Kontrak seperti apa yang dibuka Barak Tentara Bayaran?
+	Perekrut Bayaran: Kami mengambil pekerjaan yang terlalu mendesak buat menunggu stempel Balai Dewan, mulai dari mengawal kafilah melintasi Padang Angin, menyapu perampok di pinggir Jalan Raya Lama, sampai tugas jaga malam di luar gerbang.
+	Perekrut Bayaran: Bedanya dengan Balai Pemburu Tapak Senja di sebelah? Ketua Baskara dan Juru Kontrak Tantri punya banyak pantangan soal siapa pemesannya; kami cuma memastikan upahnya cair di muka dan orang yang kami kirim cukup kuat buat pulang hidup-hidup.
 	=> more
-- Bagaimana caranya diterima?
-	Perekrut Bayaran: Mau dibayar mahal? Buktikan dulu dirimu di Gelanggang Kota Bawah.
+- Bagaimana caranya diterima mengambil kontrak bayaran tinggi?
+	Perekrut Bayaran: Mau dibayar mahal? Buktikan dulu dirimu di Gelanggang Uji Tempur Kota Bawah. Kalau Pengawas Gelanggang sudah memberi cap dan kamu sanggup bertahan tiga ronde tanpa mundur, barulah namamu kami naikkan ke daftar atas.
 	=> more
-- Akan kupikirkan.
-	Perekrut Bayaran: Pikirkan cepat. Kontrak bagus tidak menunggu.
+- Ada kabar kontrak rahasia dari arah Ibu Kota atau tenggara?
+	Perekrut Bayaran: Pelankan suaramu sedikit di dekat gerbang. Memang ada utusan lapangan Panglima Gandewa yang keliling merekrut petarung lepas di luar anggaran Dewan, katanya untuk memperkuat pos pengintaian di sekitar Benteng Sendaru.
+	Perekrut Bayaran: Tarifnya tinggi, tapi siapa pun yang hafal bau kabut rawa dan gelisahnya monster timur tahu tugas di sana bukan sekadar menjaga pagar kayu.
+	=> more
+- Bagaimana kontrak dan rekrutmen setelah keputusan-keputusan terakhir? [if GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Akan kupikirkan dulu.
+	Perekrut Bayaran: Pikirkan cepat. Di musim jalanan makin liar begini, kontrak bagus tidak pernah menunggu terlalu lama.
 	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Perekrut Bayaran: Jalan tikus timur ditutup, jadi kontrak kawal gerobak gelap hilang dari papan kami. Sebagai gantinya, pesanan kawal kafilah resmi malah naik, upahnya lebih kecil tapi jelas.
+if GameState.get_flag("bm_nota_bratasena_buka", false)
+	Perekrut Bayaran: Serikat membekukan pinjaman dan pembongkaran peti di gerbang membuat beberapa pemesan mundur. Kami tidak mau tahu urusan mereka, selama upah muka tetap cair.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Perekrut Bayaran: Utusan Panglima Gandewa berhenti menarik petarung lepas sejak sistem sukarelawan Pangeran Cakra jalan. Barak kami lebih sepi, tapi setidaknya tak ada lagi yang dipaksa pergi.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Perekrut Bayaran: Kontrak pengawalan ransum ke Benteng Sendaru melonjak. Upahnya tinggi, tapi aku selalu bilang jujur ke setiap orang yang mau ikut bahwa jalur itu tidak seaman jalan raya.
+=> more

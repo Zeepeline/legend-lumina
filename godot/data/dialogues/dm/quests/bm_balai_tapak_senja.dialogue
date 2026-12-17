@@ -1,0 +1,97 @@
+~ start
+if GameState.get_flag("bm_balai_done", false)
+	=> balai_epilogue
+elif GameState.get_flag("balai_branch_choice", "") == "opsi_a"
+	=> balai_resolve_a
+elif GameState.get_flag("balai_branch_choice", "") == "opsi_b"
+	=> balai_resolve_b
+elif GameState.get_flag("bm_balai_ready_for_verdict", false)
+	=> balai_verdict
+elif GameState.get_flag("bm_balai_started", false)
+	=> balai_hub
+else
+	=> balai_intro
+
+~ balai_intro
+Juru Kontrak Tantri: Sebelum kamu mengambil kontrak, ada surat yang harus kamu lihat, {{GameState.player_name}}. Garnisun menawarkan piagam pasokan resmi bagi Balai Tapak Senja, lengkap dengan baja, upah tetap, dan jatah obat pemburu.
+Juru Kontrak Tantri: Syaratnya hanya satu, bila pos perbatasan dan desa memanggil bersamaan, pemburu piagam harus berangkat ke pos lebih dulu.
+Ketua Baskara: Surat itu tidak salah hitung, tapi aku belum menandatangani apa pun. Aku lebih suka iuran koperasi dari desa dan kafilah, walau kas kami jadi pas-pasan. Maukah kamu menimbang kedua jalan ini bersama kami?
+- Aku akan memeriksa piagam, gudang senjata, dan catatan lapangan Balai.
+	do GameState.set_flag("bm_balai_started", true)
+	Ketua Baskara: Baik. Mulailah dari meja Tantri dan gudang Lingga, lalu ikuti Dirga dan Lintang di lapangan sebelum lonceng malam.
+	=> END
+- Aku perlu mengurus hal lain dulu sebelum ikut menimbang.
+	Juru Kontrak Tantri: Jangan terlalu lama. Utusan Garnisun menunggu jawaban sebelum akhir pekan.
+	=> END
+
+~ balai_hub
+Ketua Baskara: Sudah sampai di mana telaahmu atas piagam dan koperasi, {{GameState.player_name}}?
+- Aku ingin mendengar Tantri dan memeriksa gudang Lingga. [if not GameState.get_flag("bm_balai_clue_piagam", false) /]
+	=> balai_clue_piagam
+- Aku ingin ikut Dirga dan membaca catatan Lintang. [if not GameState.get_flag("bm_balai_clue_koperasi", false) /]
+	=> balai_clue_koperasi
+- Piagam, gudang, dan catatan lapangan sudah kuperiksa semua. [if GameState.get_flag("bm_balai_clue_piagam", false) and GameState.get_flag("bm_balai_clue_koperasi", false) /]
+	do GameState.set_flag("bm_balai_ready_for_verdict", true)
+	=> balai_verdict
+- Aku lengkapi pemeriksaan lainnya dulu.
+	Ketua Baskara: Silakan. Papan kontrak tidak akan ke mana-mana.
+	=> END
+
+~ balai_clue_piagam
+Juru Kontrak Tantri: Hitungannya begini, {{GameState.player_name}}. Dua belas pemburu muda Balai hidup dari upah tetap kalau piagam ini ditandatangani. Tanpa itu, kami menunggu kontrak yang belum tentu datang.
+Perakit Lingga: Aku sudah menjahit ulang sarung bilah dan mengganti pasak gagang tiga kali bulan ini. Baja tersisa dua peti. Kalau Garnisun mengirim jatah baja, aku bisa merawat senjata semua orang dengan layak.
+Juru Kontrak Tantri: Tapi bacalah pasal tujuh. Bila pos perbatasan dan desa meminta bantuan bersamaan, pos yang didahulukan. Itu bukan ancaman, tetapi itu nyata.
+do GameState.set_flag("bm_balai_clue_piagam", true)
+if GameState.get_flag("bm_balai_clue_koperasi", false)
+	do GameState.set_flag("bm_balai_ready_for_verdict", true)
+=> END
+
+~ balai_clue_koperasi
+Pemburu Dirga: Ikut aku sebentar ke jalur kafilah. Dua rombongan dan tiga desa sudah berjanji menyumbang iuran koperasi, jumlahnya kecil tetapi tetap mengalir.
+Pengintai Lintang: Dan lihat catatan ini. Garnisun menolak tiga kontrak pengawalan desa karena letaknya di luar jalur pos. Monster di sana tidak peduli soal itu.
+Pemburu Dirga: Dengan koperasi, Balai bebas berangkat ke mana saja ada yang memanggil. Akibatnya kas kami tipis, jadi bilah dan zirah harus diperbaiki seadanya.
+do GameState.set_flag("bm_balai_clue_koperasi", true)
+if GameState.get_flag("bm_balai_clue_piagam", false)
+	do GameState.set_flag("bm_balai_ready_for_verdict", true)
+=> END
+
+~ balai_verdict
+Ketua Baskara: Papan kontrak sudah kosong dan semua orang menunggu, {{GameState.player_name}}. Tantri dan Lingga ingin piagam Garnisun supaya baja dan upah terjamin, sedangkan Dirga dan aku ingin koperasi supaya Balai tetap bebas membela desa. Mana yang kamu dukung?
+- Dukung koperasi mandiri agar Balai bebas membela desa.
+	do GameState.set_flag("balai_branch_choice", "opsi_a")
+	Ketua Baskara: Terima kasih. Kami akan memaku sumpah koperasi di papan malam ini, dan setiap desa yang menyumbang boleh memanggil kami lebih dulu.
+	=> balai_resolve_a
+- Dukung piagam Garnisun agar baja dan upah terjamin.
+	do GameState.set_flag("balai_branch_choice", "opsi_b")
+	Juru Kontrak Tantri: Keputusan berat tapi masuk akal. Aku kirim jawaban ke Garnisun besok pagi, dan kiriman baja pertama menyusul.
+	=> balai_resolve_b
+- Beri aku waktu untuk menimbang lagi.
+	Ketua Baskara: Ambil waktumu. Tapi jangan sampai utusan Garnisun mengetuk pintu sebelum kamu menjawab.
+	=> END
+
+~ balai_resolve_a
+Ketua Baskara: Sumpah koperasi sudah dipaku di papan. Setiap kafilah dan desa yang menyumbang kini punya hak memanggil pemburu Balai, tanpa harus lewat meja perwira mana pun.
+Pemburu Dirga: Giliran jaga desa sudah kutulis. Kalau malam ini ada dua panggilan, kita bagi tim dan tidak ada yang ditinggal.
+Perakit Lingga: Dana perbaikan senjata memang tipis. Aku akan bekerja dengan sisa baja yang ada, jadi tolong jangan paksa bilah tua terus dipakai di buruan besar.
+do GameState.set_flag("bm_balai_outcome", "koperasi_mandiri_baskara")
+do GameState.set_flag("bm_balai_mandiri_koperasi", true)
+do GameState.set_flag("bm_balai_dana_senjata_tipis", true)
+do GameState.set_flag("bm_balai_done", true)
+=> END
+
+~ balai_resolve_b
+Juru Kontrak Tantri: Piagam sudah dicap dan kiriman baja pertama dari Garnisun tiba hari ini. Upah pemburu muda akhirnya bisa dibayar tepat waktu.
+Perakit Lingga: Gudang kembali terisi, dan aku bisa menyiapkan bilah cadangan untuk tiap pemburu. Akhirnya tidak ada yang berangkat dengan pasak gagang longgar.
+Ketua Baskara: Aku menghormati keputusanmu. Tapi bila nanti desa memanggil dan pos perbatasan memanggil sekaligus, kami harus berangkat ke pos lebih dulu. Semoga tidak sering terjadi.
+do GameState.set_flag("bm_balai_outcome", "piagam_garnisun_tantri")
+do GameState.set_flag("bm_balai_piagam_garnisun", true)
+do GameState.set_flag("bm_balai_pos_perbatasan_prioritas", true)
+do GameState.set_flag("bm_balai_done", true)
+=> END
+
+~ balai_epilogue
+if GameState.get_flag("bm_balai_outcome", "") == "koperasi_mandiri_baskara"
+	Ketua Baskara: Koperasi menjaga Balai tetap bebas, meski bilah-bilah tua harus dipakai lebih lama dari yang kami inginkan. Desa yang menyumbang tahu kami datang bila dipanggil.
+else
+	Juru Kontrak Tantri: Piagam Garnisun menjaga gudang tetap penuh dan upah tepat waktu, meski setiap panggilan harus kami cocokkan dulu dengan pos perbatasan sebelum berangkat.
+=> END

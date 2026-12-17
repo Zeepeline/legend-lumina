@@ -105,9 +105,7 @@ func _ready() -> void:
 	_fx_layer.z_index = 6
 	_fx_layer.z_as_relative = false
 	_fx_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var unshaded: CanvasItemMaterial = CanvasItemMaterial.new()
-	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	_fx_layer.material = unshaded
+	_fx_layer.material = NightLightFx.unshaded_material()
 	_fx_layer.owner_rig = self
 	add_child(_fx_layer)
 
@@ -199,7 +197,9 @@ func spawn_civic_burst(pos: Vector2, col: Color) -> void:
 
 
 func _process(delta: float) -> void:
-	_t += delta
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	_t = fmod(_t + delta, 3600.0)
 	if not _bursts.is_empty():
 		var kept: Array[Dictionary] = []
 		for b: Dictionary in _bursts:

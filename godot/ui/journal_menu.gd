@@ -13,6 +13,202 @@ const GEAR_ICON_TEX: Texture2D = preload("res://assets/art/ui/ic_gear.png")
 const POTION_ICON_TEX: Texture2D = preload("res://assets/art/ui/ic_potion.png")
 const COIN_ICON_TEX: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_hud_coin.png")
 const DIVIDER_TEX: Texture2D = preload("res://assets/art/ui/ivory_hud/ivory_divider.png")
+const CLASS_KNIGHT_ICON_TEX: Texture2D = preload("res://assets/art/ui/ic_class_knight.png")
+const CLASS_ARCHER_ICON_TEX: Texture2D = preload("res://assets/art/ui/ic_class_archer.png")
+const CLASS_ARCHMAGE_ICON_TEX: Texture2D = preload("res://assets/art/ui/ic_class_archmage.png")
+const ARCHETYPE_CLASS_ICONS: Dictionary = {
+	&"iron_vanguard": CLASS_KNIGHT_ICON_TEX,
+	&"wind_ranger": CLASS_ARCHER_ICON_TEX,
+	&"lumina_archmage": CLASS_ARCHMAGE_ICON_TEX,
+}
+const V2_PORTRAIT := preload("res://assets/rig_3d_v2/items/v2_portrait.gd")
+
+const NPC_PORTRAIT_ALIASES: Dictionary = {
+	"lina": "Lina",
+	"npc_lina": "Lina",
+	"npc_lina_name": "Lina",
+	"girl": "Lina",
+	"tetua_bram": "TetuaBram",
+	"tetuabram": "TetuaBram",
+	"bram": "TetuaBram",
+	"elder": "TetuaBram",
+	"npc_elder": "TetuaBram",
+	"npc_elder_name": "TetuaBram",
+	"pak_besi": "PakBesi",
+	"pakbesi": "PakBesi",
+	"besi": "PakBesi",
+	"smith": "PakBesi",
+	"npc_smith": "PakBesi",
+	"npc_smith_name": "PakBesi",
+	"pemburu_raka": "PemburuRaka",
+	"pembururaka": "PemburuRaka",
+	"raka": "PemburuRaka",
+	"hunter": "PemburuRaka",
+	"npc_hunter": "PemburuRaka",
+	"npc_hunter_name": "PemburuRaka",
+	"pendeta_elian": "PendetaElian",
+	"pendetaelian": "PendetaElian",
+	"elian": "PendetaElian",
+	"priest": "PendetaElian",
+	"npc_priest": "PendetaElian",
+	"npc_priest_name": "PendetaElian",
+	"pertapa_sura": "PertapaSura",
+	"pertapasura": "PertapaSura",
+	"sura": "PertapaSura",
+	"hermit": "PertapaSura",
+	"npc_hermit": "PertapaSura",
+	"npc_hermit_name": "PertapaSura",
+	"penjaga_nila": "PenjagaNila",
+	"penjaganila": "PenjagaNila",
+	"nila": "PenjagaNila",
+	"npc_nila": "PenjagaNila",
+	"npc_nila_name": "PenjagaNila",
+	"guru_lestari": "GuruLestari",
+	"gurulestari": "GuruLestari",
+	"lestari": "GuruLestari",
+	"npc_lestari": "GuruLestari",
+	"bu_rina": "BuRina",
+	"burina": "BuRina",
+	"rina": "BuRina",
+	"npc_rina": "BuRina",
+	"bu_prapti": "BuPrapti",
+	"buprapti": "BuPrapti",
+	"prapti": "BuPrapti",
+	"npc_prapti": "BuPrapti",
+	"galih": "Galih",
+	"npc_galih": "Galih",
+	"nimas": "Nimas",
+	"npc_nimas": "Nimas",
+	"juragan_mahesa": "JuraganMahesa",
+	"juraganmahesa": "JuraganMahesa",
+	"mahesa": "JuraganMahesa",
+	"npc_mahesa": "JuraganMahesa",
+	"nahkoda_pandu": "NahkodaPandu",
+	"nahkodapandu": "NahkodaPandu",
+	"pandu": "NahkodaPandu",
+	"npc_pandu": "NahkodaPandu",
+	"wakil_dewan_widya": "WakilDewanWidya",
+	"wakildewanwidya": "WakilDewanWidya",
+	"dewan_widya": "WakilDewanWidya",
+	"widya": "WakilDewanWidya",
+	"npc_dewan_widya": "WakilDewanWidya",
+	"saudagar_prawira": "SaudagarPrawira",
+	"saudagarprawira": "SaudagarPrawira",
+	"prawira": "SaudagarPrawira",
+	"npc_prawira": "SaudagarPrawira",
+	"npc_city_merchant": "PedagangKota",
+	"pedagang_kota": "PedagangKota",
+	"pedagangkota": "PedagangKota",
+	"rektor_seno": "RektorSeno",
+	"rektorseno": "RektorSeno",
+	"seno": "RektorSeno",
+	"npc_seno": "RektorSeno",
+	"kang_jati": "KangJati",
+	"kangjati": "KangJati",
+	"jati": "KangJati",
+	"npc_jati": "KangJati",
+	"kinanti": "Kinanti",
+	"npc_kinanti": "Kinanti",
+	"kapten_bratasena": "KaptenBratasena",
+	"kaptenbratasena": "KaptenBratasena",
+	"bratasena": "KaptenBratasena",
+	"npc_bratasena": "KaptenBratasena",
+	"ratu_wali_nirmala": "RatuWaliNirmala",
+	"ratuwalinirmala": "RatuWaliNirmala",
+	"wali_nirmala": "RatuWaliNirmala",
+	"nirmala": "RatuWaliNirmala",
+	"npc_wali_nirmala": "RatuWaliNirmala",
+	"panglima_gandewa": "PanglimaGandewa",
+	"panglimagandewa": "PanglimaGandewa",
+	"panglima_agung_gandewa": "PanglimaGandewa",
+	"gandewa": "PanglimaGandewa",
+	"npc_panglima_gandewa": "PanglimaGandewa",
+	"bendahara_dananjaya": "BendaharaDananjaya",
+	"bendaharadananjaya": "BendaharaDananjaya",
+	"bendahara_utama_dananjaya": "BendaharaDananjaya",
+	"dananjaya": "BendaharaDananjaya",
+	"npc_bendahara_dananjaya": "BendaharaDananjaya",
+	"pangeran_cakra": "PangeranCakra",
+	"pangerancakra": "PangeranCakra",
+	"cakra": "PangeranCakra",
+	"npc_pangeran_cakra": "PangeranCakra",
+	"duta_soraya": "DutaSoraya",
+	"dutasoraya": "DutaSoraya",
+	"soraya": "DutaSoraya",
+	"npc_duta_soraya": "DutaSoraya",
+	"ksatria_wira": "KsatriaWira",
+	"ksatriawira": "KsatriaWira",
+	"wira": "KsatriaWira",
+	"npc_ksatria_wira": "KsatriaWira",
+	"pak_darto": "PakDarto",
+	"darto": "PakDarto",
+	"farmer": "PakDarto",
+	"npc_farmer_name": "PakDarto",
+	"bu_sari": "BuSari",
+	"pak_sardi": "PakSardi",
+	"sardi": "PakSardi",
+	"npc_sardi": "PakSardi",
+	"perekrut_bayaran": "PerekrutBayaran",
+	"npc_merc": "PerekrutBayaran",
+	"guru_tua_akademi": "GuruTuaAkademi",
+	"npc_acad_guru": "GuruTuaAkademi",
+	"petugas_dewan": "PetugasDewan",
+	"npc_dewan": "PetugasDewan",
+	"pengawas_gelanggang": "PengawasGelanggang",
+	"npc_arena_master": "PengawasGelanggang",
+	"pak_joko": "PakJoko",
+	"joko": "PakJoko",
+	"npc_joko_name": "PakJoko",
+	"wati": "Wati",
+	"npc_wati_name": "Wati",
+	"pak_teguh": "PakTeguh",
+	"teguh": "PakTeguh",
+	"npc_teguh_name": "PakTeguh",
+	"juru_lelang_bastian": "JuruLelangBastian",
+	"bastian": "JuruLelangBastian",
+	"npc_bastian": "JuruLelangBastian",
+	"pak_gun": "PakGun",
+	"gun": "PakGun",
+	"npc_gun_name": "PakGun",
+	"sambo": "Sambo",
+	"nenek_ratih": "NenekRatih",
+	"ratih": "NenekRatih",
+	"ketua_baskara": "KetuaBaskara",
+	"baskara": "KetuaBaskara",
+	"juru_kontrak_tantri": "JuruKontrakTantri",
+	"tantri": "JuruKontrakTantri",
+	"perakit_lingga": "PerakitLingga",
+	"lingga": "PerakitLingga",
+	"pemburu_dirga": "PemburuDirga",
+	"dirga": "PemburuDirga",
+	"pengintai_lintang": "PengintaiLintang",
+	"lintang": "PengintaiLintang",
+	"pemburu_yuda": "PemburuYuda",
+	"yuda": "PemburuYuda",
+	"ksatria_damar": "KsatriaDamar",
+	"damar": "KsatriaDamar",
+	"prajurit_anggara": "PrajuritAnggara",
+	"anggara": "PrajuritAnggara",
+	"pemanah_raka": "PemanahRaka",
+	"pandai_besi_kota": "PandaiBesiKota",
+	"pedagang_malam": "PedagangMalam",
+	"budi_kurir": "BudiKurir",
+	"budi": "BudiKurir",
+	"darma": "Darma",
+	"pedagang_bayu": "PedagangBayu",
+	"bayu": "PedagangBayu",
+	"kusir_kafilah": "KusirKafilah",
+	"arsiparis": "Arsiparis",
+	"juru_tulis_dewan": "JuruTulisDewan",
+	"pendeta_katedral": "PendetaKatedral",
+	"bu_laras": "BuLaras",
+	"laras": "BuLaras",
+	"bu_wulan": "BuWulan",
+	"wulan": "BuWulan",
+	"perawat_sari": "PerawatSari",
+	"sersan_bima": "SersanBima",
+	"bima": "SersanBima",
+}
 
 const COL_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
 const COL_MUTED: Color = Color(0.353, 0.302, 0.361, 1.0)
@@ -48,6 +244,8 @@ static var _portrait_cache: Dictionary = {}
 @onready var summary_icon: TextureRect = %SummaryIcon
 @onready var summary_label: Label = %SummaryLabel
 @onready var hint_label: Label = %HintLabel
+@onready var _hint_glyph_row: HBoxContainer = get_node_or_null("%HintGlyphRow") as HBoxContainer
+@onready var _tab_glyph_group: HBoxContainer = get_node_or_null("%TabGlyphGroup") as HBoxContainer
 @onready var scroll_box: ScrollContainer = %Scroll
 @onready var list_box: VBoxContainer = %ListBox
 
@@ -84,16 +282,87 @@ static func bond_progress_ratio(pts: int) -> float:
 	return clampf(float(pts) / 100.0, 0.0, 1.0)
 
 
-## Mengambil & men-cache tekstur potret 22x22 sekutu dari sheet NPC masing-masing.
+## Memetakan ID sekutu/tokoh/kunci lokalisasi ke kunci kanonik outfits.json["npcs"].
+static func _resolve_v2_npc_key(raw_key: String) -> String:
+	var clean: String = raw_key.strip_edges()
+	if clean.is_empty():
+		return ""
+	if V2ItemCatalog.has_npc_outfit(clean):
+		return clean
+	var compact: String = clean.replace(" ", "")
+	if compact != clean and V2ItemCatalog.has_npc_outfit(compact):
+		return compact
+	var low: String = clean.to_lower().replace(" ", "_")
+	var aliased: String = str(NPC_PORTRAIT_ALIASES.get(low, ""))
+	if not aliased.is_empty() and V2ItemCatalog.has_npc_outfit(aliased):
+		return aliased
+	var low_compact: String = low.replace("_", "")
+	var aliased_compact: String = str(NPC_PORTRAIT_ALIASES.get(low_compact, ""))
+	if not aliased_compact.is_empty() and V2ItemCatalog.has_npc_outfit(aliased_compact):
+		return aliased_compact
+	var pascal: String = ""
+	for part: String in low.split("_", false):
+		if part == "npc" or part == "name":
+			continue
+		pascal += part.substr(0, 1).to_upper() + part.substr(1)
+	if not pascal.is_empty() and V2ItemCatalog.has_npc_outfit(pascal):
+		return pascal
+	return ""
+
+
+## Mengambil & men-cache potret 22x22 V2 untuk ID NPC/tokoh; fallback aman ke skin V2 lalu sprite_path lama.
+static func npc_portrait(raw_id: String, skin_id: String = "", sprite_path: String = "") -> Texture2D:
+	var clean_id: String = raw_id.strip_edges()
+	var clean_skin: String = skin_id.strip_edges()
+	var clean_sp: String = sprite_path.strip_edges()
+	var cache_key: String = clean_id if not clean_id.is_empty() else (clean_skin if not clean_skin.is_empty() else clean_sp)
+	if not cache_key.is_empty() and _portrait_cache.has(cache_key):
+		return _portrait_cache[cache_key] as Texture2D
+
+	var portrait: Texture2D = null
+	var npc_key: String = _resolve_v2_npc_key(clean_id)
+	if not npc_key.is_empty():
+		portrait = V2_PORTRAIT.for_npc(npc_key)
+	if portrait == null and not clean_skin.is_empty():
+		portrait = V2_PORTRAIT.for_skin(clean_skin)
+	if portrait == null and not clean_sp.is_empty() and ResourceLoader.exists(clean_sp):
+		var sheet: Texture2D = ResourceLoader.load(clean_sp) as Texture2D
+		portrait = DialogueBox.portrait_from_sheet(sheet)
+
+	if not cache_key.is_empty() and portrait != null:
+		_portrait_cache[cache_key] = portrait
+	return portrait
+
+
+## Mengambil & men-cache tekstur potret 22x22 sekutu (prioritas V2Portrait, fallback ke sprite_path lama).
 static func ally_portrait(ally: Dictionary) -> Texture2D:
-	var aid: StringName = ally.get("id", &"") as StringName
+	var aid_str: String = str(ally.get("id", "")).strip_edges()
+	var aid: StringName = StringName(aid_str)
 	if aid != &"" and _portrait_cache.has(aid):
 		return _portrait_cache[aid] as Texture2D
-	var sp_path: String = str(ally.get("sprite_path", ""))
-	if sp_path.is_empty() or not ResourceLoader.exists(sp_path):
-		return null
-	var sheet: Texture2D = ResourceLoader.load(sp_path) as Texture2D
-	var portrait: Texture2D = DialogueBox.portrait_from_sheet(sheet)
+
+	var portrait: Texture2D = null
+	for cand_key: String in ["id", "npc_key", "name_key", "name"]:
+		var raw_cand: String = str(ally.get(cand_key, "")).strip_edges()
+		if raw_cand.is_empty():
+			continue
+		var npc_key: String = _resolve_v2_npc_key(raw_cand)
+		if not npc_key.is_empty():
+			portrait = V2_PORTRAIT.for_npc(npc_key)
+			if portrait != null:
+				break
+
+	if portrait == null:
+		var skin_id: String = str(ally.get("rig_skin", ally.get("skin", ""))).strip_edges()
+		if not skin_id.is_empty():
+			portrait = V2_PORTRAIT.for_skin(skin_id)
+
+	if portrait == null:
+		var sp_path: String = str(ally.get("sprite_path", "")).strip_edges()
+		if not sp_path.is_empty() and ResourceLoader.exists(sp_path):
+			var sheet: Texture2D = ResourceLoader.load(sp_path) as Texture2D
+			portrait = DialogueBox.portrait_from_sheet(sheet)
+
 	if aid != &"" and portrait != null:
 		_portrait_cache[aid] = portrait
 	return portrait
@@ -105,6 +374,7 @@ func _ready() -> void:
 	visible = false
 	if scroll_box != null:
 		scroll_box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll_box.follow_focus = true
 
 	title_label.text = tr("ui_journal")
 	close_btn.tooltip_text = tr("ui_close")
@@ -255,7 +525,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				_cycle_tab(-1)
 				return
-			if kev.keycode == KEY_E:
+			if kev.keycode == KEY_E or kev.keycode == KEY_TAB:
 				get_viewport().set_input_as_handled()
 				_cycle_tab(1)
 				return
@@ -288,6 +558,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _open() -> void:
+	HitStop.cancel()
 	if _show_basics and GameStateStore.ref != null:
 		_style_tab = ComboDatabase.basic_tab(GameStateStore.ref.basic_style_id)
 	visible = true
@@ -310,8 +581,8 @@ func _play_open_tween() -> void:
 		_open_tween = null
 	if root_panel == null:
 		return
-	var sz: Vector2 = root_panel.size if (root_panel.size.x > 0.0 and root_panel.size.y > 0.0) else root_panel.custom_minimum_size
-	root_panel.pivot_offset = sz * 0.5
+	root_panel.pivot_offset = Vector2.ZERO
+	root_panel.pivot_offset_ratio = Vector2(0.5, 0.5)
 	if DisplayServer.get_name() == "headless" or not is_inside_tree():
 		root_panel.scale = Vector2.ONE
 		root_panel.modulate.a = 1.0
@@ -320,6 +591,7 @@ func _play_open_tween() -> void:
 	root_panel.modulate.a = 0.0
 	_open_tween = create_tween()
 	_open_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_open_tween.set_ignore_time_scale(true)
 	_open_tween.set_parallel(true)
 	_open_tween.tween_property(root_panel, "scale", Vector2.ONE, TWEEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_open_tween.tween_property(root_panel, "modulate:a", 1.0, TWEEN_DUR).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -358,8 +630,8 @@ func _setup_close_button_feedback() -> void:
 func _refresh_close_btn_visual() -> void:
 	if close_btn == null:
 		return
-	var sz: Vector2 = close_btn.size if (close_btn.size.x > 0.0 and close_btn.size.y > 0.0) else Vector2(20.0, 20.0)
-	close_btn.pivot_offset = sz * 0.5
+	close_btn.pivot_offset = Vector2.ZERO
+	close_btn.pivot_offset_ratio = Vector2(0.5, 0.5)
 	if close_btn.button_pressed:
 		close_btn.modulate = Color(0.86, 0.82, 0.78, 1.0)
 		close_btn.scale = Vector2(0.92, 0.92)
@@ -436,7 +708,7 @@ func open_skills_menu() -> void:
 func open_forge_menu() -> void:
 	if visible and _standalone_forge:
 		return
-	if not visible and ((get_tree() != null and get_tree().paused) or (DialogueBox.ref != null and DialogueBox.ref.is_open())):
+	if not visible and not _can_open_journal():
 		return
 	_standalone_skills = false
 	_standalone_forge = true
@@ -470,11 +742,18 @@ func _update_hint() -> void:
 	if hint_label == null:
 		return
 	var gs: GameStateStore = GameStateStore.ref
-	hint_label.visible = gs == null or not gs.is_touch_enabled()
+	var show_pc: bool = gs == null or not gs.is_touch_enabled()
 	if _standalone_skills or _standalone_forge:
 		hint_label.text = "[W/S] Gulir · [Esc] Tutup"
 	else:
 		hint_label.text = "[Q/E] Tab · [W/S] Gulir"
+	if _hint_glyph_row != null:
+		_hint_glyph_row.visible = show_pc
+		if _tab_glyph_group != null:
+			_tab_glyph_group.visible = not (_standalone_skills or _standalone_forge)
+		hint_label.visible = false
+	else:
+		hint_label.visible = show_pc
 
 
 func _on_forge_craft_requested() -> void:
@@ -565,6 +844,45 @@ func _apply_quiet_filter_button_style(btn: Button, pad_x: float = 8.0, top_y: fl
 	btn.add_theme_color_override(&"font_pressed_color", COL_QUIET_BTN_TEXT_PRESSED)
 	btn.add_theme_color_override(&"font_hover_pressed_color", COL_QUIET_BTN_TEXT_PRESSED)
 	btn.add_theme_color_override(&"font_disabled_color", COL_QUIET_BTN_TEXT_DISABLED)
+
+
+func _apply_active_filter_button_style(btn: Button, pad_x: float = 6.0, top_y: float = 3.0, bot_y: float = 5.0, pressed_y: float = 4.0) -> void:
+	if btn == null:
+		return
+	var cache_key: String = "active_gold_slot_%d_%d_%d_%d" % [int(pad_x), int(top_y), int(bot_y), int(pressed_y)]
+	var styles: Dictionary = _btn_style_cache.get(cache_key, {}) as Dictionary
+	if styles.is_empty():
+		var sb_normal: StorybookStyleBox = StorybookStyleBox.create(&"slot_sel", 91)
+		sb_normal.draw_shadow = false
+		sb_normal.content_margin_left = pad_x
+		sb_normal.content_margin_right = pad_x
+		sb_normal.content_margin_top = top_y
+		sb_normal.content_margin_bottom = bot_y
+
+		var sb_pressed: StorybookStyleBox = StorybookStyleBox.create(&"slot_sel", 92)
+		sb_pressed.draw_shadow = false
+		sb_pressed.content_margin_left = pad_x
+		sb_pressed.content_margin_right = pad_x
+		sb_pressed.content_margin_top = pressed_y
+		sb_pressed.content_margin_bottom = pressed_y
+
+		styles = {
+			"normal": sb_normal,
+			"hover": sb_normal,
+			"pressed": sb_pressed,
+			"hover_pressed": sb_pressed,
+			"disabled": sb_normal,
+			"focus": StyleBoxEmpty.new(),
+		}
+		_btn_style_cache[cache_key] = styles
+	for st: String in styles.keys():
+		btn.add_theme_stylebox_override(st, styles[st] as StyleBox)
+	btn.add_theme_color_override(&"font_color", COL_INK)
+	btn.add_theme_color_override(&"font_hover_color", COL_INK)
+	btn.add_theme_color_override(&"font_focus_color", COL_INK)
+	btn.add_theme_color_override(&"font_pressed_color", COL_INK)
+	btn.add_theme_color_override(&"font_hover_pressed_color", COL_INK)
+	btn.add_theme_color_override(&"font_disabled_color", COL_MUTED)
 
 
 func _clear_quiet_button_font_overrides(btn: Button) -> void:
@@ -664,6 +982,12 @@ func _rebuild() -> void:
 	else:
 		_build_craft_tab(gs)
 
+	if is_visible_in_tree():
+		var vp: Viewport = get_viewport()
+		var cur_f: Control = vp.gui_get_focus_owner() if vp != null else null
+		if cur_f == null or not is_ancestor_of(cur_f) or not cur_f.is_visible_in_tree() or cur_f.focus_mode != Control.FOCUS_ALL or (cur_f is BaseButton and (cur_f as BaseButton).disabled):
+			_focus_primary_control()
+
 
 func _build_story_tab(gs: GameStateStore) -> void:
 	_add_section_header(tr("ui_story_header"))
@@ -762,6 +1086,7 @@ func _build_bonds_section(gs: GameStateStore) -> void:
 			"disabled": not has_gift,
 			"on_press": func() -> void: _on_give_bond_gift(aid, str(ally["name_key"])),
 		})
+	_build_pillar_stance_section(gs)
 
 
 func _on_give_bond_gift(ally_id: StringName, name_key: String) -> void:
@@ -790,7 +1115,7 @@ func _build_skills_tab(gs: GameStateStore) -> void:
 		var is_act: bool = gs.active_skill_id == sid
 		var uses: int = int(gs.skill_uses.get(String(sid), 0))
 		var tier: int = gs.skill_tier(sid)
-		var mp_cost: int = int(sk.get("mp_cost", 0))
+		var mp_cost: int = gs.effective_skill_mp_cost(sid) if gs != null else int(sk.get("mp_cost", 0))
 		var title_txt: String = tr(String(sk["name_key"]))
 		var meta_mp: String = "MP %d" % mp_cost
 		var sub: String = "%s" % tr(String(sk["desc_key"])) if learned else ("%s (%s)" % [tr(String(sk["desc_key"])), tr(String(sk["where_key"]))])
@@ -841,6 +1166,7 @@ func _build_skills_tab(gs: GameStateStore) -> void:
 			"card_modulate": Color.WHITE if learned else Color(1.0, 1.0, 1.0, 0.78),
 		})
 	_build_archetypes_section(gs)
+	_build_combat_mechanics_section()
 	_build_tome_study_section(gs)
 
 
@@ -849,7 +1175,7 @@ func _build_combo_chain_section(gs: GameStateStore) -> void:
 	var tabs: HBoxContainer = HBoxContainer.new()
 	tabs.add_theme_constant_override(&"separation", 3)
 	var keys: Array[String] = ["base_title", "base_classic_title", "base_v31_tab", "finisher_title"]
-	var ratios: Array[float] = [1.18, 1.02, 0.62, 1.24]
+	var ratios: Array[float] = [1.28, 1.00, 0.56, 1.16]
 	for tab: ComboDatabase.StyleTab in [StyleTab.BASIC, StyleTab.CLASSIC, StyleTab.V31, StyleTab.FINISHER]:
 		var button: Button = Button.new()
 		var is_active_tab: bool = tab == _style_tab
@@ -862,8 +1188,8 @@ func _build_combo_chain_section(gs: GameStateStore) -> void:
 		button.toggle_mode = true
 		button.button_pressed = is_active_tab
 		if is_active_tab:
-			button.theme_type_variation = &"TabOn"
-			_apply_integer_button_padding(button, 8.0, 3.0, 5.0, 4.0)
+			button.theme_type_variation = &""
+			_apply_active_filter_button_style(button, 6.0, 3.0, 5.0, 4.0)
 		else:
 			button.theme_type_variation = &""
 			_apply_quiet_filter_button_style(button, 8.0, 3.0, 5.0, 4.0)
@@ -892,7 +1218,7 @@ func _build_combo_chain_section(gs: GameStateStore) -> void:
 			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			if is_cur_style:
 				button.theme_type_variation = &"PrimaryButton"
-				_apply_integer_button_padding(button, 10.0, 3.0, 5.0, 4.0)
+				_apply_integer_button_padding(button, 14.0, 3.0, 5.0, 4.0)
 			else:
 				button.theme_type_variation = &""
 				_apply_quiet_filter_button_style(button, 8.0, 3.0, 5.0, 4.0)
@@ -927,10 +1253,10 @@ func _add_combo_preview_banner(gs: GameStateStore) -> void:
 	var base_parch: StyleBox = get_theme_stylebox(&"panel", &"ParchmentPanel")
 	if base_parch != null:
 		var parch_sb: StyleBox = base_parch.duplicate()
-		parch_sb.content_margin_left = 10.0
-		parch_sb.content_margin_right = 10.0
-		parch_sb.content_margin_top = 7.0
-		parch_sb.content_margin_bottom = 7.0
+		parch_sb.content_margin_left = 16.0
+		parch_sb.content_margin_right = 14.0
+		parch_sb.content_margin_top = 11.0
+		parch_sb.content_margin_bottom = 12.0
 		panel.add_theme_stylebox_override(&"panel", parch_sb)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 8)
@@ -972,7 +1298,7 @@ func _add_combo_preview_banner(gs: GameStateStore) -> void:
 
 	var btn_full: Button = Button.new()
 	btn_full.text = "4-Hit"
-	btn_full.focus_mode = Control.FOCUS_NONE
+	btn_full.focus_mode = Control.FOCUS_ALL
 	btn_full.custom_minimum_size = Vector2(0.0, 18.0)
 	btn_full.add_theme_font_size_override(&"font_size", 7)
 	if _journal_full_preview:
@@ -997,7 +1323,7 @@ func _add_combo_preview_banner(gs: GameStateStore) -> void:
 
 	var btn_spd: Button = Button.new()
 	btn_spd.text = "1x"
-	btn_spd.focus_mode = Control.FOCUS_NONE
+	btn_spd.focus_mode = Control.FOCUS_ALL
 	btn_spd.custom_minimum_size = Vector2(0.0, 18.0)
 	btn_spd.add_theme_font_size_override(&"font_size", 7)
 	_apply_quiet_filter_button_style(btn_spd, 8.0, 3.0, 5.0, 4.0)
@@ -1010,7 +1336,7 @@ func _add_combo_preview_banner(gs: GameStateStore) -> void:
 
 	var btn_dir: Button = Button.new()
 	btn_dir.text = _journal_preview.direction_label()
-	btn_dir.focus_mode = Control.FOCUS_NONE
+	btn_dir.focus_mode = Control.FOCUS_ALL
 	btn_dir.custom_minimum_size = Vector2(0.0, 18.0)
 	btn_dir.add_theme_font_size_override(&"font_size", 7)
 	_apply_quiet_filter_button_style(btn_dir, 8.0, 3.0, 5.0, 4.0)
@@ -1068,6 +1394,11 @@ func _select_style(id: StringName, basic: bool) -> void:
 	_rebuild()
 
 
+## Ikon kartu untuk aliran tempur; 3 arketipe Trilogi Kelas memakai ikon khusus 24x24 tajam.
+static func archetype_icon(arch_id: StringName) -> Texture2D:
+	return ARCHETYPE_CLASS_ICONS.get(arch_id, BOOK_ICON_TEX) as Texture2D
+
+
 func _build_archetypes_section(gs: GameStateStore) -> void:
 	_add_section_header(tr("ui_arch_header"))
 	for arch: Dictionary in ArchetypeDatabase.ARCHETYPES:
@@ -1076,11 +1407,12 @@ func _build_archetypes_section(gs: GameStateStore) -> void:
 		var is_act: bool = gs.active_archetype_id == aid
 		var btn_txt: String = "" if (is_act or not unlocked) else tr("ui_equip_skill")
 		var title_txt: String = tr(String(arch["name_key"]))
+		var has_class_icon: bool = ARCHETYPE_CLASS_ICONS.has(aid)
 		_add_card_row(title_txt, tr(String(arch["desc_key"])), {
 			"highlight": is_act,
-			"icon": BOOK_ICON_TEX,
-			"icon_box_size": Vector2(22, 22),
-			"icon_size": 16,
+			"icon": archetype_icon(aid),
+			"icon_box_size": Vector2(26, 26) if has_class_icon else Vector2(22, 22),
+			"icon_size": 24 if has_class_icon else 16,
 			"icon_tint": Color.WHITE if unlocked else Color(0.55, 0.5, 0.45, 0.65),
 			"title_color": COL_INK,
 			"tag_text": "Aktif" if is_act else ("Siap" if unlocked else "Terkunci"),
@@ -1089,6 +1421,50 @@ func _build_archetypes_section(gs: GameStateStore) -> void:
 			"disabled": (not unlocked) or is_act,
 			"on_press": func() -> void: _on_select_archetype(aid),
 			"card_modulate": Color.WHITE if unlocked else Color(1.0, 1.0, 1.0, 0.78),
+		})
+
+
+## Menampilkan 4 teknik inti tempur (Elak Sempurna, Goyahkan Musuh, Panah Penembus, Ledakan Arkana) dengan ikon 24x24 1:1.
+func _build_combat_mechanics_section() -> void:
+	_add_section_header("Teknik Tempur Inti")
+	var entries: Array[Dictionary] = [
+		{
+			"id": &"perfect_dodge",
+			"title": "Elak Sempurna",
+			"desc": "Guling tepat sebelum pukulan musuh mengenai tubuh untuk memperlambat sesaat dan mengisi serangan balik.",
+			"tag": "Refleks",
+			"tone": &"mist",
+		},
+		{
+			"id": &"stagger",
+			"title": "Goyahkan Musuh",
+			"desc": "Hantaman berat pedang besar atau serangan beruntun menguras keseimbangan lawan hingga limbung terbuka.",
+			"tag": "Keseimbangan",
+			"tone": &"gold",
+		},
+		{
+			"id": &"pierce_arrow",
+			"title": "Panah Penembus",
+			"desc": "Tahan serangan saat memakai busur untuk melepas anak panah angin yang menembus barisan musuh.",
+			"tag": "Jarak Jauh",
+			"tone": &"sage",
+		},
+		{
+			"id": &"arcane_nova",
+			"title": "Ledakan Arkana",
+			"desc": "Tahan serangan saat memegang tongkat sihir untuk melepas gelombang arkana memutar di sekeliling Arka.",
+			"tag": "Arkana",
+			"tone": &"lavender",
+		},
+	]
+	for entry: Dictionary in entries:
+		var mid: StringName = entry["id"] as StringName
+		_add_card_row(str(entry["title"]), str(entry["desc"]), {
+			"icon": IconRegistry.for_combat(mid),
+			"icon_size": 24,
+			"title_color": COL_INK,
+			"tag_text": str(entry["tag"]),
+			"tag_tone": entry["tone"] as StringName,
 		})
 
 
@@ -1193,7 +1569,10 @@ func _build_craft_tab(gs: GameStateStore) -> void:
 			var iid: StringName = StringName(str(k))
 			parts.append("%s %d/%d" % [ItemDatabase.display_name(iid), InventoryLogic.count_item(gs.inventory, iid), int(need[k])])
 		var craft_action_lbl: String = tr("ui_craft_btn") if not already_owned else (tr("ui_equipped") if is_equipped else tr("ui_owned"))
+		var craft_hint: String = ItemDatabase.missing_ingredients_hint(gs.inventory, need, 2) if (not already_owned and not can_make) else ""
 		_add_card_row(tr(String(r["name_key"])), ", ".join(parts), {
+			"note": craft_hint,
+			"note_color": COL_GOLD_INK,
 			"highlight": can_make and not already_owned,
 			"icon": InventoryMenu.icon_for(res_id),
 			"icon_box_size": Vector2(24, 24),
@@ -1234,8 +1613,12 @@ func _build_forge_upgrade_section(gs: GameStateStore) -> void:
 		else:
 			var cost: Dictionary = CraftLogic.forge_upgrade_cost("weapon", lv)
 			var can_up: bool = CraftLogic.can_forge_upgrade(gs.inventory, gs.gold, "weapon", lv)
+			var w_need: Dictionary = cost.get("ingredients", {}) as Dictionary
+			var w_hint: String = ItemDatabase.missing_ingredients_hint(gs.inventory, w_need, 2) if not can_up else ""
 			var desc_w: String = "+%d ATK · +2%% Kritis · %s" % [CraftLogic.WEAPON_ATK_PER_LV, CraftLogic.format_upgrade_cost(gs.inventory, cost)]
 			_add_card_row(eq_tag + disp, desc_w, {
+				"note": w_hint,
+				"note_color": COL_GOLD_INK,
 				"highlight": is_eq or can_up,
 				"icon": InventoryMenu.icon_for(wid),
 				"icon_box_size": Vector2(24, 24),
@@ -1273,8 +1656,12 @@ func _build_forge_upgrade_section(gs: GameStateStore) -> void:
 		else:
 			var cost_a: Dictionary = CraftLogic.forge_upgrade_cost("armor", lv_a)
 			var can_up_a: bool = CraftLogic.can_forge_upgrade(gs.inventory, gs.gold, "armor", lv_a)
+			var a_need: Dictionary = cost_a.get("ingredients", {}) as Dictionary
+			var a_hint: String = ItemDatabase.missing_ingredients_hint(gs.inventory, a_need, 2) if not can_up_a else ""
 			var desc_a: String = "+%d DEF · +%d HP · %s" % [CraftLogic.ARMOR_DEF_PER_LV, CraftLogic.ARMOR_HP_PER_LV, CraftLogic.format_upgrade_cost(gs.inventory, cost_a)]
 			_add_card_row(eq_tag_a + disp_a, desc_a, {
+				"note": a_hint,
+				"note_color": COL_GOLD_INK,
 				"highlight": is_eq_a or can_up_a,
 				"icon": InventoryMenu.icon_for(aid),
 				"icon_box_size": Vector2(24, 24),
@@ -1459,7 +1846,11 @@ func _build_homestead_section(gs: GameStateStore) -> void:
 		var desc_u: String = tr(String(u["desc_key"]))
 		if not built:
 			desc_u += "\n%s" % HomesteadDatabase.format_cost(gs.inventory, u)
+		var u_need: Dictionary = u.get("ingredients", {}) as Dictionary
+		var u_hint: String = ItemDatabase.missing_ingredients_hint(gs.inventory, u_need, 2) if (not built and not can_b) else ""
 		_add_card_row(tr(String(u["name_key"])), desc_u, {
+			"note": u_hint,
+			"note_color": COL_GOLD_INK,
 			"highlight": built or can_b,
 			"icon": GEAR_ICON_TEX,
 			"icon_box_size": Vector2(24, 24),
@@ -1493,6 +1884,10 @@ func set_codex_filter(f: StringName) -> void:
 	if scroll_box != null:
 		scroll_box.scroll_vertical = 0
 	_rebuild()
+	if is_visible_in_tree():
+		var target_cf: Button = list_box.find_child("CodexFilter_" + String(f), true, false) as Button
+		if target_cf != null and target_cf.is_visible_in_tree() and not target_cf.disabled:
+			target_cf.grab_focus()
 
 
 func _build_bestiary_tab(gs: GameStateStore) -> void:
@@ -1512,10 +1907,10 @@ func _build_bestiary_tab(gs: GameStateStore) -> void:
 		cf_btn.text = tr(String(cf[1]))
 		cf_btn.custom_minimum_size = Vector2(0.0, 18.0)
 		cf_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cf_btn.focus_mode = Control.FOCUS_NONE
+		cf_btn.focus_mode = Control.FOCUS_ALL
 		if _codex_filter == cf_id:
-			cf_btn.theme_type_variation = &"TabOn"
-			_apply_integer_button_padding(cf_btn, 8.0, 3.0, 5.0, 4.0)
+			cf_btn.theme_type_variation = &""
+			_apply_active_filter_button_style(cf_btn, 8.0, 3.0, 5.0, 4.0)
 		else:
 			cf_btn.theme_type_variation = &""
 			_apply_quiet_filter_button_style(cf_btn, 8.0, 3.0, 5.0, 4.0)
@@ -1556,9 +1951,11 @@ func _build_monsters_section(gs: GameStateStore) -> void:
 		if known:
 			var eid: StringName = entry.get("id", &"") as StringName
 			var beh: String = BestiaryDatabase.behavior_note_for(eid) if kills >= 3 else ""
+			var branch_eco: String = BestiaryDatabase.branch_ecology_note(eid, gs)
 			eco_note = join_notes([
 				lore_brief(BestiaryDatabase.ecology_note_for(eid), ed.is_boss),
 				("Taktik: %s" % beh) if not beh.is_empty() else "",
+				("Dampak Benua: %s" % branch_eco) if not branch_eco.is_empty() else "",
 			])
 			var prefix_tag: String = "[BOS] " if ed.is_boss else ""
 			title_t = "%s%s  (×%d)" % [prefix_tag, tr(ed.name_key), kills]
@@ -1624,11 +2021,19 @@ func _build_atlas_section(gs: GameStateStore) -> void:
 		var desc_r: String = ""
 		var pillar_txt: String = ""
 		if known:
-			pillar_txt = RegionCodexDatabase.pillar_note_for(entry.get("id", &"") as StringName)
+			var rid: StringName = entry.get("id", &"") as StringName
+			var branch_reg: String = RegionCodexDatabase.branch_region_summary(rid, gs)
+			pillar_txt = join_notes([
+				RegionCodexDatabase.pillar_note_for(rid),
+				("Kabar Terkini: %s" % branch_reg) if not branch_reg.is_empty() else "",
+			])
 			var badges: String = RegionCodexDatabase.region_badges_summary(gs, entry)
 			desc_r = tr(String(entry["lore_key"]))
 			if not badges.is_empty():
 				desc_r += "\n" + badges
+			var trade_info: String = atlas_region_trade_summary(gs, rid)
+			if not trade_info.is_empty():
+				desc_r += "\n" + trade_info
 		else:
 			desc_r = "Wilayah belum dijelajahi - temukan jalurnya di Benua Lumina."
 		_add_card_row(title_r, desc_r, {
@@ -1641,6 +2046,11 @@ func _build_atlas_section(gs: GameStateStore) -> void:
 			"desc_color": COL_INK if known else COL_MUTED,
 			"card_modulate": Color.WHITE if known else Color(1.0, 1.0, 1.0, 0.82),
 		})
+
+
+## Menyusun ringkasan 1 baris padat arus kafilah & pasokan komoditas/hasil alam untuk seluruh 21 wilayah Atlas.
+static func atlas_region_trade_summary(gs: GameStateStore, rid: StringName) -> String:
+	return RegionCodexDatabase.region_trade_and_supply_line(gs, rid)
 
 
 func _on_claim_atlas_milestone(need_n: int) -> void:
@@ -1670,18 +2080,26 @@ func _build_angler_section(gs: GameStateStore) -> void:
 		var o_theme: Dictionary = order["theme"] as Dictionary
 		var o_done: bool = bool(order["done"])
 		var o_can: bool = bool(order["can_deliver"])
+		var have_fish: int = int(order["have_fish"])
+		var need_fish: int = int(order["need_fish"])
+		var fresh_q: int = int(order.get("fresh_quota", need_fish))
 		var mkt_tag: String = " (+25% Hari Pasar)" if bool(order["market_bonus"]) else ""
 		var o_title: String = "%s%s" % [tr(String(o_theme["name_key"])), mkt_tag]
-		var o_desc: String = "%s\n%s %d/%d · +%dG · +%d EXP" % [
+		var need_rod_catch: bool = (not o_done) and have_fish >= need_fish and fresh_q < need_fish
+		var rod_tag: String = (" · Tangkapan Joran %d/%d" % [mini(maxi(0, fresh_q), need_fish), need_fish]) if need_rod_catch else ""
+		var o_desc: String = "%s\n%s %d/%d%s · +%dG · +%d EXP" % [
 			tr(String(o_theme["desc_key"])),
 			ItemDatabase.display_name(&"fish"),
-			mini(int(order["have_fish"]), int(order["need_fish"])),
-			int(order["need_fish"]),
+			mini(have_fish, need_fish),
+			need_fish,
+			rod_tag,
 			int(order["gold"]),
 			int(order["exp"]),
 		]
+		var rod_lore_note: String = "Pesanan Serikat wajib hasil pancingan joran segar (ikan beli di lapak tidak dihitung)." if need_rod_catch else ""
 		_add_card_row(o_title, o_desc, {
 			"highlight": o_can,
+			"note": rod_lore_note,
 			"icon": FISH_ICON_TEX,
 			"icon_box_size": Vector2(24, 24),
 			"icon_size": 16,
@@ -1830,7 +2248,7 @@ func _add_card_row(title: String, desc: String, opts: Dictionary = {}) -> PanelC
 	var ic_tex: Texture2D = opts.get("icon", null) as Texture2D
 	if ic_tex != null:
 		var raw_ic: float = float(opts.get("icon_size", 18))
-		var disp_ic: float = clampf(raw_ic, 16.0, 22.0)
+		var disp_ic: float = clampf(raw_ic, 16.0, 24.0)
 		var ic_tint: Color = opts.get("icon_tint", Color.WHITE) as Color
 		top_row.add_child(GrimoireCard.make_floating_icon(ic_tex, Vector2(disp_ic, disp_ic), ic_tint))
 
@@ -1945,10 +2363,10 @@ func _add_card_row(title: String, desc: String, opts: Dictionary = {}) -> PanelC
 				btn.theme_type_variation = &"PrimaryButton"
 				btn.text = action_text
 				btn.disabled = bool(opts.get("disabled", false))
-				btn.focus_mode = Control.FOCUS_NONE
-				btn.custom_minimum_size = Vector2(60.0, 19.0)
+				btn.focus_mode = Control.FOCUS_NONE if btn.disabled else Control.FOCUS_ALL
+				btn.custom_minimum_size = Vector2(74.0, 19.0)
 				btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				_apply_integer_button_padding(btn, 10.0, 3.0, 5.0, 4.0)
+				_apply_integer_button_padding(btn, 14.0, 3.0, 5.0, 4.0)
 				var on_press: Callable = opts.get("on_press", Callable()) as Callable
 				if on_press.is_valid():
 					btn.pressed.connect(on_press)
@@ -2002,6 +2420,10 @@ func _set_quest_filter(f: StringName) -> void:
 	if scroll_box != null:
 		scroll_box.scroll_vertical = 0
 	_rebuild()
+	if is_visible_in_tree():
+		var target_qf: Button = list_box.find_child("Filter_" + String(f), true, false) as Button
+		if target_qf != null and target_qf.is_visible_in_tree() and not target_qf.disabled:
+			target_qf.grab_focus()
 
 
 func _add_section_header(title: String) -> void:
@@ -2079,10 +2501,10 @@ func _build_quests_three_layer_tab(gs: GameStateStore, snap: Dictionary) -> void
 		fbtn.text = tr(String(fp[1]))
 		fbtn.custom_minimum_size = Vector2(0.0, 18.0)
 		fbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fbtn.focus_mode = Control.FOCUS_NONE
+		fbtn.focus_mode = Control.FOCUS_ALL
 		if _quest_filter == fid:
-			fbtn.theme_type_variation = &"TabOn"
-			_apply_integer_button_padding(fbtn, 8.0, 3.0, 5.0, 4.0)
+			fbtn.theme_type_variation = &""
+			_apply_active_filter_button_style(fbtn, 8.0, 3.0, 5.0, 4.0)
 		else:
 			fbtn.theme_type_variation = &""
 			_apply_quiet_filter_button_style(fbtn, 8.0, 3.0, 5.0, 4.0)
@@ -2115,9 +2537,10 @@ func _build_quests_three_layer_tab(gs: GameStateStore, snap: Dictionary) -> void
 			pinned_qid = top_q["id"] as StringName
 			_append_quest_row(top_q, gs, snap)
 
-	# Kaitan opsional standby-safe Quest Weaver (0 perubahan tampilan & 0 overhead saat plugin nonaktif).
+	# Kaitan opsional standby-safe Quest Weaver & Jejak Keputusan Hexa-Quest (0 node ekstra saat baseline 0-flag).
 	if _quest_filter == &"all" or _quest_filter == &"non_boss" or _quest_filter == &"mystery":
 		_append_quest_weaver_section()
+		_append_hexa_branch_decisions_section(gs)
 
 	# LAPIS 2: Misi Non-Bos — Eksplorasi, Investigasi, & Bantu Warga
 	if _quest_filter == &"all" or _quest_filter == &"non_boss":
@@ -2232,12 +2655,14 @@ func _append_quest_row(q: Dictionary, gs: GameStateStore, snap: Dictionary) -> v
 		desc_txt = "%s (%s)" % [desc_txt, " · ".join(extra_items)]
 	var foot_txt: String = giver_str if not giver_str.is_empty() else ("Progres: %s" % prog_txt)
 	var btn_txt: String = tr("ui_claim") if is_ready else ""
+	var giver_portrait: Texture2D = npc_portrait(giver_key) if not giver_key.is_empty() else null
+	var q_icon: Texture2D = giver_portrait if giver_portrait != null else SCROLL_ICON_TEX
 	_add_card_row(tr(String(q["name_key"])), desc_txt, {
 		"note": QuestDatabase.lore_note_for(qid),
 		"highlight": is_ready,
-		"icon": SCROLL_ICON_TEX,
-		"icon_box_size": Vector2(22, 22),
-		"icon_size": 18,
+		"icon": q_icon,
+		"icon_box_size": Vector2(28, 28) if giver_portrait != null else Vector2(22, 22),
+		"icon_size": 22 if giver_portrait != null else 18,
 		"title_color": t_col,
 		"meta_right": rew,
 		"meta_color": Color(0.345, 0.302, 0.431, 1.0),
@@ -2326,4 +2751,314 @@ func _append_quest_weaver_section() -> void:
 			"tag_text": tag_pill,
 			"tag_tone": tag_tone,
 			"card_modulate": Color(1.0, 1.0, 1.0, 0.80) if (is_done or is_failed) else Color.WHITE,
+		})
+
+
+const HEXA_BRANCH_DECISIONS: Array[Dictionary] = [
+	{
+		"flag": "bm1_pajak_ditinjau_istana",
+		"quest_title": "Karung Tak Bernomor",
+		"choice_label": "Audit Pajak Istana",
+		"summary": "Timbangan gandum Desa Pertanian diaudit resmi oleh Istana; perkakas desa lancar namun antrean pangan Kota Bawah mengetat.",
+		"tag": "BM1 · Opsi A",
+		"tone": &"gold",
+		"is_main": true,
+	},
+	{
+		"flag": "bm1_kuota_kompromi_aktif",
+		"quest_title": "Karung Tak Bernomor",
+		"choice_label": "Kuota Kompromi Dewan & Serikat",
+		"summary": "Pasokan tepung Pasar Raya dan Distrik Permukiman kembali stabil lewat kuota bergilir tanpa bentrok terbuka.",
+		"tag": "BM1 · Opsi B",
+		"tone": &"sage",
+		"is_main": true,
+	},
+	{
+		"flag": "bm1_jalur_pangan_terbuka",
+		"quest_title": "Karung Tak Bernomor",
+		"choice_label": "Jalur Pangan Langsung Kota Bawah",
+		"summary": "Gandum Bu Prapti mengalir langsung ke Dapur Umum Guru Lestari dan Kang Jati, sementara stok pasar atas menipis.",
+		"tag": "BM1 · Opsi C",
+		"tone": &"lavender",
+		"is_main": true,
+	},
+	{
+		"flag": "bm2_kontrak_galih_aktif",
+		"quest_title": "Tapal di Jalan Sunyi",
+		"choice_label": "Kontrak Terbatas Galih & Mahesa",
+		"summary": "Garam awet dan perkakas mengalir ke Desa Lumina serta Desa Ternak, tetapi pengumpul liar mulai mengintai tepi hutan.",
+		"tag": "BM2 · Opsi A",
+		"tone": &"gold",
+		"is_main": true,
+	},
+	{
+		"flag": "bm2_jalur_tikus_disegel",
+		"quest_title": "Tapal di Jalan Sunyi",
+		"choice_label": "Segel Jalan Tikus Timur",
+		"summary": "Kapten Bratasena menutup rute selundupan timur dan Jalan Raya Lama tenang, namun Desa Ternak menanggung audit ketat.",
+		"tag": "BM2 · Opsi B",
+		"tone": &"sage",
+		"is_main": true,
+	},
+	{
+		"flag": "bm2_peti_bertanda_dilacak",
+		"quest_title": "Tapal di Jalan Sunyi",
+		"choice_label": "Lacak Peti Bertanda ke Ibu Kota",
+		"summary": "Jejak peti kristal bertanda melonggarkan pungutan Serikat di Pasar Raya dan membuka bukti neraca ke ruang perbendaharaan.",
+		"tag": "BM2 · Opsi C",
+		"tone": &"lavender",
+		"is_main": true,
+	},
+	{
+		"flag": "bm3_ekologi_pulih_keras",
+		"quest_title": "Akar yang Terlalu Cepat Dipetik",
+		"choice_label": "Sita Keras & Lindungi Segel Lokal",
+		"summary": "Lereng lumut lumen Nimas dan Teluk Desa Pesisir pulih cepat, sementara kiriman botol kaca serta kayu dari timur tertahan.",
+		"tag": "BM3 · Opsi A",
+		"tone": &"sage",
+		"is_main": true,
+	},
+	{
+		"flag": "bm3_manifes_timur_terbuka",
+		"quest_title": "Akar yang Terlalu Cepat Dipetik",
+		"choice_label": "Petik Bergilir & Manifes Timur",
+		"summary": "Kayu perahu dan catatan sepuluh tahun Benua Timur dari Duta Soraya tiba di Akademi, meski lereng rempah pulih lebih lambat.",
+		"tag": "BM3 · Opsi B",
+		"tone": &"gold",
+		"is_main": true,
+	},
+	{
+		"flag": "bm_nota_widya_diam",
+		"quest_title": "Nota di Balik Cap Kuningan",
+		"choice_label": "Kembalikan Diam-Diam ke Widya",
+		"summary": "Gaji penjaga gerbang dan subsidi gandum Pasar Raya cair tenang, tetapi satu kiriman besar kristal lolos tanpa bongkar.",
+		"tag": "Kota · Opsi A",
+		"tone": &"gold",
+		"is_main": false,
+	},
+	{
+		"flag": "bm_nota_bratasena_buka",
+		"quest_title": "Nota di Balik Cap Kuningan",
+		"choice_label": "Bongkar Klausul Bersama Bratasena",
+		"summary": "Peti kristal gelap disita di Gerbang Kota, namun Serikat membekukan pinjaman darurat sehingga harga gandum kota sempat naik.",
+		"tag": "Kota · Opsi B",
+		"tone": &"coral",
+		"is_main": false,
+	},
+	{
+		"flag": "bm_buku_publikasi_terbuka",
+		"quest_title": "Buku Data Tandingan",
+		"choice_label": "Publikasi Terbuka Kinanti & Cakra",
+		"summary": "Data paku segel dan catatan Benua Timur dibuka luas bagi warga dan Akademi, disertai gejolak kepanikan pasar sementara.",
+		"tag": "Akademi · Opsi A",
+		"tone": &"lavender",
+		"is_main": false,
+	},
+	{
+		"flag": "bm_buku_protokol_terkendali",
+		"quest_title": "Buku Data Tandingan",
+		"choice_label": "Protokol Terkendali Seno & Nirmala",
+		"summary": "Pasar tetap tertib dan riset gabungan Akademi serta Duta Soraya berjalan senyap, meski warga Kota Bawah belum diberi kabar.",
+		"tag": "Akademi · Opsi B",
+		"tone": &"sage",
+		"is_main": false,
+	},
+	{
+		"flag": "bm_sendaru_reformasi_cakra",
+		"quest_title": "Beban Gerbang Sendaru",
+		"choice_label": "Reformasi Wajib Militer Cakra",
+		"summary": "Surat tarik paksa desa dicabut dan anggaran garnisun dibuka transparan, sementara barak perbatasan menipis selama masa peralihan.",
+		"tag": "Istana · Opsi A",
+		"tone": &"sage",
+		"is_main": false,
+	},
+	{
+		"flag": "bm_sendaru_pasokan_gandewa",
+		"quest_title": "Beban Gerbang Sendaru",
+		"choice_label": "Pasokan Cepat Panglima Gandewa",
+		"summary": "Benteng Sendaru dan barisan Garda Surya terisi penuh baja serta ransum, namun beban cukai dan pasokan desa tetap berat.",
+		"tag": "Istana · Opsi B",
+		"tone": &"coral",
+		"is_main": false,
+	},
+	{
+		"flag": "bm_balai_mandiri_koperasi",
+		"quest_title": "Sumpah Balai Tapak Senja",
+		"choice_label": "Koperasi Mandiri Balai",
+		"summary": "Pemburu menjual kulit buruan langsung ke desa dan kafilah, tetapi dana perawatan senjata menipis dan paku langka di Gerbang Kota.",
+		"tag": "Balai · Opsi A",
+		"tone": &"sage",
+		"is_main": false,
+	},
+	{
+		"flag": "bm_balai_piagam_garnisun",
+		"quest_title": "Sumpah Balai Tapak Senja",
+		"choice_label": "Piagam Garnisun",
+		"summary": "Baja dan paku Garnisun mengalir ke Balai dan gaji pemburu lancar, tetapi buruan desa lebih jarang karena pos perbatasan didahulukan.",
+		"tag": "Balai · Opsi B",
+		"tone": &"gold",
+		"is_main": false,
+	},
+	{
+		"flag": "bm_kuil_rawat_warga",
+		"quest_title": "Lentera Kuil di Atas Retakan",
+		"choice_label": "Perawatan Terbuka Warga",
+		"summary": "Panduan perawatan lentera dan segel dibagi ke perajin lima desa bersama Pendeta Elian dan Pertapa Sura; desa kian mandiri, tetapi serpihan luar lebih sulit diawasi dari pengumpul liar.",
+		"tag": "Kuil · Opsi A",
+		"tone": &"sage",
+		"is_main": false,
+	},
+	{
+		"flag": "bm_kuil_jaga_katedral",
+		"quest_title": "Lentera Kuil di Atas Retakan",
+		"choice_label": "Penjagaan Terpusat Katedral",
+		"summary": "Stok serpihan dan pemeliharaan lentera dipusatkan di Katedral Lumina dan Akademi bersama Uskup Vaelen dan Rektor Seno; lentera kota stabil, namun desa luar bergantung pada kuota kiriman.",
+		"tag": "Katedral · Opsi B",
+		"tone": &"gold",
+		"is_main": false,
+	},
+]
+
+const PILLAR_BOND_META: Array[Dictionary] = [
+	{"id": &"npc_prapti", "name": "Bu Prapti", "role": "Kepala Lumbung Barat", "home": "Desa Pertanian"},
+	{"id": &"npc_galih", "name": "Galih", "role": "Perantara Pemuda Desa", "home": "Desa Lumina"},
+	{"id": &"npc_nimas", "name": "Nimas", "role": "Perawat Kebun Lumut", "home": "Desa Rempah"},
+	{"id": &"npc_mahesa", "name": "Juragan Mahesa", "role": "Kepala Kandang & Kafilah", "home": "Desa Ternak"},
+	{"id": &"npc_pandu", "name": "Nahkoda Pandu", "role": "Kepala Dermaga Teluk", "home": "Desa Pesisir"},
+	{"id": &"npc_dewan_widya", "name": "Wakil Dewan Widya", "role": "Wakil Ketua Dewan Kota", "home": "Distrik Permukiman"},
+	{"id": &"npc_prawira", "name": "Saudagar Prawira", "role": "Kepala Cabang Serikat Dagang", "home": "Pasar Raya"},
+	{"id": &"npc_seno", "name": "Rektor Seno", "role": "Kepala Akademi Cahaya", "home": "Distrik Akademi"},
+	{"id": &"npc_jati", "name": "Kang Jati", "role": "Tabib Lorong & Ketua Paguyuban", "home": "Kota Bawah"},
+	{"id": &"npc_kinanti", "name": "Kinanti", "role": "Asisten Peneliti Arsip", "home": "Distrik Akademi"},
+	{"id": &"npc_bratasena", "name": "Kapten Bratasena", "role": "Komandan Gerbang Kota", "home": "Gerbang Seribu Lentera"},
+	{"id": &"npc_wali_nirmala", "name": "Ratu Wali Nirmala", "role": "Wali Takhta Kerajaan", "home": "Ibu Kota"},
+	{"id": &"npc_panglima_gandewa", "name": "Panglima Agung Gandewa", "role": "Panglima Angkatan Bersenjata", "home": "Ibu Kota"},
+	{"id": &"npc_bendahara_dananjaya", "name": "Bendahara Utama Dananjaya", "role": "Penasihat Kas Istana", "home": "Ibu Kota"},
+	{"id": &"npc_pangeran_cakra", "name": "Pangeran Cakra", "role": "Pewaris Muda Lapangan", "home": "Ibu Kota"},
+	{"id": &"npc_duta_soraya", "name": "Duta Soraya", "role": "Utusan Dagang Benua Timur", "home": "Ibu Kota"},
+	{"id": &"npc_ksatria_wira", "name": "Ksatria Wira", "role": "Pengawal Utama Garda Surya", "home": "Ibu Kota"},
+	{"id": &"npc_ketua_baskara", "name": "Ketua Baskara", "role": "Ketua Balai Pemburu Tapak Senja", "home": "Gerbang Seribu Lentera"},
+	{"id": &"npc_pemburu_dirga", "name": "Pemburu Dirga", "role": "Pemburu Senior Balai", "home": "Gerbang Seribu Lentera"},
+	{"id": &"npc_juru_tantri", "name": "Juru Kontrak Tantri", "role": "Juru Kontrak Balai Pemburu", "home": "Gerbang Seribu Lentera"},
+	{"id": &"npc_perakit_lingga", "name": "Perakit Lingga", "role": "Perakit Senjata Balai Pemburu", "home": "Gerbang Seribu Lentera"},
+	{"id": &"npc_uskup_vaelen", "name": "Uskup Vaelen", "role": "Uskup Katedral Lumina", "home": "Distrik Permukiman"},
+]
+
+
+static func active_hexa_decisions(gs: GameStateStore) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if gs == null:
+		return out
+	for item: Dictionary in HEXA_BRANCH_DECISIONS:
+		var flag_key: String = str(item.get("flag", ""))
+		if not flag_key.is_empty() and bool(gs.flags.get(flag_key, false)):
+			out.append(item)
+	return out
+
+
+static func active_pillar_stances(gs: GameStateStore) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if gs == null:
+		return out
+	var seen_keys: Dictionary = {}
+	for meta: Dictionary in PILLAR_BOND_META:
+		var nid: StringName = meta["id"] as StringName
+		var fkey: String = "qw_bond_%s" % String(nid)
+		if not gs.flags.has(fkey):
+			continue
+		var val: int = clampi(int(gs.flags.get(fkey, 0)), -100, 100)
+		if val == 0:
+			continue
+		seen_keys[fkey] = true
+		out.append({
+			"id": nid,
+			"name": str(meta["name"]),
+			"role": str(meta["role"]),
+			"home": str(meta["home"]),
+			"value": val,
+		})
+	var extra_keys: Array[String] = []
+	for raw_k: Variant in gs.flags.keys():
+		var ks: String = str(raw_k)
+		if ks.begins_with("qw_bond_") and not seen_keys.has(ks):
+			extra_keys.append(ks)
+	extra_keys.sort()
+	for ek: String in extra_keys:
+		var eval: int = clampi(int(gs.flags.get(ek, 0)), -100, 100)
+		if eval == 0:
+			continue
+		var raw_id: String = ek.substr("qw_bond_".length())
+		out.append({
+			"id": StringName(raw_id),
+			"name": raw_id.replace("npc_", "").replace("_", " ").capitalize(),
+			"role": "Tokoh Benua Lumina",
+			"home": "Benua Lumina",
+			"value": eval,
+		})
+	return out
+
+
+## Menampilkan jejak keputusan cabang 16/16 Hepta-Quest pada tab Misi (0 node ekstra saat baseline 0-flag).
+func _append_hexa_branch_decisions_section(gs: GameStateStore) -> void:
+	var rows: Array[Dictionary] = active_hexa_decisions(gs)
+	if rows.is_empty():
+		return
+	_add_section_header("Jejak Keputusan Benua (%d)" % rows.size())
+	for row: Dictionary in rows:
+		var is_main: bool = bool(row.get("is_main", false))
+		var title_s: String = "%s: %s" % [str(row.get("quest_title", "")), str(row.get("choice_label", ""))]
+		var desc_s: String = str(row.get("summary", ""))
+		_add_card_row(title_s, desc_s, {
+			"highlight": is_main,
+			"icon": BOOK_ICON_TEX if is_main else SCROLL_ICON_TEX,
+			"icon_box_size": Vector2(22, 22),
+			"icon_size": 16,
+			"title_color": COL_GOLD_INK if is_main else COL_INK,
+			"meta_right": "Utama" if is_main else "Cabang",
+			"meta_color": Color(0.345, 0.302, 0.431, 1.0),
+			"tag_text": str(row.get("tag", "Pilihan")),
+			"tag_tone": row.get("tone", &"gold") as StringName,
+		})
+
+
+## Menampilkan seksi ringkas "Sikap Tokoh Pilar" di tab Ikatan saat ada nilai non-nol di gs.flags["qw_bond_*"].
+## Aman di layar 480x270 (di dalam ScrollContainer) dan 0 node ekstra saat baseline 0-flag/0-bond.
+func _build_pillar_stance_section(gs: GameStateStore) -> void:
+	var rows: Array[Dictionary] = active_pillar_stances(gs)
+	if rows.is_empty():
+		return
+	_add_section_header("Sikap Tokoh Pilar (%d)" % rows.size())
+	for row: Dictionary in rows:
+		var val: int = int(row.get("value", 0))
+		var is_pos: bool = val > 0
+		var stance_lbl: String = "Terbuka"
+		var stance_tone: StringName = &"gold"
+		if val >= 15:
+			stance_lbl = "Mendukung"
+			stance_tone = &"sage"
+		elif val <= -15:
+			stance_lbl = "Tegang"
+			stance_tone = &"coral"
+		elif val < 0:
+			stance_lbl = "Waspada"
+			stance_tone = &"coral"
+		var meta_txt: String = "%+d" % val
+		var desc_txt: String = "%s · %s" % [str(row.get("role", "")), str(row.get("home", ""))]
+		var ratio: float = clampf(float(val + 100) / 200.0, 0.0, 1.0)
+		var pillar_portrait: Texture2D = npc_portrait(str(row.get("id", "")))
+		if pillar_portrait == null:
+			pillar_portrait = npc_portrait(str(row.get("name", "")))
+		_add_card_row(str(row.get("name", "")), desc_txt, {
+			"highlight": val >= 15,
+			"icon": pillar_portrait if pillar_portrait != null else (BOOK_ICON_TEX if is_pos else SCROLL_ICON_TEX),
+			"icon_box_size": Vector2(28, 28) if pillar_portrait != null else Vector2(22, 22),
+			"icon_size": 22 if pillar_portrait != null else 16,
+			"title_color": COL_GAIN if is_pos else COL_LOSS,
+			"meta_right": meta_txt,
+			"meta_color": COL_GAIN if is_pos else COL_LOSS,
+			"progress": ratio,
+			"progress_color": "green" if val >= 15 else ("gold" if is_pos else "rose"),
+			"progress_label": "Kepercayaan %+d" % val,
+			"tag_text": stance_lbl,
+			"tag_tone": stance_tone,
 		})

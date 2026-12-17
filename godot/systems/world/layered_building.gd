@@ -14,6 +14,16 @@ extends Node2D
 @export var has_dirt_apron: bool = true
 @export var is_flipped_h: bool = false
 @export var enable_window_glow: bool = true
+@export var enable_ground_polish: bool = true
+@export var enable_night_lights: bool = true
+@export var porch_is_covered: bool = true
+@export var shelter_level: int = 0
+@export var extra_shelter_rects: Array[Rect2] = []
+
+## Doll V2 memakai z_index 1..6 per bagian tubuh; atap harus di atasnya agar
+## NPC yang lewat di belakang bangunan tidak tampak berdiri di atas atap.
+const ROOF_MIN_Z: int = 7
+static var _roof_opaque_top_cache: Dictionary = {}
 
 var _roof_sprite: Sprite2D = null
 var _body_sprite: Sprite2D = null
@@ -21,6 +31,7 @@ var _roof_fade_area: Area2D = null
 var _roof_faded: bool = false
 var _roof_tween: Tween = null
 var _light_tween: Tween = null
+var _force_tweens_in_headless: bool = false
 
 var _window_glow: Sprite2D = null
 var _curtain_overlay: Sprite2D = null
@@ -48,20 +59,26 @@ class _GroundShadowsNode extends Node2D:
 
 
 func _ready() -> void:
+	add_to_group(RainShelterDetector.GROUP_LAYERED_BUILDING)
 	_roof_sprite = get_node_or_null(^"Roof") as Sprite2D
 	_body_sprite = get_node_or_null(^"Body/Sprite2D") as Sprite2D
+	if _roof_sprite != null and _roof_sprite.z_index < ROOF_MIN_Z:
+		_roof_sprite.z_index = ROOF_MIN_Z
 	_roof_fade_area = get_node_or_null(^"RoofFadeArea") as Area2D
 	if _roof_fade_area != null:
+		_ensure_roof_fade_walk_behind()
 		if not _roof_fade_area.body_entered.is_connected(_on_roof_area_entered):
 			_roof_fade_area.body_entered.connect(_on_roof_area_entered)
 		if not _roof_fade_area.body_exited.is_connected(_on_roof_area_exited):
 			_roof_fade_area.body_exited.connect(_on_roof_area_exited)
 	_setup_shadows()
-	if polish_bounds.size.x > 0.0 and polish_bounds.size.y > 0.0:
-		LayeredHousePolish.attach(self)
-	else:
-		BuildingGroundPolish.attach_to_layered_building(self)
-	_setup_night_lights()
+	if enable_ground_polish:
+		if polish_bounds.size.x > 0.0 and polish_bounds.size.y > 0.0:
+			LayeredHousePolish.attach(self)
+		else:
+			BuildingGroundPolish.attach_to_layered_building(self)
+	if enable_night_lights:
+		_setup_night_lights()
 	if _has_night_fx() and EventsBus.ref != null:
 		if not EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
 			EventsBus.ref.time_of_day_changed.connect(_on_time_changed)
@@ -72,6 +89,11 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _roof_fade_area != null and is_instance_valid(_roof_fade_area):
+		if _roof_fade_area.body_entered.is_connected(_on_roof_area_entered):
+			_roof_fade_area.body_entered.disconnect(_on_roof_area_entered)
+		if _roof_fade_area.body_exited.is_connected(_on_roof_area_exited):
+			_roof_fade_area.body_exited.disconnect(_on_roof_area_exited)
 	if EventsBus.ref != null:
 		if EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
 			EventsBus.ref.time_of_day_changed.disconnect(_on_time_changed)
@@ -87,6 +109,32 @@ func _exit_tree() -> void:
 
 func is_roof_faded() -> bool:
 	return _roof_faded
+
+
+## Mengembalikan zona lantai beranda/tritisan/kanopi yang benar-benar beratap di atas level berjalan Arka.
+## RoofFadeArea (halaman belakang yang cuma tertutup sprite atap di layar) TIDAK pernah dianggap shelter.
+func get_rain_shelter_rects(player_level: int = 0) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if player_level != shelter_level:
+		return out
+	if porch_is_covered and polish_bounds.size.x > 0.0 and polish_bounds.size.y > 0.0:
+		var low_name: String = String(name).to_lower()
+		var uncovered_kind: bool = (
+			low_name.contains("well")
+			or low_name.contains("cave")
+			or low_name.contains("mine")
+			or low_name.contains("arena")
+			or low_name.contains("tower")
+			or low_name.contains("fountain")
+		)
+		if not uncovered_kind:
+			var porch_spr: Sprite2D = get_node_or_null(^"PorchFloor") as Sprite2D
+			var base_off: Vector2 = porch_spr.offset if porch_spr != null else Vector2.ZERO
+			out.append(Rect2(base_off + polish_bounds.position + Vector2(-4.0, -4.0), polish_bounds.size + Vector2(8.0, 8.0)))
+	for r: Rect2 in extra_shelter_rects:
+		if r.size.x > 0.0 and r.size.y > 0.0:
+			out.append(r)
+	return out
 
 
 func get_roof_sprite() -> Sprite2D:
@@ -120,6 +168,74 @@ func _on_roof_area_exited(body: Node) -> void:
 		_set_roof_faded(false)
 
 
+static func _get_roof_opaque_top_px(tex: Texture2D) -> int:
+	if tex == null:
+		return -1
+	var key: String = tex.resource_path
+	if not key.is_empty() and _roof_opaque_top_cache.has(key):
+		return int(_roof_opaque_top_cache[key])
+	var img: Image = tex.get_image()
+	if img == null:
+		return -1
+	if img.is_compressed():
+		img.decompress()
+	var used: Rect2i = img.get_used_rect()
+	var top_px: int = used.position.y if used.size.y > 0 else -1
+	if not key.is_empty():
+		_roof_opaque_top_cache[key] = top_px
+	return top_px
+
+
+## Menjamin zona walk-behind di balik dinding utara Body tertutup RoofFadeArea tanpa celah mati
+## (tidak pernah meluas ke sisi depan bangunan karena batas bawah berhenti di tepi utara kolisi).
+func _ensure_roof_fade_walk_behind() -> void:
+	if _roof_fade_area == null or _roof_sprite == null or _roof_sprite.texture == null:
+		return
+	var body_node: Node2D = get_node_or_null(^"Body") as Node2D
+	if body_node == null:
+		return
+	var col_top_local: float = 1e9
+	for bch: Node in body_node.get_children():
+		if bch is CollisionShape2D:
+			var bcs: CollisionShape2D = bch as CollisionShape2D
+			if bcs.disabled or bcs.shape == null:
+				continue
+			var br: Rect2 = bcs.shape.get_rect()
+			var y_top: float = body_node.position.y + bcs.position.y + br.position.y
+			if y_top < col_top_local:
+				col_top_local = y_top
+	if col_top_local > 1e8:
+		return
+	var top_px: int = _get_roof_opaque_top_px(_roof_sprite.texture)
+	if top_px < 0:
+		return
+	var tex_h: float = _roof_sprite.texture.get_size().y
+	var spr_tl_y: float = _roof_sprite.position.y + _roof_sprite.offset.y - (tex_h * 0.5 if _roof_sprite.centered else 0.0)
+	var roof_top_local: float = spr_tl_y + float(top_px) * absf(_roof_sprite.scale.y)
+	var overhang_h: float = col_top_local - roof_top_local
+	if overhang_h < 16.0:
+		return
+	var fade_cs: CollisionShape2D = null
+	for fch: Node in _roof_fade_area.get_children():
+		if fch is CollisionShape2D and not (fch as CollisionShape2D).disabled and (fch as CollisionShape2D).shape is RectangleShape2D:
+			fade_cs = fch as CollisionShape2D
+			break
+	if fade_cs == null:
+		return
+	var frect: RectangleShape2D = fade_cs.shape as RectangleShape2D
+	var cur_top: float = _roof_fade_area.position.y + fade_cs.position.y - frect.size.y * 0.5
+	var cur_bot: float = _roof_fade_area.position.y + fade_cs.position.y + frect.size.y * 0.5
+	var target_bot: float = maxf(cur_bot, col_top_local + 2.0)
+	var mid_overhang_y: float = maxf(roof_top_local + 10.0, col_top_local - overhang_h * 0.5)
+	var target_top: float = minf(cur_top, mid_overhang_y - 4.0) if cur_top > mid_overhang_y else cur_top
+	if target_bot <= cur_bot + 0.5 and target_top >= cur_top - 0.5:
+		return
+	var dup: RectangleShape2D = frect.duplicate() as RectangleShape2D
+	dup.size.y = target_bot - target_top
+	fade_cs.shape = dup
+	fade_cs.position.y = (target_top + target_bot) * 0.5 - _roof_fade_area.position.y
+
+
 func _set_roof_faded(active: bool) -> void:
 	_roof_faded = active
 	var rspr: Sprite2D = get_roof_sprite()
@@ -128,10 +244,11 @@ func _set_roof_faded(active: bool) -> void:
 	var target_a: float = clampf(roof_fade_alpha, 0.1, 1.0) if active else 1.0
 	if _roof_tween != null and _roof_tween.is_valid():
 		_roof_tween.kill()
-	if not is_inside_tree() or DisplayServer.get_name() == "headless":
+	if not is_inside_tree() or (DisplayServer.get_name() == "headless" and not _force_tweens_in_headless):
 		rspr.modulate.a = target_a
 		return
 	_roof_tween = create_tween()
+	_roof_tween.set_ignore_time_scale(true)
 	_roof_tween.tween_property(rspr, "modulate:a", target_a, 0.18)
 
 
@@ -223,14 +340,16 @@ func _apply_night_immediate(hour: float) -> void:
 func _on_time_changed(hour: float) -> void:
 	if not _has_night_fx() or not is_inside_tree():
 		return
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" and not _force_tweens_in_headless:
 		_apply_night_immediate(hour)
 		return
 	var k: float = _compute_light_factor(hour)
 	var is_on: bool = k > 0.02
 	if _light_tween != null and _light_tween.is_valid():
 		_light_tween.kill()
-	_light_tween = create_tween().set_parallel(true)
+	_light_tween = create_tween()
+	_light_tween.set_ignore_time_scale(true)
+	_light_tween.set_parallel(true)
 	if _window_glow != null:
 		_window_glow.visible = is_on or _window_glow.modulate.a > 0.01
 		_light_tween.tween_property(_window_glow, "modulate:a", k * 0.92, 1.15)

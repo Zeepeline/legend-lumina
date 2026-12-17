@@ -1,23 +1,91 @@
 ~ start
-Bu Rina: Masuk, masuk! Sepatunya dilap dulu, ya. Lantainya baru kupel.
-- Masih ada kamar?
-	Bu Rina: Selamat datang di Penginapan Daun Emas! Ranjang di dalam selalu hangat sampai pagi.
+if GameState.story_stage >= 18
+	Bu Rina: Aduh, akhirnya kamu pulang juga dari Kota Lumina, {{GameState.player_name}}! Duduk dulu dekat tungku. Cerita soal Arsip Akademi dan jaringan kristal itu bikin seluruh tamu kedai heboh, tapi yang penting kamu pulang utuh.
+elif GameState.story_stage >= 17
+	Bu Rina: Bram baru saja cerita kalau kamu sudah tahu asal lencana kuningan itu dan akan berangkat ke Kota Lumina, Nak. Duduk dulu, habiskan sup hangat ini supaya langkahmu kuat di Jalan Raya Lama.
+elif GameState.story_stage >= 8 and GameState.story_stage <= 11
+	Bu Rina: Masuk saja, {{GameState.player_name}}. Tidak usah canggung. Tungku di belakang sengaja tidak kumatikan sejak malam badai, supaya warga yang ikut berjaga bisa menghangatkan tangan.
+elif GameState.story_stage >= 12
+	Bu Rina: Masuk, masuk! Lap dulu lumpur sepatumu di keset pintu, lantai kayu kedai baru kupel. Sup kaldu di tungku pas sekali baru mendidih.
+else
+	Bu Rina: Masuk, masuk! Sepatunya dilap dulu di depan pintu, ya. Lantai kayu Kedai Daun Emas ini baru saja kupel.
+- Masih ada kamar kosong?
+	Bu Rina: Di Penginapan Daun Emas selalu ada ranjang bersih dan selimut tebal sampai pagi.
+	if GameState.story_stage >= 17
+		Bu Rina: Sejauh apa pun kamu berkelana sampai ke Kota Lumina atau Ibu Kota, ranjang di Kedai Daun Emas ini selalu punya bantal bersih buatmu pulang. Jangan pernah merasa harus menanggung semua urusan besar tanpa istirahat.
+	elif GameState.story_stage >= 12
+		Bu Rina: Kalau mau ganti tenaga habis dari Padang Angin atau Hutan Lumina, rebah saja di sini. Kayu bakar dari tepi hutan membuat kamar tetap hangat sepanjang malam.
+	else
+		Bu Rina: Ingat hari pertamamu makan sup di meja pojok sana? Dari pucat begitu sekarang bahumu sudah jauh lebih tegap.
 	=> more
-- Kenapa harus istirahat?
-	Bu Rina: Tidur yang nyenyak itu obat paling murah. Percaya deh sama Bu Rina.
+- Ada kabar dari para tamu kedai?
+	if GameState.story_stage >= 18
+		Bu Rina: Para kusir yang singgah malam ini membawa tiga kabar yang sama: pajak gandum bikin harga roti melambung, peti kristal gelap di jalur timur bikin jalanan rawan, dan lentera di luar desa makin cepat redup.
+		Bu Rina: Aku memang cuma penjaga kedai kecil, Nak, tapi selama tungku Daun Emas masih menyala, rumah ini selalu terbuka untukmu dan warga yang butuh tempat berteduh.
+	elif GameState.story_stage >= 17
+		Bu Rina: Tamu dari utara bilang Kota Lumina sedang tegang antara Balai Dewan dan Serikat Dagang. Harga tepung dan garam di pasar desa saja ikut goyang pekan ini.
+		Bu Rina: Kalau kamu singgah di kedai Bu Laras di kota nanti, titip salam dariku, ya. Dan jangan lupa makan teratur di sana.
+	elif GameState.story_stage >= 8 and GameState.story_stage <= 11
+		Bu Rina: Suasana kedai masih sunyi sejak kepergian Mila. Warga lebih banyak bicara pelan sambil menunggu kabar warga yang dibawa bandit ke hutan.
+		Bu Rina: Penjaga Desa mampir tiap pergantian jaga buat ambil teh jahe. Kalau kamu butuh tempat menenangkan napas, meja ini selalu ada buatmu.
+	elif GameState.story_stage >= 12
+		Bu Rina: Sore-sore Galih makin sering duduk di meja sudut sambil menyalin angka di buku kulit tembaganya. Katanya ongkos kirim garam dan gandum dari kota naik lagi.
+		Bu Rina: Beberapa kusir yang singgah juga bilang jalur timur dekat Desa Ternak dan Rawa Senja makin susah ditebak. Dunia di luar desa kita sedang resah, Nak.
+	else
+		Bu Rina: Tidur yang nyenyak dan semangkuk sup hangat itu obat paling murah. Kalau badan sudah pegal, jangan sok kuat begadang. Percaya saja sama Bu Rina.
 	=> more
+- Apa yang dibicarakan para kusir dan tamu soal keputusan di luar desa, Bu? [if GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
 - Terima kasih, Bu.
-	Bu Rina: Sama-sama. Jangan begadang, ya!
+	Bu Rina: Sama-sama. Jangan lupa makan teratur, ya!
 	=> END
 
 ~ more
-Bu Rina: Ada lagi, Nak?
-- Masih ada kamar?
-	Bu Rina: Selamat datang di Penginapan Daun Emas! Ranjang di dalam selalu hangat sampai pagi.
+Bu Rina: Ada lagi yang kamu perlukan, Nak?
+- Apa yang dibicarakan para kusir dan tamu soal keputusan di luar desa, Bu? [if GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Masih ada kamar kosong?
+	Bu Rina: Di Penginapan Daun Emas selalu ada ranjang bersih dan selimut tebal sampai pagi.
+	if GameState.story_stage >= 17
+		Bu Rina: Sejauh apa pun kamu berkelana sampai ke Kota Lumina atau Ibu Kota, ranjang di Kedai Daun Emas ini selalu punya bantal bersih buatmu pulang. Jangan pernah merasa harus menanggung semua urusan besar tanpa istirahat.
+	elif GameState.story_stage >= 12
+		Bu Rina: Kalau mau ganti tenaga habis dari Padang Angin atau Hutan Lumina, rebah saja di sini. Kayu bakar dari tepi hutan membuat kamar tetap hangat sepanjang malam.
+	else
+		Bu Rina: Ingat hari pertamamu makan sup di meja pojok sana? Dari pucat begitu sekarang bahumu sudah jauh lebih tegap.
 	=> more
-- Kenapa harus istirahat?
-	Bu Rina: Tidur yang nyenyak itu obat paling murah. Percaya deh sama Bu Rina.
+- Ada kabar dari para tamu kedai?
+	if GameState.story_stage >= 18
+		Bu Rina: Para kusir yang singgah malam ini membawa tiga kabar yang sama: pajak gandum bikin harga roti melambung, peti kristal gelap di jalur timur bikin jalanan rawan, dan lentera di luar desa makin cepat redup.
+		Bu Rina: Aku memang cuma penjaga kedai kecil, Nak, tapi selama tungku Daun Emas masih menyala, rumah ini selalu terbuka untukmu dan warga yang butuh tempat berteduh.
+	elif GameState.story_stage >= 17
+		Bu Rina: Tamu dari utara bilang Kota Lumina sedang tegang antara Balai Dewan dan Serikat Dagang. Harga tepung dan garam di pasar desa saja ikut goyang pekan ini.
+		Bu Rina: Kalau kamu singgah di kedai Bu Laras di kota nanti, titip salam dariku, ya. Dan jangan lupa makan teratur di sana.
+	elif GameState.story_stage >= 8 and GameState.story_stage <= 11
+		Bu Rina: Suasana kedai masih sunyi sejak kepergian Mila. Warga lebih banyak bicara pelan sambil menunggu kabar warga yang dibawa bandit ke hutan.
+		Bu Rina: Penjaga Desa mampir tiap pergantian jaga buat ambil teh jahe. Kalau kamu butuh tempat menenangkan napas, meja ini selalu ada buatmu.
+	elif GameState.story_stage >= 12
+		Bu Rina: Sore-sore Galih makin sering duduk di meja sudut sambil menyalin angka di buku kulit tembaganya. Katanya ongkos kirim garam dan gandum dari kota naik lagi.
+		Bu Rina: Beberapa kusir yang singgah juga bilang jalur timur dekat Desa Ternak dan Rawa Senja makin susah ditebak. Dunia di luar desa kita sedang resah, Nak.
+	else
+		Bu Rina: Tidur yang nyenyak dan semangkuk sup hangat itu obat paling murah. Kalau badan sudah pegal, jangan sok kuat begadang. Percaya saja sama Bu Rina.
 	=> more
 - Terima kasih, Bu.
-	Bu Rina: Sama-sama. Jangan begadang, ya!
+	Bu Rina: Sama-sama. Jangan lupa makan teratur, ya!
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Bu Rina: Harga tepung buat roti sup kedai akhirnya berhenti melonjak sejak kuota kompromi Dewan dan Serikat diumumkan, jadi tamu pelancong tidak lagi kaget melihat harga makan malam. Tapi dua kusir dari Desa Pertanian semalam masih menghela napas panjang; katanya potongan di lumbung tetap bikin pundak petani berat.
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Bu Rina: Kusir dari arah timur mengeluh harus mengantre lebih lama karena jalan tikus berbatu sudah disegel Kapten Bratasena. Galih juga akhir-akhir ini lebih pendiam di meja sudut sambil menghitung cicilan dendanya, tapi syukurlah warga desa ikut mengulurkan tangan dan suasana malam di jalan luar terasa lebih aman.
+if GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Bu Rina: Pelancong yang baru turun dari Kota Lumina bercerita bahwa Akademi akhirnya mendapatkan catatan mercusuar Benua Timur karena dua peti di dermaga tetap dilepas berlayar. Di meja sebelah, pengirim rempah justru geleng-geleng kepala memikirkan lereng kebun Nimas yang pulihnya bakal jauh lebih lambat.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Bu Rina: Malam waktu kabar pembatalan wajib militer paksa dari Pangeran Cakra mampir ke kedai ini, dua peladang muda sampai memesan semangkuk sup ekstra saking leganya tidak jadi ditarik ke barak. Memang ada tamu prajurit yang khawatir penjagaan perbatasan tenggara agak renggang sementara, tapi rumah yang utuh selalu jadi pegangan warga kecil.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Bu Rina: Rombongan gerobak Panglima Gandewa yang membawa baja dan ransum ke Benteng Sendaru sempat bikin halaman luar penuh debu kemarin siang. Jalan raya memang jadi lebih jarang diganggu bandit karena patrolinya rapat, cuma harga daging dan gandum di dapur kedai ikut melambung gara-gara jatah desa ditarik ke Benteng Sendaru di tenggara.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Bu Rina: Dua pemburu Balai Tapak Senja mampir semalam dengan zirah penuh tambalan karena kas koperasi desa sedang hemat; kutambahkan semangkuk sup kaldu hangat gratis untuk mereka. Para kusir di kedai sini kompak mendukung koperasi Balai karena tiap kali jalan desa terganggu, mereka langsung turun tanpa menunggu izin kota.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Bu Rina: Tamu dari Jalan Raya Lama cerita bahwa pemburu Balai Tapak Senja sekarang berbaja baru dan berkantor rapi di bawah Piagam Garnisun. Aku ikut lega anak-anak muda itu akhirnya mendapat penghidupan tetap, meski kusir desa kecil di meja sudut mengeluh jadwal pengawalan mereka jadi lebih lama menunggu.
+=> more

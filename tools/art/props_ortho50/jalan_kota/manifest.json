@@ -1,0 +1,210 @@
+{
+  "perspektif": {
+    "kamera": "Ortografis elevasi50° dari horizontal, gerobak/kotak yaw0°",
+    "gerobak": "Dua roda pada sisi gerobak; bidang vertikal x-z roda ry/rx=cos50°. Atap bidang denah menjorok maju, palang/tepi depan tetap horizontal.",
+    "pagar": "TiangH/V13px dari pusat tutup sampai dasar; post cap radius2 dan ry/rx=sin50°. PanelV berjalan mengikuti kedalaman layar.",
+    "raster": "Grid sumber1px, alpha0/255, tanpa antialias"
+  },
+  "aset": [
+    {
+      "nama": "gpt_city_banner",
+      "kanvas": [
+        28,
+        62
+      ],
+      "warna_lama": 712,
+      "warna_baru": 14,
+      "palet": [
+        "#354f6b",
+        "#3f5053",
+        "#526f91",
+        "#5d6059",
+        "#64543e",
+        "#687e80",
+        "#7896b0",
+        "#8b9183",
+        "#9c8050",
+        "#b1c5cb",
+        "#bcc0aa",
+        "#c0ab72",
+        "#e0ddc4",
+        "#e3d39d"
+      ],
+      "sumber": "tools/art/props_ortho50/jalan_kota/gpt_city_banner.aseprite",
+      "produksi": "godot/assets/art/props/gpt_city_banner.png",
+      "peta": [
+        "kakademi",
+        "kgate",
+        "kpermukiman",
+        "kbawah"
+      ],
+      "sha256_lama": "b2311da779a5809593bb6005634ccddbd12abcaa990f18bd753567b4100c5005",
+      "sha256_baru": "cb4d5a025e4fcab6dec87147d02700899a141d36d6f4253dbafe5e2d2b488a5b"
+    },
+    {
+      "nama": "gpt_city_banner_sm",
+      "kanvas": [
+        22,
+        48
+      ],
+      "warna_lama": 437,
+      "warna_baru": 14,
+      "palet": [
+        "#354f6b",
+        "#3f5053",
+        "#526f91",
+        "#5d6059",
+        "#64543e",
+        "#687e80",
+        "#7896b0",
+        "#8b9183",
+        "#9c8050",
+        "#b1c5cb",
+        "#bcc0aa",
+        "#c0ab72",
+        "#e0ddc4",
+        "#e3d39d"
+      ],
+      "sumber": "tools/art/props_ortho50/jalan_kota/gpt_city_banner_sm.aseprite",
+      "produksi": "godot/assets/art/props/gpt_city_banner_sm.png",
+      "peta": [
+        "kpasar",
+        "kgate"
+      ],
+      "sha256_lama": "72ab8ad015af4b2b2f88214a8845d2143b7d5d2bc3f27b03ede0bfbdf7d2fcc5",
+      "sha256_baru": "7beb76fa26b0cda21924c0ae92c03a5c0d489a444aaad8220def7de5d3f2670a"
+    },
+    {
+      "nama": "gpt_city_cart",
+      "kanvas": [
+        38,
+        50
+      ],
+      "warna_lama": 1490,
+      "warna_baru": 10,
+      "palet": [
+        "#354f6b",
+        "#3f5053",
+        "#443932",
+        "#526f91",
+        "#685246",
+        "#7896b0",
+        "#9d7953",
+        "#b1c5cb",
+        "#bd9d70",
+        "#ddc795"
+      ],
+      "sumber": "tools/art/props_ortho50/jalan_kota/gpt_city_cart.aseprite",
+      "produksi": "godot/assets/art/props/gpt_city_cart.png",
+      "peta": [
+        "kbawah"
+      ],
+      "sha256_lama": "2709b19955920ceacbd165e0356c269f57ff051ad56b10885d5f71ddd62919fd",
+      "sha256_baru": "442aab44d0be804c670fc6db3791e81cccaae4870bc6bb09bf07b0b045df564c"
+    },
+    {
+      "nama": "gpt_city_fence",
+      "kanvas": [
+        46,
+        18
+      ],
+      "warna_lama": 580,
+      "warna_baru": 4,
+      "palet": [
+        "#443932",
+        "#685246",
+        "#9d7953",
+        "#bd9d70"
+      ],
+      "sumber": "tools/art/props_ortho50/jalan_kota/gpt_city_fence.aseprite",
+      "produksi": "godot/assets/art/props/gpt_city_fence.png",
+      "peta": [
+        "desa_pertanian",
+        "village"
+      ],
+      "sha256_lama": "398c2d4f0b191bef644f48317ee69dcbf7a7a521caa571b7e3174c114153c214",
+      "sha256_baru": "fe1499af8c2bde08e79ed3ebaddc277c30b0ffb3023d30490c99f6a53316c534"
+    },
+    {
+      "nama": "gpt_city_lamp",
+      "kanvas": [
+        17,
+        66
+      ],
+      "warna_lama": 626,
+      "warna_baru": 9,
+      "palet": [
+        "#3f5053",
+        "#5d6059",
+        "#687e80",
+        "#8b9183",
+        "#96aaa5",
+        "#bcc0aa",
+        "#d4af64",
+        "#e0ddc4",
+        "#efdaa0"
+      ],
+      "sumber": "tools/art/props_ortho50/jalan_kota/gpt_city_lamp.aseprite",
+      "produksi": "godot/assets/art/props/gpt_city_lamp.png",
+      "peta": [
+        "kgate",
+        "kbawah"
+      ],
+      "sha256_lama": "bf04ee6da92e25f53baf301607d94d687625fc685c8e723e185705e759f6302d",
+      "sha256_baru": "8cc7d20ab44e340fcc50a2b7a14965c967704a490cefb777fec09eb582b85dbf"
+    },
+    {
+      "nama": "gpt_city_lamp2",
+      "kanvas": [
+        25,
+        61
+      ],
+      "warna_lama": 647,
+      "warna_baru": 9,
+      "palet": [
+        "#3f5053",
+        "#5d6059",
+        "#687e80",
+        "#8b9183",
+        "#96aaa5",
+        "#bcc0aa",
+        "#d4af64",
+        "#e0ddc4",
+        "#efdaa0"
+      ],
+      "sumber": "tools/art/props_ortho50/jalan_kota/gpt_city_lamp2.aseprite",
+      "produksi": "godot/assets/art/props/gpt_city_lamp2.png",
+      "peta": [
+        "kpasar",
+        "kpermukiman"
+      ],
+      "sha256_lama": "6bdb7688f2aa2420940c8e6e44672debc21cbdfb0f17ba4b315a8494e5fbe661",
+      "sha256_baru": "0d73d48abcc448c0167c1544b54566af2d89bf11ea6f0d2bc679de18082cdb6c"
+    },
+    {
+      "nama": "prop_wood_fence_v",
+      "kanvas": [
+        12,
+        32
+      ],
+      "warna_lama": 99,
+      "warna_baru": 4,
+      "palet": [
+        "#443932",
+        "#685246",
+        "#9d7953",
+        "#bd9d70"
+      ],
+      "sumber": "tools/art/props_ortho50/jalan_kota/prop_wood_fence_v.aseprite",
+      "produksi": "godot/assets/art/props/prop_wood_fence_v.png",
+      "peta": [
+        "desa_pertanian",
+        "village"
+      ],
+      "sha256_lama": "368f7f195ffbeb0d0cfe047226293073da7e436a5e8567a988ec9d810274da9f",
+      "sha256_baru": "3c066cbf1df1e58dfca069ad8a5d75f5572f6b565d7caf69289ab5b992ea43f4"
+    }
+  ],
+  "batasan": "Tujuh aset jalan kota/desa; kanvas/origin/scene/collider/save tetap. Palet statis lampu tanpa halo; skala kamera global dan visual semua instance belum diaudit.",
+  "validasi": "Self-review offline1×/3×; tiang pagarV diperbaiki menjadi13px sama denganH sebelum ekspor. DraftPNG identik byte produksi, alpha0/255, kanvas tetap. Impor recovery dan inspector headless exit0:7 tekstur identik piksel, empat scene kpasar/kgate/kbawah/village diinstansiasi tanpa tree memuat71 instance dari7 jenis."
+}

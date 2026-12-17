@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cg1kwr2v8fc68"
+path="res://.godot/imported/guild_lingga_greet.dialogue-d0ef3493a4caeed4142c8daf980e6eb5.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/guild_lingga_greet.dialogue"
+dest_files=["res://.godot/imported/guild_lingga_greet.dialogue-d0ef3493a4caeed4142c8daf980e6eb5.tres"]
+
+[params]
+
+defaults=true

@@ -1,0 +1,105 @@
+~ start
+if GameState.get_flag("bm_buku_done", false)
+	=> buku_epilogue
+elif GameState.get_flag("buku_branch_choice", "") == "opsi_a"
+	=> buku_resolve_a
+elif GameState.get_flag("buku_branch_choice", "") == "opsi_b"
+	=> buku_resolve_b
+elif GameState.get_flag("bm_buku_ready_for_verdict", false)
+	=> buku_verdict
+elif GameState.get_flag("bm_buku_started", false)
+	=> buku_hub
+else
+	=> buku_intro
+
+~ buku_intro
+Kinanti: Pelankan langkahmu, {{GameState.player_name}}, dan lihat buku catatan bersampul kulit yang kuselipkan di balik rak pengukuran ini. Selama setahun terakhir aku menyusun buku data tandingan dari kurva pendar lentera kota, sampel lumut Nimas, dan buku pos gerbang Kapten Bratasena.
+Kinanti: Angka-angkanya tidak bisa berbohong lagi. Setiap kali gerobak peti kristal melintas keluar, pendar lentera sektor timur dan Kota Bawah ikut merosot dua tingkat. Rektor Seno menyegel rak arsip terdalam supaya angka ini tidak keluar, padahal Duta Soraya di Ibu Kota memegang catatan redupnya batu cahaya di Benua Timur.
+Kinanti: Kalau aku membuka buku ini sekarang tanpa mencocokkan dua ujungnya dulu, semua pihak bisa saling menyalahkan. Kamu mau menemaniku menguji ulang sampel lentera di Akademi dan mencocokkan catatan Benua Timur di Ibu Kota sebelum kita menentukan nasib buku ini?
+- Aku akan membantu mencocokkan data lentera Akademi dengan catatan Benua Timur.
+	do GameState.set_flag("bm_buku_started", true)
+	Kinanti: Syukurlah aku punya rekan lapangan yang tidak takut membaca angka apa adanya. Uji pendar lentera di Akademi dan dengar alasan Rektor Seno dulu, lalu bandingkan langsung dengan catatan Duta Soraya serta sikap Ratu Wali Nirmala di Ibu Kota.
+	=> END
+- Aku belum sempat turun ke Ibu Kota sekarang, Kinanti.
+	Kinanti: Baik, kusimpan dulu buku data tandingan ini di balik mantelku. Tapi jangan terlalu lama, karena tiap pekan yang lewat berarti satu tingkat pendar lagi hilang di lorong Kota Bawah.
+	=> END
+
+~ buku_hub
+Kinanti: Bagaimana hasil pencocokan data lentera Akademi dan catatan Benua Timur, {{GameState.player_name}}?
+- Aku ingin mengukur ulang lentera Akademi dan mendengar alasan Rektor Seno. [if not GameState.get_flag("bm_buku_clue_akademi", false) /]
+	=> buku_clue_akademi
+- Aku ingin menemui Duta Soraya dan Ratu Wali Nirmala di Ibu Kota. [if not GameState.get_flag("bm_buku_clue_ibukota", false) /]
+	=> buku_clue_ibukota
+- Aku ingin tahu pandangan Pangeran Cakra soal laporan yang tak sampai rakyat. [if not GameState.get_flag("bm_buku_clue_cakra", false) /]
+	=> buku_clue_cakra
+- Semua data Akademi dan catatan Benua Timur sudah terhubung utuh. [if GameState.get_flag("bm_buku_clue_akademi", false) and GameState.get_flag("bm_buku_clue_ibukota", false) /]
+	do GameState.set_flag("bm_buku_ready_for_verdict", true)
+	=> buku_verdict
+- Aku akan melengkapi pemeriksaan lainnya dulu.
+	Kinanti: Hati-hati saat melintas di serambi Istana. Orang-orang di sana langsung peka begitu mendengar kata paku segel atau kurva lentera.
+	=> END
+
+~ buku_clue_akademi
+Rektor Seno: Jadi Kinanti akhirnya memperlihatkan buku data tandingannya kepadamu, {{GameState.player_name}}. Aku tidak pernah melarangnya mengukur lentera; aku hanya menahan publikasi sebelum kita punya cara menstabilkan paku segel di bawah tanah.
+Rektor Seno: Bayangkan besok pagi kita berdiri di alun-alun dan mengumumkan bahwa batu cahaya penopang tanah ini sedang melemah. Sebelum riset kita rampung, pedagang akan menimbun gandum, Panglima Gandewa akan menyita desa-desa sekitar tambang, dan warga yang panik akan saling berebut jalan keluar.
+Rektor Seno: Aku pernah sekali melihat keterbukaan tanpa kendali menyeret murid terbaikku ke jurang kesesatan. Jika kita menyusun protokol riset terkendali bersama Istana dan bertukar data secara senyap dengan Duta Soraya, kita bisa bekerja cepat tanpa merobohkan ketertiban kota.
+do GameState.set_flag("bm_buku_clue_akademi", true)
+if GameState.get_flag("bm_buku_clue_ibukota", false)
+	do GameState.set_flag("bm_buku_ready_for_verdict", true)
+=> END
+
+~ buku_clue_ibukota
+Duta Soraya: Angka di buku Kinanti persis seperti grafik mercusuar pelabuhan kami lima tahun sebelum kabut panjang menelan pantai timur, {{GameState.player_name}}. Aku siap meletakkan seluruh catatan gejala Benua Timur di atas meja Akademi hari ini juga, baik secara terbuka maupun di ruang tertutup, asalkan kedua benua berhenti berjalan dalam gelap.
+Ratu Wali Nirmala: Kamu yang datang dari Desa Lumina, ya? Duduk saja, tidak usah sekaku prajurit baru. Aku sudah melihat salinan ringkas buku data tandingan Kinanti sebelum kalian masuk ke ruang audiensi.
+Ratu Wali Nirmala: Kadang diam bukan karena takut, melainkan membeli waktu. Kalau besok pagi berita paku segel retak menyebar liar ke pasar, Kota Bawah yang paling dulu kehabisan gandum dan obat. Namun bila catatan Benua Timur bisa digabungkan lewat protokol terkendali Istana dan Akademi, aku akan membuka akses rak arsip tertutup untuk Rektor Seno dan Kinanti.
+do GameState.set_flag("bm_buku_clue_ibukota", true)
+if GameState.get_flag("bm_buku_clue_akademi", false)
+	do GameState.set_flag("bm_buku_ready_for_verdict", true)
+=> END
+
+~ buku_clue_cakra
+Pangeran Cakra: Aku tahu bibiku dan Rektor Seno berniat menjaga negeri tetap tenang, {{GameState.player_name}}. Tapi coba turun ke lorong Kota Bawah malam ini dan lihat sendiri wajah warga tiap kali lentera jalan meredup tanpa penjelasan.
+Pangeran Cakra: Menyembunyikan kebenaran tidak membuat ancaman hilang; itu cuma membuat warga kecil selalu jadi pihak terakhir yang bersiap. Kalau kita membuka data ini secara jujur sambil langsung menggandeng catatan Duta Soraya, pasar memang akan bergejolak beberapa pekan, tapi kita bisa menghadapi krisis ini bersama, bukan di balik pintu terkunci.
+do GameState.set_flag("bm_buku_clue_cakra", true)
+=> END
+
+~ buku_verdict
+Kinanti: Semua angka sudah menyatu di meja, {{GameState.player_name}}. Di satu sisi, Pangeran Cakra dan aku percaya warga berhak tahu kondisi paku segel agar Kota Bawah tidak dibiarkan buta. Di sisi lain, Rektor Seno dan Ratu Wali Nirmala menawarkan protokol riset terkendali agar pasar tidak panik sambil tetap bertukar data dengan Duta Soraya. Jalan mana yang kita pilih untuk buku data tandingan ini?
+- Terbitkan buku data tandingan terbuka bersama Kinanti, Cakra, dan Soraya.
+	do GameState.set_flag("buku_branch_choice", "opsi_a")
+	Kinanti: Akhirnya tidak ada lagi angka yang dikunci di laci belakang. Aku dan Pangeran Cakra akan langsung menyalinnya untuk Dewan, Akademi, dan warga Kota Bawah.
+	=> buku_resolve_a
+- Masukkan buku tandingan ke protokol terkendali bersama Seno dan Nirmala.
+	do GameState.set_flag("buku_branch_choice", "opsi_b")
+	Rektor Seno: Keputusan yang berat, tapi kamu baru saja menyelamatkan Pasar Raya dan Kota Bawah dari gelombang penimbunan panik. Aku akan segera membuka ruang baca atas untuk menggabungkan catatan Duta Soraya.
+	=> buku_resolve_b
+- Beri aku waktu sebentar untuk membaca ulang catatan ini sebelum memutuskan.
+	Kinanti: Baik, tapi kabut di teluk dan redupnya lentera sektor timur tidak menunggu lama.
+	=> END
+
+~ buku_resolve_a
+Kinanti: Salinan buku data tandingan sudah tersebar ke papan Akademi, Balai Dewan, dan balai warga Kota Bawah! Duta Soraya juga resmi menyerahkan catatan sepuluh tahun Benua Timur di hadapan para peneliti tanpa ada lagi yang disembunyikan.
+Pangeran Cakra: Di Pasar Raya memang langsung timbul gejolak harga gandum dan kerumunan warga yang cemas, dan bibiku terpaksa memperketat penjagaan gerbang. Tapi untuk pertama kalinya, warga Kota Bawah, desa, dan Akademi melihat bahaya yang sama dengan mata terbuka.
+Rektor Seno: Aku tidak sepakat dengan caramu membuka data sebelum penstabilnya siap, {{GameState.player_name}}. Meski begitu, bila badai kepanikan ini berhasil kita lewati, tak seorang pun lagi bisa berpura-pura masalah ini tidak nyata.
+do GameState.set_flag("bm_buku_outcome", "publikasi_terbuka")
+do GameState.set_flag("bm_buku_publikasi_terbuka", true)
+do GameState.set_flag("bm_buku_market_panic_temp", true)
+do GameState.set_flag("bm_buku_done", true)
+=> END
+
+~ buku_resolve_b
+Ratu Wali Nirmala: Keputusanmu memberi kita hal paling langka di negeri ini, {{GameState.player_name}}: waktu yang tenang. Pasar Raya tetap stabil, tidak ada penimbunan panik, dan aku sudah menurunkan segel izin agar ruang arsip terdalam dibuka untuk tim riset gabungan Rektor Seno dan Duta Soraya.
+Rektor Seno: Catatan Benua Timur dari Duta Soraya sudah aman di ruang baca atas dan tim kami mulai memetakan penstabil paku segel tanpa gangguan hiruk pikuk politik.
+Kinanti: Aku mengerti alasan ketertiban itu, tapi aku kecewa karena orang-orang yang membesarkanku di Kota Bawah tetap belum diberi tahu apa yang sedang meredupkan lentera rumah mereka. Kuharap waktu tenang yang kalian beli ini sungguh tidak terbuang percuma.
+do GameState.set_flag("bm_buku_outcome", "protokol_terkendali")
+do GameState.set_flag("bm_buku_protokol_terkendali", true)
+do GameState.set_flag("bm_buku_kbawah_kept_blind", true)
+do GameState.set_flag("bm_buku_done", true)
+=> END
+
+~ buku_epilogue
+if GameState.get_flag("bm_buku_outcome", "") == "publikasi_terbuka"
+	Kinanti: Gejolak di Pasar Raya perlahan mulai tertata sejak warga melihat Akademi, Pangeran Cakra, dan Duta Soraya benar-benar bekerja terbuka mencari penstabil paku segel.
+else
+	Rektor Seno: Protokol riset terkendali berjalan mulus di ruang baca atas bersama catatan Duta Soraya dan dukungan Istana, meski aku tahu Kinanti masih memendam kekecewaan karena rakyat Kota Bawah belum diberi kabar terbuka.
+=> END

@@ -3364,7 +3364,7 @@ func _test_wave4_homestead_and_exploration() -> void:
 
 	# 4. Peta Benua (Pin Tujuan & posisi Jejak Cahaya) + Catatan Pemancing (AnglerDatabase) + Save/Load
 	gs.reset()
-	_assert(AnglerDatabase.SPECIES.size() == 6, "AnglerDatabase defines 6 regional & legendary fish species")
+	_assert(AnglerDatabase.SPECIES.size() == 7, "AnglerDatabase defines 7 regional & legendary fish species")
 	var rng_f: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng_f.seed = 123
 	var snow_roll: Dictionary = AnglerDatabase.roll_species_for_region(&"snow", false, rng_f)

@@ -1,0 +1,63 @@
+~ start
+if GameState.story_stage >= 18
+	Ksatria Wira: Langkahmu membawa debu dari Kota Lumina dan bau perkamen arsip, {{GameState.player_name}}. Berhenti sejenak di tangga kehormatan. Tenang saja, selama niatmu jujur untuk warga benua, pedangku tetap diam di sarungnya.
+else
+	Ksatria Wira: Berhenti sejenak, pengembara. Tenang saja, aku tidak akan menghunus pedang di tangga kehormatan. Di balik zirah berat ini, mataku sudah terbiasa membedakan warga berniat baik dari mata-mata berjubah halus.
+- Bagaimana tugas Garda Surya mengawal Ratu Wali Nirmala?
+	Ksatria Wira: Garda Surya tidak disumpah untuk membela kursi emas, melainkan menjaga agar benua tidak terpecah saat badai datang. Aku berdiri di tangga kanan ini sejak fajar sampai lentera malam meredup.
+	Ksatria Wira: Ratu Wali Nirmala sering tampak dingin di mata orang luar, tapi akulah yang melihat beliau berjaga larut membaca laporan yang terlambat dari lima desa, menimbang desakan Dewan Kota Lumina, hingga menerima kabar muram dari Duta Soraya soal meredupnya kristal di Benua Timur. Kalau beliau memilih diam soal banyak hal, itu karena satu ucapan keliru dari takhta bisa membakar lima wilayah sekaligus.
+	=> more
+- Aku dengar ada ketegangan soal manuver Panglima Agung Gandewa.
+	Ksatria Wira: Pelankan suaramu di dekat pilar serambi. Aku menghormati bekas luka Panglima Gandewa di perbatasan, sungguh, tetapi kesetiaan pada takhta bukan berarti menutup mata saat komando melampaui titah.
+	Ksatria Wira: Beberapa pekan terakhir, catatan jagaku menangkap arus pasukan bayaran yang masuk tanpa cap Balai Dewan maupun restu Ratu Wali, lengkap dengan tarikan paksa kuda dari Desa Ternak dan ransum dari Desa Pertanian; semuanya mengarah ke pengintaian Benteng Sendaru di tenggara. Aku menyalin tiap jadwal pergerakan mereka diam-diam; bila suatu hari beliau bertanya, Garda Surya tidak boleh buta.
+	=> more
+- Bagaimana pandanganmu soal Balai Pemburu Tapak Senja dan Pangeran Cakra?
+	Ksatria Wira: Orang istana sering memandang rendah Balai Pemburu di Gerbang Kota Lumina, padahal Ketua Baskara dan Ksatria Damar menahan monster gelisah dan gangguan jalur kafilah yang tak sempat disentuh garnisun. Selama bilah mereka tetap berdiri untuk warga, bukan disewa untuk urusan gelap saudagar, aku menaruh hormat penuh.
+	Ksatria Wira: Soal Pangeran Cakra... jangan bilang aku bicara begini, tapi terkadang aku sengaja memalingkan wajah tiga detik saat beliau menyelinap keluar gerbang dengan syal lusuh. Pewaris takhta memang seharusnya mengenal debu Kota Bawah dan keluh kesah desa, bukan hanya angka rapi di atas meja Bendahara Dananjaya.
+	=> more
+- Boleh cerita tentang Zirah Garda Surya, Pedang Besar Surya, dan disiplin tempur benua?
+	Ksatria Wira: Zirah Garda Surya dan Pedang Besar Surya ditempa mengikuti tradisi perak-nilam pengawal Takhta. Lapisan baja putihnya disepuh serbuk nilam fajar agar sanggup meredam sihir gelap sekaligus menahan hantaman terberat di garis depan.
+	Ksatria Wira: Namun tak ada pertempuran besar yang dimenangkan Ksatria Zirah Besar sendirian; kami selalu berlatih berdampingan dengan Pemanah Rimba pengintai dan Penyihir Agung pembawa tongkat kristal dari Akademi. Jika suatu hari kamu mengenakan zirah serupa di medan tempur, pegang satu kehormatan kami: ayunkan Pedang Besar Surya bukan demi kemegahan Istana, melainkan untuk berdiri di depan warga saat semua pertahanan lain runtuh.
+	=> more
+- Bagaimana keadaan barak, gerbang, dan warga setelah keputusan kita? [if GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Selamat bertugas, Ksatria Wira.
+	Ksatria Wira: Jaga langkahmu di luar tembok Ibu Kota. Kalau pedangmu ditempa untuk melindungi warga, pintu pelataran ini tidak pernah tertutup bagi orang sepertimu.
+	=> END
+
+~ more
+Ksatria Wira: Masih ada hal lain yang ingin kamu tanyakan sebelum aku melanjutkan ronda kehormatan?
+- Bagaimana keadaan barak, gerbang, dan warga setelah keputusan kita? [if GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Bagaimana tugas Garda Surya mengawal Ratu Wali Nirmala?
+	Ksatria Wira: Garda Surya tidak disumpah untuk membela kursi emas, melainkan menjaga agar benua tidak terpecah saat badai datang. Aku berdiri di tangga kanan ini sejak fajar sampai lentera malam meredup.
+	Ksatria Wira: Ratu Wali Nirmala sering tampak dingin di mata orang luar, tapi akulah yang melihat beliau berjaga larut membaca laporan yang terlambat dari lima desa, menimbang desakan Dewan Kota Lumina, hingga menerima kabar muram dari Duta Soraya soal meredupnya kristal di Benua Timur. Kalau beliau memilih diam soal banyak hal, itu karena satu ucapan keliru dari takhta bisa membakar lima wilayah sekaligus.
+	=> more
+- Aku dengar ada ketegangan soal manuver Panglima Agung Gandewa.
+	Ksatria Wira: Pelankan suaramu di dekat pilar serambi. Aku menghormati bekas luka Panglima Gandewa di perbatasan, sungguh, tetapi kesetiaan pada takhta bukan berarti menutup mata saat komando melampaui titah.
+	Ksatria Wira: Beberapa pekan terakhir, catatan jagaku menangkap arus pasukan bayaran yang masuk tanpa cap Balai Dewan maupun restu Ratu Wali, lengkap dengan tarikan paksa kuda dari Desa Ternak dan ransum dari Desa Pertanian; semuanya mengarah ke pengintaian Benteng Sendaru di tenggara. Aku menyalin tiap jadwal pergerakan mereka diam-diam; bila suatu hari beliau bertanya, Garda Surya tidak boleh buta.
+	=> more
+- Bagaimana pandanganmu soal Balai Pemburu Tapak Senja dan Pangeran Cakra?
+	Ksatria Wira: Orang istana sering memandang rendah Balai Pemburu di Gerbang Kota Lumina, padahal Ketua Baskara dan Ksatria Damar menahan monster gelisah dan gangguan jalur kafilah yang tak sempat disentuh garnisun. Selama bilah mereka tetap berdiri untuk warga, bukan disewa untuk urusan gelap saudagar, aku menaruh hormat penuh.
+	Ksatria Wira: Soal Pangeran Cakra... jangan bilang aku bicara begini, tapi terkadang aku sengaja memalingkan wajah tiga detik saat beliau menyelinap keluar gerbang dengan syal lusuh. Pewaris takhta memang seharusnya mengenal debu Kota Bawah dan keluh kesah desa, bukan hanya angka rapi di atas meja Bendahara Dananjaya.
+	=> more
+- Boleh cerita tentang Zirah Garda Surya, Pedang Besar Surya, dan disiplin tempur benua?
+	Ksatria Wira: Zirah Garda Surya dan Pedang Besar Surya ditempa mengikuti tradisi perak-nilam pengawal Takhta. Lapisan baja putihnya disepuh serbuk nilam fajar agar sanggup meredam sihir gelap sekaligus menahan hantaman terberat di garis depan.
+	Ksatria Wira: Namun tak ada pertempuran besar yang dimenangkan Ksatria Zirah Besar sendirian; kami selalu berlatih berdampingan dengan Pemanah Rimba pengintai dan Penyihir Agung pembawa tongkat kristal dari Akademi. Jika suatu hari kamu mengenakan zirah serupa di medan tempur, pegang satu kehormatan kami: ayunkan Pedang Besar Surya bukan demi kemegahan Istana, melainkan untuk berdiri di depan warga saat semua pertahanan lain runtuh.
+	=> more
+- Selamat bertugas, Ksatria Wira.
+	Ksatria Wira: Jaga langkahmu di luar tembok Ibu Kota. Kalau pedangmu ditempa untuk melindungi warga, pintu pelataran ini tidak pernah tertutup bagi orang sepertimu.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Ksatria Wira: Sejak wajib militer paksa dibatalkan dan buku barak dibuka, aku bersama beberapa rekan Garda Surya ikut melatih regu sukarelawan berupah yang mulai mendaftar. Benar bahwa jumlah prajurit di Benteng Sendaru sempat menipis selama masa transisi, tetapi menjaga tembok bersama orang yang memilih berdiri di sana jauh lebih kokoh daripada barisan yang dipaksa.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Ksatria Wira: Pasokan baja, kuda beban, dan regu tambahan milik Panglima Gandewa memang membuat Benteng Sendaru jauh lebih siap menahan serangan mendadak. Namun aku masih menyimpan catatan pengaduan dari Desa Ternak dan Desa Pertanian yang merasa ditarik terlalu keras; kelak laporan itu tetap akan kuserahkan utuh ke meja Ratu Wali.
+if GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Ksatria Wira: Aku dengar karung gandum dari Desa Pertanian akhirnya mengalir langsung ke Dapur Umum Kota Bawah lewat jalur Kang Jati. Di ruang Istana, Bendahara Dananjaya dan Serikat langsung menuntut pengetatan gerbang, tetapi melihat warga lorong selatan tidak kelaparan malam itu membuatku mengerti mengapa Pangeran Cakra diam-diam mengangguk saat membaca laporannya.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Ksatria Wira: Kemandirian Balai Tapak Senja lewat koperasi desa membuktikan bahwa kepercayaan warga tidak bisa dipaksa dengan surat perintah. Aku terus membuka jalur kabar Garda Surya bagi Ketua Baskara dan Ksatria Damar agar mereka tidak berjalan sendirian meski anggaran bengkel mereka sedang ketat.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Ksatria Wira: Masuknya Balai Tapak Senja di bawah Piagam Garnisun merapikan pergantian jaga di pos perbatasan dan menjamin baja mereka tak lagi rapuh. Namun catatan keluhan desa kecil yang menunggu giliran kawal tetap kusimpan rapi untuk dilaporkan kepada Ratu Wali Nirmala.
+=> more

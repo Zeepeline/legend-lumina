@@ -7,11 +7,16 @@ const STONE_GOLEM_ATLAS: Texture2D = preload("res://assets/art/monsters/esh_gole
 const GOLEM_CELL_W: float = 204.0
 const GOLEM_CELL_H: float = 136.0
 
+@export var grants_mp_on_hit: bool = false
+
 var direction: Vector2 = Vector2.RIGHT
 var speed: float = 135.0
 var lifetime: float = 1.6
 var orb_color: Color = Color(1.0, 0.52, 0.14)
-var kind: StringName = &"orb"
+var kind: StringName = &"orb":
+	set(value):
+		kind = value
+		_apply_visual_readability()
 var pierce_count: int = 0
 var homing_strength: float = 0.0
 
@@ -20,13 +25,18 @@ var _exploded: bool = false
 var _locked_target_id: int = 0
 var _pierced_ids: Dictionary = {}
 
-@onready var orb_poly: Polygon2D = $Orb
+@onready var orb_poly: Polygon2D = get_node_or_null(^"Orb") as Polygon2D
+
+
+func _init() -> void:
+	material = NightLightFx.unshaded_material()
 
 
 func _ready() -> void:
 	monitoring = true
 	monitorable = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_apply_visual_readability()
 	if orb_poly != null:
 		orb_poly.color = orb_color
 		orb_poly.visible = false
@@ -37,21 +47,55 @@ func _ready() -> void:
 			dup_proj.radius = 12.0
 			proj_cs.shape = dup_proj
 	_sync_hit_metadata()
-	rotation = direction.angle()
+	rotation = direction.angle() if direction.is_finite() else 0.0
 	body_entered.connect(_on_body_entered)
 	area_entered.connect(_on_area_entered)
 	queue_redraw()
 
 
+static func _is_night_or_cave() -> bool:
+	return GameStateStore.ref != null and (
+		GameStateStore.ref.is_dark_cave
+		or NightLightFx.night_factor(GameStateStore.ref.world_hour) > 0.25
+	)
+
+
+func _apply_visual_readability() -> void:
+	material = NightLightFx.unshaded_material()
+	if kind == &"rock" or kind == &"golem_rock":
+		self_modulate = Color(0.80, 0.82, 0.90, 1.0) if _is_night_or_cave() else Color.WHITE
+	else:
+		self_modulate = Color.WHITE
+
+
+## Mengembalikan true bila proyektil berasal dari musuh atau menargetkan pemain.
+func is_enemy_projectile() -> bool:
+	if source != null:
+		if source.is_in_group(&"player"):
+			return false
+		if source.is_in_group(&"enemies"):
+			return true
+	return (collision_layer & 32) != 0 or (collision_mask & 2) != 0
+
+
+func _sync_projectile_group() -> void:
+	if is_enemy_projectile():
+		if not is_in_group(&"enemy_projectiles"):
+			add_to_group(&"enemy_projectiles")
+	elif is_in_group(&"enemy_projectiles"):
+		remove_from_group(&"enemy_projectiles")
+
+
 ## Menyelaraskan metadata hantaman (weapon_type, push_direction) agar selalu akurat saat menembus/melacak musuh.
 func _sync_hit_metadata() -> void:
-	if direction.length_squared() > 0.0001:
+	if direction.is_finite() and direction.length_squared() > 0.0001:
 		direction = direction.normalized()
 		push_direction = direction
-	elif push_direction.length_squared() > 0.0001:
+	elif push_direction.is_finite() and push_direction.length_squared() > 0.0001:
 		direction = push_direction.normalized()
 		push_direction = direction
-	var is_enemy_proj: bool = source != null and source.is_in_group(&"enemies")
+	_sync_projectile_group()
+	var is_enemy_proj: bool = is_enemy_projectile()
 	if not is_enemy_proj:
 		if kind == &"arrow" or kind == &"piercing_arrow":
 			if weapon_type.strip_edges().is_empty() or weapon_type == "spear":
@@ -74,14 +118,19 @@ func get_hit_feedback_scale() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	if not is_finite(delta) or not direction.is_finite() or not is_finite(speed):
+		queue_free()
+		return
 	if _exploded:
 		return
 	if DialogueBox.ref != null and DialogueBox.ref.visible:
 		return
-	if homing_strength > 0.0:
+	if kind == &"rock" or kind == &"golem_rock":
+		_apply_visual_readability()
+	if homing_strength > 0.0 and is_finite(homing_strength):
 		_apply_homing(delta)
 	position += direction * speed * delta
-	_anim_t += delta
+	_anim_t = fmod(_anim_t + delta, TAU * 60.0)
 	lifetime -= delta
 	queue_redraw()
 	if lifetime <= 0.0:
@@ -105,7 +154,7 @@ func _apply_homing(delta: float) -> void:
 		var enemy: Node2D = node as Node2D
 		if enemy == source or not enemy.visible or not enemy.is_inside_tree():
 			continue
-		if _pierced_ids.has(enemy.get_instance_id()):
+		if _hit_ids.has(enemy.get_instance_id()) or _pierced_ids.has(enemy.get_instance_id()):
 			continue
 		var to_target: Vector2 = enemy.global_position - global_position
 		var dist_sq: float = to_target.length_squared()
@@ -130,6 +179,8 @@ func _px(x: float, y: float, col: Color, sz: float = 1.0) -> void:
 
 
 func _draw() -> void:
+	if not is_finite(_anim_t):
+		return
 	if kind == &"ember_orb":
 		_draw_ember_orb()
 	elif kind == &"orb":
@@ -161,7 +212,15 @@ func _draw_ember_orb() -> void:
 func _draw_golem_rock() -> void:
 	var frame: int = int(floor(_anim_t * 10.0)) % 4
 	var source_rect: Rect2 = Rect2(float(frame) * GOLEM_CELL_W, 9.0 * GOLEM_CELL_H, GOLEM_CELL_W, GOLEM_CELL_H)
-	draw_set_transform(Vector2.ZERO, -rotation, Vector2.ONE)
+	var rot_inv: float = -rotation if is_finite(rotation) else 0.0
+	draw_set_transform(Vector2.ZERO, rot_inv, Vector2.ONE)
+	if _is_night_or_cave():
+		draw_texture_rect_region(
+			STONE_GOLEM_ATLAS,
+			Rect2(-GOLEM_CELL_W * 0.5, -GOLEM_CELL_H * 0.5 - 1.0, GOLEM_CELL_W, GOLEM_CELL_H),
+			source_rect,
+			Color(1.0, 1.0, 1.0, 0.85)
+		)
 	draw_texture_rect_region(
 		STONE_GOLEM_ATLAS,
 		Rect2(-GOLEM_CELL_W * 0.5, -GOLEM_CELL_H * 0.5, GOLEM_CELL_W, GOLEM_CELL_H),
@@ -177,29 +236,24 @@ func _draw_pixel_fireball() -> void:
 	var c_mid: Color = Color(1.0, 0.48, 0.10, 1.0) if is_fire else orb_color
 	var c_dark: Color = Color(0.77, 0.17, 0.11, 1.0) if is_fire else orb_color.darkened(0.32)
 
-	# Ekor lidah api S-wave bergaya Saint11 (menggelombang tajam di belakang kepala)
+	# Ekor lidah api S-wave bergaya Saint11 (zero-alloc stack unroll, tanpa Array per frame)
 	var wave: float = sin(_anim_t * 24.0)
 	var wave2: float = sin(_anim_t * 24.0 + 1.8)
-	var tail_pts: Array[Vector2] = [
-		Vector2(-4.0, roundf(wave * 1.1)),
-		Vector2(-6.0, roundf(wave * 1.6)),
-		Vector2(-8.0, roundf(wave2 * 1.8)),
-		Vector2(-10.0, roundf(-wave * 1.5)),
-	]
-	for i: int in tail_pts.size():
-		var tp: Vector2 = tail_pts[i]
-		if i == 0:
-			_px(tp.x, tp.y - 2.0, c_mid, 1.0)
-			_px(tp.x, tp.y - 1.0, c_hi, 2.0)
-			_px(tp.x, tp.y + 1.0, c_mid, 1.0)
-		elif i == 1:
-			_px(tp.x, tp.y - 1.0, c_mid, 2.0)
-			_px(tp.x, tp.y, c_hi, 1.0)
-		elif i == 2:
-			_px(tp.x, tp.y, c_dark, 2.0)
-			_px(tp.x, tp.y, c_mid, 1.0)
-		else:
-			_px(tp.x, tp.y, c_dark, 1.0)
+	var ty0: float = roundf(wave * 1.1)
+	_px(-4.0, ty0 - 2.0, c_mid, 1.0)
+	_px(-4.0, ty0 - 1.0, c_hi, 2.0)
+	_px(-4.0, ty0 + 1.0, c_mid, 1.0)
+
+	var ty1: float = roundf(wave * 1.6)
+	_px(-6.0, ty1 - 1.0, c_mid, 2.0)
+	_px(-6.0, ty1, c_hi, 1.0)
+
+	var ty2: float = roundf(wave2 * 1.8)
+	_px(-8.0, ty2, c_dark, 2.0)
+	_px(-8.0, ty2, c_mid, 1.0)
+
+	var ty3: float = roundf(-wave * 1.5)
+	_px(-10.0, ty3, c_dark, 1.0)
 
 	# Percikan bara api 1-px lepas di belakang ekor
 	var e1_y: float = roundf(sin(_anim_t * 19.0 + 0.5) * 3.0)
@@ -219,13 +273,28 @@ func _draw_pixel_fireball() -> void:
 
 func _draw_pixel_arrow() -> void:
 	var c_wood: Color = Color(0.58, 0.34, 0.16, 1.0)
+	var c_wood_hi: Color = Color(0.76, 0.50, 0.28, 1.0)
 	var c_tip: Color = Color(0.86, 0.92, 0.98, 1.0)
 	var c_fletch: Color = Color(0.96, 0.96, 0.92, 1.0)
+	var c_trail: Color = Color(0.84, 0.94, 1.0, 0.54)
+	var c_glint: Color = Color(0.92, 0.98, 1.0, 0.94)
+	# Garis jejak angin tipis di belakang ekor panah agar terbaca tajam di Gua Batu / Hutan Dalam malam
+	var s1: float = roundf(fposmod(_anim_t * 30.0, 3.0))
+	var s2: float = roundf(fposmod(_anim_t * 24.0 + 1.5, 3.0))
+	draw_rect(Rect2(-12.0 - s1, -1.0, 4.0, 1.0), c_trail)
+	draw_rect(Rect2(-11.0 - s2, 1.0, 3.0, 1.0), Color(0.76, 0.90, 1.0, 0.40))
+	# Batang kayu + tepi terang tipis + bulu ekor
 	draw_rect(Rect2(-7.0, -1.0, 11.0, 2.0), c_wood)
+	draw_rect(Rect2(-4.0, -1.0, 7.0, 1.0), c_wood_hi)
 	draw_rect(Rect2(-7.0, -2.0, 3.0, 1.0), c_fletch)
 	draw_rect(Rect2(-7.0, 1.0, 3.0, 1.0), c_fletch)
+	# Mata panah baja + glint mata panah terang 1-2 px
 	draw_rect(Rect2(3.0, -2.0, 2.0, 4.0), c_tip)
 	draw_rect(Rect2(5.0, -1.0, 3.0, 2.0), Color.WHITE)
+	_px(8.0, 0.0, Color.WHITE, 1.0)
+	var glint_wide: bool = int(floor(_anim_t * 18.0)) % 2 == 0
+	draw_rect(Rect2(6.0, -2.0, 2.0 if glint_wide else 1.0, 1.0), c_glint)
+	draw_rect(Rect2(6.0, 1.0, 1.0, 1.0), c_glint)
 
 
 func _draw_pixel_ice_shard() -> void:
@@ -253,10 +322,18 @@ func _draw_pixel_rock() -> void:
 	var c_dark: Color = Color(0.42, 0.35, 0.27, 1.0)
 	var c_mid: Color = Color(0.60, 0.51, 0.40, 1.0)
 	var c_hi: Color = Color(0.76, 0.68, 0.56, 1.0)
+	var rot_inv: float = -rotation if is_finite(rotation) else 0.0
+	draw_set_transform(Vector2.ZERO, rot_inv, Vector2.ONE)
 	draw_rect(Rect2(-4.0, -3.0, 9.0, 7.0), c_dark)
 	draw_rect(Rect2(-3.0, -4.0, 7.0, 9.0), c_dark)
 	draw_rect(Rect2(-3.0, -3.0, 7.0, 6.0), c_mid)
 	draw_rect(Rect2(-2.0, -3.0, 4.0, 2.0), c_hi)
+	if _is_night_or_cave():
+		var c_rim: Color = Color(0.94, 0.95, 1.0, 0.96)
+		draw_rect(Rect2(-3.0, -4.0, 7.0, 1.0), c_rim)
+		_px(-4.0, -3.0, c_rim, 1.0)
+		_px(4.0, -3.0, c_rim, 1.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Panah angin penembus bercahaya cyan-putih dengan cincin pusaran & ekor streak tipis.
@@ -376,22 +453,21 @@ func can_hit(target: Node) -> bool:
 		return false
 	if _exploded:
 		return _locked_target_id != 0 and target_id == _locked_target_id
-	if _pierced_ids.has(target_id):
-		return false
 	return true
 
 
 func register_hit(target: Node) -> void:
 	if target == null or target.has_method(&"chop_hit"):
 		return
-	super.register_hit(target)
 	var target_id: int = target.get_instance_id()
-	var already_pierced: bool = _pierced_ids.has(target_id)
+	if _hit_ids.has(target_id):
+		return
+	super.register_hit(target)
 	_sync_hit_metadata()
 	_pierced_ids[target_id] = true
 	if _exploded:
 		return
-	if not already_pierced and pierce_count > 0:
+	if pierce_count > 0:
 		pierce_count -= 1
 		_spawn_impact_vfx()
 		return
@@ -421,7 +497,7 @@ func _on_body_entered(body: Node2D) -> void:
 		var hb_node: Hurtbox = body.get_node_or_null(^"Hurtbox") as Hurtbox
 		if hb_node != null and not hb_node.is_invulnerable():
 			var body_id: int = body.get_instance_id()
-			if pierce_count > 0 or _pierced_ids.has(body_id):
+			if pierce_count > 0 or _hit_ids.has(body_id) or _pierced_ids.has(body_id):
 				return
 			if _locked_target_id == 0:
 				_locked_target_id = body_id
@@ -437,14 +513,6 @@ func _on_area_entered(area: Area2D) -> void:
 	var target: Node = hurtbox.get_parent()
 	if target == null or target == source or target.has_method(&"chop_hit") or hurtbox.is_invulnerable():
 		return
-	var target_id: int = target.get_instance_id()
-	if _pierced_ids.has(target_id):
-		return
+	# Biarkan Hurtbox._on_area_entered memanggil can_hit() + register_hit()
+	# agar pengurangan pierce_count & penandaan tembus tidak pernah mendahului damage.
 	_sync_hit_metadata()
-	_pierced_ids[target_id] = true
-	if pierce_count > 0:
-		pierce_count -= 1
-		_spawn_impact_vfx()
-		return
-	_locked_target_id = target_id
-	_stop_non_pierce()

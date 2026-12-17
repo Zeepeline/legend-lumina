@@ -1,0 +1,61 @@
+~ start
+if GameState.story_stage >= 17
+	Pemburu Yuda: Hei, kamu yang sering dibicarakan dekat papan kontrak itu, kan? Kebetulan sekali, kabarnya monster di jalur kafilah makin nekat, jadi upah pengawalan ikut naik. Lencanaku memang baru kayu retak, tapi jangan meremehkan anak Kota Bawah!
+else
+	Pemburu Yuda: Hei, minggir sedikit, aku lagi melihat kontrak Peringkat Besi yang upahnya paling cepat cair. Oh, kamu petualang yang baru masuk kota, ya? Lencanaku memang baru kayu retak, tapi jangan meremehkan anak Kota Bawah!
+- Kenapa kamu terburu-buru mengejar upah besar?
+	Pemburu Yuda: Gampang buat orang yang tidak ditagih bunga obat tiap awal bulan buat bilang sabar dan naik peringkat pelan-pelan. Kalau kontrak biasa di papan Tantri cuma cukup buat beli roti, terus obat paru-paru ibuku mau dibayar pakai apa?
+	Pemburu Yuda: Kang Jati sudah luar biasa baik merawat ibuku tanpa menarik biaya lebih, tapi ramuan murni dari kebun Nimas tetap mahal. Kemarin ada makelar Saudagar Prawira yang menawarkan kawal malam tanpa cap lilin Balai buat gerobak timur... aku tahu itu bahaya, tapi upahnya tiga kali lipat.
+	=> more
+- Kamu ingin naik sampai Peringkat Surya seperti siapa?
+	Pemburu Yuda: Tentu saja Bang Dirga! Pernah lihat cara beliau mengayun Pedang Besar sambil menahan sergapan serigala sendirian? Memang keren juga melihat Pemanah Rimba macam Kak Lintang atau Penyihir Agung dari Akademi, tapi bagiku baja jujur tetap nomor satu.
+	Pemburu Yuda: Ketua Baskara dan Ksatria Damar selalu bilang aku harus menguasai dasar lima gaya senjata dulu sebelum bermimpi naik ke Perunggu atau Perak. Untung Perakit Lingga masih mau mengasah pedang besiku dengan bayaran cicil, dan kadang Ksatria Damar diam-diam menaruh salep baru di lokerku sambil pura-pura tidak tahu.
+	=> more
+- Bagaimana kabar Kota Bawah dan Gerbang Kota akhir-akhir ini?
+	Pemburu Yuda: Makin sumpek. Surat wajib militer Panglima Gandewa, yang katanya sebagian anak muda mau digeser buat jaga pos arah Benteng Sendaru, bikin lorong resah, sementara pengawal Kapten Bratasena makin sering memeriksa gerobak malam. Untung Kinanti kadang turun memberi tahu jalur mana yang lenteranya mulai padam.
+	Pemburu Yuda: Aku masuk Balai Pemburu Tapak Senja supaya tidak usah mengemis di depan pegawai Bendahara Dananjaya. Suatu hari nanti namaku bakal berdiri sejajar dengan Taring Surya, tapi ya, hari ini aku harus lolos dulu dari tatapan tajam Mbak Tantri!
+	=> more
+- Bagaimana kontrak dan kabar Balai setelah keputusan terakhir? [if GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Hati-hati memilih kontrak, Yuda.
+	Pemburu Yuda: Tenang saja, aku tidak seceroboh kelihatannya! Kalau nanti kita bertemu di Pasar Raya sore atau di jalur buruan, ayo adu cepat siapa yang lebih dulu naik ke Peringkat Perunggu.
+	=> END
+
+~ more
+Pemburu Yuda: Ada kabar buruan gampang atau pertanyaan lain soal Balai?
+- Kenapa kamu terburu-buru mengejar upah besar?
+	Pemburu Yuda: Gampang buat orang yang tidak ditagih bunga obat tiap awal bulan buat bilang sabar dan naik peringkat pelan-pelan. Kalau kontrak biasa di papan Tantri cuma cukup buat beli roti, terus obat paru-paru ibuku mau dibayar pakai apa?
+	Pemburu Yuda: Kang Jati sudah luar biasa baik merawat ibuku tanpa menarik biaya lebih, tapi ramuan murni dari kebun Nimas tetap mahal. Kemarin ada makelar Saudagar Prawira yang menawarkan kawal malam tanpa cap lilin Balai buat gerobak timur... aku tahu itu bahaya, tapi upahnya tiga kali lipat.
+	=> more
+- Kamu ingin naik sampai Peringkat Surya seperti siapa?
+	Pemburu Yuda: Tentu saja Bang Dirga! Pernah lihat cara beliau mengayun Pedang Besar sambil menahan sergapan serigala sendirian? Memang keren juga melihat Pemanah Rimba macam Kak Lintang atau Penyihir Agung dari Akademi, tapi bagiku baja jujur tetap nomor satu.
+	Pemburu Yuda: Ketua Baskara dan Ksatria Damar selalu bilang aku harus menguasai dasar lima gaya senjata dulu sebelum bermimpi naik ke Perunggu atau Perak. Untung Perakit Lingga masih mau mengasah pedang besiku dengan bayaran cicil, dan kadang Ksatria Damar diam-diam menaruh salep baru di lokerku sambil pura-pura tidak tahu.
+	=> more
+- Bagaimana kabar Kota Bawah dan Gerbang Kota akhir-akhir ini?
+	Pemburu Yuda: Makin sumpek. Surat wajib militer Panglima Gandewa, yang katanya sebagian anak muda mau digeser buat jaga pos arah Benteng Sendaru, bikin lorong resah, sementara pengawal Kapten Bratasena makin sering memeriksa gerobak malam. Untung Kinanti kadang turun memberi tahu jalur mana yang lenteranya mulai padam.
+	Pemburu Yuda: Aku masuk Balai Pemburu Tapak Senja supaya tidak usah mengemis di depan pegawai Bendahara Dananjaya. Suatu hari nanti namaku bakal berdiri sejajar dengan Taring Surya, tapi ya, hari ini aku harus lolos dulu dari tatapan tajam Mbak Tantri!
+	=> more
+- Bagaimana kontrak dan kabar Balai setelah keputusan terakhir? [if GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Hati-hati memilih kontrak, Yuda.
+	Pemburu Yuda: Tenang saja, aku tidak seceroboh kelihatannya! Kalau nanti kita bertemu di Pasar Raya sore atau di jalur buruan, ayo adu cepat siapa yang lebih dulu naik ke Peringkat Perunggu.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Pemburu Yuda: Sejak peti bertanda terlacak, makelar tidak berani lagi menawari upah dobel buat kawal peti malam. Kontrak resmi Tantri jadi satu-satunya pilihan, dan aku mulai belajar sabar.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Pemburu Yuda: Jalan tikus timur ditutup, jadi tawaran kawal peti gelap hilang. Upah kecil, tapi tidurku jauh lebih nyenyak.
+if GameState.get_flag("bm_nota_bratasena_buka", false)
+	Pemburu Yuda: Kapten Bratasena berani membongkar peti gelap di gerbang. Itu bikin aku malu pernah tergiur upah cepat. Sekarang aku lebih memilih kontrak lurus meski tipis.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Pemburu Yuda: Dengan buku data yang dibuka Akademi, Balai punya peta jalur rawan yang jujur. Aku jadi tahu mana yang pantas dikejar dan mana yang pantas ditinggal.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Pemburu Yuda: Katanya Akademi dan Istana menjaga ketenangan lewat protokol tertutup. Kami pemburu hanya diberi arahan ringkas, tapi Pengintai Lintang tetap membagi catatan lapangan.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Pemburu Yuda: Sejak wajib militer jadi sukarela, pemuda lorong bawah mulai mendaftar ke Balai karena pilihan, bukan terpaksa. Aku ikut membimbing mereka.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Pemburu Yuda: Upah kontrak koperasi desa memang pas-pasan dan aku harus rajin mengasah sendiri pedang besiku di bengkel Bang Lingga. Tapi tiap kali warga desa membawakan roti hangat sebagai terima kasih karena kami cepat datang, aku merasa memilih jalan pemburu tidak pernah sia-sia.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Pemburu Yuda: Jujur saja, gaji rutin dan zirah baru dari Piagam Garnisun bikin aku akhirnya bisa membeli obat paru-paru ibuku tanpa hutang lagi. Cuma hatiku masih suka mengganjal tiap kali Mbak Tantri terpaksa menunda laporan monster dari kampung kecil demi jadwal pos perbatasan.
+=> more

@@ -1,0 +1,255 @@
+{
+  "perspektif": {
+    "kamera": "Ortografis, elevasi 50° dari horizontal",
+    "rumus": "layar_x=cx+x*cos(yaw)-y*sin(yaw); layar_y=cy+(x*sin(yaw)+y*cos(yaw))*sin(50°)-z*cos(50°)",
+    "yaw_derajat": {
+      "gerobak": 35,
+      "peti": 0,
+      "keranjang_karung": 0
+    },
+    "grid": "1 piksel asli, tanpa antialias; alpha hanya 0/255"
+  },
+  "aset": [
+    {
+      "nama": "city_basket_bread",
+      "kanvas": [
+        26,
+        24
+      ],
+      "warna_lama": 24,
+      "warna_baru": 8,
+      "palet": [
+        "#584b39",
+        "#6d5e44",
+        "#8b6948",
+        "#927b55",
+        "#b8a174",
+        "#c39b64",
+        "#ddcca2",
+        "#e1c48a"
+      ],
+      "sumber": "tools/art/props_ortho50/pasar/city_basket_bread.aseprite",
+      "produksi": "godot/assets/art/props/city/city_basket_bread.png",
+      "snapshot": "docs/previews/props_pasar_ortho50/before/city_basket_bread.png",
+      "sha256_lama": "9069b35c2dc8f82e7546cfcfe8d3183c6d971e01f402b205226b20b5b4ddc9c9",
+      "sha256_baru": "6eb8c1b26d4d7bf7edbab644c07e70efc5c85762793bdf120ba2af994efab993"
+    },
+    {
+      "nama": "city_basket_veg",
+      "kanvas": [
+        24,
+        24
+      ],
+      "warna_lama": 24,
+      "warna_baru": 11,
+      "palet": [
+        "#4f633c",
+        "#584b39",
+        "#6d5e44",
+        "#768b4d",
+        "#927b55",
+        "#9b6340",
+        "#b1bf79",
+        "#b8a174",
+        "#c8894e",
+        "#ddcca2",
+        "#e0b276"
+      ],
+      "sumber": "tools/art/props_ortho50/pasar/city_basket_veg.aseprite",
+      "produksi": "godot/assets/art/props/city/city_basket_veg.png",
+      "snapshot": "docs/previews/props_pasar_ortho50/before/city_basket_veg.png",
+      "sha256_lama": "9a0afdca229173b82825db808fcc1775c5651db674843a366b2dda58ebead121",
+      "sha256_baru": "8cfc5f26cde01f0ca858b947ae06a26c20f80d0754d746c36c54779193800f53"
+    },
+    {
+      "nama": "city_crate_apples",
+      "kanvas": [
+        36,
+        28
+      ],
+      "warna_lama": 24,
+      "warna_baru": 10,
+      "palet": [
+        "#443932",
+        "#4f633c",
+        "#685246",
+        "#768b4d",
+        "#904b3f",
+        "#9d7953",
+        "#bd9d70",
+        "#bf6550",
+        "#ddc795",
+        "#e1a17a"
+      ],
+      "sumber": "tools/art/props_ortho50/pasar/city_crate_apples.aseprite",
+      "produksi": "godot/assets/art/props/city/city_crate_apples.png",
+      "snapshot": "docs/previews/props_pasar_ortho50/before/city_crate_apples.png",
+      "sha256_lama": "a00a728f12a793abd923c363d6e37e8404e7d23b73657b3331050233d171008f",
+      "sha256_baru": "d22d11bf5d56b2dd94e7f381c57c8ad0d1c056b56e1f99378811f2335b6f0457"
+    },
+    {
+      "nama": "city_crate_empty",
+      "kanvas": [
+        38,
+        26
+      ],
+      "warna_lama": 24,
+      "warna_baru": 5,
+      "palet": [
+        "#443932",
+        "#685246",
+        "#9d7953",
+        "#bd9d70",
+        "#ddc795"
+      ],
+      "sumber": "tools/art/props_ortho50/pasar/city_crate_empty.aseprite",
+      "produksi": "godot/assets/art/props/city/city_crate_empty.png",
+      "snapshot": "docs/previews/props_pasar_ortho50/before/city_crate_empty.png",
+      "sha256_lama": "b99bb1f5928525a0026d66d25ea12158de08dc8796163449336c9f0aec67d5dc",
+      "sha256_baru": "5a18ca18866acaa7cd7bbd9cae992192eb5d9406b38783d039281687512d580e"
+    },
+    {
+      "nama": "city_crate_fruit_open",
+      "kanvas": [
+        38,
+        30
+      ],
+      "warna_lama": 24,
+      "warna_baru": 13,
+      "palet": [
+        "#443932",
+        "#4f633c",
+        "#685246",
+        "#768b4d",
+        "#8b6948",
+        "#904b3f",
+        "#9d7953",
+        "#bd9d70",
+        "#bf6550",
+        "#c39b64",
+        "#ddc795",
+        "#e1a17a",
+        "#e1c48a"
+      ],
+      "sumber": "tools/art/props_ortho50/pasar/city_crate_fruit_open.aseprite",
+      "produksi": "godot/assets/art/props/city/city_crate_fruit_open.png",
+      "snapshot": "docs/previews/props_pasar_ortho50/before/city_crate_fruit_open.png",
+      "sha256_lama": "da22539a20c88333488559b93c596e8a5a2205440bd5097d73a026c6c6b15ffa",
+      "sha256_baru": "ecdc90af011d0afb3543b83f9f924c919dfb57b4d1991d9189e99d7e6c41d19b"
+    },
+    {
+      "nama": "city_crate_veggies",
+      "kanvas": [
+        34,
+        28
+      ],
+      "warna_lama": 24,
+      "warna_baru": 11,
+      "palet": [
+        "#443932",
+        "#4f633c",
+        "#685246",
+        "#768b4d",
+        "#9b6340",
+        "#9d7953",
+        "#b1bf79",
+        "#bd9d70",
+        "#c8894e",
+        "#ddc795",
+        "#e0b276"
+      ],
+      "sumber": "tools/art/props_ortho50/pasar/city_crate_veggies.aseprite",
+      "produksi": "godot/assets/art/props/city/city_crate_veggies.png",
+      "snapshot": "docs/previews/props_pasar_ortho50/before/city_crate_veggies.png",
+      "sha256_lama": "08751be6a545ac6dc0f625b155f9706f28049cff1f0fb41d8f94f912f9ad5be5",
+      "sha256_baru": "b46dda01f7515d80228d46e2b45b8c855ab48ea3c9526ebeb302c83c4a8c618f"
+    },
+    {
+      "nama": "city_handcart",
+      "kanvas": [
+        46,
+        42
+      ],
+      "warna_lama": 18,
+      "warna_baru": 7,
+      "palet": [
+        "#425156",
+        "#443932",
+        "#685246",
+        "#9cac9d",
+        "#9d7953",
+        "#bd9d70",
+        "#ddc795"
+      ],
+      "sumber": "tools/art/props_ortho50/pasar/city_handcart.aseprite",
+      "produksi": "godot/assets/art/props/city/city_handcart.png",
+      "snapshot": "docs/previews/props_pasar_ortho50/before/city_handcart.png",
+      "sha256_lama": "e90f6c736cb62ad9b381273fc98359a8219613f20a576a6bbb1b8b451edd7181",
+      "sha256_baru": "9d90e5fbd5e7d8ab7bb15ec37ff12898fcf86c9321f2082c1a194c32f1110c82"
+    },
+    {
+      "nama": "city_sack_closed",
+      "kanvas": [
+        26,
+        26
+      ],
+      "warna_lama": 24,
+      "warna_baru": 4,
+      "palet": [
+        "#584b39",
+        "#927b55",
+        "#b8a174",
+        "#ddcca2"
+      ],
+      "sumber": "tools/art/props_ortho50/pasar/city_sack_closed.aseprite",
+      "produksi": "godot/assets/art/props/city/city_sack_closed.png",
+      "snapshot": "docs/previews/props_pasar_ortho50/before/city_sack_closed.png",
+      "sha256_lama": "7aac12a3fbf9e454a1be3bbc54608b93ef7717a59c76ce4acf614cb0f442c4b0",
+      "sha256_baru": "26d66a491006c9ba86e5589a352269c7d8a719bd24117a5a7a55ae286d0714ea"
+    },
+    {
+      "nama": "city_sack_grain",
+      "kanvas": [
+        26,
+        30
+      ],
+      "warna_lama": 24,
+      "warna_baru": 6,
+      "palet": [
+        "#584b39",
+        "#927b55",
+        "#b8a174",
+        "#c39b64",
+        "#ddcca2",
+        "#e1c48a"
+      ],
+      "sumber": "tools/art/props_ortho50/pasar/city_sack_grain.aseprite",
+      "produksi": "godot/assets/art/props/city/city_sack_grain.png",
+      "snapshot": "docs/previews/props_pasar_ortho50/before/city_sack_grain.png",
+      "sha256_lama": "c65fca3a6e69f15b672a0a920fda172879bd969d999b3497683858a337025b64",
+      "sha256_baru": "0f06f643820046fb1f59e76b0790ee5e226074af30604dcccc01425b58b40c92"
+    },
+    {
+      "nama": "city_sack_stack",
+      "kanvas": [
+        36,
+        36
+      ],
+      "warna_lama": 24,
+      "warna_baru": 4,
+      "palet": [
+        "#584b39",
+        "#927b55",
+        "#b8a174",
+        "#ddcca2"
+      ],
+      "sumber": "tools/art/props_ortho50/pasar/city_sack_stack.aseprite",
+      "produksi": "godot/assets/art/props/city/city_sack_stack.png",
+      "snapshot": "docs/previews/props_pasar_ortho50/before/city_sack_stack.png",
+      "sha256_lama": "546e4df7f160c2e49c44db5a060ce0303e25ad2d9d46954fb01c020029ea0535",
+      "sha256_baru": "d30558390709fde7bcf7542cb9f908bbda666b358fd9e958ff9ff0a12c597e63"
+    }
+  ],
+  "validasi": "Self-review offline Aseprite 1×/3×; kanvas tetap; PNG draft identik byte produksi, alpha0/255; impor dan inspector Godot headless exit0. Scene kpasar diinstansiasi tanpa masuk tree:17 instance dari7 jenis aset;3 jenis lainnya katalog tanpa instance pasar.",
+  "batasan": "Sepuluh aset pasar, bukan seluruh katalog. Scene, origin, collider, jadwal, animasi dan save tidak diubah. Skala kamera global belum diaudit."
+}

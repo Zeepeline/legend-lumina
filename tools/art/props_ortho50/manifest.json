@@ -1,0 +1,149 @@
+{
+  "perspektif": {
+    "kamera": "Ortografis, elevasi 50° dari horizontal",
+    "rumus": "layar_x = cx + x*cos(yaw) - y*sin(yaw); layar_y = cy + (x*sin(yaw)+y*cos(yaw))*sin(50°) - z*cos(50°)",
+    "rasio_lingkaran_horizontal": 0.766044443118978,
+    "pembulatan": "Koordinat akhir dibulatkan ke grid 1 px; tanpa interpolasi / antialias."
+  },
+  "palet_kayu": [
+    "#443932",
+    "#685246",
+    "#9d7953",
+    "#bd9d70",
+    "#ddc795"
+  ],
+  "aset": [
+    {
+      "file": "city/city_barrel.png",
+      "old": 24,
+      "new": 8,
+      "colors": [
+        "#9d7953",
+        "#685246",
+        "#bd9d70",
+        "#443932",
+        "#65787b",
+        "#35454a",
+        "#a7b6ad",
+        "#ddc795"
+      ],
+      "sumber": "tools/art/props_ortho50/city_barrel.aseprite",
+      "produksi": "godot/assets/art/props/city/city_barrel.png"
+    },
+    {
+      "file": "city/city_crate_closed.png",
+      "old": 24,
+      "new": 6,
+      "colors": [
+        "#bd9d70",
+        "#9d7953",
+        "#443932",
+        "#685246",
+        "#ddc795",
+        "#35454a"
+      ],
+      "sumber": "tools/art/props_ortho50/city_crate_closed.aseprite",
+      "produksi": "godot/assets/art/props/city/city_crate_closed.png"
+    },
+    {
+      "file": "city/city_bucket.png",
+      "old": 24,
+      "new": 6,
+      "colors": [
+        "#443932",
+        "#685246",
+        "#9d7953",
+        "#65787b",
+        "#35454a",
+        "#bd9d70"
+      ],
+      "sumber": "tools/art/props_ortho50/city_bucket.aseprite",
+      "produksi": "godot/assets/art/props/city/city_bucket.png"
+    },
+    {
+      "file": "city/city_tray_fish.png",
+      "old": 24,
+      "new": 7,
+      "colors": [
+        "#685246",
+        "#9d7953",
+        "#405966",
+        "#443932",
+        "#bd9d70",
+        "#8baab2",
+        "#d0ded5"
+      ],
+      "sumber": "tools/art/props_ortho50/city_tray_fish.aseprite",
+      "produksi": "godot/assets/art/props/city/city_tray_fish.png"
+    },
+    {
+      "file": "river_drying_rack.png",
+      "old": 11,
+      "new": 7,
+      "colors": [
+        "#443932",
+        "#405966",
+        "#bd9d70",
+        "#8baab2",
+        "#685246",
+        "#d0ded5",
+        "#9d7953"
+      ],
+      "sumber": "tools/art/props_ortho50/river_drying_rack.aseprite",
+      "produksi": "godot/assets/art/props/river_drying_rack.png"
+    },
+    {
+      "file": "river_fish_trap.png",
+      "old": 10,
+      "new": 4,
+      "colors": [
+        "#bd9d70",
+        "#685246",
+        "#443932",
+        "#9d7953"
+      ],
+      "sumber": "tools/art/props_ortho50/river_fish_trap.aseprite",
+      "produksi": "godot/assets/art/props/river_fish_trap.png"
+    },
+    {
+      "file": "prop_crate_small.png",
+      "old": 8,
+      "new": 5,
+      "colors": [
+        "#bd9d70",
+        "#443932",
+        "#9d7953",
+        "#ddc795",
+        "#685246"
+      ],
+      "sumber": "tools/art/props_ortho50/prop_crate_small.aseprite",
+      "produksi": "godot/assets/art/props/prop_crate_small.png"
+    },
+    {
+      "file": "prop_outdoor_table.png",
+      "old": 31,
+      "new": 7,
+      "colors": [
+        "#9d7953",
+        "#bd9d70",
+        "#685246",
+        "#443932",
+        "#ddc795",
+        "#d0ded5",
+        "#405966"
+      ],
+      "sumber": "tools/art/props_ortho50/prop_outdoor_table.aseprite",
+      "produksi": "godot/assets/art/props/prop_outdoor_table.png"
+    }
+  ],
+  "paket_lanjutan": [
+    "nelayan/manifest.json",
+    "pasar/manifest.json",
+    "lapak/manifest.json",
+    "pekarangan/manifest.json",
+    "area_kerja/manifest.json",
+    "hias_kota/manifest.json",
+    "jalan_kota/manifest.json"
+  ],
+  "batasan": "Tahap pertama delapan props. Tidak mengaudit atau memperbaiki seluruh katalog props / skala semua instance di dunia."
+}

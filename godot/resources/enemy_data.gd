@@ -5,9 +5,13 @@ extends Resource
 @export var name_key: String = ""
 @export var sprite_sheet: Texture2D
 @export var frame_size: Vector2i = Vector2i(42, 35)
+## Lima arah dasar (selatan, barat daya, barat, barat laut, utara), timur dicerminkan.
+@export var directional_sheet: bool = false
 @export var ai_type: String = "melee"
 @export_enum("auto", "frontline", "flanker", "ranged", "stationary") var ai_role: String = "auto"
 @export var alert_radius: float = 95.0
+## Jumlah ekor sekali muncul; >1 = berburu sebagai kawanan (systems/enemies/pack_brain.gd).
+@export_range(1, 4) var pack_size: int = 1
 @export var is_boss: bool = false
 @export var boss_flag: StringName = &""
 @export var sprite_tint: Color = Color.WHITE

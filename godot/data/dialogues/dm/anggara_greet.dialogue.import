@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bhnbu3q6etu44"
+path="res://.godot/imported/anggara_greet.dialogue-4cb4c59b939c8371a0a5b60698f4f28f.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/anggara_greet.dialogue"
+dest_files=["res://.godot/imported/anggara_greet.dialogue-4cb4c59b939c8371a0a5b60698f4f28f.tres"]
+
+[params]
+
+defaults=true

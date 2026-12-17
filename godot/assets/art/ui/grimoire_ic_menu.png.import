@@ -2,16 +2,12 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bqttkx1l3wrxc"
-path="res://.godot/imported/grimoire_ic_menu.png-e3d4c6a2dd3248c52650a4eae9ff444b.ctex"
-metadata={
-"vram_texture": false
-}
+uid="uid://hob1q16ag1hx"
+valid=false
 
 [deps]
 
 source_file="res://assets/art/ui/grimoire_ic_menu.png"
-dest_files=["res://.godot/imported/grimoire_ic_menu.png-e3d4c6a2dd3248c52650a4eae9ff444b.ctex"]
 
 [params]
 

@@ -1,0 +1,201 @@
+{
+  "perspektif": {
+    "kamera": "Ortografis elevasi50° dari horizontal, kotak yaw0° dan palang timbangan horizontal",
+    "bukaan_horizontal": "ry/rx=sin50°, dibulatkan pada grid1px",
+    "patok_batu": "Batang vertikal, dasar melebar dan kepala membulat",
+    "raster": "Tanpa antialias, alpha0/255; sumber1px"
+  },
+  "aset": [
+    {
+      "nama": "city_flowerbox_pink",
+      "kanvas": [
+        38,
+        28
+      ],
+      "warna_lama": 25,
+      "warna_baru": 12,
+      "palet": [
+        "#443932",
+        "#4f633c",
+        "#685246",
+        "#768b4d",
+        "#925b66",
+        "#9d7953",
+        "#b1bf79",
+        "#bd9d70",
+        "#c0ab72",
+        "#c68c95",
+        "#ddc795",
+        "#e5bdba"
+      ],
+      "sumber": "tools/art/props_ortho50/hias_kota/city_flowerbox_pink.aseprite",
+      "produksi": "godot/assets/art/props/city/city_flowerbox_pink.png",
+      "peta": [
+        "kpasar",
+        "kgate",
+        "kpermukiman"
+      ],
+      "sha256_lama": "c6c012640a52e77732f0f31cfa6f6f31e78afc81e51a8b1c66d6ade3e9c5ad6e",
+      "sha256_baru": "5b35dfffeb5036a1d780ccea734ba636bc51ccf706aa0f1ab6fd98ac2373a828"
+    },
+    {
+      "nama": "city_flowerbox_white",
+      "kanvas": [
+        38,
+        28
+      ],
+      "warna_lama": 25,
+      "warna_baru": 12,
+      "palet": [
+        "#443932",
+        "#4f633c",
+        "#685246",
+        "#768b4d",
+        "#9d7953",
+        "#aaa68b",
+        "#b1bf79",
+        "#bd9d70",
+        "#c0ab72",
+        "#d4d0b6",
+        "#ddc795",
+        "#eeead3"
+      ],
+      "sumber": "tools/art/props_ortho50/hias_kota/city_flowerbox_white.aseprite",
+      "produksi": "godot/assets/art/props/city/city_flowerbox_white.png",
+      "peta": [
+        "kpasar",
+        "kgate",
+        "kpermukiman"
+      ],
+      "sha256_lama": "e91c7f25756029c5fedbc78d307a9782a94b345345549f9d2412dc95c37260ed",
+      "sha256_baru": "63edbc3151f1d66fdc7618c58f4787905e6627281d696147b15f34e42fd9d9de"
+    },
+    {
+      "nama": "city_flowerbox_yellow",
+      "kanvas": [
+        38,
+        28
+      ],
+      "warna_lama": 24,
+      "warna_baru": 12,
+      "palet": [
+        "#443932",
+        "#4f633c",
+        "#685246",
+        "#768b4d",
+        "#9d7953",
+        "#aa8845",
+        "#b1bf79",
+        "#bd9d70",
+        "#c0ab72",
+        "#d1b66b",
+        "#ddc795",
+        "#ece09b"
+      ],
+      "sumber": "tools/art/props_ortho50/hias_kota/city_flowerbox_yellow.aseprite",
+      "produksi": "godot/assets/art/props/city/city_flowerbox_yellow.png",
+      "peta": [
+        "kpasar",
+        "kgate",
+        "kpermukiman"
+      ],
+      "sha256_lama": "7db75ebb1f26847a735148c0de264b5230b8f9924930bdc721ce5c6e73712c26",
+      "sha256_baru": "dbbb3f24109d7533c3f40bb0beee302f848836c7fdcc45c8fc2d68c5c9c83e08"
+    },
+    {
+      "nama": "city_pottery_set",
+      "kanvas": [
+        34,
+        28
+      ],
+      "warna_lama": 24,
+      "warna_baru": 5,
+      "palet": [
+        "#594637",
+        "#66493b",
+        "#926044",
+        "#bc8055",
+        "#d9ae7d"
+      ],
+      "sumber": "tools/art/props_ortho50/hias_kota/city_pottery_set.aseprite",
+      "produksi": "godot/assets/art/props/city/city_pottery_set.png",
+      "peta": [
+        "kpasar"
+      ],
+      "sha256_lama": "6df2dd3546b326a3cdc1dfb0bdc974df14a8d0ecd5ce559fba62642aca8c6f3e",
+      "sha256_baru": "eb2e68d8c81ebfbc9777dcf9ad114ef8d6282b4299e9aa646578893a95a308d8"
+    },
+    {
+      "nama": "city_stone_bollard",
+      "kanvas": [
+        24,
+        36
+      ],
+      "warna_lama": 24,
+      "warna_baru": 4,
+      "palet": [
+        "#5d6059",
+        "#8b9183",
+        "#bcc0aa",
+        "#e0ddc4"
+      ],
+      "sumber": "tools/art/props_ortho50/hias_kota/city_stone_bollard.aseprite",
+      "produksi": "godot/assets/art/props/city/city_stone_bollard.png",
+      "peta": [
+        "kpasar",
+        "kgate",
+        "kpermukiman"
+      ],
+      "sha256_lama": "d01bb9d67d976c76098cc8300666b387dc5e4316272ad2a22b21ee82a906900d",
+      "sha256_baru": "8cf65c30801e77b3065176d267b477eb3d8df1261f625d8c236754737b492148"
+    },
+    {
+      "nama": "city_brass_scales",
+      "kanvas": [
+        32,
+        28
+      ],
+      "warna_lama": 24,
+      "warna_baru": 4,
+      "palet": [
+        "#64543e",
+        "#9c8050",
+        "#c0ab72",
+        "#e3d39d"
+      ],
+      "sumber": "tools/art/props_ortho50/hias_kota/city_brass_scales.aseprite",
+      "produksi": "godot/assets/art/props/city/city_brass_scales.png",
+      "peta": [],
+      "sha256_lama": "62a027f375d9cc06dbf284b20348d982b76c8b69c0f48438468a079f4c049cbb",
+      "sha256_baru": "6d0ab5695a96b9f89a3bddc9b238ae8bb982676c17f42dff035e6942562e2038"
+    },
+    {
+      "nama": "city_wall_lantern",
+      "kanvas": [
+        32,
+        34
+      ],
+      "warna_lama": 24,
+      "warna_baru": 10,
+      "palet": [
+        "#3f5053",
+        "#443932",
+        "#685246",
+        "#687e80",
+        "#96aaa5",
+        "#9d7953",
+        "#ab7d45",
+        "#bd9d70",
+        "#d4af64",
+        "#efdaa0"
+      ],
+      "sumber": "tools/art/props_ortho50/hias_kota/city_wall_lantern.aseprite",
+      "produksi": "godot/assets/art/props/city/city_wall_lantern.png",
+      "peta": [],
+      "sha256_lama": "319411e258dfb75c69f6602392c25804aef966ac89dca14a0143c16ce4618625",
+      "sha256_baru": "5d95c8e3a5ac6474be3c1a66c31b824fb5a470592656bd508968bbfffd9bb6fc"
+    }
+  ],
+  "batasan": "Tujuh aset tersisa di folder props/city. Lima jenis referensi scene, timbangan/lentera hanya katalog. Tidak mengubah scene/origin/collider/animasi/save. Skala kamera global belum diaudit.",
+  "validasi": "Self-review offline1×/3× dan timbangan6×; PNG draft identik byte produksi, kanvas tetap, alpha0/255. Impor recovery dan inspector headless exit0;7 tekstur identik piksel dengan sumber. Dua scene kpasar+kgate diinstansiasi tanpa tree memuat24 instance dari5 jenis; timbangan/lentera hanya katalog. Metadata40/40 PNG props/city memiliki sumber Aseprite dan manifest; hash yang dicatat sesuai produksi."
+}

@@ -1,0 +1,64 @@
+~ start
+if GameState.world_hour >= 19.0 or GameState.world_hour < 5.0
+	Pak Sardi: Hoahm... malam begini baru sempat meluruskan pinggang setelah memberi minum kuda terakhir. Selamat malam, Nak, ada yang bisa Bapak bantu di pelataran gerbang?
+elif GameState.world_hour < 11.0
+	Pak Sardi: Selamat pagi, Nak! Maaf kalau baju Bapak sedikit bau jerami, gerobak pagi dari desa dan kafilah timur baru saja tiba, kuda-kudanya harus segera disikat dan diberi air bersih.
+else
+	Pak Sardi: Halo, pengelana! Mari berteduh sebentar dekat pos kandang ini. Kalau kaki sudah pegal menyusuri Jalan Raya Lama, pelataran Gerbang Kota selalu ramai cerita buat melepas penat.
+- Bagaimana perawatan kuda kafilah dan jadwal gerobak niaga di sini?
+	Pak Sardi: Kuda beban itu sama seperti manusia, Nak, kalau tapalnya longgar atau punggungnya lecet gara-gara pelana kotor, perjalanan jauh bisa buyar di tengah jalan. Makanya tiap pagi Bapak periksa paku tapal, isi palungan air, lalu olesi poros roda gerobak supaya tidak berderit.
+	Pak Sardi: Gerobak sayur dan gandum dari selatan biasanya masuk selepas fajar biar keburu buka lapak di pasar, sedangkan kafilah panjang dari arah Desa Ternak milik Juragan Mahesa sering tiba sore hari. Kalau lewat tengah malam ada gerobak memaksa masuk, biasanya kuda mereka gelisah duluan sebelum prajurit sempat bertanya.
+	=> more
+- Boleh ceritakan arah kawasan Pasar dan Permukiman Kota Lumina?
+	Pak Sardi: Gampang sekali, Nak. Dari pelataran gerbang ini, ikuti saja jalan batu lebar lurus ke utara, tidak sampai jauh kamu sudah mencium wangi roti gandum hangat dan rempah di Distrik Pasar. Penginapan Bu Laras juga ada di sana kalau kamu butuh tempat istirahat.
+	Pak Sardi: Dari pasar, kalau belok ke timur suasananya mulai lebih tenang karena masuk Distrik Permukiman; di sana berdiri Balai Dewan, pelataran Katedral, sampai taman air mancur tempat warga duduk sore. Kalau lurus menanjak ke utara dari pasar, kamu langsung tiba di Distrik Akademi, sedangkan jalur turun ke Kota Bawah ada di sisi barat.
+	=> more
+- Seperti apa keseharian warga di sekitar Gerbang Kota ini?
+	Pak Sardi: Tidak pernah benar-benar sepi, Nak! Subuh dimulai dengan bunyi tapal kuda dan sapaan para kusir, lalu siangnya terdengar denting palu Perakit Lingga dari sebelah Balai Pemburu Tapak Senja bersahutan dengan derap latihan pasukan Kapten Bratasena.
+	Pak Sardi: Saat senja turun dan tiang-tiang Gerbang Seribu Lentera mulai menyala kuning hangat, para kurir dan pemburu yang baru pulang dari luar tembok sering mampir duduk di meja kedai gerbang. Rasanya lega tiap kali melihat rombongan yang berangkat pagi pulang dengan selamat sebelum malam pekat.
+	=> more
+- Apa kata Bapak soal kafilah dan kuda setelah keputusan-keputusan terakhir? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Terima kasih ceritanya, Pak Sardi.
+	Pak Sardi: Sama-sama, Nak. Hati-hati melangkah di dekat gerobak yang baru bongkar muat, dan kalau nanti mampir lagi, Bapak selalu ada di sekitar kandang gerbang ini!
+	=> END
+
+~ more
+Pak Sardi: Masih ada yang ingin ditanyakan soal kuda, jalan kota, atau kabar warga gerbang, Nak?
+- Bagaimana perawatan kuda kafilah dan jadwal gerobak niaga di sini?
+	Pak Sardi: Kuda beban itu sama seperti manusia, Nak, kalau tapalnya longgar atau punggungnya lecet gara-gara pelana kotor, perjalanan jauh bisa buyar di tengah jalan. Makanya tiap pagi Bapak periksa paku tapal, isi palungan air, lalu olesi poros roda gerobak supaya tidak berderit.
+	Pak Sardi: Gerobak sayur dan gandum dari selatan biasanya masuk selepas fajar biar keburu buka lapak di pasar, sedangkan kafilah panjang dari arah Desa Ternak milik Juragan Mahesa sering tiba sore hari. Kalau lewat tengah malam ada gerobak memaksa masuk, biasanya kuda mereka gelisah duluan sebelum prajurit sempat bertanya.
+	=> more
+- Boleh ceritakan arah kawasan Pasar dan Permukiman Kota Lumina?
+	Pak Sardi: Gampang sekali, Nak. Dari pelataran gerbang ini, ikuti saja jalan batu lebar lurus ke utara, tidak sampai jauh kamu sudah mencium wangi roti gandum hangat dan rempah di Distrik Pasar. Penginapan Bu Laras juga ada di sana kalau kamu butuh tempat istirahat.
+	Pak Sardi: Dari pasar, kalau belok ke timur suasananya mulai lebih tenang karena masuk Distrik Permukiman; di sana berdiri Balai Dewan, pelataran Katedral, sampai taman air mancur tempat warga duduk sore. Kalau lurus menanjak ke utara dari pasar, kamu langsung tiba di Distrik Akademi, sedangkan jalur turun ke Kota Bawah ada di sisi barat.
+	=> more
+- Seperti apa keseharian warga di sekitar Gerbang Kota ini?
+	Pak Sardi: Tidak pernah benar-benar sepi, Nak! Subuh dimulai dengan bunyi tapal kuda dan sapaan para kusir, lalu siangnya terdengar denting palu Perakit Lingga dari sebelah Balai Pemburu Tapak Senja bersahutan dengan derap latihan pasukan Kapten Bratasena.
+	Pak Sardi: Saat senja turun dan tiang-tiang Gerbang Seribu Lentera mulai menyala kuning hangat, para kurir dan pemburu yang baru pulang dari luar tembok sering mampir duduk di meja kedai gerbang. Rasanya lega tiap kali melihat rombongan yang berangkat pagi pulang dengan selamat sebelum malam pekat.
+	=> more
+- Apa kata Bapak soal kafilah dan kuda setelah keputusan-keputusan terakhir? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Terima kasih ceritanya, Pak Sardi.
+	Pak Sardi: Sama-sama, Nak. Hati-hati melangkah di dekat gerobak yang baru bongkar muat, dan kalau nanti mampir lagi, Bapak selalu ada di sekitar kandang gerbang ini!
+	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Pak Sardi: Gerobak gandum dari barat sekarang menunggu giliran lebih lama karena karungnya ditimbang ulang. Kuda-kudanya jadi lebih lama berdiri, jadi Bapak sering menambah air di palungan supaya mereka tidak lemas.
+if GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Pak Sardi: Sebagian gerobak gandum kini langsung belok ke lorong Kota Bawah tanpa naik ke pasar atas. Pelataran gerbang jadi lebih lengang di pagi hari, dan Bapak ikut senang dapur umum penuh.
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Pak Sardi: Kontrak terbatas Galih bikin kafilah dari Desa Lumina dan Desa Ternak rutin lewat lagi dengan garam dan paku. Kuda beban Juragan Mahesa pulang pergi tanpa takut disita.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Pak Sardi: Jalan tikus timur ditutup, jadi semua kafilah lewat pelataran gerbang. Kandang Bapak lebih ramai, dan kuda-kuda dari Desa Ternak yang dulu kurus kini mendapat jatah rumput lebih baik.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Pak Sardi: Anak-anak muda dari desa tidak lagi ditarik paksa, jadi kusir-kusir muda kembali rajin mengurus kuda mereka sendiri. Bapak bisa tenang melihat mereka pulang tepat waktu.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Pak Sardi: Kereta ransum ke Benteng Sendaru memakai kuda terbaik dari kandang kami. Tiap pagi Bapak periksa paku tapalnya dua kali, sebab jalur ke perbatasan tenggara itu jauh dan pasokan tidak boleh berhenti di tengah jalan.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Pak Sardi: Para kusir di kandang Bapak ramai-ramai menyisihkan iuran buat koperasi Balai Tapak Senja, Nak. Katanya lebih tenang di jalan karena pemburu langsung mau mengawal gerobak desa, walau kadang kuda Balai sendiri cuma membawa peti perkakas tambalan.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Pak Sardi: Kandang gerbang sekarang makin sering kedatangan gerobak peti baja buat Balai Tapak Senja sejak Piagam Garnisun diteken. Kuda patroli perbatasan mereka terawat baik, cuma kusir gerobak kecil dari kampung selatan mengeluh sekarang jadwal kawalnya sering bergeser.
+=> more

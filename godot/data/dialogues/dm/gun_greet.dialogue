@@ -1,23 +1,62 @@
 ~ start
-Pak Gun: Duduk sini, jangan sungkan. Jalan raya ini sepi kalau tak ada yang diajak bicara.
-- Jalan ini ke mana?
-	Pak Gun: Jalan Raya Lama ke utara menuju Kota Lumina.
+if GameState.story_stage >= 15
+	Pak Gun: Duduk dulu di batu tepi jalur ini, Nak. Dari sini permukaan Danau Cermin tampak jernih sekali, tapi angin dari arah kuil di seberang terasa penuh rahasia tua.
+elif GameState.story_stage >= 12
+	Pak Gun: Ah, ada teman ngobrol. Sejak pekan lalu aku makin sering melihat patroli prajurit kota turun memeriksa batu batas di ujung jalan ini.
+else
+	Pak Gun: Duduk sini, jangan sungkan. Jalur tepi Danau Cermin ini sepi kalau tidak ada pelancong yang diajak bicara.
+- Jalan ke utara ini mengarah ke mana?
+	Pak Gun: Lurus ke utara menyusuri Jalan Raya Lama, kamu akan sampai ke Gerbang Kota Lumina.
+	if GameState.story_stage >= 15
+		Pak Gun: Tapi sebelum jauh-jauh ke kota, kalau kamu belum bicara dengan Pendeta Elian di Kuil Penjaga Cahaya atau Nenek Ratih di tepi danau, mampirlah dulu.
+		Pak Gun: Nenek Ratih kadang duduk lama memandang air danau sambil mengenang malam 16 tahun lalu, waktu langit Desa Lumina berpendar biru keemasan.
+	else
+		Pak Gun: Dari sana ada Balai Pemburu Tapak Senja, Pasar Raya, sampai menara Akademi Cahaya. Tapi jaraknya lumayan menguras tenaga kalau jalan kaki tanpa bekal.
 	=> more
-- Aman tidak?
-	Pak Gun: Perbatasan sana belum sepenuhnya pulih. Bawa teman kalau bisa, atau setidaknya ramuan.
+- Aman tidak melintasi Jalan Raya Lama?
+	if GameState.story_stage >= 15
+		Pak Gun: Pengawal gerbang kota pimpinan Kapten Bratasena memang rutin berpatroli di ujung utara, tapi ruas tengah masih rawan monster yang bergeser dari hutan dan bukit.
+		Pak Gun: Bawa ramuan cukup, dan kalau ketemu prajurit atau pemburu di perjalanan, bertukar kabarlah dengan mereka.
+	else
+		Pak Gun: Perbatasan jalan lama itu belum sepenuhnya pulih dari kawanan bandit dan monster liar. Lebih aman berangkat bersama teman, atau minimal siapkan ramuan dan bilah yang tajam.
 	=> more
-- Aku lanjut jalan.
-	Pak Gun: Ya sudah. Kalau lewat lagi, mampir.
+- Pak Gun, ada perubahan di jalan raya belakangan ini? [if GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Aku lanjut jalan dulu, Pak.
+	Pak Gun: Ya sudah, hati-hati melangkah di tepian danau. Kalau lewat sini lagi, mampir saja.
 	=> END
 
 ~ more
-Pak Gun: Mau ngobrol apa lagi?
-- Jalan ini ke mana?
-	Pak Gun: Jalan Raya Lama ke utara menuju Kota Lumina.
+Pak Gun: Mau ngobrol apa lagi sambil memandang permukaan danau?
+- Jalan ke utara ini mengarah ke mana?
+	Pak Gun: Lurus ke utara menyusuri Jalan Raya Lama, kamu akan sampai ke Gerbang Kota Lumina.
+	if GameState.story_stage >= 15
+		Pak Gun: Tapi sebelum jauh-jauh ke kota, kalau kamu belum bicara dengan Pendeta Elian di Kuil Penjaga Cahaya atau Nenek Ratih di tepi danau, mampirlah dulu.
+		Pak Gun: Nenek Ratih kadang duduk lama memandang air danau sambil mengenang malam 16 tahun lalu, waktu langit Desa Lumina berpendar biru keemasan.
+	else
+		Pak Gun: Dari sana ada Balai Pemburu Tapak Senja, Pasar Raya, sampai menara Akademi Cahaya. Tapi jaraknya lumayan menguras tenaga kalau jalan kaki tanpa bekal.
 	=> more
-- Aman tidak?
-	Pak Gun: Perbatasan sana belum sepenuhnya pulih. Bawa teman kalau bisa, atau setidaknya ramuan.
+- Aman tidak melintasi Jalan Raya Lama?
+	if GameState.story_stage >= 15
+		Pak Gun: Pengawal gerbang kota pimpinan Kapten Bratasena memang rutin berpatroli di ujung utara, tapi ruas tengah masih rawan monster yang bergeser dari hutan dan bukit.
+		Pak Gun: Bawa ramuan cukup, dan kalau ketemu prajurit atau pemburu di perjalanan, bertukar kabarlah dengan mereka.
+	else
+		Pak Gun: Perbatasan jalan lama itu belum sepenuhnya pulih dari kawanan bandit dan monster liar. Lebih aman berangkat bersama teman, atau minimal siapkan ramuan dan bilah yang tajam.
 	=> more
-- Aku lanjut jalan.
-	Pak Gun: Ya sudah. Kalau lewat lagi, mampir.
+- Pak Gun, ada perubahan di jalan raya belakangan ini? [if GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Aku lanjut jalan dulu, Pak.
+	Pak Gun: Ya sudah, hati-hati melangkah di tepian danau. Kalau lewat sini lagi, mampir saja.
 	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Pak Gun: Gerobak malam tanpa lonceng yang dulu sering lewat sini sudah jarang kelihatan. Kabarnya jalan tikus timur ditutup. Danau tenang, tapi aku tetap merasa ada yang pindah ke jalur lain.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Pak Gun: Air Danau Cermin jernih sekali pagi ini, dan ikan kembali mau menyambar umpan. Orang di hilir bilang teluk mereka juga pulih, walau katanya kayu perahu jadi sulit dicari.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Pak Gun: Peziarah ke kuil sekarang ramai membahas data lentera yang dibuka itu. Ada yang takut, ada yang malah makin rajin berdoa. Aku cuma bisa menyuruh mereka duduk dan menatap air sampai kepala dingin.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Pak Gun: Kereta ransum menuju Benteng Sendaru di tenggara lewat hampir tiap hari dengan pengawal bersenjata. Jalan jadi aman dari bandit, tapi tepian danau ikut ramai debu dan suara roda.
+=> more

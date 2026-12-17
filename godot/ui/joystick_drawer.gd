@@ -11,6 +11,18 @@ const COL_PARCH: Color = Color(0.910, 0.835, 0.710, 1.0)
 const COL_PARCH_HI: Color = Color(0.969, 0.933, 0.847, 1.0)
 const COL_BRASS: Color = Color(0.91, 0.725, 0.431, 1.0)
 const COL_NOTCH_ON: Color = Color(1.0, 0.90, 0.56, 1.0)
+const NOTCH_DIRS: PackedVector2Array = [
+	Vector2(0.0, -1.0),
+	Vector2(0.0, 1.0),
+	Vector2(-1.0, 0.0),
+	Vector2(1.0, 0.0),
+]
+const NOTCH_SIZES: PackedVector2Array = [
+	Vector2(2.0, 3.0),
+	Vector2(2.0, 3.0),
+	Vector2(3.0, 2.0),
+	Vector2(3.0, 2.0),
+]
 
 
 func _with_alpha(col: Color, mult: float) -> Color:
@@ -37,19 +49,22 @@ func _draw() -> void:
 
 	# 4 takik kompas (Utara, Selatan, Barat, Timur) di radius 21..23 px.
 	var norm: Vector2 = knob_off / maxf(1.0, TouchControls.JOY_RADIUS)
-	var dirs: Array[Array] = [
-		[Vector2(0.0, -1.0), Vector2(2.0, 3.0), active and norm.y < -TouchControls.DEADZONE],
-		[Vector2(0.0, 1.0), Vector2(2.0, 3.0), active and norm.y > TouchControls.DEADZONE],
-		[Vector2(-1.0, 0.0), Vector2(3.0, 2.0), active and norm.x < -TouchControls.DEADZONE],
-		[Vector2(1.0, 0.0), Vector2(3.0, 2.0), active and norm.x > TouchControls.DEADZONE],
-	]
-	for dspec: Array in dirs:
-		var dv: Vector2 = dspec[0] as Vector2
-		var rsz: Vector2 = dspec[1] as Vector2
-		var lit: bool = bool(dspec[2])
+	var dim_col: Color = _with_alpha(COL_PARCH, 0.55 * a_mult)
+	for i: int in 4:
+		var dv: Vector2 = NOTCH_DIRS[i]
+		var rsz: Vector2 = NOTCH_SIZES[i]
+		var lit: bool = false
+		if active:
+			if i == 0:
+				lit = norm.y < -TouchControls.DEADZONE
+			elif i == 1:
+				lit = norm.y > TouchControls.DEADZONE
+			elif i == 2:
+				lit = norm.x < -TouchControls.DEADZONE
+			else:
+				lit = norm.x > TouchControls.DEADZONE
 		var n_pos: Vector2 = (center + dv * 22.0 - rsz * 0.5).floor()
-		var n_col: Color = COL_NOTCH_ON if lit else _with_alpha(COL_PARCH, 0.55 * a_mult)
-		draw_rect(Rect2(n_pos, rsz), n_col)
+		draw_rect(Rect2(n_pos, rsz), COL_NOTCH_ON if lit else dim_col)
 
 	var knob_pos: Vector2 = (center + knob_off).floor()
 	if active and knob_off.length() > 3.0:

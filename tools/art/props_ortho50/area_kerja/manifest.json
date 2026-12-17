@@ -1,0 +1,139 @@
+{
+  "perspektif": {
+    "kamera": "Ortografis elevasi50° dari horizontal; rak/papan yaw0°, tepi depan horizontal",
+    "penampang_batang_tegak": "Lingkaran horizontal memakai ry/rx=sin50°",
+    "ujung_kayu_tidur": "Lingkaran pada bidang vertikal ujung log memakai ry/rx=cos50°",
+    "rak_kayu": "Atap memiliki ridge/eave horizontal dan bidang miring ke depan, berbeda dari yaw objek",
+    "raster": "Grid sumber1px, alpha0/255, tanpa antialias"
+  },
+  "aset": [
+    {
+      "nama": "city_chop_stump",
+      "kanvas": [
+        28,
+        34
+      ],
+      "warna_lama": 24,
+      "warna_baru": 7,
+      "palet": [
+        "#3f5053",
+        "#443932",
+        "#685246",
+        "#96aaa5",
+        "#9d7953",
+        "#bd9d70",
+        "#c6d0ba"
+      ],
+      "sumber": "tools/art/props_ortho50/area_kerja/city_chop_stump.aseprite",
+      "produksi": "godot/assets/art/props/city/city_chop_stump.png",
+      "peta": [
+        "kgate",
+        "kbawah"
+      ],
+      "sha256_lama": "05c83447cb7e099afdbfdcd3ebc0a85b3d1fbd159dff9d54655c15bba2598234",
+      "sha256_baru": "e1a6dcea6c32981ad4104e8d48c69fce5b73045d6a51d0ddbdcb8dbcd7524460"
+    },
+    {
+      "nama": "city_hitch_post",
+      "kanvas": [
+        44,
+        32
+      ],
+      "warna_lama": 25,
+      "warna_baru": 8,
+      "palet": [
+        "#443932",
+        "#584b39",
+        "#685246",
+        "#9d7953",
+        "#b8a174",
+        "#bd9d70",
+        "#ddc795",
+        "#ddcca2"
+      ],
+      "sumber": "tools/art/props_ortho50/area_kerja/city_hitch_post.aseprite",
+      "produksi": "godot/assets/art/props/city/city_hitch_post.png",
+      "peta": [
+        "kgate"
+      ],
+      "sha256_lama": "dcba712b0e250e2e2f2d48ff539c906b52d14c23e6d9a903338cdd5d7394ad07",
+      "sha256_baru": "adae58bbea1762352812428cbd90466ffbbc51b53ddb8d33448af57c57bf7566"
+    },
+    {
+      "nama": "city_wood_shed",
+      "kanvas": [
+        44,
+        40
+      ],
+      "warna_lama": 22,
+      "warna_baru": 5,
+      "palet": [
+        "#443932",
+        "#685246",
+        "#9d7953",
+        "#bd9d70",
+        "#ddc795"
+      ],
+      "sumber": "tools/art/props_ortho50/area_kerja/city_wood_shed.aseprite",
+      "produksi": "godot/assets/art/props/city/city_wood_shed.png",
+      "peta": [
+        "kpasar",
+        "kgate",
+        "kbawah"
+      ],
+      "sha256_lama": "c80946bcd1b49ae545d7ae997b60b226641d17057ed745453edb79bb3d7d62d1",
+      "sha256_baru": "37bdd771138c50a3155dae5042f28c6d1ec2bc8c8be959c76da0527eea731495"
+    },
+    {
+      "nama": "city_meat_rack",
+      "kanvas": [
+        44,
+        40
+      ],
+      "warna_lama": 24,
+      "warna_baru": 10,
+      "palet": [
+        "#443932",
+        "#685246",
+        "#714943",
+        "#96aaa5",
+        "#9d7953",
+        "#ab7060",
+        "#bd9d70",
+        "#d2a38a",
+        "#d8c8a0",
+        "#ddc795"
+      ],
+      "sumber": "tools/art/props_ortho50/area_kerja/city_meat_rack.aseprite",
+      "produksi": "godot/assets/art/props/city/city_meat_rack.png",
+      "peta": [],
+      "sha256_lama": "16769b117ea71296b78aeb2c40f86cd9d7388402abb6ddfa911eb4c3340635cf",
+      "sha256_baru": "5a5a51505c2fa60d04446493fb3c34377f4e17229daba0b0fcc2c5666a34769a"
+    },
+    {
+      "nama": "city_butcher_board",
+      "kanvas": [
+        34,
+        18
+      ],
+      "warna_lama": 24,
+      "warna_baru": 7,
+      "palet": [
+        "#3f5053",
+        "#443932",
+        "#685246",
+        "#96aaa5",
+        "#9d7953",
+        "#bd9d70",
+        "#c6d0ba"
+      ],
+      "sumber": "tools/art/props_ortho50/area_kerja/city_butcher_board.aseprite",
+      "produksi": "godot/assets/art/props/city/city_butcher_board.png",
+      "peta": [],
+      "sha256_lama": "e5f0b5305787ef797f107654c39f7b8499eae4c19d7ca031c055573bf75432c9",
+      "sha256_baru": "f4beb6a521cc381f3b8e0e8be78f8b27b55abf55d815212542042d25d0b420e5"
+    }
+  ],
+  "batasan": "Lima aset area kerja, tiga digunakan scene dan dua hanya katalog. Kanvas/origin/scene/collider/animasi/save tetap. Belum audit skala kamera global.",
+  "validasi": "Self-review offline1×/3× dan kapak6×; draft PNG identik byte produksi, alpha0/255/kanvas tetap. Impor recovery dan inspector headless exit0. Lima tekstur identik piksel dengan sumber; kpasar+kgate diinstansiasi tanpa tree memuat10 instance dari3 jenis; dua aset daging hanya katalog."
+}

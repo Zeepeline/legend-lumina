@@ -1,0 +1,107 @@
+~ start
+if GameState.get_flag("bm3_done", false)
+	=> bm3_epilogue
+elif GameState.get_flag("bm3_branch_choice", "") == "opsi_a"
+	=> bm3_resolve_a
+elif GameState.get_flag("bm3_branch_choice", "") == "opsi_b"
+	=> bm3_resolve_b
+elif GameState.get_flag("bm3_ready_for_verdict", false)
+	=> bm3_verdict
+elif GameState.get_flag("bm3_started", false)
+	=> bm3_hub
+else
+	=> bm3_intro
+
+~ bm3_intro
+Nimas: Lihat tabung kaca lumut lumen di sabukku ini, {{GameState.player_name}}. Tadi malam pendar biru-hijau di dalamnya meredup lagi setengah tingkat, dan subuh tadi seorang buruh miskin dari Kota Bawah kepergok memanen paksa lumut lereng utara demi menebus obat ibunya.
+Nimas: Di saat yang sama, Nahkoda Pandu di Desa Pesisir mengirim kabar bahwa sekoci malam tanpa bendera kembali merapat dari Teluk Karang membawa kayu perbaikan perahu untuk ditukar dengan dua peti serpihan kristal bekas tambang tua.
+Nimas: Aku tahu orang kecil di lereng dan di pantai sama-sama terdesak kebutuhan hidup, tapi kalau akar lumut dan batu penopang tanah ini terus dikuras bersamaan, kebun obat dan laut akan mati bersama. Kamu mau membantu mencocokkan bukti ini di Akademi dan dermaga sebelum malam tiba?
+- Aku akan uji lumut bersama Kinanti, lalu ke dermaga menemui Pandu dan Soraya.
+	do GameState.set_flag("bm3_started", true)
+	do GameState.set_flag("bm3_clue_nimas", true)
+	Nimas: Bawa sampel lumut redup ini ke Kinanti di Distrik Akademi lebih dulu agar datanya jelas. Setelah itu dengarkan sendiri alasan Nahkoda Pandu dan utusan Duta Soraya di dermaga selatan Desa Pesisir sebelum kita memutuskan langkah malam ini.
+	=> END
+- Aku belum sempat turun ke Akademi dan pesisir sekarang, Nimas.
+	Nimas: Jangan terlalu lama, ya. Setiap kali lereng dibabat dan sekoci kristal berlayar, lumut di kebunku butuh berminggu-minggu hanya untuk kembali bernapas.
+	=> END
+
+~ bm3_hub
+Nimas: Bagaimana hasil uji sampel lumut lumen dan pemeriksaan dermaga selatan, {{GameState.player_name}}?
+- Aku ingin mencocokkan kurva pendar bersama Kinanti di Akademi Cahaya. [if not GameState.get_flag("bm3_clue_akademi", false) /]
+	=> bm3_clue_kinanti
+- Aku ingin mendengar langsung keterangan Nahkoda Pandu di Desa Pesisir. [if not GameState.get_flag("bm3_clue_pandu", false) /]
+	=> bm3_clue_pandu
+- Aku ingin berbicara langsung dengan Duta Soraya soal krisis Benua Timur. [if not GameState.get_flag("bm3_clue_timur", false) /]
+	=> bm3_clue_soraya
+- Semua bukti dari Akademi dan dermaga selatan sudah lengkap. [if GameState.get_flag("bm3_clue_akademi", false) and GameState.get_flag("bm3_clue_timur", false) /]
+	do GameState.set_flag("bm3_ready_for_verdict", true)
+	=> bm3_verdict
+- Aku akan memeriksa pihak lainnya dulu.
+	Nimas: Hati-hati kalau melintas di dermaga malam hari. Kabut pesisir belakangan turun lebih cepat dari biasanya.
+	=> END
+
+~ bm3_clue_kinanti
+Kinanti: Sampel lumut dari Nimas cocok seratus persen dengan grafik lenteraku! Lihat garis ini, {{GameState.player_name}}: tiap kali peti serpihan kristal bekas tambang tua melintas keluar dari Teluk Karang, pendar lentera pesisir dan lereng Desa Rempah merosot pada malam yang sama.
+Kinanti: Tapi ada satu temuan yang bikin aku terdiam. Catatan pelaut timur di pinggiran arsip menunjukkan gejala padamnya batu cahaya di Benua Timur sudah terjadi jauh lebih lama daripada di Lumina.
+Kinanti: Kalau kita menyita keras lumut dan peti malam ini, alam lokal kita langsung dapat ruang bernapas dan Rektor Seno pun akan lega. Sebaliknya, kalau kita mau mengatur jatah petik bergilir dan menyalin buku manifes serta catatan gejala dari utusan Duta Soraya, riset penstabil segel kita di Akademi bisa melompat bertahun-tahun ke depan.
+do GameState.set_flag("bm3_clue_akademi", true)
+if GameState.get_flag("bm3_clue_timur", false)
+	do GameState.set_flag("bm3_ready_for_verdict", true)
+=> END
+
+~ bm3_clue_pandu
+Nahkoda Pandu: Kamu sudah melihat sendiri sekoci dari Teluk Karang yang tertahan di ujung dermaga selatan, {{GameState.player_name}}. Di lambungnya memang ada dua peti serpihan kristal bekas tambang tua, tapi di haluannya juga ada tumpukan papan kayu perbaikan perahu, kain layar, dan obat demam untuk warga Desa Pesisir.
+Nahkoda Pandu: Aku tidak akan membela uang sandar gelap yang dulu terpaksa kuterima saat teluk tercemar racun hulu. Aku siap menurunkan palang dermaga selatan malam ini juga kalau itu pilihan terbaik buat laut dan kebun Nimas.
+Nahkoda Pandu: Cuma ketahuilah harganya: kalau sekoci Benua Timur kita usir dengan tangan kosong malam ini, tiga perahu nelayan kami yang lambungnya bocor harus menunggu berbulan-bulan mencari kayu pengganti dari darat.
+do GameState.set_flag("bm3_clue_pandu", true)
+=> END
+
+~ bm3_clue_soraya
+Duta Soraya: Terima kasih karena mau berbicara denganku di tepi dermaga sebelum menyalakan obor pengusiran, {{GameState.player_name}}. Lihat lentera kaca di pinggangku ini; serpihan di dalamnya nyaris padam total, sama seperti mercusuar pelabuhan kampung adikku di seberang laut.
+Duta Soraya: Aku tidak membeli dua peti ini demi emas. Tanpa sumbu kristal darurat, nelayan di pantai negeriku akan tenggelam dalam kabut panjang dan amukan makhluk pesisir sebelum musim badai selesai.
+Duta Soraya: Aku tahu ini melukai lereng Nimas dan mencemaskan Kinanti. Jika kalian mengizinkan satu kiriman terakhir ini berlayar sambil menurunkan kayu perahu dan obat untuk Desa Pesisir serta Perawat Kenanga di kota, aku bersumpah menyerahkan salinan penuh buku manifes dan catatan gejala Benua Timur kepada Kinanti malam ini juga.
+do GameState.set_flag("bm3_clue_timur", true)
+if GameState.get_flag("bm3_clue_akademi", false)
+	do GameState.set_flag("bm3_ready_for_verdict", true)
+=> END
+
+~ bm3_verdict
+Nahkoda Pandu: Air pasang sudah hampir penuh di dermaga selatan, dan lentera sekoci Teluk Karang menunggu aba-aba. Di lereng utara para buruh panen liar menunggu keputusan Nimas, sementara di papan dermaga Kinanti dan Duta Soraya menunggu pilihanmu. Jalan mana yang kita ambil, {{GameState.player_name}}?
+- Sita panen liar lumut lumen dan gagalkan pemindahan dua peti kristal.
+	do GameState.set_flag("bm3_branch_choice", "opsi_a")
+	Nahkoda Pandu: Keputusan yang tegas. Turunkan palang kayu dermaga selatan! Kita amankan dua peti kristal itu bersama Nimas dan Kinanti untuk menstabilkan lentera lokal, dan soal kayu perahu biar kita cari bersama dari desa darat.
+	=> bm3_resolve_a
+- Atur jatah petik bergilir untuk ibu buruh, lalu salin manifes Duta Soraya.
+	do GameState.set_flag("bm3_branch_choice", "opsi_b")
+	Kinanti: Pilihan yang berat di dada, tapi buku manifes dan catatan sepuluh tahun dari seberang laut itu adalah potongan hilang yang bahkan tak ada di rak tersegel Rektor Seno. Pastikan salinannya kita terima utuh sebelum layar dinaikkan.
+	=> bm3_resolve_b
+- Beri aku waktu untuk bicara lagi dengan mereka sebelum air pasang penuh.
+	Nahkoda Pandu: Baik, tapi ombak malam di Teluk Karang tidak menunggu lama. Begitu angin berbalik, kapal besar di cakrawala harus segera memilih berangkat atau membuang sauh.
+	=> END
+
+~ bm3_resolve_a
+Nimas: Panen liar di lereng utara sudah dihentikan dan dua peti kristal itu kita amankan di wadah tanah liat lembap. Pagi ini pendar lumut lumen di tabung kacaku berhenti merosot, dan Rektor Seno mengirim pesan menghargai ketegasan kita menjaga segel lokal.
+Duta Soraya: Aku menghormati keberanianmu melindungi rumahmu sendiri, {{GameState.player_name}}. Makelar kota langsung memutus kiriman botol kaca ke Desa Rempah sebagai balasan, dan aku terpaksa menarik sebagian pasokan kayu serta obat untuk pelayaran pulang. Ingat satu hal dariku: gelap tidak pernah berhenti di batas pantai.
+Nahkoda Pandu: Berat kehilangan suplai kayu perahu dan botol kaca, tapi nelayan Desa Pesisir bisa kembali menatap teluk tiap pagi tanpa rasa bersalah.
+do GameState.set_flag("bm3_outcome", "ekologi_pulih_keras")
+do GameState.set_flag("bm3_ekologi_pulih_keras", true)
+do GameState.set_flag("bm3_glass_supply_cut", true)
+do GameState.set_flag("bm3_done", true)
+=> END
+
+~ bm3_resolve_b
+Nimas: Ramuan dari dua herba segar tadi sudah menurunkan demam ibu buruh itu, dan para pekerja sepakat mengikuti jadwal petik bergilir tanpa merusak akar. Sebagai balas budi, mereka membocorkan lokasi gudang penimbunan tersembunyi Serikat di Pasar Kota.
+Duta Soraya: Dan ini tiga jilid buku manifes serta catatan gejala mercusuar Benua Timur, lengkap tanpa satu lembar pun disobek. Kayu perbaikan perahu untuk Nahkoda Pandu serta peti obat untuk Perawat Kenanga sudah kuturunkan penuh di dermaga.
+Kinanti: Pola meredupnya batu cahaya di timur cocok persis dengan getaran bawah Benua Lumina! Memang dua peti kristal itu tetap berlayar sehingga lereng lumut pulih lebih lambat dan sebagian nelayan masih curiga, tapi untuk pertama kalinya barat dan timur punya data bersama untuk menambal bahaya ini.
+do GameState.set_flag("bm3_outcome", "manifes_timur_terbuka")
+do GameState.set_flag("bm3_manifes_timur_terbuka", true)
+do GameState.set_flag("bm3_serikat_warehouse_leaked", true)
+do GameState.set_flag("bm3_done", true)
+=> END
+
+~ bm3_epilogue
+if GameState.get_flag("bm3_outcome", "") == "ekologi_pulih_keras"
+	Nimas: Lereng lumut lumen pulih jauh lebih cepat setelah panen liar dihentikan dan palang dermaga selatan ditutup. Suplai botol kaca dari kota memang terputus sementara, tapi tanah kebun ini kembali bernapas lega.
+else
+	Nimas: Kinanti sedang menyalin buku manifes dan catatan Benua Timur dari Duta Soraya, sementara bocoran gudang Serikat dari para buruh sudah diteruskan ke kota. Lereng kebunku pulih lebih lambat setelah dua peti itu berlayar, namun mata kita kini terbuka melihat ancaman lintas benua.
+=> END

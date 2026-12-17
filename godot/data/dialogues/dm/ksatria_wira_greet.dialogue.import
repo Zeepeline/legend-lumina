@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://e07nmqqbib7e"
+path="res://.godot/imported/ksatria_wira_greet.dialogue-bdcc8ed302604af9073c067ae33a5e3a.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/ksatria_wira_greet.dialogue"
+dest_files=["res://.godot/imported/ksatria_wira_greet.dialogue-bdcc8ed302604af9073c067ae33a5e3a.tres"]
+
+[params]
+
+defaults=true

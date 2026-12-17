@@ -1,25 +1,46 @@
 ~ start
-Murid Akademi: Sst... pelan-pelan, Guru Tua lagi galak hari ini.
-- Kamu sedang apa?
-	Murid Akademi: Kami belajar di perpustakaan sampai mata berat.
+if GameState.story_stage >= 18
+	Murid Akademi: Sst... kamu beneran barusan masuk sampai rak arsip dalam? Hebat juga, padahal Kak Kinanti saja biasanya harus muter cari izin tiap mau ngecek buku lama!
+else
+	Murid Akademi: Sst... pelan-pelan, Guru Tua lagi galak hari ini karena anggaran lilin dari Istana dipotong lagi.
+- Kamu sedang belajar apa?
+	Murid Akademi: Kami belajar tabel resonansi lentera dan sejarah Aurel sampai mata berat. Ujian minggu depan katanya susah banget karena pendar sampel kristal di kelas makin cepat redup.
+	Murid Akademi: Kak Kinanti sering bantu kasih catatan lapangan dari gerbang dan Kota Bawah, cuma kami disuruh jangan ribut-ribut soal angka selisih lentera sektor timur.
 	=> more
-- Ada rahasia di sini?
-	Murid Akademi: Arsip rahasia ada di aula utama gedung utara.
-	Murid Akademi: Kalau ketemu Arsiparis, jangan bilang aku yang kasih tahu, ya.
+- Ada rahasia atau kabar hangat di Akademi?
+	Murid Akademi: Arsip rahasia ada di aula utama gedung utara, tapi Rektor Seno makin sering mengunci diri di ruang baca atas sejak kabar dari selatan masuk.
+	Murid Akademi: Katanya dulu pernah ada murid jenius yang diusir gara-gara membuka catatan terlarang di rak itu. Kalau ketemu Arsiparis, jangan bilang aku yang cerita, ya!
 	=> more
-- Selamat belajar.
-	Murid Akademi: Hehe, doakan aku lulus ujian minggu depan.
+- Apa kata teman-teman soal keputusan-keputusan terbaru di kota? [if GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) /]
+	=> dampak_pilihan
+- Selamat belajar, semoga lancar ujiannya.
+	Murid Akademi: Hehe, terima kasih! Doakan aku lulus minggu depan biar nggak kena omel Guru Tua lagi.
 	=> END
 
 ~ more
-Murid Akademi: Ada lagi? Cepat, sebelum Guru lihat.
-- Kamu sedang apa?
-	Murid Akademi: Kami belajar di perpustakaan sampai mata berat.
+Murid Akademi: Ada lagi? Cepat sedikit, sebelum Guru Tua menoleh ke sini.
+- Kamu sedang belajar apa?
+	Murid Akademi: Kami belajar tabel resonansi lentera dan sejarah Aurel sampai mata berat. Ujian minggu depan katanya susah banget karena pendar sampel kristal di kelas makin cepat redup.
+	Murid Akademi: Kak Kinanti sering bantu kasih catatan lapangan dari gerbang dan Kota Bawah, cuma kami disuruh jangan ribut-ribut soal angka selisih lentera sektor timur.
 	=> more
-- Ada rahasia di sini?
-	Murid Akademi: Arsip rahasia ada di aula utama gedung utara.
-	Murid Akademi: Kalau ketemu Arsiparis, jangan bilang aku yang kasih tahu, ya.
+- Ada rahasia atau kabar hangat di Akademi?
+	Murid Akademi: Arsip rahasia ada di aula utama gedung utara, tapi Rektor Seno makin sering mengunci diri di ruang baca atas sejak kabar dari selatan masuk.
+	Murid Akademi: Katanya dulu pernah ada murid jenius yang diusir gara-gara membuka catatan terlarang di rak itu. Kalau ketemu Arsiparis, jangan bilang aku yang cerita, ya!
 	=> more
-- Selamat belajar.
-	Murid Akademi: Hehe, doakan aku lulus ujian minggu depan.
+- Apa kata teman-teman soal keputusan-keputusan terbaru di kota? [if GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) /]
+	=> dampak_pilihan
+- Selamat belajar, semoga lancar ujiannya.
+	Murid Akademi: Hehe, terima kasih! Doakan aku lulus minggu depan biar nggak kena omel Guru Tua lagi.
 	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Murid Akademi: Buku data lentera sekarang ditempel di papan pengumuman, jadi kami tidak perlu lagi berbisik! Cuma ada yang takut pasar kota panik dan kelas kami diserbu orang yang minta penjelasan.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Murid Akademi: Katanya semua data lentera sekarang dikelola Rektor Seno dan Ratu Wali Nirmala secara tertutup. Tenang sih, tapi Kak Kinanti kelihatan murung karena warga Kota Bawah belum diberi tahu.
+if GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Murid Akademi: Catatan Benua Timur dari Duta Soraya kami salin pelan-pelan di perpustakaan. Aku baru tahu laut di sana juga sedang gelap, jadi masalah kristal ini bukan cuma urusan kita.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Murid Akademi: Lumut lumen untuk praktik kelas sekarang jauh lebih bagus, tapi botol kaca makin susah dicari. Kami diminta membawa wadah bekas dari rumah masing-masing.
+=> more

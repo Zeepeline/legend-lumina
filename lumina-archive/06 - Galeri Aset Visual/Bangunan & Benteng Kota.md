@@ -2,7 +2,7 @@
 cssclasses:
   - "lumina-wide"
 kategori: "Galeri Aset"
-jumlah_aset: 99
+jumlah_aset: 107
 ---
 
 # Bangunan & Benteng Kota
@@ -11,7 +11,7 @@ Kembali ke [[00 - Indeks Galeri Aset|Indeks Galeri Aset]] · [[index|Beranda Ars
 
 _Semua rumah desa, gedung Akademi, gerbang benteng, tembok kota, dan menara._
 
-> [!archive-grid] Pratinjau Visual Bangunan & Benteng Kota (99 PNG)
+> [!archive-grid] Pratinjau Visual Bangunan & Benteng Kota (107 PNG)
 > - ![[art_buildings_building_kit.png]]
 >   **`building_kit.png`**
 >   `256×256 px` · 82 warna · Dipakai `1×`
@@ -309,6 +309,30 @@ _Semua rumah desa, gedung Akademi, gerbang benteng, tembok kota, dan menara._
 > - ![[art_academy_terrace_side.png]]
 >   **`terrace_side.png`**
 >   `9×40 px` · 4 warna · Dipakai `1×`
+> - ![[art_buildings_watermill_whitewall.png]]
+>   **`watermill.tscn` (Dinding Putih)**
+>   `352×304 px` · 28 warna · 6 layer + roda 24 frame
+> - ![[art_buildings_dairy_house.png]]
+>   **`layered_dairy_house.tscn`**
+>   `266×247 px` · 26 warna · 4 layer (`PorchFloor`, `Body`, `FrontRailing`, `Roof`)
+> - ![[art_buildings_vmarket_fruit.png]]
+>   **`village_market/fruit.tscn`**
+>   `112×112 px` · 28 warna · 4 layer (`Posts`, `Counter`, `Goods`, `Canopy`)
+> - ![[art_buildings_vmarket_vegetables.png]]
+>   **`village_market/vegetables.tscn`**
+>   `112×112 px` · 28 warna · 4 layer (`Posts`, `Counter`, `Goods`, `Canopy`)
+> - ![[art_buildings_vmarket_bakery.png]]
+>   **`village_market/bakery.tscn`**
+>   `112×112 px` · 28 warna · 4 layer (`Posts`, `Counter`, `Goods`, `Canopy`)
+> - ![[art_buildings_vmarket_dairy.png]]
+>   **`village_market/dairy.tscn`**
+>   `112×112 px` · 28 warna · 4 layer (`Posts`, `Counter`, `Goods`, `Canopy`)
+> - ![[art_buildings_vmarket_flowers.png]]
+>   **`village_market/flowers.tscn`**
+>   `112×112 px` · 28 warna · 4 layer (`Posts`, `Counter`, `Goods`, `Canopy`)
+> - ![[art_buildings_vmarket_spices.png]]
+>   **`village_market/spices.tscn`**
+>   `112×112 px` · 28 warna · 4 layer (`Posts`, `Counter`, `Goods`, `Canopy`)
 
 ## Tabel Spesifikasi Teknis & Audit Art Bible
 
@@ -413,3 +437,11 @@ _Semua rumah desa, gedung Akademi, gerbang benteng, tembok kota, dan menara._
 | `stairs.png` | `120×122 px` | 6 | 0 `#000000` | `1×` | `res://assets/art/academy/stairs.png` |
 | `terrace_front.png` | `346×52 px` | 187 | 0 `#000000` | `1×` | `res://assets/art/academy/terrace_front.png` |
 | `terrace_side.png` | `9×40 px` | 4 | 0 `#000000` | `1×` | `res://assets/art/academy/terrace_side.png` |
+| `watermill` (dinding putih) | `352×304 px` | 28 | 0 `#000000` | `Prefab` | `res://maps/buildings/watermill.tscn` (`res://assets/art/buildings/watermill/`) |
+| `dairy_house` (4 layer) | `266×247 px` | 26 | 0 `#000000` | `Prefab` | `res://maps/buildings/layered_dairy_house.tscn` (`res://assets/art/buildings/layered/dairy_house_*.png`) |
+| `village_market/fruit` | `112×112 px` | 28 | 0 `#000000` | `Prefab` | `res://maps/buildings/village_market/fruit.tscn` |
+| `village_market/vegetables` | `112×112 px` | 28 | 0 `#000000` | `Prefab` | `res://maps/buildings/village_market/vegetables.tscn` |
+| `village_market/bakery` | `112×112 px` | 28 | 0 `#000000` | `Prefab` | `res://maps/buildings/village_market/bakery.tscn` |
+| `village_market/dairy` | `112×112 px` | 28 | 0 `#000000` | `Prefab` | `res://maps/buildings/village_market/dairy.tscn` |
+| `village_market/flowers` | `112×112 px` | 28 | 0 `#000000` | `Prefab` | `res://maps/buildings/village_market/flowers.tscn` |
+| `village_market/spices` | `112×112 px` | 28 | 0 `#000000` | `Prefab` | `res://maps/buildings/village_market/spices.tscn` |

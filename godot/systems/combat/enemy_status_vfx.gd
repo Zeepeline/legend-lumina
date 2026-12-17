@@ -1,13 +1,20 @@
 class_name EnemyStatusVfx
 extends Node2D
-## Indikator lencana status pixel-art (7x7 px di atas HP bar) & aura partikel ringan untuk musuh:
+## Indikator lencana status pixel-art 12x12 (1:1 di atas HP bar) & aura partikel ringan untuk musuh:
+## - `"stagger"`: ikon bintang retak emas + percikan goyah
 ## - `"burn"`   : ikon api + bara naik meliuk (EMBER)
 ## - `"poison"` : ikon tetes racun + gelembung toksik pecah
 ## - `"freeze"` : ikon kristal es + kilau es di badan/kaki
 ## Nol beban saat tidak ada status aktif (`visible = false`, `set_process(false)`).
 
-const ORDER: Array[StringName] = [&"burn", &"poison", &"freeze"]
+const ORDER: Array[StringName] = [&"stagger", &"burn", &"poison", &"freeze"]
+const IC_BURN: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_status_burn.png")
+const IC_POISON: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_status_poison.png")
+const IC_FREEZE: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_status_freeze.png")
+const IC_STAGGER: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_status_stagger.png")
 const OUTLINE: Color = Color(0.10, 0.07, 0.09, 0.96)
+const STAGGER_MID: Color = Color(0.98, 0.72, 0.22, 1.0)
+const STAGGER_HI: Color = Color(1.0, 0.95, 0.62, 1.0)
 const BURN_DARK: Color = Color(0.82, 0.22, 0.12, 1.0)
 const BURN_MID: Color = Color(1.0, 0.56, 0.16, 1.0)
 const BURN_HI: Color = Color(1.0, 0.94, 0.44, 1.0)
@@ -44,11 +51,15 @@ func _ready() -> void:
 	set_process(false)
 
 
-func sync_statuses(statuses: Dictionary, badge_anchor_y: float = -34.0, body_height: float = 24.0) -> void:
+func sync_statuses(statuses: Dictionary, badge_anchor_y: float = -34.0, body_height: float = 24.0, stagger_broken: bool = false) -> void:
 	_badge_y = badge_anchor_y
 	_body_h = maxf(14.0, body_height)
 	active_ids.clear()
+	if stagger_broken or float(statuses.get(&"stagger", 0.0)) > 0.0:
+		active_ids.append(&"stagger")
 	for sid: StringName in ORDER:
+		if sid == &"stagger":
+			continue
 		if float(statuses.get(sid, 0.0)) > 0.0:
 			active_ids.append(sid)
 	if active_ids.is_empty():
@@ -119,6 +130,10 @@ func _spawn_aura_particle() -> void:
 		py = _rng.randf_range(-_body_h * 0.75, 0.0)
 		vel = Vector2(_rng.randf_range(-4.0, 4.0), _rng.randf_range(4.0, 10.0))
 		life = _rng.randf_range(0.45, 0.68)
+	elif sid == &"stagger":
+		py = _rng.randf_range(-_body_h * 0.95, -_body_h * 0.55)
+		vel = Vector2(_rng.randf_range(-12.0, 12.0), _rng.randf_range(-16.0, -6.0))
+		life = _rng.randf_range(0.32, 0.48)
 	_p_kind.append(sid)
 	_p_pos.append(Vector2(px, py))
 	_p_vel.append(vel)
@@ -162,68 +177,39 @@ func _draw() -> void:
 			_px(p.x + arm, p.y, FREEZE_MID, 1.0)
 			_px(p.x, p.y - arm, FREEZE_HI, 1.0)
 			_px(p.x, p.y + arm, FREEZE_HI, 1.0)
+		elif kind == &"stagger":
+			var cs: Color = Color.WHITE if u < 0.28 else (STAGGER_HI if u < 0.65 else STAGGER_MID)
+			_px(p.x, p.y, cs, 2.0 if u < 0.40 else 1.0)
 
-	# 2. Lencana status pixel-art 7x7 berbingkai gelap tepat di atas HP bar
+	# 2. Lencana status pixel-art 12x12 (1:1 Nearest) tepat di atas HP bar
 	var n: int = active_ids.size()
-	var spacing: float = 9.0
+	var spacing: float = 13.0
 	var start_x: float = -float(n - 1) * spacing * 0.5
 	for idx: int in n:
 		var sid: StringName = active_ids[idx]
 		var cx: float = roundf(start_x + float(idx) * spacing)
-		var bob: float = roundf(sin(_clock * 5.0 + float(idx) * 1.4) * 0.6)
+		var bob: float = roundf(sin(_clock * 5.0 + float(idx) * 1.4) * 0.8)
 		var cy: float = roundf(_badge_y + bob)
-		match sid:
-			&"burn":
-				_draw_badge_burn(cx, cy)
-			&"poison":
-				_draw_badge_poison(cx, cy)
-			&"freeze":
-				_draw_badge_freeze(cx, cy)
+		_draw_status_badge_icon(sid, cx, cy)
 
 
-func _draw_badge_burn(cx: float, cy: float) -> void:
-	var flick: float = -1.0 if (int(_clock * 10.0) % 2 == 0) else 0.0
-	# Bingkai gelap 7x7 berbentuk lidah api
-	draw_rect(Rect2(cx - 1.0, cy - 4.0 + flick, 3.0, 2.0), OUTLINE)
-	draw_rect(Rect2(cx - 2.0, cy - 3.0, 5.0, 2.0), OUTLINE)
-	draw_rect(Rect2(cx - 3.0, cy - 1.0, 7.0, 4.0), OUTLINE)
-	draw_rect(Rect2(cx - 2.0, cy + 3.0, 5.0, 1.0), OUTLINE)
-	# Isi nyala api merah -> oranye -> kuning-putih
-	draw_rect(Rect2(cx, cy - 3.0 + flick, 1.0, 1.0), BURN_MID)
-	draw_rect(Rect2(cx - 1.0, cy - 2.0, 3.0, 2.0), BURN_MID)
-	draw_rect(Rect2(cx - 2.0, cy - 1.0, 5.0, 3.0), BURN_DARK)
-	draw_rect(Rect2(cx - 1.0, cy - 1.0, 3.0, 3.0), BURN_MID)
-	draw_rect(Rect2(cx - 1.0, cy, 3.0, 2.0), BURN_HI)
-	draw_rect(Rect2(cx, cy + 1.0, 1.0, 1.0), Color.WHITE)
+static func badge_texture_for(sid: StringName) -> Texture2D:
+	match sid:
+		&"stagger":
+			return IC_STAGGER
+		&"burn":
+			return IC_BURN
+		&"poison":
+			return IC_POISON
+		&"freeze":
+			return IC_FREEZE
+		_:
+			return null
 
 
-func _draw_badge_poison(cx: float, cy: float) -> void:
-	# Bingkai gelap tetes racun
-	draw_rect(Rect2(cx - 1.0, cy - 4.0, 3.0, 2.0), OUTLINE)
-	draw_rect(Rect2(cx - 2.0, cy - 2.0, 5.0, 2.0), OUTLINE)
-	draw_rect(Rect2(cx - 3.0, cy, 7.0, 3.0), OUTLINE)
-	draw_rect(Rect2(cx - 2.0, cy + 3.0, 5.0, 1.0), OUTLINE)
-	# Isi tetes hijau toksik + kilau putih + titik ungu tipis
-	draw_rect(Rect2(cx, cy - 3.0, 1.0, 1.0), POISON_MID)
-	draw_rect(Rect2(cx - 1.0, cy - 2.0, 3.0, 2.0), POISON_MID)
-	draw_rect(Rect2(cx - 2.0, cy, 5.0, 2.0), POISON_DARK)
-	draw_rect(Rect2(cx - 1.0, cy - 1.0, 3.0, 3.0), POISON_MID)
-	draw_rect(Rect2(cx - 1.0, cy, 2.0, 2.0), POISON_HI)
-	draw_rect(Rect2(cx - 1.0, cy, 1.0, 1.0), Color.WHITE)
-	draw_rect(Rect2(cx + 1.0, cy + 1.0, 1.0, 1.0), POISON_VIO)
-
-
-func _draw_badge_freeze(cx: float, cy: float) -> void:
-	# Bingkai gelap kristal es 7x7
-	draw_rect(Rect2(cx - 1.0, cy - 4.0, 3.0, 9.0), OUTLINE)
-	draw_rect(Rect2(cx - 4.0, cy - 1.0, 9.0, 3.0), OUTLINE)
-	draw_rect(Rect2(cx - 3.0, cy - 3.0, 7.0, 7.0), OUTLINE)
-	# Salib & diagonal kristal es tajam
-	draw_rect(Rect2(cx, cy - 3.0, 1.0, 7.0), FREEZE_MID)
-	draw_rect(Rect2(cx - 3.0, cy, 7.0, 1.0), FREEZE_MID)
-	draw_rect(Rect2(cx - 2.0, cy - 2.0, 1.0, 1.0), FREEZE_DARK)
-	draw_rect(Rect2(cx + 2.0, cy - 2.0, 1.0, 1.0), FREEZE_DARK)
-	draw_rect(Rect2(cx - 2.0, cy + 2.0, 1.0, 1.0), FREEZE_DARK)
-	draw_rect(Rect2(cx + 2.0, cy + 2.0, 1.0, 1.0), FREEZE_DARK)
-	draw_rect(Rect2(cx - 1.0, cy - 1.0, 3.0, 3.0), FREEZE_HI)
-	draw_rect(Rect2(cx, cy, 1.0, 1.0), Color.WHITE)
+func _draw_status_badge_icon(sid: StringName, cx: float, cy: float) -> void:
+	var tex: Texture2D = badge_texture_for(sid)
+	if tex == null:
+		return
+	var sz: Vector2 = tex.get_size()
+	draw_texture(tex, Vector2(roundf(cx - sz.x * 0.5), roundf(cy - sz.y * 0.5)))

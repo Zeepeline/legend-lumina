@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ArmorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/armor_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"royal_guard_armor"
+name_key = "arm_royal_guard_armor_name"
+description_key = "arm_royal_guard_armor_desc"
+defense_bonus = 14
+max_hp_bonus = 70
+price = 540
+sell_price = 270
+visual_item = &"top_heavy_plate"
+visual_color = "wira_royal_silver"
+visual_extras = {
+"boots": ["boots_greaves", "wira_royal_silver"],
+"bottom": ["bottom_plate_legs", "wira_royal_silver"],
+"hair": ["hair_greathelm", "wira_sapphire_helm"]
+}

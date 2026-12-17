@@ -1,13 +1,58 @@
 class_name WorldSecretsSpawner
 extends RefCounted
 ## Penebar sudut eksplorasi cozy & objek tebas di Benua Lumina (R-03 & T-23):
-## - 4 Batu Prasasti Lumina ber-lore di lake, meadow, road, dan snow (T-23)
+## - 5 Batu Prasasti Lumina ber-lore di lake, meadow, road, snow, dan deepwood (T-23)
 ## - Klaster guci, peti kayu kecil, dan semak liar yang bisa ditebas (R-03)
 ##   di village, forest, meadow, river, dan road tanpa mengganggu jalur NPC atau pintu.
 
 const RUNESTONE_TEX: Texture2D = preload("res://assets/art/props/prop_runestone.png")
 const SHIMMER_SHADER: Shader = preload("res://systems/world/shimmer_glow.gdshader")
-const CHEST_SCENE: PackedScene = preload("res://systems/world/chest.tscn")
+const CHEST_PATH: String = "res://systems/world/chest.tscn"
+
+static var _shared_runestone_shimmer_mat: ShaderMaterial = null
+
+
+static func get_shared_runestone_shimmer_material() -> ShaderMaterial:
+	if _shared_runestone_shimmer_mat == null:
+		var smat: ShaderMaterial = ShaderMaterial.new()
+		smat.shader = SHIMMER_SHADER
+		smat.set_shader_parameter(&"shine_color", Color(0.54, 0.94, 1.0, 1.0))
+		smat.set_shader_parameter(&"shine_strength", 0.34)
+		smat.set_shader_parameter(&"cycle_seconds", 4.4)
+		smat.set_shader_parameter(&"pulse_strength", 0.14)
+		_shared_runestone_shimmer_mat = smat
+	return _shared_runestone_shimmer_mat
+
+
+class RunestoneShimmerSync extends Node:
+	var target_sprite: Sprite2D = null
+	var read_flag: String = ""
+
+	func _enter_tree() -> void:
+		if EventsBus.ref != null:
+			if EventsBus.ref.has_signal(&"visual_quality_changed") and not EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
+				EventsBus.ref.visual_quality_changed.connect(_on_quality_changed)
+			if not EventsBus.ref.quest_updated.is_connected(_refresh):
+				EventsBus.ref.quest_updated.connect(_refresh)
+		_refresh()
+
+	func _exit_tree() -> void:
+		if EventsBus.ref != null:
+			if EventsBus.ref.has_signal(&"visual_quality_changed") and EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
+				EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
+			if EventsBus.ref.quest_updated.is_connected(_refresh):
+				EventsBus.ref.quest_updated.disconnect(_refresh)
+
+	func _on_quality_changed(_high: bool) -> void:
+		_refresh()
+
+	func _refresh() -> void:
+		if target_sprite == null or not is_instance_valid(target_sprite):
+			return
+		var gs: GameStateStore = GameStateStore.ref
+		var high_q: bool = gs == null or gs.visual_quality_high
+		var is_read: bool = gs != null and not read_flag.is_empty() and bool(gs.flags.get(read_flag, false))
+		target_sprite.material = WorldSecretsSpawner.get_shared_runestone_shimmer_material() if (high_q and not is_read) else null
 
 ## T-25: Peti rahasia tersembunyi di balik kanopi pohon rimbun (peek_through.gdshader)
 const CANOPY_CHESTS: Dictionary = {
@@ -35,6 +80,9 @@ const RUNESTONES: Dictionary = {
 		"pos": Vector2(994.0, 466.0),
 		"title_key": "ui_runestone_lake_title",
 		"line_keys": ["rune_lake_1", "rune_lake_2"],
+		"extra_lines": [
+			"Di sisi bawah prasasti terukir lambang obor kecil yang persis sama dengan pola kepingan lencana kuningan tua, pertanda pulau Kuil Penjaga Cahaya memang peninggalan Ordo tersebut.",
+		],
 		"flag": "runestone_lake_read",
 	},
 	&"meadow": {
@@ -42,6 +90,9 @@ const RUNESTONES: Dictionary = {
 		"pos": Vector2(432.0, 344.0),
 		"title_key": "ui_runestone_meadow_title",
 		"line_keys": ["rune_meadow_1", "rune_meadow_2"],
+		"extra_lines": [
+			"Di pangkal batu terselip catatan kapur Pengintai Lintang dari Balai Pemburu Tapak Senja: arah timur menuju Gua Batu belakangan kerap didatangi penambang gelap.",
+		],
 		"flag": "runestone_meadow_read",
 	},
 	&"road": {
@@ -49,6 +100,9 @@ const RUNESTONES: Dictionary = {
 		"pos": Vector2(396.0, 1796.0),
 		"title_key": "ui_runestone_road_title",
 		"line_keys": ["rune_road_1", "rune_road_2"],
+		"extra_lines": [
+			"Goresan kapur terbaru di sisi tonggak mencatat antrean gerobak gandum dari Desa Pertanian serta pemeriksaan ketat Kapten Bratasena di Gerbang Kota Lumina.",
+		],
 		"flag": "runestone_road_read",
 	},
 	&"snow": {
@@ -56,6 +110,9 @@ const RUNESTONES: Dictionary = {
 		"pos": Vector2(698.0, 1054.0),
 		"title_key": "ui_runestone_snow_title",
 		"line_keys": ["rune_snow_1", "rune_snow_2"],
+		"extra_lines": [
+			"Di balik lapisan bunga es tampak pahatan sosok penjaga berobor yang mengingatkan pada kisah Selene enam belas tahun silam.",
+		],
 		"flag": "runestone_snow_read",
 	},
 	&"deepwood": {
@@ -63,6 +120,9 @@ const RUNESTONES: Dictionary = {
 		"pos": Vector2(1460.0, 268.0),
 		"title_key": "ui_runestone_aurel_title",
 		"line_keys": ["rune_aurel_1", "rune_aurel_2", "rune_aurel_3"],
+		"extra_lines": [
+			"Lumut lumen di sisi luar prasasti tampak meredup kering, gejala ekologi yang sama dengan temuan Nimas di Desa Rempah dan catatan Kinanti di Distrik Akademi.",
+		],
 		"flag": "runestone_aurel_read",
 	},
 }
@@ -86,9 +146,9 @@ const DESTRUCTIBLE_CLUSTERS: Dictionary = {
 	],
 	&"meadow": [
 		{"pos": Vector2(296.0, 384.0), "kind": "bush"},
-		{"pos": Vector2(312.0, 390.0), "kind": "bush"},
-		{"pos": Vector2(406.0, 372.0), "kind": "crate"},
-		{"pos": Vector2(422.0, 376.0), "kind": "pot"},
+		{"pos": Vector2(280.0, 386.0), "kind": "bush"},
+		{"pos": Vector2(280.0, 402.0), "kind": "crate"},
+		{"pos": Vector2(296.0, 408.0), "kind": "pot"},
 	],
 	&"river": [
 		{"pos": Vector2(352.0, 368.0), "kind": "bush"},
@@ -174,7 +234,7 @@ static func _spawn_secret_chest(parent_node: Node2D, cfg: Dictionary) -> void:
 	var cname: String = str(cfg["name"])
 	if parent_node.get_node_or_null(cname) != null:
 		return
-	var ch: ChestProp = CHEST_SCENE.instantiate() as ChestProp
+	var ch: ChestProp = (ResourceLoader.load(CHEST_PATH) as PackedScene).instantiate() as ChestProp
 	if ch == null:
 		return
 	ch.name = cname
@@ -253,15 +313,19 @@ static func _spawn_runestone(parent_node: Node2D, cfg: Dictionary) -> void:
 	sp.texture = RUNESTONE_TEX
 	sp.offset = Vector2(0.0, -13.0)
 	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if GameStateStore.ref == null or GameStateStore.ref.visual_quality_high:
-		var smat: ShaderMaterial = ShaderMaterial.new()
-		smat.shader = SHIMMER_SHADER
-		smat.set_shader_parameter(&"shine_color", Color(0.54, 0.94, 1.0, 1.0))
-		smat.set_shader_parameter(&"shine_strength", 0.34)
-		smat.set_shader_parameter(&"cycle_seconds", 4.4)
-		smat.set_shader_parameter(&"pulse_strength", 0.14)
-		sp.material = smat
+	var gs_r: GameStateStore = GameStateStore.ref
+	var r_flag: String = str(cfg.get("flag", ""))
+	var is_read: bool = gs_r != null and not r_flag.is_empty() and bool(gs_r.flags.get(r_flag, false))
+	var high_q: bool = gs_r == null or gs_r.visual_quality_high
+	if high_q and not is_read:
+		sp.material = get_shared_runestone_shimmer_material()
 	body.add_child(sp)
+
+	var r_sync: RunestoneShimmerSync = RunestoneShimmerSync.new()
+	r_sync.name = "RunestoneShimmerSync"
+	r_sync.target_sprite = sp
+	r_sync.read_flag = r_flag
+	body.add_child(r_sync)
 
 	var rp: ReadableProp = ReadableProp.new()
 	rp.name = "ReadableProp"
@@ -271,6 +335,9 @@ static func _spawn_runestone(parent_node: Node2D, cfg: Dictionary) -> void:
 	var packed_lines: PackedStringArray = PackedStringArray()
 	for lk: Variant in raw_lines:
 		packed_lines.append(str(lk))
+	var extra_lines: Array = cfg.get("extra_lines", []) as Array
+	for ex: Variant in extra_lines:
+		packed_lines.append(ContinentGeography.sanitize_text(str(ex)))
 	rp.configure(
 		cfg["id"] as StringName,
 		str(cfg["title_key"]),

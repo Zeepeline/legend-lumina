@@ -1,0 +1,80 @@
+~ start
+if GameState.story_stage >= 17
+	Galih: Kamu sudah balik dari Kota Lumina, {{GameState.player_name}}? Aku melihat buku catatan kulit tembagaku pagi ini dan baru sadar... mungkin angka di atas kertas memang tidak pernah menceritakan semuanya.
+elif GameState.story_stage >= 12
+	Galih: Eh, kamu lagi. Aku baru selesai mengecek papan pengumuman dan daftar barang kurang di depan kios Bu Sari. Aneh, kiriman garam dari kota telat lagi meski makelar mereka sudah janji minggu ini.
+elif GameState.story_stage >= 8
+	Galih: Malam badai kemarin bikin semua orang tegang, termasuk aku. Jangan menatapku seperti itu, aku ikut bantu mengangkut kayu barikade di dekat sumur juga.
+else
+	Galih: Kamu yang belakangan sering bantu warga desa, ya? Lumayan cekatan. Cuma jangan kelamaan puas dibayar sup hangat di kedai, di desa ini kalau nggak pintar cari jalan ke kota, tua-tua paling cuma mewarisi cangkul.
+- Bagaimana kondisi angkutan dan stok desa sekarang?
+	Galih: Lihat sendiri rak kios Bu Sari makin sering kosong, dan Pak Besi di bengkel tenggara mulai mengeluh harga besi naik. Gerobak garam dari kota makin jarang mampir karena ongkos jalan mencekik.
+	if GameState.story_stage >= 12
+		Galih: Aku nggak benci Tetua Bram, beliau yang dulu ngajarin aku baca hitung di bawah Pohon Induk. Tapi tetap saja, tradisi tanpa pasokan bikin desa kita pelan-pelan sepi. Cuma sekarang aku mulai ragu, kontrak kota itu menyelamatkan kita atau malah menjerat kita.
+	else
+		Galih: Aku nggak benci Tetua Bram, beliau yang dulu ngajarin aku baca hitung. Tapi doa di bawah Pohon Induk nggak bakal bikin gerobak pasokan nyampe sini. Kalau ada jalur dagang yang bikin desa punya duit lagi, salahnya di mana?
+	=> more
+- Kudengar kamu sering berurusan dengan makelar kota?
+	if GameState.story_stage >= 8 and GameState.story_stage <= 11
+		Galih: Aku cuma menyerahkan catatan rute angkutan dan jadwal ronda ke anak buah Saudagar Prawira di Pasar Kota biar mereka berani kirim gerobak! Mana aku tahu kalau di luar sana ada bandit yang mengincar desa kita...
+		Galih: Jangan bilang ke Pemburu Raka dulu. Aku cuma ingin status agen resmi supaya kios Bu Sari bisa penuh lagi.
+	elif GameState.story_stage >= 17
+		Galih: Dulu kupikir agen Saudagar Prawira di Pasar Kota jauh lebih cepat daripada surat izin ke Wakil Dewan Widya yang dua bulan nggak dibalas.
+		Galih: Tapi setelah dengar soal serpihan kristal dan pengumpul liar di pinggir hutan, aku sadar catatan rute yang dulu kubuat ikut membuka celah buat orang-orang serakah. Aku harus membereskan ulahku sendiri.
+	else
+		Galih: Kalau maksudmu anak buah Saudagar Prawira di Pasar Kota, iya, aku bantu catat rute dan stok buat mereka. Setidaknya Serikat Dagang punya uang nyata buat memutar barang desa.
+		Galih: Sementara surat izin dagang ke Wakil Dewan Widya di Balai Dewan sudah dua bulan nggak dibalas. Di benua ini, yang diam menunggu giliran cuma kebagian sisa.
+	=> more
+- Bagaimana kabar kontrak desa dan jalur timur setelah langkah kita? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Aku lanjut keliling dulu, Galih.
+	Galih: Silakan. Kalau di jalan ketemu kabar harga barang atau jalur baru dari arah pasar, mampir ke depan kios Bu Sari, biar kucatat di bukuku.
+	=> END
+
+~ more
+Galih: Ada lagi yang mau kamu bahas soal jalan dagang?
+- Bagaimana kabar kontrak desa dan jalur timur setelah langkah kita? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Bagaimana kondisi angkutan dan stok desa sekarang?
+	Galih: Lihat sendiri rak kios Bu Sari makin sering kosong, dan Pak Besi di bengkel tenggara mulai mengeluh harga besi naik. Gerobak garam dari kota makin jarang mampir karena ongkos jalan mencekik.
+	if GameState.story_stage >= 12
+		Galih: Aku nggak benci Tetua Bram, beliau yang dulu ngajarin aku baca hitung di bawah Pohon Induk. Tapi tetap saja, tradisi tanpa pasokan bikin desa kita pelan-pelan sepi. Cuma sekarang aku mulai ragu, kontrak kota itu menyelamatkan kita atau malah menjerat kita.
+	else
+		Galih: Aku nggak benci Tetua Bram, beliau yang dulu ngajarin aku baca hitung. Tapi doa di bawah Pohon Induk nggak bakal bikin gerobak pasokan nyampe sini. Kalau ada jalur dagang yang bikin desa punya duit lagi, salahnya di mana?
+	=> more
+- Kudengar kamu sering berurusan dengan makelar kota?
+	if GameState.story_stage >= 8 and GameState.story_stage <= 11
+		Galih: Aku cuma menyerahkan catatan rute angkutan dan jadwal ronda ke anak buah Saudagar Prawira di Pasar Kota biar mereka berani kirim gerobak! Mana aku tahu kalau di luar sana ada bandit yang mengincar desa kita...
+		Galih: Jangan bilang ke Pemburu Raka dulu. Aku cuma ingin status agen resmi supaya kios Bu Sari bisa penuh lagi.
+	elif GameState.story_stage >= 17
+		Galih: Dulu kupikir agen Saudagar Prawira di Pasar Kota jauh lebih cepat daripada surat izin ke Wakil Dewan Widya yang dua bulan nggak dibalas.
+		Galih: Tapi setelah dengar soal serpihan kristal dan pengumpul liar di pinggir hutan, aku sadar catatan rute yang dulu kubuat ikut membuka celah buat orang-orang serakah. Aku harus membereskan ulahku sendiri.
+	else
+		Galih: Kalau maksudmu anak buah Saudagar Prawira di Pasar Kota, iya, aku bantu catat rute dan stok buat mereka. Setidaknya Serikat Dagang punya uang nyata buat memutar barang desa.
+		Galih: Sementara surat izin dagang ke Wakil Dewan Widya di Balai Dewan sudah dua bulan nggak dibalas. Di benua ini, yang diam menunggu giliran cuma kebagian sisa.
+	=> more
+- Aku lanjut keliling dulu, Galih.
+	Galih: Silakan. Kalau di jalan ketemu kabar harga barang atau jalur baru dari arah pasar, mampir ke depan kios Bu Sari, biar kucatat di bukuku.
+	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Galih: Rak kios Bu Sari akhirnya penuh garam dan perkakas lagi, dan kandang Juragan Mahesa tidak jadi diacak-acak. Cuma aku nggak bisa tenang sepenuhnya; Pemburu Raka bilang pengumpul liar dari kota makin sering mengintip tepi hutan.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Galih: Jujur saja, denda pembatalan dari makelar kota bikin kantongku jebol sampai Bu Sari dan Tetua Bram ikut menalangi. Tapi setelah melihat jalan tikus timur bersih dari peti gelap, aku sadar uang kotor itu memang tidak pantas kubawa masuk desa.
+elif GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Galih: Aku sempat gemetar waktu dengar jejak peti bertanda itu ternyata tembus sampai meja perbendaharaan Ibu Kota. Terima kasih sudah tidak melemparku sendirian ke serigala; mulai sekarang semua catatanku terbuka di depan Tetua Bram.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Galih: Kafilah barang dari Pasar Lumina lancar masuk desa berkat subsidi Dewan, tapi kusir yang singgah di kios masih berbisik soal satu peti bercap kuningan yang lolos di gerbang.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Galih: Sejak Kapten Bratasena membongkar peti gelap di gerbang, para makelar besar di pasar mendadak menagih bayar tunai di muka. Sedikit seret buat modal kios, tapi setidaknya gerobak desa tidak lagi disalip jalur cepat bodong.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Galih: Aku ikut membantu mencatat iuran koperasi gerobak desa buat Balai Tapak Senja di buku kulit tembagaku, semua angkanya terbuka di depan Tetua Bram. Ongkos paku dan baja di gerbang memang agak tipis, tapi kusir kami jadi berani jalan pagi karena pemburu Balai siap mengawal.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Galih: Sejak Balai Tapak Senja meneken Piagam Garnisun, jalur utama menuju Kota Lumina memang terasa rapi dan baja di bengkel kota kembali ramai. Tapi di catatanku, jadwal pengawalan gerobak kecil dari Desa Lumina kini mundur dua hari karena pos perbatasan didahulukan.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Galih: Aku ikut membantu Pak Besi mencatat setiap gram serpihan cadangan yang dipakai merawat lentera desa berdasarkan panduan terbuka Pendeta Elian. Desa-desa jadi mandiri tanpa ongkos kuota kota, dan catatan rapi ini jadi bukti buat Katedral bahwa kita tidak membiarkan serpihan jatuh ke penjarah liar.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Galih: Di papan pengumuman desa sekarang tertempel jadwal kurir kuota serpihan dari Katedral dan Akademi. Pencurian di jalan memang mereda dan lentera kota stabil, tapi di buku catatanku terlihat jelas: kalau kurir kota telat satu pekan saja, desa luar tak punya pilihan selain menunggu dalam remang.
+=> more

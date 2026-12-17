@@ -26,6 +26,8 @@ const KPASAR_PIGEONS: Array[Vector2] = [
 	Vector2(832.0, 712.0),
 ]
 
+const PIGEON_ROW: int = 4  # baris merpati di wild_birds.png
+
 const VILLAGE_PIGEONS: Array[Vector2] = [
 	Vector2(484.0, 608.0),
 	Vector2(512.0, 588.0),
@@ -34,13 +36,16 @@ const VILLAGE_PIGEONS: Array[Vector2] = [
 ]
 
 const FLAG_COLORS: Array[Color] = [
-	Color(0.95, 0.78, 0.24, 1.0), # Emas
-	Color(0.76, 0.20, 0.24, 1.0), # Merah marun
-	Color(0.96, 0.92, 0.80, 1.0), # Krem
-	Color(0.24, 0.44, 0.78, 1.0), # Biru Lumina
+	Color(0.95, 0.78, 0.24, 1.0), # Emas gandum (Desa Pertanian)
+	Color(0.76, 0.20, 0.24, 1.0), # Merah hangat (Desa Lumina)
+	Color(0.96, 0.92, 0.80, 1.0), # Krem wol (Desa Ternak)
+	Color(0.24, 0.44, 0.78, 1.0), # Biru teluk (Desa Pesisir)
+	Color(0.32, 0.62, 0.36, 1.0), # Hijau herba (Desa Rempah)
 ]
 const REDRAW_STEP: float = 0.066
 const CULL_MARGIN: float = 128.0
+
+static var _pigeon_cell_size: Vector2 = Vector2.ZERO
 
 var _region_id: StringName = &"kpasar"
 var _strands: Array[Dictionary] = []
@@ -58,7 +63,7 @@ var _rain_intensity: float = 0.0
 var _t: float = 0.0
 var _poll_acc: float = 0.0
 var _redraw_accum: float = 0.0
-var _last_sync_key: String = ""
+var _last_sync_hash: int = -1
 var _player_cache: Node2D = null
 var _zone_bounds: Rect2 = Rect2()
 
@@ -217,9 +222,7 @@ func _ready() -> void:
 	_lantern_layer.name = "FestivalLanternsUnshaded"
 	_lantern_layer.z_index = 8
 	_lantern_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var unshaded: CanvasItemMaterial = CanvasItemMaterial.new()
-	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	_lantern_layer.material = unshaded
+	_lantern_layer.material = NightLightFx.unshaded_material()
 	_lantern_layer.owner_rig = self
 	add_child(_lantern_layer)
 
@@ -241,6 +244,12 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_player_cache = null
+	if _ground_layer != null and is_instance_valid(_ground_layer):
+		_ground_layer.owner_rig = null
+	if _bunting_layer != null and is_instance_valid(_bunting_layer):
+		_bunting_layer.owner_rig = null
+	if _lantern_layer != null and is_instance_valid(_lantern_layer):
+		_lantern_layer.owner_rig = null
 	if EventsBus.ref != null:
 		if EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
 			EventsBus.ref.time_of_day_changed.disconnect(_on_time_changed)
@@ -296,16 +305,28 @@ func _on_quality_changed(high: bool) -> void:
 		_lantern_layer.queue_redraw()
 
 
+func _has_transient_fx() -> bool:
+	return not _sky_lanterns.is_empty() or not _bursts.is_empty()
+
+
 func _update_process_mode() -> void:
-	set_process(_high_quality and DisplayServer.get_name() != "headless")
+	if _has_transient_fx():
+		set_process(true)
+	else:
+		set_process(_high_quality and DisplayServer.get_name() != "headless")
 
 
 func _sync_state(force_redraw: bool) -> void:
 	var prev_mkt: bool = _is_market_day
 	var gs: GameStateStore = GameStateStore.ref
+	var snack_claimed_bit: int = 0
+	var lantern_claimed_bit: int = 0
 	if gs != null:
+		MarketFestivalDatabase.prune_old_flags(gs)
 		_hour = gs.world_hour
 		_is_market_day = gs.is_market_day()
+		snack_claimed_bit = 1 if int(gs.flags.get(MarketFestivalDatabase.snack_claim_flag(_region_id), 0)) == gs.world_day else 0
+		lantern_claimed_bit = 1 if int(gs.flags.get(MarketFestivalDatabase.lantern_claim_flag(_region_id), 0)) == gs.world_day else 0
 	else:
 		_is_market_day = false
 	if WeatherOverlay.ref != null:
@@ -313,10 +334,13 @@ func _sync_state(force_redraw: bool) -> void:
 	else:
 		_rain_intensity = 0.0
 
-	var sync_key: String = "%d|%d|%d" % [int(_is_market_day), int(floorf(_hour * 2.0)), int(roundf(_rain_intensity * 20.0))]
-	var state_changed: bool = force_redraw or sync_key != _last_sync_key
+	var mkt_bit: int = 1 if _is_market_day else 0
+	var hour_slot: int = clampi(int(floorf(fposmod(_hour, 24.0) * 2.0)), 0, 48)
+	var rain_slot: int = clampi(int(roundf(clampf(_rain_intensity, 0.0, 1.0) * 20.0)), 0, 20)
+	var sync_hash: int = (snack_claimed_bit << 14) | (lantern_claimed_bit << 13) | (mkt_bit << 12) | (hour_slot << 5) | rain_slot
+	var state_changed: bool = force_redraw or sync_hash != _last_sync_hash
 	if state_changed:
-		_last_sync_key = sync_key
+		_last_sync_hash = sync_hash
 		for inter: FestivalInteractable in _interactables:
 			if is_instance_valid(inter):
 				inter.refresh_state()
@@ -339,12 +363,18 @@ func launch_sky_lanterns(origin: Vector2, count: int = 3) -> void:
 			"t": 0.0,
 			"dur": 9.0,
 		})
+	_update_process_mode()
+	_sync_state(true)
 	if _lantern_layer != null:
 		_lantern_layer.queue_redraw()
 
 
 func spawn_confetti_burst(origin: Vector2) -> void:
 	_bursts.append({"pos": origin, "t": 0.0, "dur": 1.2})
+	_update_process_mode()
+	_sync_state(true)
+	if _ground_layer != null:
+		_ground_layer.queue_redraw()
 	if _lantern_layer != null:
 		_lantern_layer.queue_redraw()
 
@@ -383,6 +413,38 @@ func get_active_sky_lantern_count() -> int:
 
 func is_festival_active() -> bool:
 	return _is_market_day
+
+
+func get_region_id() -> StringName:
+	return _region_id
+
+
+func is_evening_phase() -> bool:
+	return is_evening_hour(_hour)
+
+
+func get_atmosphere_note(gs: GameStateStore = null) -> String:
+	var base_note: String = MarketFestivalDatabase.atmosphere_for(_region_id, is_evening_phase())
+	var store: GameStateStore = gs if gs != null else GameStateStore.ref
+	var branch_note: String = MarketFestivalDatabase.branch_festival_note(store)
+	var live_note: String = MarketFestivalDatabase.live_supply_festival_note(_region_id, store)
+	var parts: PackedStringArray = PackedStringArray()
+	if not base_note.is_empty():
+		parts.append(base_note)
+	if not branch_note.is_empty():
+		parts.append(branch_note)
+	if not live_note.is_empty():
+		parts.append(live_note)
+	elif store != null and store.is_market_day() and store.transport_sim != null:
+		var caravan_line: String = ContinentGeography.sanitize_text(store.transport_sim.get_summary_line_for_region(_region_id).strip_edges())
+		if not caravan_line.is_empty():
+			parts.append(caravan_line)
+	return ContinentGeography.sanitize_text(" ".join(parts))
+
+
+static func is_evening_hour(hour: float) -> bool:
+	var h: float = fposmod(hour, 24.0)
+	return h >= 17.5 or h < 5.0
 
 
 static func are_pigeons_out(hour: float, rain_intensity: float) -> bool:
@@ -442,14 +504,29 @@ func _has_airborne_pigeons() -> bool:
 
 
 func _process(delta: float) -> void:
-	_t += delta
-	_poll_acc += delta
-	if _poll_acc >= 0.5:
-		_poll_acc = 0.0
-		_sync_state(false)
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	_t = fmod(_t + delta, 3600.0)
+	if _high_quality:
+		_poll_acc += delta
+		if _poll_acc >= 0.5:
+			_poll_acc = 0.0
+			_sync_state(false)
 
-	_tick_pigeons(delta)
+	var near_cam: bool = _is_zone_near_camera()
+	var airborne: bool = false
+	if _high_quality:
+		airborne = _has_airborne_pigeons()
+		if near_cam or airborne:
+			_tick_pigeons(delta)
+			airborne = _has_airborne_pigeons()
+	var had_fx: bool = _has_transient_fx()
 	_tick_lanterns_and_bursts(delta)
+	var has_fx_now: bool = _has_transient_fx()
+	if had_fx and not has_fx_now:
+		if _lantern_layer != null and DisplayServer.get_name() != "headless":
+			_lantern_layer.queue_redraw()
+		_update_process_mode()
 
 	if DisplayServer.get_name() == "headless":
 		return
@@ -457,13 +534,13 @@ func _process(delta: float) -> void:
 	if _redraw_accum < REDRAW_STEP:
 		return
 	_redraw_accum = 0.0
-	if not _is_zone_near_camera():
+	if not near_cam:
 		return
-	if _ground_layer != null and ((are_pigeons_out(_hour, _rain_intensity) and _high_quality) or _has_airborne_pigeons()):
+	if _ground_layer != null and ((are_pigeons_out(_hour, _rain_intensity) and _high_quality) or airborne):
 		_ground_layer.queue_redraw()
 	if _bunting_layer != null and _is_market_day and _high_quality:
 		_bunting_layer.queue_redraw()
-	if _lantern_layer != null and ((_is_market_day and _high_quality and lantern_glow_strength(_hour, _rain_intensity) > 0.04) or not _sky_lanterns.is_empty() or not _bursts.is_empty()):
+	if _lantern_layer != null and ((_is_market_day and _high_quality and lantern_glow_strength(_hour, _rain_intensity) > 0.04) or has_fx_now):
 		_lantern_layer.queue_redraw()
 
 
@@ -532,11 +609,11 @@ func _tick_lanterns_and_bursts(delta: float) -> void:
 func _draw_tables_and_pigeons(canvas: CanvasItem) -> void:
 	# 1) Meja festival (HANYA muncul saat Hari Pasar!)
 	if _is_market_day:
-		var is_night_mode: bool = fposmod(_hour, 24.0) >= 18.0 or fposmod(_hour, 24.0) < 5.0
+		var dual_is_lantern: bool = MarketFestivalDatabase.resolve_dual_station_mode(GameStateStore.ref, _region_id, _hour, _rain_intensity) == &"lantern"
 		for st: Dictionary in _stations:
 			var pos: Vector2 = st["pos"] as Vector2
 			var kind: StringName = st["kind"] as StringName
-			var draw_lantern: bool = (kind == &"lantern") or (kind == &"dual" and is_night_mode)
+			var draw_lantern: bool = (kind == &"lantern") or (kind == &"dual" and dual_is_lantern)
 			_draw_festival_table(canvas, roundf(pos.x), roundf(pos.y), draw_lantern)
 
 	# 2) Merpati alun-alun reaktif (semua hari cerah siang)
@@ -580,37 +657,27 @@ func _draw_festival_table(canvas: CanvasItem, x: float, y: float, is_lantern_tab
 		canvas.draw_rect(Rect2(x + 6.0, y - 12.0, 4.0, 3.0), Color(0.92, 0.90, 0.84, 1.0))
 
 
+static func _get_pigeon_cell_size() -> Vector2:
+	if _pigeon_cell_size == Vector2.ZERO and WildBirds.SHEET != null:
+		_pigeon_cell_size = WildBirds.SHEET.get_size() / Vector2(float(WildBirds.COLUMNS), float(WildBirds.ROWS))
+	return _pigeon_cell_size
+
+
 func _draw_pigeon(canvas: CanvasItem, pg: Dictionary) -> void:
-	var pos: Vector2 = pg["pos"] as Vector2
-	var bx: float = roundf(pos.x)
-	var by: float = roundf(pos.y)
-	var f: float = float(pg["facing"])
+	var pos: Vector2 = (pg["pos"] as Vector2).round()
 	var ph: float = float(pg["phase"])
-	var body_c: Color = Color(0.62, 0.66, 0.74, 1.0)
-	var wing_c: Color = Color(0.38, 0.44, 0.54, 1.0)
-	var neck_c: Color = Color(0.32, 0.56, 0.52, 1.0)
-	var beak_c: Color = Color(0.90, 0.64, 0.26, 1.0)
-	var st: int = int(pg["state"])
-	if st == PigeonState.GROUND:
-		var peck: bool = sin(_t * 2.8 + ph) > 0.76
-		canvas.draw_rect(Rect2(bx - 2.0, by, 5.0, 1.0), Color(0.08, 0.06, 0.05, 0.26))
-		canvas.draw_rect(Rect2(bx - 2.0, by - 3.0, 4.0, 3.0), body_c)
-		canvas.draw_rect(Rect2(bx - 1.0, by - 2.0, 2.0, 2.0), wing_c)
-		if peck:
-			canvas.draw_rect(Rect2(bx + f * 2.0, by - 2.0, 2.0, 2.0), neck_c)
-			canvas.draw_rect(Rect2(bx + f * 4.0, by - 1.0, 1.0, 1.0), beak_c)
-		else:
-			canvas.draw_rect(Rect2(bx + f * 1.0, by - 5.0, 2.0, 2.0), neck_c)
-			canvas.draw_rect(Rect2(bx + f * 3.0, by - 4.0, 1.0, 1.0), beak_c)
+	var column: int = WildBirds.FRAME_IDLE
+	if int(pg["state"]) == PigeonState.GROUND:
+		canvas.draw_rect(Rect2(pos.x - 4.0, pos.y - 1.0, 8.0, 2.0), Color(0.08, 0.06, 0.05, 0.26))
+		if sin(_t * 2.8 + ph) > 0.76:
+			column = WildBirds.FRAME_PECK
 	else:
-		var flap_up: bool = int(floorf(_t * 15.0 + ph)) % 2 == 0
-		canvas.draw_rect(Rect2(bx - 2.0, by - 2.0, 4.0, 2.0), body_c)
-		if flap_up:
-			canvas.draw_rect(Rect2(bx - 3.0, by - 4.0, 2.0, 2.0), wing_c)
-			canvas.draw_rect(Rect2(bx + 1.0, by - 4.0, 2.0, 2.0), wing_c)
-		else:
-			canvas.draw_rect(Rect2(bx - 3.0, by, 2.0, 1.0), wing_c)
-			canvas.draw_rect(Rect2(bx + 1.0, by, 2.0, 1.0), wing_c)
+		column = WildBirds.FLAP[int(_t * 13.0 + ph) % WildBirds.FLAP.size()]
+	var cell: Vector2 = _get_pigeon_cell_size()
+	var src: Rect2 = Rect2(Vector2(column, PIGEON_ROW) * cell, cell)
+	# Lebar negatif = digambar menghadap kiri.
+	var width: float = cell.x if float(pg["facing"]) >= 0.0 else -cell.x
+	canvas.draw_texture_rect_region(WildBirds.SHEET, Rect2(pos.x - cell.x * 0.5, pos.y - cell.y, width, cell.y), src)
 
 
 func _draw_bunting_and_confetti(canvas: CanvasItem) -> void:
@@ -683,6 +750,22 @@ func _draw_unshaded_lanterns(canvas: CanvasItem) -> void:
 					canvas.draw_rect(Rect2(lx - 1.0, ly, 3.0, 3.0), Color(1.0, 0.97, 0.84, 0.98 * br))
 					canvas.draw_rect(Rect2(lx - 1.0, ly - 2.0, 3.0, 1.0), Color(0.32, 0.18, 0.10, 0.9 * br))
 					canvas.draw_rect(Rect2(lx - 1.0, ly + 5.0, 3.0, 1.0), Color(0.32, 0.18, 0.10, 0.9 * br))
+
+			# Pendar hangat 3 lentera kertas di atas meja lentera saat senja/malam
+			var dual_is_lantern_glow: bool = MarketFestivalDatabase.resolve_dual_station_mode(GameStateStore.ref, _region_id, _hour, _rain_intensity) == &"lantern"
+			var h_now: float = fposmod(_hour, 24.0)
+			var is_night_table: bool = h_now >= 18.0 or h_now < 4.5
+			for st_tbl: Dictionary in _stations:
+				var tbl_kind: StringName = st_tbl["kind"] as StringName
+				if (tbl_kind == &"lantern" and is_night_table) or (tbl_kind == &"dual" and dual_is_lantern_glow and is_night_table):
+					var tpos: Vector2 = (st_tbl["pos"] as Vector2).round()
+					var ttw: float = 0.88 + 0.12 * sin(_t * 4.1 + tpos.x * 0.05)
+					var tbr: float = glow_str * ttw
+					for li2: int in 3:
+						var tlx: float = tpos.x + float(li2 - 1) * 7.0
+						var tly: float = tpos.y - 13.0
+						canvas.draw_rect(Rect2(tlx - 4.0, tly - 4.0, 9.0, 9.0), Color(1.0, 0.78, 0.34, 0.16 * tbr))
+						canvas.draw_rect(Rect2(tlx - 1.0, tly - 1.0, 3.0, 3.0), Color(1.0, 0.92, 0.60, 0.85 * tbr))
 
 			# Lentera langit ambient perlahan naik di malam cerah Hari Pasar
 			if _high_quality and glow_str > 0.65:

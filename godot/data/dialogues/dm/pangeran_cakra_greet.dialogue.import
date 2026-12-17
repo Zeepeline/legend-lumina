@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cohs48j5vcdp3"
+path="res://.godot/imported/pangeran_cakra_greet.dialogue-dc5963ff663b16b1fa1fa349a884ba7c.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/pangeran_cakra_greet.dialogue"
+dest_files=["res://.godot/imported/pangeran_cakra_greet.dialogue-dc5963ff663b16b1fa1fa349a884ba7c.tres"]
+
+[params]
+
+defaults=true

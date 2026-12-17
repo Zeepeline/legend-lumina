@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://c44tthje8e8mn"
+path="res://.godot/imported/sardi_greet.dialogue-859bafc8e08efa6996e31ba09dba03cb.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/sardi_greet.dialogue"
+dest_files=["res://.godot/imported/sardi_greet.dialogue-859bafc8e08efa6996e31ba09dba03cb.tres"]
+
+[params]
+
+defaults=true

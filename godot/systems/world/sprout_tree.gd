@@ -17,10 +17,28 @@ const TEX_TALL_SAKURA_SHEET: Texture2D = preload("res://assets/art/nature/tree_t
 const TEX_TALL_SAKURA_YOUNG_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_sakura_young_sheet.png")
 const TEX_TALL_SWAMP_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_swamp_sheet.png")
 const TEX_TALL_SWAMP_YOUNG_SHEET: Texture2D = preload("res://assets/art/nature/tree_tall_swamp_young_sheet.png")
+const TEX_COCONUT_SHEET: Texture2D = preload("res://assets/art/nature/tree_coconut_sheet.png")
+const TEX_PINE_SHEET: Texture2D = preload("res://assets/art/nature/tree_pine_sheet.png")
+const TEX_PINE_V2_SHEET: Texture2D = preload("res://assets/art/nature/tree_pine_v2_sheet.png")
+const TEX_PINE_YOUNG_SHEET: Texture2D = preload("res://assets/art/nature/tree_pine_young_sheet.png")
+const TEX_SAVANNA_OAK_SHEET: Texture2D = preload("res://assets/art/nature/tree_savanna_oak_sheet.png")
+const TEX_SAVANNA_OAK_V2_SHEET: Texture2D = preload("res://assets/art/nature/tree_savanna_oak_v2_sheet.png")
+const TEX_SAVANNA_YOUNG_SHEET: Texture2D = preload("res://assets/art/nature/tree_savanna_young_sheet.png")
+const TEX_WILLOW_SHEET: Texture2D = preload("res://assets/art/nature/tree_willow_sheet.png")
+const TEX_WILLOW_YOUNG_SHEET: Texture2D = preload("res://assets/art/nature/tree_willow_young_sheet.png")
+const TEX_AUTUMN_AMBER_SHEET: Texture2D = preload("res://assets/art/nature/tree_autumn_amber_sheet.png")
+const TEX_AUTUMN_CRIMSON_SHEET: Texture2D = preload("res://assets/art/nature/tree_autumn_crimson_sheet.png")
+const TEX_AUTUMN_GOLD_SHEET: Texture2D = preload("res://assets/art/nature/tree_autumn_gold_sheet.png")
+const TEX_AUTUMN_YOUNG_SHEET: Texture2D = preload("res://assets/art/nature/tree_autumn_young_sheet.png")
 const STUMP_SHEET: Texture2D = preload("res://assets/art/nature/tree_stump_sheet.png")
 const STUMP_COLS: int = 6
 const STUMP_ROWS: int = 2
 const DEFAULT_REGROW_SECONDS: float = 180.0
+## Miring pelan dulu, lalu rebah.
+const FALL_SECONDS: float = 0.78
+const SCARE_RADIUS_CHOP: float = 90.0
+const SCARE_RADIUS_FELL: float = 190.0
+const LOG_PILE_OFFSET: Vector2 = Vector2(24.0, 2.0)
 const PROTECTED_NAME_PREFIXES: PackedStringArray = [
 	"BorderTree",
 	"VoidBorderTree",
@@ -28,6 +46,7 @@ const PROTECTED_NAME_PREFIXES: PackedStringArray = [
 	"DwChokeTree",
 	"AcadTree",
 	"GateDecoTree",
+	"GatePine",
 	"PasarDecoTree",
 	"PermDecoTree",
 	"BawahMedTree",
@@ -42,6 +61,7 @@ const SHEET_MAP: Dictionary = {
 	"apple": TEX_TALL_SHEET,
 	"orange": TEX_TALL_SHEET,
 	"tall": TEX_TALL_SHEET,
+	"oak": TEX_TALL_SHEET,
 	"tall_dark": TEX_TALL_DARK_SHEET,
 	"river_big": TEX_TALL_RIVER_SHEET,
 	"river_tall": TEX_TALL_RIVER_SHEET,
@@ -49,6 +69,12 @@ const SHEET_MAP: Dictionary = {
 	"dry_tall": TEX_TALL_DRY_SHEET,
 	"snow_tall": TEX_TALL_SNOW_SHEET,
 	"sakura_tall": TEX_TALL_SAKURA_SHEET,
+	"coconut": TEX_COCONUT_SHEET,
+	"pine": TEX_PINE_SHEET,
+	"GatePine": TEX_PINE_SHEET,
+	"savanna": TEX_SAVANNA_OAK_SHEET,
+	"willow": TEX_WILLOW_SHEET,
+	"autumn": TEX_AUTUMN_AMBER_SHEET,
 	"giant": preload("res://assets/art/nature/tree_giant_sheet.png"),
 }
 const TALL_VARIANTS: Array[Texture2D] = [
@@ -93,8 +119,25 @@ const TALL_SWAMP_VARIANTS: Array[Texture2D] = [
 	preload("res://assets/art/nature/tree_tall_swamp_v3_sheet.png"),
 	preload("res://assets/art/nature/tree_tall_swamp_v4_sheet.png"),
 ]
+const PINE_VARIANTS: Array[Texture2D] = [
+	TEX_PINE_SHEET,
+	TEX_PINE_V2_SHEET,
+]
+const SAVANNA_VARIANTS: Array[Texture2D] = [
+	TEX_SAVANNA_OAK_SHEET,
+	TEX_SAVANNA_OAK_V2_SHEET,
+]
+const WILLOW_VARIANTS: Array[Texture2D] = [
+	TEX_WILLOW_SHEET,
+]
+const AUTUMN_VARIANTS: Array[Texture2D] = [
+	TEX_AUTUMN_AMBER_SHEET,
+	TEX_AUTUMN_CRIMSON_SHEET,
+	TEX_AUTUMN_GOLD_SHEET,
+]
 const SHEET_VARIANTS: Dictionary = {
 	"tall": TALL_VARIANTS,
+	"oak": TALL_VARIANTS,
 	"big": TALL_VARIANTS,
 	"apple": TALL_VARIANTS,
 	"orange": TALL_VARIANTS,
@@ -109,6 +152,12 @@ const SHEET_VARIANTS: Dictionary = {
 	"sakura_tall": TALL_SAKURA_VARIANTS,
 	"swamp": TALL_SWAMP_VARIANTS,
 	"swamp_tall": TALL_SWAMP_VARIANTS,
+	"coconut": [TEX_COCONUT_SHEET],
+	"pine": PINE_VARIANTS,
+	"GatePine": PINE_VARIANTS,
+	"savanna": SAVANNA_VARIANTS,
+	"willow": WILLOW_VARIANTS,
+	"autumn": AUTUMN_VARIANTS,
 }
 const YOUNG_SHEET_MAP: Dictionary = {
 	"big": TEX_TALL_YOUNG_SHEET,
@@ -121,11 +170,18 @@ const YOUNG_SHEET_MAP: Dictionary = {
 	"swamp": TEX_TALL_SWAMP_YOUNG_SHEET,
 	"swamp_tall": TEX_TALL_SWAMP_YOUNG_SHEET,
 	"tall": TEX_TALL_YOUNG_SHEET,
+	"oak": TEX_TALL_YOUNG_SHEET,
 	"tall_dark": TEX_TALL_DARK_YOUNG_SHEET,
 	"river_tall": TEX_TALL_RIVER_YOUNG_SHEET,
 	"dry_tall": TEX_TALL_DRY_YOUNG_SHEET,
 	"snow_tall": TEX_TALL_SNOW_YOUNG_SHEET,
 	"sakura_tall": TEX_TALL_SAKURA_YOUNG_SHEET,
+	"coconut": TEX_COCONUT_SHEET,
+	"pine": TEX_PINE_YOUNG_SHEET,
+	"GatePine": TEX_PINE_YOUNG_SHEET,
+	"savanna": TEX_SAVANNA_YOUNG_SHEET,
+	"willow": TEX_WILLOW_YOUNG_SHEET,
+	"autumn": TEX_AUTUMN_YOUNG_SHEET,
 	"giant": preload("res://assets/art/nature/tree_giant_young_sheet.png"),
 }
 const SHEET_FRAMES: int = 8
@@ -142,19 +198,19 @@ class _SwayDriver extends Node:
 
 	func _enter_tree() -> void:
 		_queued_attach = false
-		set_process(_high_quality and not _trees.is_empty())
+		set_process(not _trees.is_empty())
 
 	func _exit_tree() -> void:
 		_queued_attach = false
 
 	func set_high_quality(high: bool) -> void:
 		_high_quality = high
-		set_process(_high_quality and not _trees.is_empty())
+		set_process(not _trees.is_empty())
 
 	func register(tree: SproutTree) -> void:
 		if not _trees.has(tree):
 			_trees.append(tree)
-		set_process(_high_quality and not _trees.is_empty())
+		set_process(not _trees.is_empty())
 
 	func unregister(tree: SproutTree) -> void:
 		var idx: int = _trees.find(tree)
@@ -164,11 +220,9 @@ class _SwayDriver extends Node:
 			set_process(false)
 
 	func _process(delta: float) -> void:
-		if not _high_quality:
-			set_process(false)
-			return
 		_accum += delta
-		if _accum < SWAY_TICK_INTERVAL:
+		# Mode ringan menghentikan daun, bukan perubahan bayangan siang-malam.
+		if _accum < (SWAY_TICK_INTERVAL if _high_quality else 1.0):
 			return
 		_accum = 0.0
 		if _trees.is_empty():
@@ -196,7 +250,7 @@ class _SwayDriver extends Node:
 				var d: Vector2 = (cam_center - t.global_position).abs()
 				if d.x > half.x or d.y > half.y:
 					continue
-			t._on_sway_tick()
+			t._on_sway_tick(_high_quality)
 		if write_i < total:
 			_trees.resize(write_i)
 		if _trees.is_empty():
@@ -212,7 +266,7 @@ static var _sway_mat_pool: Array[ShaderMaterial] = []
 static var _last_need_axe_popup_msec: int = -10000
 static var _last_need_axe_toast_msec: int = -20000
 
-@export_enum("big", "tall", "big_dark", "tall_dark", "river_big", "river_tall", "dry_big", "dry_tall", "apple", "orange", "snow", "snow_tall", "sakura_tall", "swamp", "swamp_tall", "giant") var variant: String = "big":
+@export_enum("big", "tall", "big_dark", "tall_dark", "river_big", "river_tall", "dry_big", "dry_tall", "apple", "orange", "snow", "snow_tall", "sakura_tall", "swamp", "swamp_tall", "coconut", "pine", "savanna", "willow", "autumn", "giant") var variant: String = "big":
 	set(v):
 		variant = v
 		if is_inside_tree():
@@ -236,6 +290,7 @@ static var _last_need_axe_toast_msec: int = -20000
 @export var chop_regrow_seconds: float = DEFAULT_REGROW_SECONDS
 
 var _canopy_fade_tween: Tween = null
+var _fade_shape_unique: bool = false
 var _registered_sway: bool = false
 var _sil_shadow: Sprite2D = null
 var _understory: Sprite2D = null
@@ -243,6 +298,7 @@ var _chop_hp: int = 4
 var _felled: bool = false
 var _is_falling: bool = false
 var _chop_side: float = 1.0
+var _log_pile: WoodLogPile = null
 var _chop_hurtbox: Hurtbox = null
 var _chop_notch: Node2D = null
 var _falling_sprite: Sprite2D = null
@@ -260,6 +316,9 @@ func _ready() -> void:
 	set_process(false)
 	_chop_hp = chop_max_hits()
 	_apply_variant()
+	add_to_group(&"rain_canopy_tree")
+	set_meta(&"canopy_radius", _canopy_radius())
+	set_meta(&"canopy_offset", _canopy_offset())
 	if EventsBus.ref != null and EventsBus.ref.has_signal(&"visual_quality_changed"):
 		if not EventsBus.ref.visual_quality_changed.is_connected(_on_visual_quality_changed):
 			EventsBus.ref.visual_quality_changed.connect(_on_visual_quality_changed)
@@ -354,17 +413,53 @@ func get_chop_cooldown_id() -> String:
 
 
 func _stump_biome_col() -> int:
-	if variant in ["big_dark", "tall_dark"]:
+	if variant in ["big_dark", "tall_dark", "pine", "GatePine"]:
 		return 1
-	if variant in ["river_big", "river_tall"]:
+	if variant in ["river_big", "river_tall", "willow"]:
 		return 2
-	if variant in ["dry_big", "dry_tall"]:
+	if variant in ["dry_big", "dry_tall", "savanna", "autumn"]:
 		return 3
 	if variant in ["snow", "snow_tall"]:
 		return 4
 	if variant in ["swamp", "swamp_tall"]:
 		return 5
 	return 0
+
+
+func _canopy_radius() -> float:
+	if variant == "giant":
+		return 66.0
+	if variant == "coconut":
+		return 36.0 if young else 50.0
+	if young:
+		if variant == "savanna" or variant == "willow":
+			return 38.0
+		if variant in ["pine", "GatePine", "tall", "autumn"]:
+			return 32.0
+		return 33.0
+	if variant == "savanna":
+		return 53.0
+	if variant == "willow":
+		return 50.0
+	if variant == "pine" or variant == "GatePine":
+		return 42.0
+	if variant in ["tall", "autumn", "snow_tall", "swamp_tall"]:
+		return 43.0
+	return 42.0
+
+
+func _canopy_offset() -> Vector2:
+	if variant == "giant":
+		return Vector2(0.0, -52.0)
+	if variant == "coconut":
+		return Vector2(0.0, -26.0 if young else -38.0)
+	if young:
+		return Vector2(0.0, -18.0)
+	if variant in ["pine", "GatePine", "tall", "autumn", "snow_tall", "swamp_tall"]:
+		return Vector2(0.0, -28.0)
+	if variant == "savanna" or variant == "willow":
+		return Vector2(0.0, -27.0)
+	return Vector2(0.0, -22.0)
 
 
 func _on_visual_quality_changed(high: bool) -> void:
@@ -377,12 +472,37 @@ func _update_understory_visibility() -> void:
 	if _understory == null:
 		_understory = get_node_or_null("Understory") as Sprite2D
 	if _understory != null:
-		var uses_green_ground: bool = variant not in ["snow", "snow_tall", "swamp"]
+		var uses_green_ground: bool = variant not in ["snow", "snow_tall", "swamp", "swamp_tall"]
 		var high: bool = GameStateStore.ref == null or GameStateStore.ref.visual_quality_high
 		_understory.visible = show_understory and uses_green_ground and high
 
 
+func _sheet_bottom_pad_px() -> float:
+	if variant in ["pine", "GatePine", "savanna", "willow"] or String(name).begins_with("GatePine"):
+		return 2.0
+	return 0.0
+
+
+func _visual_scale() -> Vector2:
+	if variant == "giant":
+		return Vector2.ONE
+	if variant == "coconut":
+		return Vector2(1.65, 1.65)
+	if young:
+		return Vector2(1.25, 1.25)
+	if variant == "pine" or variant == "GatePine":
+		return Vector2(1.48, 1.48)
+	if variant == "willow":
+		return Vector2(1.42, 1.42)
+	if variant == "savanna":
+		return Vector2(1.38, 1.38)
+	return Vector2(1.45, 1.45)
+
+
 func _apply_variant() -> void:
+	if not Engine.is_editor_hint():
+		set_meta(&"canopy_radius", _canopy_radius())
+		set_meta(&"canopy_offset", _canopy_offset())
 	var spr: Sprite2D = sprite if sprite != null else get_node_or_null("Sprite2D") as Sprite2D
 	if spr == null:
 		return
@@ -398,13 +518,35 @@ func _apply_variant() -> void:
 		var shape_seed: int = (int(round(position.x)) * 73856093) ^ (int(round(position.y)) * 19349663)
 		tex = shape_options[posmod(shape_seed, shape_options.size())] as Texture2D
 
+	var vis_scale: Vector2 = _visual_scale()
+	var pad_bot: float = _sheet_bottom_pad_px()
 	spr.texture = tex
 	spr.hframes = SHEET_FRAMES
 	spr.vframes = 1
 	spr.frame = posmod(int(absf(position.x * 0.13 + position.y * 0.07)), SHEET_FRAMES)
-	spr.scale = Vector2.ONE
-	spr.offset = Vector2(0.0, -float(tex.get_height()) * 0.5)
+	spr.scale = vis_scale
+	spr.offset = Vector2(0.0, -float(tex.get_height()) * 0.5 + pad_bot)
 	spr.modulate = Color.WHITE
+
+	var fade_node: Area2D = fade_area if fade_area != null else get_node_or_null("FadeArea") as Area2D
+	if fade_node != null:
+		var fade_col: CollisionShape2D = fade_node.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if fade_col != null:
+			var fade_rect: RectangleShape2D = fade_col.shape as RectangleShape2D
+			if fade_rect == null:
+				fade_rect = RectangleShape2D.new()
+				fade_col.shape = fade_rect
+				_fade_shape_unique = true
+			elif not _fade_shape_unique:
+				fade_rect = fade_rect.duplicate() as RectangleShape2D
+				fade_col.shape = fade_rect
+				_fade_shape_unique = true
+			var fw_f: float = float(maxi(1, tex.get_width() / SHEET_FRAMES))
+			var fh_f: float = float(tex.get_height())
+			var fade_w: float = maxf(36.0, roundf(0.78 * fw_f * vis_scale.x))
+			var fade_h: float = maxf(56.0, roundf(fh_f * vis_scale.y - 18.0))
+			fade_rect.size = Vector2(fade_w, fade_h)
+			fade_col.position = Vector2(0.0, -8.0 - fade_h * 0.5)
 
 	var trunk_collision: CollisionShape2D = get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if trunk_collision != null and trunk_collision.shape is RectangleShape2D:
@@ -448,9 +590,9 @@ func _apply_variant() -> void:
 	_sil_shadow.vframes = 1
 	_sil_shadow.frame = spr.frame
 	_sil_shadow.centered = true
-	_sil_shadow.offset = Vector2(0.0, -float(tex.get_height()) * 0.5)
+	_sil_shadow.offset = Vector2(0.0, -float(tex.get_height()) * 0.5 + pad_bot)
 	_sil_shadow.position = Vector2(0.0, 0.0)
-	_sil_shadow.scale = Vector2(1.0, 0.40)
+	_sil_shadow.scale = Vector2(vis_scale.x, 0.40 * vis_scale.y)
 	_sil_shadow.skew = -0.52
 	_sil_shadow.modulate = Color(0.04, 0.09, 0.14, 0.28)
 	if not Engine.is_editor_hint():
@@ -503,26 +645,28 @@ func _register_with_sway_driver() -> void:
 	_registered_sway = true
 
 
-func _on_sway_tick() -> void:
-	if sprite != null and sprite.hframes > 1:
+func _on_sway_tick(animate_leaves: bool = true) -> void:
+	if animate_leaves and sprite != null and sprite.hframes > 1:
 		sprite.frame = (sprite.frame + 1) % sprite.hframes
-		if _sil_shadow != null:
+	if _sil_shadow != null:
+		if sprite != null:
 			_sil_shadow.frame = sprite.frame
-			_update_sun_shadow()
+		_update_sun_shadow()
 
 
 func _update_sun_shadow() -> void:
 	if _sil_shadow == null or GameStateStore.ref == null:
 		return
+	var vis_scale: Vector2 = _visual_scale()
 	var h: float = GameStateStore.ref.world_hour
 	if h < 5.5 or h > 18.5:
 		_sil_shadow.modulate.a = 0.06
 		_sil_shadow.skew = 0.0
-		_sil_shadow.scale.y = 0.24
+		_sil_shadow.scale = Vector2(vis_scale.x, 0.24 * vis_scale.y)
 		return
 	var sun_t: float = clampf((h - 6.0) / 12.0, 0.0, 1.0)
 	_sil_shadow.skew = lerpf(-0.95, 0.95, sun_t)
-	_sil_shadow.scale.y = lerpf(0.28, 0.56, absf(sun_t - 0.5) * 2.0)
+	_sil_shadow.scale = Vector2(vis_scale.x, lerpf(0.28, 0.56, absf(sun_t - 0.5) * 2.0) * vis_scale.y)
 	_sil_shadow.modulate.a = 0.08 + 0.24 * sin(sun_t * PI)
 
 
@@ -646,6 +790,7 @@ func _restore_chop_state() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
 		return
+	_spawn_log_pile()
 	var cd_id: String = get_chop_cooldown_id()
 	var rem: float = gs.get_world_cooldown_remaining(cd_id)
 	if rem > 0.0:
@@ -668,6 +813,9 @@ func _on_chop_hurt(hb: Hitbox) -> void:
 			_on_non_axe_hit(hb)
 		return
 	var power: int = 2 if hb.weapon_id == &"battle_axe" else 1
+	if hb.weapon_id == &"wood_axe" and GameStateStore.ref != null and bool(GameStateStore.ref.flags.get("axe_reforged", false)):
+		# Kapak sudah ditempa ulang Pak Besi (Bab 1A hari ke-5).
+		power = 2
 	if hb.is_crit:
 		power += 1
 	var hitter_pos: Vector2 = hb.global_position
@@ -755,8 +903,9 @@ func chop_hit(power: int = 1, hitter_pos: Vector2 = Vector2.ZERO, _weapon_id: St
 			_chop_notch.visible = true
 			_chop_notch.queue_redraw()
 		_play_chop_hit_fx(fall_dir_x)
+		_scare_birds(SCARE_RADIUS_CHOP)
 		return {"ok": true, "felled": false, "hits_left": _chop_hp, "wood_qty": 0, "exp": 0}
-	return _fell_tree(fall_dir_x, hitter_pos)
+	return _fell_tree(fall_dir_x)
 
 
 func _ensure_chop_notch() -> void:
@@ -774,10 +923,13 @@ func _draw_chop_notch() -> void:
 	if _chop_notch == null or _felled or _chop_hp >= chop_max_hits():
 		return
 	var stage: int = maxi(1, chop_max_hits() - _chop_hp)
-	# Lebar batang di y=-11..-7 hanya ~7 px dewasa (-3..+3) / ~5 px muda (-2..+2),
-	# jadi takik dipahat ke DALAM batang agar tidak pernah mencuat keluar garis tepi.
-	var outer_x: float = _chop_side * (2.0 if young else 3.0)
-	var depth: float = (2.0 if young else 3.0) if stage == 1 else (3.0 if young else 4.0)
+	var sc_x: float = _visual_scale().x
+	# Lebar batang di y=-11..-7 diskalakan dengan _visual_scale().x agar takik kapak
+	# muncul pas di tepi kulit batang, bukan tenggelam di tengah batang.
+	var base_outer: float = 2.0 if young else 3.0
+	var base_depth: float = (2.0 if young else 3.0) if stage == 1 else (3.0 if young else 4.0)
+	var outer_x: float = _chop_side * roundf(base_outer * sc_x)
+	var depth: float = maxf(2.0, roundf(base_depth * sc_x))
 	var x0: float = minf(outer_x, outer_x - _chop_side * depth)
 	var notch_h: float = 3.0 if stage == 1 else 4.0
 	var ink: Color = Color(0.19, 0.13, 0.09, 0.96)
@@ -790,13 +942,18 @@ func _draw_chop_notch() -> void:
 	_chop_notch.draw_rect(Rect2(roundf(inner_x), -10.0, inner_w, 1.0), wood_hi)
 
 
-func _play_chop_hit_fx(fall_dir_x: float) -> void:
+## Getaran tebasan warga: pohon tidak berkurang umurnya.
+func shake_from_chop(fall_dir_x: float) -> void:
+	_play_chop_hit_fx(fall_dir_x, false)
+
+
+func _play_chop_hit_fx(fall_dir_x: float, by_player: bool = true) -> void:
 	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
-		AudioService.ref.play_sfx_id(&"tree_chop", &"SFX", -4.0)
+		AudioService.ref.play_sfx_id(&"tree_chop", &"SFX", -4.0 if by_player else -13.0)
 	if get_parent() != null and DisplayServer.get_name() != "headless":
 		ExplorationJuiceFx.spawn_tree_chop(get_parent(), global_position, variant, false, fall_dir_x)
 	var active_player: Node2D = _find_active_player()
-	if active_player != null and active_player.has_method(&"shake_camera") and DisplayServer.get_name() != "headless":
+	if by_player and active_player != null and active_player.has_method(&"shake_camera") and DisplayServer.get_name() != "headless":
 		active_player.call(&"shake_camera", 1.4, 0.06)
 	if sprite != null and DisplayServer.get_name() != "headless":
 		if _chop_tween != null and _chop_tween.is_valid():
@@ -821,11 +978,17 @@ func _compute_wood_rewards() -> Dictionary:
 	return {"qty": 2, "exp": 5}
 
 
-func _fell_tree(fall_dir_x: float, hitter_pos: Vector2) -> Dictionary:
+func _scare_birds(radius: float) -> void:
+	if is_inside_tree():
+		WildBirds.scare_near(get_tree(), global_position, radius)
+
+
+func _fell_tree(fall_dir_x: float) -> Dictionary:
 	_felled = true
 	var prev_spr: Sprite2D = sprite if sprite != null else get_node_or_null("Sprite2D") as Sprite2D
 	var prev_tex: Texture2D = prev_spr.texture if prev_spr != null else null
 	var prev_frame: int = prev_spr.frame if prev_spr != null else 0
+	var prev_scale: Vector2 = prev_spr.scale if prev_spr != null and prev_spr.scale != Vector2.ZERO else _visual_scale()
 
 	var reward: Dictionary = _compute_wood_rewards()
 	var qty: int = int(reward["qty"])
@@ -833,45 +996,47 @@ func _fell_tree(fall_dir_x: float, hitter_pos: Vector2) -> Dictionary:
 
 	var gs: GameStateStore = GameStateStore.ref
 	if gs != null:
-		gs.add_item(&"wood", qty)
 		gs.grant_rewards(exp_gain, 0)
 		gs.record_env_action("env_wood_chopped", 1)
 		gs.set_world_cooldown(get_chop_cooldown_id(), maxf(1.0, chop_regrow_seconds))
+		# Kayu jatuh ke tanah; baru masuk tas setelah dipungut (WoodLogPile).
+		WoodLogPile.store(gs, get_chop_cooldown_id(), qty)
 
 	_regrow_poll_accum = 0.0
 	set_process(true)
 	_apply_stump_visual()
-	_play_fall_animation(fall_dir_x, prev_tex, prev_frame)
+	_play_fall_animation(fall_dir_x, prev_tex, prev_frame, prev_scale)
+	_scare_birds(SCARE_RADIUS_FELL)
+	if not _is_falling:
+		# Ditunda: tebasan datang dari sinyal fisika yang sedang dihitung.
+		_spawn_log_pile.call_deferred()
 
 	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"tree_fall", &"SFX", -3.0)
 
 	var active_player: Node2D = _find_active_player()
-	var target_pos: Vector2 = hitter_pos
-	if target_pos == Vector2.ZERO and active_player != null:
-		target_pos = active_player.global_position
-	if target_pos == Vector2.ZERO:
-		target_pos = global_position + Vector2(-fall_dir_x * 20.0, 6.0)
 	if get_parent() != null and DisplayServer.get_name() != "headless":
-		ExplorationJuiceFx.spawn_tree_chop(get_parent(), global_position, variant, true, fall_dir_x, target_pos)
-		DamageNumber.spawn(
-			get_parent(),
-			global_position + Vector2(0.0, -18.0),
-			"+%d %s" % [qty, ItemDatabase.display_name(&"wood")],
-			Color(0.95, 0.84, 0.48)
-		)
+		ExplorationJuiceFx.spawn_tree_chop(get_parent(), global_position, variant, false, fall_dir_x)
 	if active_player != null and active_player.has_method(&"shake_camera") and DisplayServer.get_name() != "headless":
 		active_player.call(&"shake_camera", 3.0, 0.14)
 	if EventsBus.ref != null:
-		var msg_fmt: String = tr("msg_tree_felled")
-		if msg_fmt == "msg_tree_felled" or not msg_fmt.contains("%"):
-			msg_fmt = "Pohon tumbang! Mendapat +%d %s (+%d EXP)."
-		var w_name: String = ItemDatabase.display_name(&"wood")
-		if w_name == "item_wood_name":
-			w_name = "Kayu"
-		EventsBus.ref.notification_requested.emit(msg_fmt % [qty, w_name, exp_gain])
+		EventsBus.ref.notification_requested.emit(tr("msg_tree_felled") % exp_gain)
 
 	return {"ok": true, "felled": true, "hits_left": 0, "wood_qty": qty, "exp": exp_gain}
+
+
+## Munculkan kayu yang belum dipungut dari pohon ini (juga setelah muat ulang peta).
+func _spawn_log_pile() -> void:
+	var id: String = get_chop_cooldown_id()
+	if not is_inside_tree() or WoodLogPile.stored(GameStateStore.ref, id) <= 0:
+		return
+	if _log_pile != null and is_instance_valid(_log_pile):
+		_log_pile.queue_free()
+	_log_pile = WoodLogPile.new()
+	_log_pile.name = "WoodLogPile"
+	_log_pile.pile_id = id
+	_log_pile.position = Vector2(-_chop_side * LOG_PILE_OFFSET.x, LOG_PILE_OFFSET.y)
+	add_child(_log_pile)
 
 
 func _refresh_stump_frame(spr: Sprite2D) -> void:
@@ -888,6 +1053,8 @@ func _refresh_stump_frame(spr: Sprite2D) -> void:
 
 
 func _apply_stump_visual() -> void:
+	if not Engine.is_editor_hint():
+		RainShelterDetector.invalidate_cache()
 	if _registered_sway:
 		if _sway_driver != null and is_instance_valid(_sway_driver):
 			_sway_driver.unregister(self)
@@ -926,7 +1093,31 @@ func _apply_stump_visual() -> void:
 		_chop_hurtbox.set_invulnerable(true)
 
 
-func _play_fall_animation(fall_dir_x: float, prev_tex: Texture2D, prev_frame: int) -> void:
+func _build_falling_tree_sprite(prev_tex: Texture2D, prev_frame: int, vis_sc: Vector2 = Vector2.ZERO) -> Sprite2D:
+	var eff_sc: Vector2 = vis_sc if vis_sc != Vector2.ZERO else _visual_scale()
+	var pad_bot: float = _sheet_bottom_pad_px()
+	var fall_sp: Sprite2D = Sprite2D.new()
+	fall_sp.name = "FallingTreeSprite"
+	fall_sp.texture = prev_tex
+	var fw: int = maxi(1, prev_tex.get_width() / SHEET_FRAMES)
+	var fh: int = prev_tex.get_height()
+	var stump_world_h: float = 8.0 if young else 10.0
+	var cut_from_bottom_px: int = maxi(4, roundi(stump_world_h / maxf(0.1, eff_sc.y)) + int(roundf(pad_bot)))
+	var cut_crop_h: int = maxi(16, fh - cut_from_bottom_px)
+	var f_idx: int = clampi(prev_frame, 0, SHEET_FRAMES - 1)
+	var cut_pivot_y: float = (float(cut_crop_h) - float(fh) + pad_bot) * eff_sc.y
+	fall_sp.region_enabled = true
+	fall_sp.region_rect = Rect2(float(f_idx * fw), 0.0, float(fw), float(cut_crop_h))
+	fall_sp.centered = true
+	fall_sp.scale = eff_sc
+	fall_sp.position = Vector2(0.0, cut_pivot_y)
+	fall_sp.offset = Vector2(0.0, -float(cut_crop_h) * 0.5)
+	fall_sp.z_index = 2
+	fall_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return fall_sp
+
+
+func _play_fall_animation(fall_dir_x: float, prev_tex: Texture2D, prev_frame: int, prev_scale: Vector2 = Vector2.ZERO) -> void:
 	if DisplayServer.get_name() == "headless" or prev_tex == null:
 		_is_falling = false
 		return
@@ -936,33 +1127,23 @@ func _play_fall_animation(fall_dir_x: float, prev_tex: Texture2D, prev_frame: in
 	if _fall_tween != null and _fall_tween.is_valid():
 		_fall_tween.kill()
 	_is_falling = true
-	var fall_sp: Sprite2D = Sprite2D.new()
-	fall_sp.name = "FallingTreeSprite"
-	fall_sp.texture = prev_tex
-	var fw: int = maxi(1, prev_tex.get_width() / SHEET_FRAMES)
-	var fh: int = prev_tex.get_height()
-	var cut_crop_h: int = maxi(16, fh - 10)
-	var f_idx: int = clampi(prev_frame, 0, SHEET_FRAMES - 1)
-	fall_sp.region_enabled = true
-	fall_sp.region_rect = Rect2(float(f_idx * fw), 0.0, float(fw), float(cut_crop_h))
-	fall_sp.centered = true
-	fall_sp.position = Vector2(0.0, -10.0)
-	fall_sp.offset = Vector2(0.0, -float(cut_crop_h) * 0.5)
-	fall_sp.z_index = 2
-	fall_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var vis_sc: Vector2 = prev_scale if prev_scale != Vector2.ZERO else _visual_scale()
+	var fall_sp: Sprite2D = _build_falling_tree_sprite(prev_tex, prev_frame, vis_sc)
+	var cut_crop_h: float = fall_sp.region_rect.size.y
 	add_child(fall_sp)
 	_falling_sprite = fall_sp
 
 	_fall_tween = create_tween()
-	_fall_tween.tween_property(fall_sp, "rotation", fall_dir_x * 1.46, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_fall_tween.tween_property(fall_sp, "rotation", fall_dir_x * 1.46, FALL_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	_fall_tween.tween_callback(func() -> void:
 		if is_inside_tree() and get_parent() != null:
-			var crown_dist: float = 24.0 if young else 36.0
+			var crown_dist: float = clampf(cut_crop_h * vis_sc.y * 0.52, 24.0, 108.0)
 			ExplorationJuiceFx.spawn_tree_chop(get_parent(), global_position + Vector2(fall_dir_x * crown_dist, -2.0), variant, false, fall_dir_x)
 	)
 	_fall_tween.tween_property(fall_sp, "rotation", fall_dir_x * 1.38, 0.06)
 	_fall_tween.tween_property(fall_sp, "rotation", fall_dir_x * 1.48, 0.06)
-	_fall_tween.tween_property(fall_sp, "modulate:a", 0.0, 0.22)
+	_fall_tween.tween_callback(_spawn_log_pile)
+	_fall_tween.tween_property(fall_sp, "modulate:a", 0.0, 0.34)
 	_fall_tween.tween_callback(func() -> void:
 		_is_falling = false
 		if is_instance_valid(fall_sp):
@@ -975,6 +1156,8 @@ func _play_fall_animation(fall_dir_x: float, prev_tex: Texture2D, prev_frame: in
 ## Menumbuhkan kembali pohon dari tunggul secara utuh.
 func regrow_tree(animated: bool = true) -> void:
 	_felled = false
+	if not Engine.is_editor_hint():
+		RainShelterDetector.invalidate_cache()
 	_is_falling = false
 	_chop_hp = chop_max_hits()
 	_regrow_poll_accum = 0.0
@@ -1010,6 +1193,7 @@ func regrow_tree(animated: bool = true) -> void:
 	if animated and sprite != null and DisplayServer.get_name() != "headless":
 		if _chop_tween != null and _chop_tween.is_valid():
 			_chop_tween.kill()
-		sprite.scale = Vector2(0.45, 0.25)
+		var target_scale: Vector2 = _visual_scale()
+		sprite.scale = target_scale * Vector2(0.45, 0.25)
 		_chop_tween = create_tween()
-		_chop_tween.tween_property(sprite, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_chop_tween.tween_property(sprite, "scale", target_scale, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

@@ -1,0 +1,73 @@
+~ start
+if GameState.story_stage >= 18
+	Ketua Baskara: Jadi catatan di Arsip Akademi akhirnya membenarkan firasat kami di jalanan, {{GameState.player_name}}. Tambang timur, peti gelap di jalur kafilah, sampai monster yang makin gelisah di luar gerbang, semuanya satu jaring. Selamat datang kembali di Balai Pemburu Tapak Senja.
+elif GameState.story_stage >= 14
+	Ketua Baskara: Kabar dari selatan sampai juga ke gerbang ini: kabut Rawa Senja mulai surut dan puncak utara tenang lagi. Sepatu penuh debu jalanan dan kuda-kuda yang belum luntur, selamat datang di Balai Pemburu Tapak Senja.
+else
+	Ketua Baskara: Sepatu penuh debu jalanan dan kuda-kuda yang belum luntur, selamat datang di Balai Pemburu Tapak Senja. Di sini kami tidak bertanya asal keluargamu, cuma apakah kakimu sanggup berdiri di jalur yang dihindari orang kota.
+- Apa bedanya Balai Pemburu dengan Garnisun atau Serikat?
+	Ketua Baskara: Panglima Gandewa ingin memakaikan seragam besi ke punggung anak-anakku; Saudagar Prawira ingin menempelkan cap dagang di dahi mereka. Pemburu masih berdiri di sini justru karena kami memilih sendiri di jalan mana kami mati.
+	Ketua Baskara: Kapten Bratasena kawan lamaku; dia paham batas antara menjaga gerbang dan memaksa wajib militer. Tapi di Balai ini, sewa bangunan dan santunan keluarga pemburu gugur tidak dibayar oleh kebanggaan semata... kadang aku pun harus menelan gengsi demi dua kontrak tambang tertutup dari Prawira.
+	=> more
+- Bagaimana sistem peringkat dan tiga disiplin tempur di Balai?
+	Ketua Baskara: Empat jenjang saja, tanpa gelar manis Istana. Mulai dari Besi bagi perintis, lalu Perunggu untuk perambah yang sudah diakui cap Gelanggang di Kota Bawah, Perak bagi pemburu inti seperti Ksatria Damar dan Lintang, sampai puncak tertingginya Surya, yang sering disebut Taring Surya, yang kini dipikul segelintir orang macam Dirga.
+	Ketua Baskara: Di samping lima gaya senjata dasar, pemburu yang ingin naik jauh biasanya mengasah salah satu dari tiga disiplin besar: Ksatria Zirah Besar penahan badai depan, Pemanah Rimba pengawal jarak dan jalur, atau Penyihir Agung pembawa tongkat kristal yang mampu memecah kepungan monster gelisah sebelum gerobak kafilah tumbang.
+	=> more
+- Siapa yang masih percaya Balai ini di tengah tarik-menarik dua kota?
+	Ketua Baskara: Pemburu Raka di hutan selatan masih rutin menitip kabar jejak, dan Kang Jati sering mengirim pemuda Kota Bawah yang hampir putus asa agar mereka punya jalan hidup yang lebih terhormat daripada membakar gudang.
+	Ketua Baskara: Wakil Dewan Widya juga diam-diam menjaga piagam netralitas kami tetap hidup di meja Dewan, meski dia terus dijepit surat tagihan dari Bendahara Dananjaya, tekanan wajib militer Gandewa, dan keluhan kafilah timur milik Juragan Mahesa.
+	=> more
+- Kudengar Panglima Gandewa diam-diam mengirim orang ke Benteng Sendaru? [if GameState.story_stage >= 17 /]
+	Ketua Baskara: Matamu tajam juga. Beberapa pemburu yang baru turun dari tepian rawa tenggara melihat pengintai berjubah baja tanpa panji resmi berkeliaran di sekitar Benteng Sendaru yang terbengkalai.
+	Ketua Baskara: Gandewa curiga Istana dan Akademi terlalu lamban menghadapi amukan monster, jadi dia menyiapkan garis pertahanan sendiri di luar anggaran Dewan. Niatnya mungkin melindungi perbatasan, tapi kalau dia memaksa wajib militer demi mengisi benteng itu, desa-desa bisa pecah sebelum musuh datang.
+	=> more
+- Bagaimana pengaruh keputusan kita di jalur luar, gerbang, dan Benteng Sendaru? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Aku akan kembali setelah siap mengambil kontrak.
+	Ketua Baskara: Pintu Balai selalu terbuka sebelum lonceng malam berbunyi. Periksa papan kontrak di sisi Tantri, dan pastikan bilahmu tidak kendor sebelum melangkah keluar gerbang.
+	=> END
+
+~ more
+Ketua Baskara: Masih ada yang ingin kamu tanyakan soal Balai Tapak Senja, Benteng Sendaru, atau jalanan luar?
+- Bagaimana pengaruh keputusan kita di jalur luar, gerbang, dan Benteng Sendaru? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Apa bedanya Balai Pemburu dengan Garnisun atau Serikat?
+	Ketua Baskara: Panglima Gandewa ingin memakaikan seragam besi ke punggung anak-anakku; Saudagar Prawira ingin menempelkan cap dagang di dahi mereka. Pemburu masih berdiri di sini justru karena kami memilih sendiri di jalan mana kami mati.
+	Ketua Baskara: Kapten Bratasena kawan lamaku; dia paham batas antara menjaga gerbang dan memaksa wajib militer. Tapi di Balai ini, sewa bangunan dan santunan keluarga pemburu gugur tidak dibayar oleh kebanggaan semata... kadang aku pun harus menelan gengsi demi dua kontrak tambang tertutup dari Prawira.
+	=> more
+- Bagaimana sistem peringkat dan tiga disiplin tempur di Balai?
+	Ketua Baskara: Empat jenjang saja, tanpa gelar manis Istana. Mulai dari Besi bagi perintis, lalu Perunggu untuk perambah yang sudah diakui cap Gelanggang di Kota Bawah, Perak bagi pemburu inti seperti Ksatria Damar dan Lintang, sampai puncak tertingginya Surya, yang sering disebut Taring Surya, yang kini dipikul segelintir orang macam Dirga.
+	Ketua Baskara: Di samping lima gaya senjata dasar, pemburu yang ingin naik jauh biasanya mengasah salah satu dari tiga disiplin besar: Ksatria Zirah Besar penahan badai depan, Pemanah Rimba pengawal jarak dan jalur, atau Penyihir Agung pembawa tongkat kristal yang mampu memecah kepungan monster gelisah sebelum gerobak kafilah tumbang.
+	=> more
+- Siapa yang masih percaya Balai ini di tengah tarik-menarik dua kota?
+	Ketua Baskara: Pemburu Raka di hutan selatan masih rutin menitip kabar jejak, dan Kang Jati sering mengirim pemuda Kota Bawah yang hampir putus asa agar mereka punya jalan hidup yang lebih terhormat daripada membakar gudang.
+	Ketua Baskara: Wakil Dewan Widya juga diam-diam menjaga piagam netralitas kami tetap hidup di meja Dewan, meski dia terus dijepit surat tagihan dari Bendahara Dananjaya, tekanan wajib militer Gandewa, dan keluhan kafilah timur milik Juragan Mahesa.
+	=> more
+- Kudengar Panglima Gandewa diam-diam mengirim orang ke Benteng Sendaru? [if GameState.story_stage >= 17 /]
+	Ketua Baskara: Matamu tajam juga. Beberapa pemburu yang baru turun dari tepian rawa tenggara melihat pengintai berjubah baja tanpa panji resmi berkeliaran di sekitar Benteng Sendaru yang terbengkalai.
+	Ketua Baskara: Gandewa curiga Istana dan Akademi terlalu lamban menghadapi amukan monster, jadi dia menyiapkan garis pertahanan sendiri di luar anggaran Dewan. Niatnya mungkin melindungi perbatasan, tapi kalau dia memaksa wajib militer demi mengisi benteng itu, desa-desa bisa pecah sebelum musuh datang.
+	=> more
+- Aku akan kembali setelah siap mengambil kontrak.
+	Ketua Baskara: Pintu Balai selalu terbuka sebelum lonceng malam berbunyi. Periksa papan kontrak di sisi Tantri, dan pastikan bilahmu tidak kendor sebelum melangkah keluar gerbang.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Ketua Baskara: Kandang Juragan Mahesa luput dari penggeledahan dan lapak Desa Lumina tetap berjalan, itu kabar baik bagi warga kecil. Hanya saja, beberapa pengumpul liar mulai berani mengintip tepi hutan sejak peti retak itu sempat lolos, jadi papan kontrakku pekan ini penuh laporan patroli dari Pemburu Raka.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Ketua Baskara: Begitu Kapten Bratasena menyegel jalan tikus berbatu timur, gerak gerobak gelap langsung patah di luar tembok. Memang Juragan Mahesa menggerutu soal pemeriksaan surat jalan dan Galih terpaksa mencicil denda makelar, tapi paling tidak anak buahku di Tapak Senja tidak lagi berpapasan dengan kurir bayaran tengah malam.
+elif GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Ketua Baskara: Menandai peti terakhir dengan serbuk lumut lumen itu langkah dingin yang rapi; langsung menyingkap gudang transit pasar sampai ke nota bayangan Istana tanpa mengorbankan kandang Desa Ternak. Saudagar Prawira sempat membekukan dua kontrak pengawalan tambang milik Balai, tapi kehormatan Tapak Senja jauh lebih mahal daripada uang tutup mulut.
+if GameState.get_flag("bm_nota_bratasena_buka", false)
+	Ketua Baskara: Bratasena memang keras kepala seperti dulu. Begitu dia menyita peti gelap Serikat di gerbang kota, pasar langsung gaduh karena pinjaman darurat Dewan dibekukan dan harga bekal naik tipis. Tetap saja, aku lebih senang bekerja sama dengan kapten yang tegas daripada gerbang yang pura-pura tidur.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Ketua Baskara: Iring-iringan pasokan baja dan ransum Panglima Gandewa memang menebalkan tembok Benteng Sendaru dalam sekejap. Tapi di papan kontrak Balai, dua desa sudah mengeluhkan tarikan paksa dan kekosongan tenaga jaga ladang; ujung-ujungnya pemburu independen juga yang harus menambal celah di jalanan.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Ketua Baskara: Memilih iuran koperasi lima desa dan kafilah membuat papan Balai Tapak Senja tetap milik rakyat yang memanggil kami pertama kali. Kas bengkel Perakit Lingga memang seret dan bilah baru harus menunggu, tapi tidak ada pejabat barak yang bisa menyuruh kami menutup telinga saat kampung kecil diserang monster.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Ketua Baskara: Piagam Garnisun bersama Kapten Bratasena memang menyelamatkan gaji pemburu muda dan mengisi rak baja bengkel kami yang nyaris kosong. Tapi jujur saja, berat dadaku tiap kali harus menggeser panggilan desa pinggiran ke urutan belakang demi giliran pos perbatasan; tugas kita sekarang menjaga agar Balai ini tidak kehilangan jiwanya.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Ketua Baskara: Sejak panduan perawatan lentera Pendeta Elian dibagi terbuka ke lima desa, pos malam di luar tembok jauh lebih terbantu karena pelita kampung tidak lagi padam berhari-hari. Tapi di papan kontrak Balai, aku dan Lintang langsung memasang tanda waspada baru untuk mencegat pemburu liar yang mencoba mencuri serpihan dari bengkel desa.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Ketua Baskara: Pemusatan stok serpihan oleh Katedral Uskup Vaelen dan Akademi memukul mundur penjarah liar di sekitar Danau Cermin sehingga regu Balai tak perlu sering mengejar mereka di malam buta. Namun permintaan pengawalan kurir kuota ke lima desa luar kini menumpuk, dan warga desa mulai kesal tiap jadwal kiriman tertunda.
+=> more

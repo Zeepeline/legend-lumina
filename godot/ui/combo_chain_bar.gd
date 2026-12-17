@@ -33,11 +33,13 @@ var _sb_dock: StorybookStyleBox = null
 var _sb: StorybookStyleBox = null
 var _sb_sel: StorybookStyleBox = null
 var _fade_tw: Tween = null
+var _chev_pts: PackedVector2Array = PackedVector2Array()
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chev_pts.resize(3)
 	_sb_dock = StorybookStyleBox.create(&"hud_dark", 71)
 	_sb = StorybookStyleBox.create(&"slot_plum", 72)
 	_sb_sel = StorybookStyleBox.create(&"slot_moss", 73)
@@ -154,13 +156,17 @@ func _is_finisher_primed() -> bool:
 
 
 func _process(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
 	if DialogueBox.ref != null and DialogueBox.ref.visible:
 		_hide_immediately()
 		return
+	var ts: float = Engine.time_scale
+	var eff_dt: float = minf(delta / ts, 0.1) if (is_finite(ts) and ts > 0.001 and ts < 0.99) else delta
 	var need_redraw: bool = false
 
 	if _pop_t > 0.0:
-		_pop_t = maxf(0.0, _pop_t - delta)
+		_pop_t = maxf(0.0, _pop_t - eff_dt)
 		need_redraw = true
 
 	if _index >= 0:
@@ -178,16 +184,16 @@ func _process(delta: float) -> void:
 			need_redraw = true
 
 		if _is_finisher_primed():
-			_star_pulse_t += delta
-			_star_pulse_acc += delta
+			_star_pulse_t = fmod(_star_pulse_t + eff_dt, 3600.0)
+			_star_pulse_acc += eff_dt
 			if _star_pulse_acc >= PULSE_REDRAW_INTERVAL:
-				_star_pulse_acc = 0.0
+				_star_pulse_acc = fmod(_star_pulse_acc, PULSE_REDRAW_INTERVAL)
 				need_redraw = true
 		else:
 			_star_pulse_t = 0.0
 			_star_pulse_acc = 0.0
 	elif _hide_t > 0.0:
-		_hide_t = maxf(0.0, _hide_t - delta)
+		_hide_t = maxf(0.0, _hide_t - eff_dt)
 		if _hide_t <= 0.0:
 			_fade_to(0.0)
 	elif not visible:
@@ -210,6 +216,7 @@ func _fade_to(alpha: float) -> void:
 			set_process(false)
 		return
 	_fade_tw = create_tween()
+	_fade_tw.set_ignore_time_scale(true)
 	_fade_tw.tween_property(self, "modulate:a", alpha, FADE)
 	if alpha <= 0.0:
 		_fade_tw.tween_callback(func() -> void:
@@ -263,17 +270,15 @@ func _draw() -> void:
 			draw_texture_rect(STAR4_TEX, sr, false, s_mod)
 
 		if i < _chain.size() - 1:
+			if _chev_pts.size() != 3:
+				_chev_pts.resize(3)
 			var cx: float = floorf(r.end.x + GAP * 0.5)
 			var cy: float = floorf(PAD + SLOT * 0.5)
 			var chev_col: Color = COL_CHEV_LIT if (_index > i) else COL_CHEV_DIM
-			draw_colored_polygon(
-				PackedVector2Array([
-					Vector2(cx - 2.0, cy - 3.0),
-					Vector2(cx + 2.0, cy),
-					Vector2(cx - 2.0, cy + 3.0),
-				]),
-				chev_col
-			)
+			_chev_pts[0] = Vector2(cx - 2.0, cy - 3.0)
+			_chev_pts[1] = Vector2(cx + 2.0, cy)
+			_chev_pts[2] = Vector2(cx - 2.0, cy + 3.0)
+			draw_colored_polygon(_chev_pts, chev_col)
 
 	# Garis tipis 1 px integer di tepi bawah dock mengikuti sisa jendela kombo
 	var track_w: float = maxf(2.0, w - PAD * 2.0)

@@ -1,8 +1,6 @@
 # GEOGRAFI — aturan dunia, sungai, kota & penanda (Benua Lumina)
 
-Acuan untuk semua tugas peta/bangunan/sungai. Koordinat GLOBAL = koordinat lokal + `WORLD_POS[id]` (`src/world/layout.js`).
-Ringkas: (1) air mengalir dari tinggi ke rendah & sungai BERGABUNG, tidak bercabang (kecuali delta di rawa); (2) tiap wilayah punya
-penanda besar & isi menarik di dekatnya; (3) kota disusun menurut fungsi, jalan bertingkat, ruang jalan cukup.
+Acuan untuk semua tugas peta/bangunan/sungai. Koordinat peta aktif Godot 4.7.2 diatur terpusat di `godot/core/world_layout.gd` & `godot/core/region_codex_database.gd` (**21 wilayah aktif**: 5 Desa, 5 Distrik Kota Lumina, Ibu Kota Kerajaan, dan 10 wilayah alam liar/kuil) dengan 3 jembatan kayu horizontal (`godot/core/bridges_data.gd`). Ringkas: (1) air mengalir dari tinggi ke rendah & sungai BERGABUNG, tidak bercabang (kecuali delta di rawa); (2) tiap wilayah punya penanda besar & isi menarik di dekatnya; (3) kota disusun menurut fungsi, jalan bertingkat, ruang jalan cukup.
 
 ## 1. Prinsip (hasil riset game & kartografi)
 - **Gravitasi & penanda (Zelda: Breath of the Wild):** penanda besar menarik pemain mendekat; hadiah/rahasia diletakkan di sekitarnya.
@@ -16,11 +14,11 @@ penanda besar & isi menarik di dekatnya; (3) kota disusun menurut fungsi, jalan 
 | Ketinggian | Wilayah |
 |---|---|
 | 5 (puncak) | Puncak Beku `snow` (timur laut) |
-| 4 (dataran tinggi) | Kota Lumina `kgate/kpasar/kakademi/kbawah`, Jalan Raya Lama `road` (utara) |
-| 3 (padang) | Padang Angin `meadow`, peralihan `pl_meadow_snow` |
-| 2 (lembah) | Desa Lumina `village`, Danau Cermin `lake` (cekungan barat) |
-| 1 (dataran rendah) | Hutan Lumina `forest`, Hutan Dalam `deepwood`, Jalur Sungai Senja `river` |
-| 0 (rawa/muara) | Rawa Senja `swamp` (tenggara) — ujung semua aliran |
+| 4 (dataran tinggi) | Ibu Kota Kerajaan `ibu_kota`, Kota Lumina `kgate/kpasar/kpermukiman/kakademi/kbawah`, Jalan Raya Lama `road` (utara) |
+| 3 (padang) | Padang Angin `meadow`, Desa Pertanian `desa_pertanian`, Desa Ternak `desa_ternak` |
+| 2 (lembah) | Desa Lumina `village`, Desa Rempah `desa_rempah`, Danau Cermin `lake` (cekungan barat) |
+| 1 (dataran rendah) | Hutan Lumina `forest`, Hutan Dalam `deepwood`, Jalur Sungai Senja `river`, Gua Batu `cave` |
+| 0 (rawa/pesisir) | Rawa Senja `swamp` (tenggara) & Desa Pesisir `desa_pesisir` (teluk selatan) — ujung semua aliran |
 Tebing/lereng (`ls_*_cliff`) diletakkan pada perpindahan ketinggian; jalan yang melewatinya diberi tanjakan (celah tanpa tebing).
 
 ## 3. Sistem sungai (koordinat GLOBAL, air = rangkaian elips `ponds: [cx, cy, rx, ry]` di data peta)
@@ -48,9 +46,8 @@ jalan utama boleh memakai jembatan yang sudah ada (`river.bridge` di hutan). Jan
 | lake | pulau/kuil kecil di danau (jika objek ada) | |
 | kota | menara jam (`clockworktower`) di akademi | terlihat dari gerbang |
 
-## 5. Checklist sebelum push perubahan peta
-`npm run check` 0 masalah · tidak ada objek/NPC/musuh/peti di air · pintu & jalan keluar tidak tertutup · air menyambung di tepi wilayah
-(cek koordinat global kedua sisi, selisih ≤ 20 px) · ikuti `docs/PLACEMENT_RULES.md`.
+## 5. Checklist sebelum push perubahan peta (Godot 4.7.2)
+`--headless --path godot --import --quit` exit 0 · `--headless --path godot --script res://tools/verify_narrative_and_buildings.gd` (`VERIFY_ALL_PASS`) · tidak ada objek/NPC/musuh/peti di air · pintu & jalan keluar tidak tertutup · ikuti `docs/PLACEMENT_RULES.md` §7.
 
 ## 6. Status Implementasi Geografi (Gelombang 8 T332–T360)
 - **Sistem Sungai Senja & Anak Sungai:** Aliran air kontinu dari hulu mata air Puncak Beku (`snow`), lereng (`pl_meadow_snow`), membelah Padang Angin (`meadow`), Dataran Senja (`pl_meadow_swamp`), Jalur Sungai Senja (`river`), hingga muara delta Rawa Senja (`swamp`). Dilengkapi Anak Sungai Cermin dari Danau Cermin (`lake`) melintasi Hutan Lumina (`forest`) dan menyatu di konfluensi Sungai Senja.

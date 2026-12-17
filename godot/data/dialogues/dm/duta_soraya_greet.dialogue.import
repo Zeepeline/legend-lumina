@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://desnbgw20i7l2"
+path="res://.godot/imported/duta_soraya_greet.dialogue-c7de49a5cb3c0683a35e302987e8dd52.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/duta_soraya_greet.dialogue"
+dest_files=["res://.godot/imported/duta_soraya_greet.dialogue-c7de49a5cb3c0683a35e302987e8dd52.tres"]
+
+[params]
+
+defaults=true

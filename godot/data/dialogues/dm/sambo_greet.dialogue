@@ -1,23 +1,75 @@
 ~ start
-Sambo: Kau? Di sini? Sendirian? ...Berani juga.
-- Tempat ini berbahaya?
-	Sambo: Hutan Dalam bukan tempat untuk pemula.
+if GameState.story_stage >= 18
+	Sambo: Jadi gulungan di Arsip Akademi benar-benar menyebut Reruntuhan Kota Kuno Aurel dan Perang Akar itu, {{GameState.player_name}}? Pantas saja selama bertahun-tahun burung tidak pernah mau bersarang di atas batu-batu tua di utara sini.
+elif GameState.story_stage >= 17
+	Sambo: Kudengar kamu sudah mendapat jawaban dari Tetua Bram dan hendak menuju Kota Lumina. Hutan Dalam tetap kujaga bersama Raka; kalau kamu menemukan catatan soal reruntuhan tua di sana, jangan lupa kabari aku.
+elif GameState.story_stage >= 11
+	Sambo: Angin Hutan Dalam akhirnya tidak lagi membawa bau asap perkemahan bandit. Kerja bagus kemarin, {{GameState.player_name}}. Pemburu Raka mengalihkan pengintai luar dan kamu meruntuhkan Kapten Bandit, jadi warga sandera bisa pulang selamat.
+elif GameState.story_stage >= 10
+	Sambo: Kamu? Sampai masuk ke Hutan Dalam? Pemburu Raka tadi sempat meninggalkan torehan tanda di pohon perbatasan. Kalau kamu mengejar gerobak sandera Kapten Bandit, rapatkan barisan, pengintai mereka bersembunyi di balik semak barat daya.
+else
+	Sambo: Kamu? Di Hutan Dalam begini? ...Lumayan berani juga, asal bukan nekat tanpa perhitungan.
+- Seberapa berbahaya Hutan Dalam ini?
+	Sambo: Hutan Dalam bukan tempat buat pemula yang suka melamun. Akar pohonnya rapat, kabut tipisnya gampang memutar arah, dan belakangan monster rimba makin gelisah gara-gara getaran dari arah gua timur.
+	Sambo: Pemburu Raka saja selalu menorehkan tanda di batang pohon setiap seratus langkah kalau masuk sejauh ini.
 	=> more
-- Apa yang ada di sekitar?
-	Sambo: Di barat daya ada markas Kapten Bandit. Di utara, Reruntuhan Aurel. Dua-duanya tidak ramah.
+- Apa saja yang ada di sekitar sini?
+	if GameState.story_stage >= 18
+		Sambo: Setelah tahu kisah Perang Akar dan segel kuno dari Arsip Akademi, Lingkar Batu Rimba dan Reruntuhan Aurel di utara terasa jauh lebih berat saat kudatangi. Urat batu di bawah lumutnya makin dingin tiap kali aku meronda.
+	elif GameState.story_stage >= 11
+		Sambo: Markas bandit di barat daya sekarang sudah sunyi, tinggal sisa tenda dan peti kosong. Tapi di utara masih berdiri Reruntuhan Kota Kuno Aurel dan Lingkar Batu Rimba. Hawanya dingin dan ganjil, jadi jangan menyentuh batu berukirnya sembarangan.
+	else
+		Sambo: Di barat daya ada markas Kapten Bandit yang merampok jalur selatan, menjarah lumbung warga, dan menyandera orang demi tebusan. Di utara ada Reruntuhan Kota Kuno Aurel serta Menara Pengawas Runtuh. Dua-duanya tidak ramah.
 	=> more
-- Aku akan hati-hati.
-	Sambo: Bagus. Jangan sampai aku menemukan pedangmu tanpa pemiliknya.
+- Kamu tahu siapa yang membiayai komplotan bandit itu? [if GameState.story_stage >= 11 /]
+	Sambo: Sebelum kita membongkar tenda utama, aku sempat melihat peti-peti mereka penuh serpihan kristal. Cap lilinnya gelap, jelas pesanan makelar dari jalur Kota Lumina, bukan pencuri desa biasa.
+	if GameState.story_stage >= 18
+		Sambo: Ternyata dugaanku tepat sasaran. Jaringan makelar kota yang membiayai bandit di hutan ini sama liciknya dengan penimbun pajak pangan dan penyelundup kristal ke timur. Setidaknya sekarang kita tidak lagi menebak-nebak dalam gelap.
+	else
+		Sambo: Kalau pola ukiran di sobekan surat kontrak itu cocok dengan kepingan lencana kuningan yang kamu simpan, segera tunjukkan pada Tetua Bram. Orang tua itu tahu jauh lebih banyak daripada yang selama ini dia ceritakan.
+	=> more
+- Bagaimana kabar jalur dan komplotan setelah keputusan terakhir? [if GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) /]
+	=> dampak_pilihan
+- Aku akan tetap waspada, Sambo.
+	Sambo: Bagus. Jaga jarak langkahmu dan jangan sampai aku menemukan senjatamu tergeletak di akar pohon tanpa pemiliknya.
 	=> END
 
 ~ more
-Sambo: Ada lagi?
-- Tempat ini berbahaya?
-	Sambo: Hutan Dalam bukan tempat untuk pemula.
+Sambo: Ada lagi yang perlu kamu pastikan sebelum masuk lebih dalam?
+- Seberapa berbahaya Hutan Dalam ini?
+	Sambo: Hutan Dalam bukan tempat buat pemula yang suka melamun. Akar pohonnya rapat, kabut tipisnya gampang memutar arah, dan belakangan monster rimba makin gelisah gara-gara getaran dari arah gua timur.
+	Sambo: Pemburu Raka saja selalu menorehkan tanda di batang pohon setiap seratus langkah kalau masuk sejauh ini.
 	=> more
-- Apa yang ada di sekitar?
-	Sambo: Di barat daya ada markas Kapten Bandit. Di utara, Reruntuhan Aurel. Dua-duanya tidak ramah.
+- Apa saja yang ada di sekitar sini?
+	if GameState.story_stage >= 18
+		Sambo: Setelah tahu kisah Perang Akar dan segel kuno dari Arsip Akademi, Lingkar Batu Rimba dan Reruntuhan Aurel di utara terasa jauh lebih berat saat kudatangi. Urat batu di bawah lumutnya makin dingin tiap kali aku meronda.
+	elif GameState.story_stage >= 11
+		Sambo: Markas bandit di barat daya sekarang sudah sunyi, tinggal sisa tenda dan peti kosong. Tapi di utara masih berdiri Reruntuhan Kota Kuno Aurel dan Lingkar Batu Rimba. Hawanya dingin dan ganjil, jadi jangan menyentuh batu berukirnya sembarangan.
+	else
+		Sambo: Di barat daya ada markas Kapten Bandit yang merampok jalur selatan, menjarah lumbung warga, dan menyandera orang demi tebusan. Di utara ada Reruntuhan Kota Kuno Aurel serta Menara Pengawas Runtuh. Dua-duanya tidak ramah.
 	=> more
-- Aku akan hati-hati.
-	Sambo: Bagus. Jangan sampai aku menemukan pedangmu tanpa pemiliknya.
+- Kamu tahu siapa yang membiayai komplotan bandit itu? [if GameState.story_stage >= 11 /]
+	Sambo: Sebelum kita membongkar tenda utama, aku sempat melihat peti-peti mereka penuh serpihan kristal. Cap lilinnya gelap, jelas pesanan makelar dari jalur Kota Lumina, bukan pencuri desa biasa.
+	if GameState.story_stage >= 18
+		Sambo: Ternyata dugaanku tepat sasaran. Jaringan makelar kota yang membiayai bandit di hutan ini sama liciknya dengan penimbun pajak pangan dan penyelundup kristal ke timur. Setidaknya sekarang kita tidak lagi menebak-nebak dalam gelap.
+	else
+		Sambo: Kalau pola ukiran di sobekan surat kontrak itu cocok dengan kepingan lencana kuningan yang kamu simpan, segera tunjukkan pada Tetua Bram. Orang tua itu tahu jauh lebih banyak daripada yang selama ini dia ceritakan.
+	=> more
+- Bagaimana kabar jalur dan komplotan setelah keputusan terakhir? [if GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) /]
+	=> dampak_pilihan
+- Aku akan tetap waspada, Sambo.
+	Sambo: Bagus. Jaga jarak langkahmu dan jangan sampai aku menemukan senjatamu tergeletak di akar pohon tanpa pemiliknya.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Sambo: Peti bertanda yang terlacak sampai Ibu Kota menjelaskan kenapa bandit di sini dulu mendadak punya biaya besar. Aku menjauh dari sisa komplotan, tapi mataku tetap awas.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Sambo: Jalan tikus timur tertutup, jadi pasokan sisa komplotan di Hutan Dalam ikut kering. Mereka lebih nekat, tapi lebih mudah ditebak.
+elif GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Sambo: Pengumpul luar makin sering kulihat sejak kontrak desa jalan. Jejak sepatunya rapi, bukan sepatu bandit, jadi aku mengabari Pemburu Raka.
+if GameState.get_flag("bm_nota_bratasena_buka", false)
+	Sambo: Kapten Bratasena berani membongkar peti gelap di gerbang. Orang seperti dia pantas dihormati, meski gara-gara itu kas kota ketat.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Sambo: Anak-anak muda tidak lagi diseret surat wajib militer, jadi lebih sedikit yang menjadi bandit karena putus asa. Hutan ini lebih sepi dari pelarian.
+=> more

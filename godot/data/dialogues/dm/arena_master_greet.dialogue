@@ -1,23 +1,56 @@
 ~ start
-Pengawas Gelanggang: Hah! Matamu mirip petarung yang baru pertama kali lihat darah sendiri.
-- Apa itu Gelanggang?
-	Pengawas Gelanggang: Gelanggang Uji Tempur Kota Bawah menguji siapa saja, dari prajurit sampai kapten pemburu.
+if GameState.story_stage >= 17
+	Pengawas Gelanggang: Hah! Lihat siapa yang turun ke Kota Bawah dengan debu perjalanan panjang dan tatapan tajam. Bukan lagi wajah petarung yang baru pertama melihat benturan sungguhan!
+else
+	Pengawas Gelanggang: Hah! Matamu tajam juga, mirip petarung yang baru sekali dua kali mencicipi benturan sungguhan. Selamat datang di Gelanggang Uji Tempur Kota Bawah.
+- Siapa saja yang biasa bertarung di Gelanggang ini?
+	Pengawas Gelanggang: Gelanggang Uji Tempur Kota Bawah menguji siapa saja, dari prajurit gerbang yang melepas penat, anak muda Kota Bawah yang mencari modal hidup, sampai pemburu dari Balai Tapak Senja yang mengejar cap Peringkat Perunggu.
+	Pengawas Gelanggang: Ketua Baskara sendiri mengakui cap kami, dan Perakit Lingga rutin memasok bantalan tameng serta senjata tumpul latihan buat menjaga para petarung tetap punya tempat berlatih yang jujur.
 	=> more
-- Aku mau ikut bertarung.
-	Pengawas Gelanggang: Daftar kalau sudah siap. Kalau belum... penonton juga boleh bersorak, kok.
+- Apa bedanya bertarung di Gelanggang dengan menghadapi monster di luar tembok?
+	Pengawas Gelanggang: Di luar tembok, musuh tidak menunggu bel berbunyi dan tanah bisa licin oleh hujan atau kabut rawa. Di pasir gelanggang ini, kamu belajar membaca jarak lima gaya senjata, menangkis ayunan berat Ksatria Zirah Besar, sampai menghindar dari tembakan jarak jauh tanpa panik.
+	Pengawas Gelanggang: Banyak jagoan pasar yang besar mulut, tapi begitu masuk gelanggang dan ketemu lawan yang paham tempo, setengah menit sudah mencium pasir.
 	=> more
-- Nanti saja.
-	Pengawas Gelanggang: Hah! Jangan lama-lama. Kursi penonton cepat penuh.
+- Bagaimana suasana Kota Bawah dan rumor luar kota akhir-akhir ini?
+	Pengawas Gelanggang: Makin panas, kawan. Harga gandum naik, surat wajib militer dari Panglima Gandewa bikin anak-anak lorong resah, dan semalam hampir pecah keributan dekat gudang dagang kalau Kang Jati tidak keburu turun tangan.
+	Pengawas Gelanggang: Di Gelanggang ini setidaknya orang bisa meluapkan tenaga secara terbuka tanpa membakar rumah tetangga. Daftar kalau kamu sudah siap; kalau belum, penonton juga boleh bersorak, kok.
+	=> more
+- Bagaimana kabar dari Ibu Kota dan gerbang memengaruhi Gelanggang? [if GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Nanti saja kalau aku sudah siap bertarung.
+	Pengawas Gelanggang: Hah! Jangan lama-lama. Kursi penonton cepat penuh begitu matahari condong ke barat.
 	=> END
 
 ~ more
 Pengawas Gelanggang: Masih ada yang mau ditanyakan, calon juara?
-- Apa itu Gelanggang?
-	Pengawas Gelanggang: Gelanggang Uji Tempur Kota Bawah menguji siapa saja, dari prajurit sampai kapten pemburu.
+- Siapa saja yang biasa bertarung di Gelanggang ini?
+	Pengawas Gelanggang: Gelanggang Uji Tempur Kota Bawah menguji siapa saja, dari prajurit gerbang yang melepas penat, anak muda Kota Bawah yang mencari modal hidup, sampai pemburu dari Balai Tapak Senja yang mengejar cap Peringkat Perunggu.
+	Pengawas Gelanggang: Ketua Baskara sendiri mengakui cap kami, dan Perakit Lingga rutin memasok bantalan tameng serta senjata tumpul latihan buat menjaga para petarung tetap punya tempat berlatih yang jujur.
 	=> more
-- Aku mau ikut bertarung.
-	Pengawas Gelanggang: Daftar kalau sudah siap. Kalau belum... penonton juga boleh bersorak, kok.
+- Apa bedanya bertarung di Gelanggang dengan menghadapi monster di luar tembok?
+	Pengawas Gelanggang: Di luar tembok, musuh tidak menunggu bel berbunyi dan tanah bisa licin oleh hujan atau kabut rawa. Di pasir gelanggang ini, kamu belajar membaca jarak lima gaya senjata, menangkis ayunan berat Ksatria Zirah Besar, sampai menghindar dari tembakan jarak jauh tanpa panik.
+	Pengawas Gelanggang: Banyak jagoan pasar yang besar mulut, tapi begitu masuk gelanggang dan ketemu lawan yang paham tempo, setengah menit sudah mencium pasir.
 	=> more
-- Nanti saja.
-	Pengawas Gelanggang: Hah! Jangan lama-lama. Kursi penonton cepat penuh.
+- Bagaimana suasana Kota Bawah dan rumor luar kota akhir-akhir ini?
+	Pengawas Gelanggang: Makin panas, kawan. Harga gandum naik, surat wajib militer dari Panglima Gandewa bikin anak-anak lorong resah, dan semalam hampir pecah keributan dekat gudang dagang kalau Kang Jati tidak keburu turun tangan.
+	Pengawas Gelanggang: Di Gelanggang ini setidaknya orang bisa meluapkan tenaga secara terbuka tanpa membakar rumah tetangga. Daftar kalau kamu sudah siap; kalau belum, penonton juga boleh bersorak, kok.
+	=> more
+- Bagaimana kabar dari Ibu Kota dan gerbang memengaruhi Gelanggang? [if GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Nanti saja kalau aku sudah siap bertarung.
+	Pengawas Gelanggang: Hah! Jangan lama-lama. Kursi penonton cepat penuh begitu matahari condong ke barat.
 	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Pengawas Gelanggang: Sejak gandum langsung masuk ke Dapur Umum, anak-anak lorong yang biasanya mendaftar karena lapar mulai berkurang. Yang naik ke pasir sekarang lebih banyak yang memang ingin menguji diri.
+if GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Pengawas Gelanggang: Preman bayaran makelar sempat mencari lawan di sini untuk melampiaskan kesal setelah peti bertanda terbongkar. Kami usir mereka, tapi bel gelanggang hampir tidak berhenti berbunyi pekan itu.
+if GameState.get_flag("bm_nota_bratasena_buka", false)
+	Pengawas Gelanggang: Prajurit gerbang yang tiap hari membongkar peti Serikat datang ke sini melepas tegang. Antrean di gerbang panjang, jadi pasir gelanggang jadi tempat mereka menarik napas.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Pengawas Gelanggang: Surat tarik paksa dicabut, jadi pemuda Kota Bawah bisa memilih sendiri apakah mau menjadi sukarelawan. Banyak yang kini berlatih di sini supaya siap kalau memang memilih berjaga.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Pengawas Gelanggang: Utusan Panglima Gandewa mencari petarung terlatih di tribun setiap sore. Upahnya baik, tapi aku selalu mengingatkan mereka soal tugas di Sendaru yang tidak seperti pertandingan.
+=> more

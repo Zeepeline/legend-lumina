@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dflms63fryobu"
+path="res://.godot/imported/pembetul_jala_greet.dialogue-15983e5c38820f96bcb0dafc892d1944.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/pembetul_jala_greet.dialogue"
+dest_files=["res://.godot/imported/pembetul_jala_greet.dialogue-15983e5c38820f96bcb0dafc892d1944.tres"]
+
+[params]
+
+defaults=true

@@ -1,25 +1,60 @@
 ~ start
-Guru Tua Akademi: Ah, murid baru? Duduklah dulu. Debu di rak ini lebih tua dari kakek-nenekmu, hehe.
-- Tempat apa ini, Guru?
-	Guru Tua Akademi: Akademi Cahaya menyimpan warisan ilmu para Penjaga Cahaya sejak masa Aurel.
+if GameState.story_stage >= 18
+	Guru Tua Akademi: Oh, kamu yang baru keluar dari ruang arsip dalam? Duduklah sebentar. Debu di rak ini lebih tua dari kakek-nenekmu, tapi isi kertasnya kadang lebih panas dari bara tungku.
+else
+	Guru Tua Akademi: Ah, murid baru? Duduklah dulu. Debu di rak ini lebih tua dari kakek-nenekmu, hehe.
+- Tempat apa Akademi ini, Guru?
+	Guru Tua Akademi: Akademi Cahaya merawat warisan ilmu para Penjaga Cahaya sejak masa Kerajaan Aurel, sekaligus menjaga jaringan lentera kota.
+	Guru Tua Akademi: Sayangnya, Bendahara Dananjaya terus memangkas anggaran riset kami tiap musim. Separuh murid sekarang lebih sibuk mengejar surat rekomendasi ke Serikat Dagang daripada belajar merawat cahaya.
 	=> more
 - Ajari aku jurus baru.
-	Guru Tua Akademi: Kalau kamu sering bertemu hantu atau roh, pelajari Jurus Lentera Suci. Ledakan cahayanya bikin mereka bubar.
-	Guru Tua Akademi: Kitab ajarannya 150 Emas. Mahal? Yah... nyawa lebih mahal, Nak.
+	Guru Tua Akademi: Kalau kamu sering bertemu roh gelisah atau kabut gelap dari jalur tambang dan rawa, pelajari Jurus Lentera Suci. Ledakan cahayanya bikin mereka bubar sebelum sempat mengepungmu.
+	Guru Tua Akademi: Kitab ajarannya 150 Emas. Mahal? Yah... biaya lilin dan tinta arsip tidak ditanggung Istana lagi, Nak, lagipula nyawa lebih mahal.
 	=> more
+- Kenapa Guru terlihat cemas saat membicarakan arsip lama? [if GameState.story_stage >= 18 /]
+	Guru Tua Akademi: Dulu ada murid paling cerdas di ruang ini yang terobsesi membuka rahasia bawah akar tanpa batas. Rektor Seno dan Tetua Bram terpaksa mengusirnya, dan kamu pasti sudah melihat sendiri akibat ulah Morgath di Rawa Senja.
+	Guru Tua Akademi: Ilmu bukan alat untuk merasa paling unggul, Nak. Gunakan apa yang kamu temukan di arsip bersama kawan-kawanmu seperti pelita, bukan seperti obor yang membakar lumbung sendiri.
+	=> more
+- Bagaimana pandangan Guru soal keputusan-keputusan terakhir di kota dan pelabuhan? [if GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
 - Terima kasih, Guru.
 	Guru Tua Akademi: Belajarlah pelan-pelan. Ilmu yang terburu-buru gampang tumpah.
 	=> END
 
 ~ more
 Guru Tua Akademi: Ada lagi yang ingin kamu pelajari?
-- Tempat apa ini, Guru?
-	Guru Tua Akademi: Akademi Cahaya menyimpan warisan ilmu para Penjaga Cahaya sejak masa Aurel.
+- Tempat apa Akademi ini, Guru?
+	Guru Tua Akademi: Akademi Cahaya merawat warisan ilmu para Penjaga Cahaya sejak masa Kerajaan Aurel, sekaligus menjaga jaringan lentera kota.
+	Guru Tua Akademi: Sayangnya, Bendahara Dananjaya terus memangkas anggaran riset kami tiap musim. Separuh murid sekarang lebih sibuk mengejar surat rekomendasi ke Serikat Dagang daripada belajar merawat cahaya.
 	=> more
 - Ajari aku jurus baru.
-	Guru Tua Akademi: Kalau kamu sering bertemu hantu atau roh, pelajari Jurus Lentera Suci. Ledakan cahayanya bikin mereka bubar.
-	Guru Tua Akademi: Kitab ajarannya 150 Emas. Mahal? Yah... nyawa lebih mahal, Nak.
+	Guru Tua Akademi: Kalau kamu sering bertemu roh gelisah atau kabut gelap dari jalur tambang dan rawa, pelajari Jurus Lentera Suci. Ledakan cahayanya bikin mereka bubar sebelum sempat mengepungmu.
+	Guru Tua Akademi: Kitab ajarannya 150 Emas. Mahal? Yah... biaya lilin dan tinta arsip tidak ditanggung Istana lagi, Nak, lagipula nyawa lebih mahal.
 	=> more
+- Kenapa Guru terlihat cemas saat membicarakan arsip lama? [if GameState.story_stage >= 18 /]
+	Guru Tua Akademi: Dulu ada murid paling cerdas di ruang ini yang terobsesi membuka rahasia bawah akar tanpa batas. Rektor Seno dan Tetua Bram terpaksa mengusirnya, dan kamu pasti sudah melihat sendiri akibat ulah Morgath di Rawa Senja.
+	Guru Tua Akademi: Ilmu bukan alat untuk merasa paling unggul, Nak. Gunakan apa yang kamu temukan di arsip bersama kawan-kawanmu seperti pelita, bukan seperti obor yang membakar lumbung sendiri.
+	=> more
+- Bagaimana pandangan Guru soal keputusan-keputusan terakhir di kota dan pelabuhan? [if GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
 - Terima kasih, Guru.
 	Guru Tua Akademi: Belajarlah pelan-pelan. Ilmu yang terburu-buru gampang tumpah.
 	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Guru Tua Akademi: Kiriman sampel resmi ke Akademi kini diangkut dengan segel yang tercatat. Dulu peti kristal kami sering tercampur dengan peti dagang gelap, dan aku tidak berani menjamin kemurnian data murid.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Guru Tua Akademi: Mutu lumut lumen dari Desa Rempah memang naik, tapi botol kaca dan obat impor jadi langka. Murid-murid belajar meracik dengan wadah bekas, dan itu pelajaran yang tidak ada di kitab.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Guru Tua Akademi: Salinan manifes Benua Timur sedang dibedah para peneliti. Aku tidak tahu apakah ini jalan terang atau malah membuka pintu persoalan lain, tapi menutup mata jelas bukan pilihan seorang pengajar.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Guru Tua Akademi: Buku data tandingan itu kini bisa dibaca siapa saja. Beberapa guru marah karena rahasia lama terbuka, tapi murid-murid belajar jujur membaca angka, dan itu lebih berharga bagiku.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Guru Tua Akademi: Riset ditata rapi di bawah protokol Rektor Seno. Pasar memang tenang, hanya saja aku kasihan pada Kinanti yang harus menyimpan catatannya sendirian.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Guru Tua Akademi: Panduan perawatan lentera Pendeta Elian yang dibagi ke lima desa itu mengingatkan aku pada cara mengajar zaman dulu: ilmu menjaga cahaya milik semua orang, bukan cuma di menara. Tinggal kita ajarkan disiplin pencatatan serpihan agar tidak bocor ke pemburu liar seperti yang dicemaskan Katedral.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Guru Tua Akademi: Penjagaan terpusat oleh Katedral dan Rektor Seno membuat lentera Kota Lumina menyala stabil dan penjarah serpihan tak berani mendekat. Hanya saja, kalau desa luar terus bergantung pada kuota kiriman kota, lama-lama tangan perajin desa akan lupa cara merawat pelita mereka sendiri.
+=> more

@@ -1,23 +1,65 @@
 ~ start
-Pendeta Elian: Damai bersamamu, Nak. Angin danau hari ini lembut sekali.
-- Kuil apa ini?
-	Pendeta Elian: Kuil Penjaga Cahaya tetap tegak di tengah Danau Cermin.
+if GameState.story_stage >= 17
+	Pendeta Elian: Damai bersamamu, {{GameState.player_name}}. Altar batu di ruang ini masih menyimpan gema hangat sejak lencana kuninganmu cocok di lekukannya. Semoga gulungan di Arsip Akademi Kota Lumina memberimu kejelasan yang tenang.
+elif GameState.story_stage >= 16
+	Pendeta Elian: Damai bersamamu, Nak. Resonansi altar tadi sudah menjawab keraguanmu: kepingan lencana kuningan itu memang kunci resmi milik Selene. Kembalilah ke Desa Lumina dan bicaralah dengan Tetua Bram, entah secara tegas maupun dengan hati terbuka.
+elif GameState.story_stage >= 15
+	Pendeta Elian: Damai bersamamu, Nak. Angin Danau Cermin hari ini membawa getaran yang tak biasa, seolah jawaban atas penantian lama akhirnya tiba di pintu kuil ini.
+else
+	Pendeta Elian: Damai bersamamu, Nak. Angin Danau Cermin hari ini lembut sekali. Silakan beristirahat sejenak di dalam kuil.
+- Bisa ceritakan tentang Kuil Penjaga Cahaya ini?
+	Pendeta Elian: Kuil Penjaga Cahaya berdiri di tengah Danau Cermin sejak berakhirnya Perang Akar hampir seribu tahun lalu. Dari tempat sunyi inilah para penjaga Ordo dahulu mengawasi keseimbangan paku-paku kristal yang menahan bahaya di bawah akar benua.
+	Pendeta Elian: Beberapa tahun terakhir, pendar kristal di pilar kuil ini melemah pelan-pelan. Bukan karena usia batu semata, melainkan karena terlalu banyak serpihan kristal di tambang dan jalur timur yang dicongkel keluar dari uratnya.
 	=> more
-- Minta doa restu.
-	Pendeta Elian: Semoga cahaya kristal selalu membimbing langkahmu, ke mana pun kamu pergi.
+- Bagaimana kepingan lencana kuningan ini bisa cocok dengan altar? [if GameState.story_stage >= 15 /]
+	if GameState.story_stage >= 16
+		Pendeta Elian: Mekanisme altar batu ini tidak memilih orang secara ajaib, Nak. Ia hanya merespons potongan kunci tempaan Ordo Penjaga Cahaya. Fakta bahwa kepingan lencana kuningan kusam itu tersangkut di pakaianmu saat hanyut adalah tanda bahwa Selene menitipkannya agar benang amanah lama tidak terputus.
+	else
+		Pendeta Elian: Tunjukkan padaku kepingan lencana kuningan yang kamu simpan itu bila kamu siap mengujinya di lekukan altar utama. Ukiran kuno Ordo tidak mungkin dipalsukan; batu kuil ini sendiri yang akan memberi jawaban.
 	=> more
-- Terima kasih, Pendeta.
-	Pendeta Elian: Pergilah dengan tenang, Nak.
+- Aku ingin meminta doa dan ketenangan sejenak.
+	Pendeta Elian: Tarik napas perlahan, Nak. Cahaya benua ini tidak pernah ditopang oleh satu pahlawan sendirian, melainkan oleh banyak tangan biasa yang mau saling menjaga. Semoga langkahmu selalu jernih, ke mana pun jalan membawamu.
+	=> more
+- Bagaimana kabar warga dan pilar kuil setelah keputusan belakangan ini? [if GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Terima kasih, Pendeta Elian.
+	Pendeta Elian: Pergilah dengan tenang, Nak. Pintu kuil ini selalu terbuka setiap kali hatimu butuh tempat singgah.
 	=> END
 
 ~ more
-Pendeta Elian: Ada yang ingin kamu sampaikan lagi?
-- Kuil apa ini?
-	Pendeta Elian: Kuil Penjaga Cahaya tetap tegak di tengah Danau Cermin.
+Pendeta Elian: Ada lagi yang ingin kamu tanyakan atau titipkan dalam doa, Nak?
+- Bagaimana kabar warga dan pilar kuil setelah keputusan belakangan ini? [if GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Bisa ceritakan tentang Kuil Penjaga Cahaya ini?
+	Pendeta Elian: Kuil Penjaga Cahaya berdiri di tengah Danau Cermin sejak berakhirnya Perang Akar hampir seribu tahun lalu. Dari tempat sunyi inilah para penjaga Ordo dahulu mengawasi keseimbangan paku-paku kristal yang menahan bahaya di bawah akar benua.
+	Pendeta Elian: Beberapa tahun terakhir, pendar kristal di pilar kuil ini melemah pelan-pelan. Bukan karena usia batu semata, melainkan karena terlalu banyak serpihan kristal di tambang dan jalur timur yang dicongkel keluar dari uratnya.
 	=> more
-- Minta doa restu.
-	Pendeta Elian: Semoga cahaya kristal selalu membimbing langkahmu, ke mana pun kamu pergi.
+- Bagaimana kepingan lencana kuningan ini bisa cocok dengan altar? [if GameState.story_stage >= 15 /]
+	if GameState.story_stage >= 16
+		Pendeta Elian: Mekanisme altar batu ini tidak memilih orang secara ajaib, Nak. Ia hanya merespons potongan kunci tempaan Ordo Penjaga Cahaya. Fakta bahwa kepingan lencana kuningan kusam itu tersangkut di pakaianmu saat hanyut adalah tanda bahwa Selene menitipkannya agar benang amanah lama tidak terputus.
+	else
+		Pendeta Elian: Tunjukkan padaku kepingan lencana kuningan yang kamu simpan itu bila kamu siap mengujinya di lekukan altar utama. Ukiran kuno Ordo tidak mungkin dipalsukan; batu kuil ini sendiri yang akan memberi jawaban.
 	=> more
-- Terima kasih, Pendeta.
-	Pendeta Elian: Pergilah dengan tenang, Nak.
+- Aku ingin meminta doa dan ketenangan sejenak.
+	Pendeta Elian: Tarik napas perlahan, Nak. Cahaya benua ini tidak pernah ditopang oleh satu pahlawan sendirian, melainkan oleh banyak tangan biasa yang mau saling menjaga. Semoga langkahmu selalu jernih, ke mana pun jalan membawamu.
+	=> more
+- Terima kasih, Pendeta Elian.
+	Pendeta Elian: Pergilah dengan tenang, Nak. Pintu kuil ini selalu terbuka setiap kali hatimu butuh tempat singgah.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Pendeta Elian: Beberapa peziarah dari Kota Bawah bercerita bahwa panci dapur umum mereka kembali penuh sejak karung gandum dari ladang barat mengalir langsung ke lorong selatan. Urusan cukai di Balai Dewan memang makin gaduh, Nak, tetapi tidak ada aturan kertas yang lebih tinggi nilainya daripada keluarga yang tidak tidur lapar.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Pendeta Elian: Pendar biru pada pilar kuil di tepi danau belum kembali sekuat dahulu, namun meredupnya tidak lagi secepat bulan kemarin sejak galian liar dan muatan dermaga selatan dihentikan. Aku tahu keputusan tegas itu menahan sebagian pasokan botol dan catatan dari Timur, tetapi merawat akar yang tersisa selalu menuntut kesabaran.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Pendeta Elian: Setelah buku data Kinanti dan Pangeran Cakra dibuka untuk umum, beberapa warga singgah ke tepi Danau Cermin untuk bertanya bagaimana cara ikut menjaga lentera dan tanah sekitar mereka. Kepanikan singkat di pasar memang berat, tetapi kebenaran yang dibagi bersama jauh lebih sehat daripada rumor yang dibisikkan diam-diam.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Pendeta Elian: Pilihan Rektor Seno dan Ratu Wali Nirmala menjaga ketenangan kota lewat protokol terkendali mencegah keributan yang bisa memecah warga. Meski begitu, aku berharap para penentu kebijakan ingat bahwa kerahasiaan terlalu panjang dahulu juga membuat beban Ordo hanya dipikul segelintir orang.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Pendeta Elian: Tadi pagi seorang ibu dari desa tetangga menyalakan lilin syukur karena putranya tidak jadi ditarik wajib militer paksa ke Benteng Sendaru. Reformasi sukarela Pangeran Cakra memang membuat barak harus menata ulang barisannya dari awal, namun menjaga perbatasan dengan kerelaan hati jauh lebih kokoh daripada dengan paksaan.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Pendeta Elian: Salinan panduan perawatan lentera dan tanda paku segel sudah kuserahkan ke perajin lima desa bersama catatan Pertapa Sura dan Penjaga Nila. Rasanya melegakan melihat kampung-kampung kembali mandiri merawat pelitanya sendiri, meski aku tetap mengingatkan mereka agar menjaga serpihan cadangan dari pemburu liar seperti yang dikhawatirkan Uskup Vaelen.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Pendeta Elian: Sejak stok serpihan cadangan kuil dipusatkan bersama Katedral dan Akademi, penjarah liar memang menjauh dari tepian Danau Cermin dan lentera kota menyala stabil. Hanya saja hatiku tetap berat setiap kali surat permohonan kuota perbaikan dari lima desa luar datang lebih cepat daripada jadwal kurir kota.
+=> more

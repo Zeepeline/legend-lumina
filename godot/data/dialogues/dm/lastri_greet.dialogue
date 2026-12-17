@@ -1,23 +1,49 @@
 ~ start
-Bu Lastri: Aduh, tanganku belepotan tanah. Jangan salaman dulu, ya!
-- Bagaimana panennya?
-	Bu Lastri: Pagi ini tanah ladang timur gembur sekali. Wortel, kubis, dan gandum sedang subur-suburnya.
+if GameState.story_stage >= 18
+	Bu Lastri: Wah, kamu sudah pulang dari Kota Lumina, ya? Katanya di sana harga gandum lagi ramai diperdebatkan. Di kebun sini kami cuma bisa menanam sekuat tenaga agar dapur desa tetap ngebul.
+elif GameState.story_stage >= 12
+	Bu Lastri: Syukurlah jalur hutan selatan sudah agak tenang setelah sarang bandit itu dibereskan bersama Pemburu Raka. Kemarin-kemarin kami waswas tiap turun ke ladang sore hari.
+elif GameState.story_stage >= 8
+	Bu Lastri: Hati-hati jalannya, Nak. Sejak malam serbuan bandit itu, kami tetap merawat kebun ini baik-baik... biar desa tidak ikut layu karena duka.
+else
+	Bu Lastri: Aduh, tanganku belepotan tanah. Jangan salaman dulu, ya!
+- Bagaimana hasil panen ladang timur?
+	Bu Lastri: Pagi ini tanah ladang timur lumayan gembur. Wortel, kubis, dan gandum sedang kami rawat bersama Pak Darto, pakai bibit tukaran dari Bu Prapti di Desa Pertanian.
+	Bu Lastri: Cuma ya begitu, makelar dari kota lewat Galih sering menawar murah sekali. Kalau kami jual semua ke kota, warga desa sendiri nanti makan apa?
 	=> more
-- Boleh lewat kebun?
-	Bu Lastri: Boleh, tapi hati-hati jangan injak bibit muda, ya, Nak. Hasil panennya untuk seisi desa!
+- Boleh aku lewat di tepi kebun?
+	Bu Lastri: Boleh, tapi hati-hati jangan injak bibit muda, ya, Nak. Hasil panennya untuk seisi desa, apalagi saat gerobak dagang dari utara makin jarang mampir.
 	=> more
-- Selamat berkebun.
-	Bu Lastri: Terima kasih! Nanti kalau panen, kusisihkan wortel untukmu.
+- Bagaimana kebun dan panen setelah kabar dari kota? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) /]
+	=> dampak_pilihan
+- Selamat berkebun, Bu.
+	Bu Lastri: Terima kasih! Nanti kalau panen selesai, kusisihkan wortel segar untukmu.
 	=> END
 
 ~ more
-Bu Lastri: Ada lagi?
-- Bagaimana panennya?
-	Bu Lastri: Pagi ini tanah ladang timur gembur sekali. Wortel, kubis, dan gandum sedang subur-suburnya.
+Bu Lastri: Ada lagi yang mau ditanyakan?
+- Bagaimana hasil panen ladang timur?
+	Bu Lastri: Pagi ini tanah ladang timur lumayan gembur. Wortel, kubis, dan gandum sedang kami rawat bersama Pak Darto, pakai bibit tukaran dari Bu Prapti di Desa Pertanian.
+	Bu Lastri: Cuma ya begitu, makelar dari kota lewat Galih sering menawar murah sekali. Kalau kami jual semua ke kota, warga desa sendiri nanti makan apa?
 	=> more
-- Boleh lewat kebun?
-	Bu Lastri: Boleh, tapi hati-hati jangan injak bibit muda, ya, Nak. Hasil panennya untuk seisi desa!
+- Boleh aku lewat di tepi kebun?
+	Bu Lastri: Boleh, tapi hati-hati jangan injak bibit muda, ya, Nak. Hasil panennya untuk seisi desa, apalagi saat gerobak dagang dari utara makin jarang mampir.
 	=> more
-- Selamat berkebun.
-	Bu Lastri: Terima kasih! Nanti kalau panen, kusisihkan wortel untukmu.
+- Bagaimana kebun dan panen setelah kabar dari kota? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) /]
+	=> dampak_pilihan
+- Selamat berkebun, Bu.
+	Bu Lastri: Terima kasih! Nanti kalau panen selesai, kusisihkan wortel segar untukmu.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Bu Lastri: Katanya pajak gandum di barat ditinjau Istana. Semoga petani kecil seperti kami ikut kecipratan keadilan, bukan cuma kabarnya saja.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Bu Lastri: Harga tepung tenang sejak kuota kompromi, jadi hasil kebunku lebih gampang laku tanpa ditawar sembarangan. Tapi petani besar tetap yang paling dilindungi.
+elif GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Bu Lastri: Ada yang mengirim gandum langsung ke Kota Bawah. Aku ikut menyumbang sayur seadanya, biar lorong sana tidak tidur lapar.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Bu Lastri: Herba dan bunga di tepi kebun mulai segar lagi sejak lereng Nimas dijaga. Cuma botol kaca buat ramuan makin susah didapat.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Bu Lastri: Anak-anak muda desa tidak lagi cemas dijemput surat wajib militer. Mereka kembali rajin membantuku menyiangi bedengan.
+=> more

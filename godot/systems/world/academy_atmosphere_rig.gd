@@ -45,16 +45,32 @@ const ANIMATION_FPS: float = 18.0
 const ANIMATION_STEP: float = 1.0 / ANIMATION_FPS
 const WEATHER_SAMPLE_STEP: float = 0.25
 const WEATHER_SETTLE_SECONDS: float = 8.5
-const RUNE_BOUNDS: Rect2 = Rect2(670.0, 510.0, 460.0, 295.0)
-const STATIC_DECOR_BOUNDS: Rect2 = Rect2(520.0, 530.0, 815.0, 82.0)
+const ACADEMY_BOUNDS: Rect2 = Rect2(0.0, 0.0, 1472.0, 1024.0)
+const RUNE_BOUNDS: Rect2 = Rect2(670.0, 510.0, 460.0, 325.0)
+const STATIC_DECOR_BOUNDS: Rect2 = Rect2(520.0, 580.0, 820.0, 325.0)
 const BIRD_PETAL_BOUNDS: Rect2 = Rect2(250.0, 200.0, 1200.0, 700.0)
-const GLOW_BOUNDS: Rect2 = Rect2(280.0, 390.0, 1120.0, 510.0)
+const GLOW_BOUNDS: Rect2 = Rect2(280.0, 390.0, 1120.0, 520.0)
+
+const COL_WIRE: Color = Color(0.22, 0.18, 0.16, 0.55)
+const COL_WARM_LAMP: Color = Color(1.0, 0.86, 0.46, 1.0)
+const COL_SPECIAL_LAMP: Color = Color(1.0, 0.72, 0.56, 1.0)
+const COL_BULB_CORE: Color = Color(1.0, 0.97, 0.84, 1.0)
+const COL_CRYSTAL_SHIVER: Color = Color(0.72, 0.94, 1.0, 1.0)
+const COL_BIRD_FOOT: Color = Color(0.24, 0.18, 0.14, 0.90)
+const COL_CROW_BODY: Color = Color(0.16, 0.18, 0.28, 1.0)
+const COL_CROW_WING: Color = Color(0.28, 0.34, 0.48, 1.0)
+const COL_CROW_BEAK: Color = Color(0.86, 0.68, 0.24, 1.0)
+const COL_DOVE_BODY: Color = Color(0.52, 0.56, 0.66, 1.0)
+const COL_DOVE_WING: Color = Color(0.32, 0.36, 0.46, 1.0)
+const COL_DOVE_BEAK: Color = Color(0.88, 0.56, 0.30, 1.0)
 
 var _t: float = 0.0
 var _hour: float = 9.0
 var _rain_intensity: float = 0.0
 var _is_study_day: bool = true
 var _is_special_day: bool = false
+var _story_stage: int = 0
+var _high_quality: bool = true
 var _birds: Array[Dictionary] = []
 var _petals: Array[Dictionary] = []
 var _fireflies: Array[Dictionary] = []
@@ -69,6 +85,9 @@ var _rune_layer: _RuneFloorLayer = null
 var _static_layer: _StaticDecorationLayer = null
 var _bird_layer: _BirdAndPetalLayer = null
 var _glow_layer: _UnshadedGlowLayer = null
+var _vis_notifier: VisibleOnScreenNotifier2D = null
+var _on_screen: bool = true
+var _boot_frames: int = 0
 
 
 class _RuneFloorLayer extends Node2D:
@@ -134,13 +153,21 @@ func _ready() -> void:
 	_glow_layer.name = "FairyLightsGlowLayer"
 	_glow_layer.z_index = 7
 	_glow_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var unshaded: CanvasItemMaterial = CanvasItemMaterial.new()
-	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	_glow_layer.material = unshaded
+	_glow_layer.material = NightLightFx.unshaded_material()
 	_glow_layer.owner_rig = self
 	add_child(_glow_layer)
 
+	_vis_notifier = VisibleOnScreenNotifier2D.new()
+	_vis_notifier.name = "VisNotifier"
+	_vis_notifier.rect = ACADEMY_BOUNDS
+	_vis_notifier.screen_entered.connect(_on_screen_entered)
+	_vis_notifier.screen_exited.connect(_on_screen_exited)
+	add_child(_vis_notifier)
+	_on_screen = true
+	_boot_frames = 0
+
 	_sync_env(true)
+	_update_process_mode()
 	_request_static_redraw()
 	if EventsBus.ref != null:
 		if not EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
@@ -149,6 +176,10 @@ func _ready() -> void:
 			EventsBus.ref.day_changed.connect(_on_day_changed)
 		if EventsBus.ref.has_signal(&"weather_changed") and not EventsBus.ref.weather_changed.is_connected(_on_weather_changed):
 			EventsBus.ref.weather_changed.connect(_on_weather_changed)
+		if EventsBus.ref.has_signal(&"quest_updated") and not EventsBus.ref.quest_updated.is_connected(_on_quest_updated):
+			EventsBus.ref.quest_updated.connect(_on_quest_updated)
+		if EventsBus.ref.has_signal(&"visual_quality_changed") and not EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
+			EventsBus.ref.visual_quality_changed.connect(_on_quality_changed)
 
 
 func _exit_tree() -> void:
@@ -159,6 +190,10 @@ func _exit_tree() -> void:
 			EventsBus.ref.day_changed.disconnect(_on_day_changed)
 		if EventsBus.ref.has_signal(&"weather_changed") and EventsBus.ref.weather_changed.is_connected(_on_weather_changed):
 			EventsBus.ref.weather_changed.disconnect(_on_weather_changed)
+		if EventsBus.ref.has_signal(&"quest_updated") and EventsBus.ref.quest_updated.is_connected(_on_quest_updated):
+			EventsBus.ref.quest_updated.disconnect(_on_quest_updated)
+		if EventsBus.ref.has_signal(&"visual_quality_changed") and EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
+			EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
 
 
 func _init_birds() -> void:
@@ -213,24 +248,68 @@ func _on_weather_changed(_mode: StringName) -> void:
 	_sync_env(true)
 
 
+func _on_quest_updated() -> void:
+	_sync_env(true)
+
+
+func _on_quality_changed(high: bool) -> void:
+	_high_quality = high
+	if high:
+		_on_screen = true
+		_boot_frames = 0
+	_update_process_mode()
+	_sync_env(true)
+
+
+func _on_screen_entered() -> void:
+	_on_screen = true
+	_update_process_mode()
+	_request_animated_redraws()
+
+
+func _on_screen_exited() -> void:
+	if DisplayServer.get_name() == "headless":
+		_on_screen = true
+		return
+	_on_screen = false
+	_update_process_mode()
+
+
+func _is_effectively_on_screen() -> bool:
+	return DisplayServer.get_name() == "headless" or _on_screen
+
+
+func _update_process_mode() -> void:
+	set_process(_high_quality and _is_effectively_on_screen())
+
+
 func _sync_env(force_redraw: bool = false) -> void:
 	var prev_hour: float = _hour
 	var prev_rain: float = _rain_intensity
 	var prev_study: bool = _is_study_day
 	var prev_special: bool = _is_special_day
+	var prev_stage: int = _story_stage
 	if GameStateStore.ref != null:
 		_hour = GameStateStore.ref.world_hour
 		_is_study_day = GameStateStore.ref.is_academy_study_day()
 		_is_special_day = GameStateStore.ref.is_market_day() or (not _is_study_day)
+		_story_stage = GameStateStore.ref.story_stage
+		_high_quality = GameStateStore.ref.visual_quality_high
 	if WeatherOverlay.ref != null:
 		_rain_intensity = WeatherOverlay.ref.rain_intensity
 	else:
 		_rain_intensity = 0.0
-	if force_redraw or not is_equal_approx(prev_hour, _hour) or not is_equal_approx(prev_rain, _rain_intensity) or prev_study != _is_study_day or prev_special != _is_special_day:
+	if force_redraw or not is_equal_approx(prev_hour, _hour) or not is_equal_approx(prev_rain, _rain_intensity) or prev_study != _is_study_day or prev_special != _is_special_day or prev_stage != _story_stage:
 		_request_animated_redraws()
 
 
 func _process(delta: float) -> void:
+	if DisplayServer.get_name() != "headless" and _boot_frames < 2:
+		_boot_frames += 1
+		if _boot_frames == 2 and _vis_notifier != null and not _vis_notifier.is_on_screen():
+			_on_screen = false
+			_update_process_mode()
+			return
 	var dt: float = minf(delta, 0.10)
 	if _weather_settle_left > 0.0:
 		_weather_settle_left = maxf(0.0, _weather_settle_left - dt)
@@ -243,7 +322,7 @@ func _process(delta: float) -> void:
 		return
 	var step: float = _animation_accum
 	_animation_accum = 0.0
-	_t += step
+	_t = fmod(_t + step, 3600.0)
 	_tick_birds(step)
 	_update_layer_culling()
 	if DisplayServer.get_name() != "headless":
@@ -433,22 +512,40 @@ static func firefly_visibility(hour: float, rain_intensity: float) -> float:
 	return 0.0
 
 
+static func crystal_lamp_stability(story_stage: int) -> float:
+	if story_stage >= 18:
+		return 1.0
+	if story_stage >= 17:
+		return 0.90
+	return 0.80
+
+
+func _crystal_lamp_mod(seed_phase: float) -> float:
+	var stability: float = crystal_lamp_stability(_story_stage)
+	var h: float = fposmod(_hour, 24.0)
+	var is_night: bool = h >= 18.0 or h < 5.8
+	if stability >= 0.99:
+		return 0.95 + 0.06 * sin(_t * 2.6 + seed_phase)
+	var base_dim: float = lerpf(0.86, 0.94, (stability - 0.80) / 0.20) if is_night else 0.93
+	var gentle_wave: float = 0.06 * sin(_t * 3.8 + seed_phase)
+	var shiver_amp: float = (1.0 - stability) * (0.38 if is_night else 0.16)
+	var shiver: float = shiver_amp * sin(_t * 6.8 + seed_phase * 1.6) * sin(_t * 2.2 + seed_phase * 0.7)
+	return clampf(base_dim + gentle_wave + shiver, 0.68, 1.0)
+
+
 func _draw_static_decorations(canvas: CanvasItem) -> void:
-	var visible_rect: Rect2 = _get_visible_local_rect(8.0)
-	var wire_col: Color = Color(0.22, 0.18, 0.16, 0.55)
+	# Gambar seluruh 6 kabel sekali saja ke display list _static_layer;
+	# culling layar ditangani per-frame oleh _update_layer_culling().
 	for st: Dictionary in FAIRY_STRANDS:
 		var a: Vector2 = st["a"] as Vector2
 		var b: Vector2 = st["b"] as Vector2
 		var sag: float = float(st["sag"])
-		var strand_rect: Rect2 = Rect2(a.min(b) - Vector2(2.0, 2.0), (b - a).abs() + Vector2(4.0, sag + 4.0))
-		if visible_rect.size != Vector2.ZERO and not visible_rect.intersects(strand_rect):
-			continue
 		var segs: int = maxi(10, int(a.distance_to(b) * 0.35))
 		for si: int in segs:
 			var u: float = float(si) / float(segs)
 			var wx: float = roundf(lerpf(a.x, b.x, u))
 			var wy: float = roundf(lerpf(a.y, b.y, u) + sin(u * PI) * sag)
-			canvas.draw_rect(Rect2(wx, wy, 1.0, 1.0), wire_col)
+			canvas.draw_rect(Rect2(wx, wy, 1.0, 1.0), COL_WIRE)
 
 
 func _draw_runes(canvas: CanvasItem) -> void:
@@ -463,8 +560,10 @@ func _draw_runes(canvas: CanvasItem) -> void:
 			continue
 		var col: Color = rc["color"] as Color
 		var acc: Color = rc["accent"] as Color
-		var pulse: float = (0.86 + 0.14 * sin(_t * 2.4 + float(ri) * 1.7)) if active else 1.0
-		var a: float = clampf(base_a * pulse * 1.12, 0.0, 0.92)
+		var rune_stable: bool = _story_stage >= 18
+		var pulse_spd: float = 2.0 if rune_stable else 2.8
+		var pulse: float = (0.90 + 0.10 * sin(_t * pulse_spd + float(ri) * 1.7)) if (active and rune_stable) else ((0.84 + 0.16 * sin(_t * pulse_spd + float(ri) * 1.7)) if active else 1.0)
+		var a: float = clampf(base_a * pulse * (1.16 if rune_stable else 1.08), 0.0, 0.92)
 		var rim_c: Color = Color(0.16, 0.24, 0.48, a * 0.65)
 		var main_c: Color = Color(col.r, col.g, col.b, a)
 		var acc_c: Color = Color(acc.r, acc.g, acc.b, a * 0.92)
@@ -507,7 +606,8 @@ func _draw_runes(canvas: CanvasItem) -> void:
 			for mi: int in 4:
 				var mp: float = fposmod(_t * 0.48 + float(mi) * 0.25 + float(ri) * 0.4, 1.0)
 				var ma: float = float(mi) * 1.57 + _t * 0.6
-				var mx: float = roundf(center.x + cos(ma) * (rad * 0.55))
+				var sway: float = 0.0 if rune_stable else sin(_t * 6.0 + float(mi) * 2.1) * 1.0
+				var mx: float = roundf(center.x + cos(ma) * (rad * 0.55) + sway)
 				var my: float = roundf(center.y + sin(ma) * (ry * 0.55) - mp * 14.0)
 				canvas.draw_rect(Rect2(mx, my, 1.0, 1.0), Color(acc.r, acc.g, acc.b, (1.0 - mp) * 0.85))
 
@@ -548,15 +648,15 @@ func _draw_bird(canvas: CanvasItem, b: Dictionary) -> void:
 	var by: float = roundf(pos.y)
 	var f: float = float(b["facing"])
 	var is_crow: bool = str(b["kind"]) == "crow"
-	var body_c: Color = Color(0.16, 0.18, 0.28, 1.0) if is_crow else Color(0.52, 0.56, 0.66, 1.0)
-	var wing_c: Color = Color(0.28, 0.34, 0.48, 1.0) if is_crow else Color(0.32, 0.36, 0.46, 1.0)
-	var beak_c: Color = Color(0.86, 0.68, 0.24, 1.0) if is_crow else Color(0.88, 0.56, 0.30, 1.0)
+	var body_c: Color = COL_CROW_BODY if is_crow else COL_DOVE_BODY
+	var wing_c: Color = COL_CROW_WING if is_crow else COL_DOVE_WING
+	var beak_c: Color = COL_CROW_BEAK if is_crow else COL_DOVE_BEAK
 	var st: int = int(b["state"])
 	if st == BirdState.PERCHED:
 		var hop: float = -1.0 if sin(_t * 3.0 + float(b["phase"])) > 0.96 else 0.0
 		# Kaki kecil menapak batu + badan 4x3 + kepala + paruh + ekor
-		canvas.draw_rect(Rect2(bx - 1.0, by - 1.0, 1.0, 1.0), Color(0.24, 0.18, 0.14, 0.9))
-		canvas.draw_rect(Rect2(bx + 1.0, by - 1.0, 1.0, 1.0), Color(0.24, 0.18, 0.14, 0.9))
+		canvas.draw_rect(Rect2(bx - 1.0, by - 1.0, 1.0, 1.0), COL_BIRD_FOOT)
+		canvas.draw_rect(Rect2(bx + 1.0, by - 1.0, 1.0, 1.0), COL_BIRD_FOOT)
 		canvas.draw_rect(Rect2(bx - 2.0, by - 4.0 + hop, 4.0, 3.0), body_c)
 		canvas.draw_rect(Rect2(bx - 1.0, by - 3.0 + hop, 2.0, 2.0), wing_c)
 		canvas.draw_rect(Rect2(bx + f * 1.0, by - 6.0 + hop, 2.0, 2.0), body_c)
@@ -592,15 +692,15 @@ func _draw_fairy_lights_and_fireflies(canvas: CanvasItem) -> void:
 				var u: float = float(bi + 1) / float(bulbs + 1)
 				var lx: float = roundf(lerpf(a.x, b.x, u))
 				var ly: float = roundf(lerpf(a.y, b.y, u) + sin(u * PI) * sag + 1.0)
-				var tw: float = 0.84 + 0.16 * sin(_t * 4.2 + float(si * 7 + bi) * 1.1)
+				var tw: float = _crystal_lamp_mod(float(si * 7 + bi) * 1.1)
 				var br: float = fl_str * tw
-				var warm: Color = Color(1.0, 0.86, 0.46, 1.0)
-				if _is_special_day and bi % 2 == 1:
-					warm = Color(1.0, 0.72, 0.56, 1.0)
+				var warm: Color = COL_SPECIAL_LAMP if (_is_special_day and bi % 2 == 1) else COL_WARM_LAMP
+				var shiver_low: bool = _story_stage < 17 and tw < 0.76 and ((si + bi) % 2 == 0)
+				var core: Color = COL_CRYSTAL_SHIVER if shiver_low else COL_BULB_CORE
 				# Halo lembut + inti bohlam 2x2 px tajam
 				canvas.draw_rect(Rect2(lx - 2.0, ly - 2.0, 6.0, 6.0), Color(warm.r, warm.g, warm.b, 0.14 * br))
 				canvas.draw_rect(Rect2(lx - 1.0, ly - 1.0, 4.0, 4.0), Color(warm.r, warm.g, warm.b, 0.30 * br))
-				canvas.draw_rect(Rect2(lx, ly, 2.0, 2.0), Color(1.0, 0.97, 0.84, 0.96 * br))
+				canvas.draw_rect(Rect2(lx, ly, 2.0, 2.0), Color(core.r, core.g, core.b, 0.96 * br))
 
 	# 2) Kunang-kunang senja-malam di sekitar rumah kaca, kebun herbal, Kolam Bintang, & gazebo
 	var ff_vis: float = firefly_visibility(_hour, _rain_intensity)

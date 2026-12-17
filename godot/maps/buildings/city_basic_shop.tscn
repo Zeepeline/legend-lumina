@@ -1,34 +1,70 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_du28n"]
-[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_city_buildings_basic.png" id="2_wfsym"]
+[ext_resource type="Script" path="res://systems/world/layered_building.gd" id="1_lb"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/city_basic_shop_porch_floor.png" id="2_pf"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/city_basic_shop_body.png" id="3_bd"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/city_basic_shop_front_railing.png" id="4_fr"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/city_basic_shop_roof.png" id="5_rf"]
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_eeamh"]
-atlas = ExtResource("2_wfsym")
-region = Rect2(192, 0, 192, 192)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(176, 50)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_8yg8c"]
-size = Vector2(112, 40)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fade"]
+size = Vector2(194, 114)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_6dxot"]
-size = Vector2(124, 144)
+[node name="City Basic Shop" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_lb")
+polish_bounds = Rect2(12, 179, 180, 34)
+stairs_gap_x = Vector2(24, 82)
+porch_light_pos = Vector2(-28, -46)
+porch_light_scale = Vector2(0.76, 0.5)
+chimney_positions = PackedVector2Array(60, -216)
+lantern_pos = Vector2(-18, -74)
+has_dirt_apron = false
 
-[node name="City Basic Shop" type="StaticBody2D"]
+[node name="PorchFloor" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+texture = ExtResource("2_pf")
+centered = false
+offset = Vector2(-102, -224)
+
+[node name="Body" type="StaticBody2D" parent="."]
+position = Vector2(0, -38)
 collision_mask = 0
-script = ExtResource("1_du28n")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-texture = SubResource("AtlasTexture_eeamh")
-offset = Vector2(0, -96)
+[node name="Sprite2D" type="Sprite2D" parent="Body"]
+texture_filter = 1
+texture = ExtResource("3_bd")
+centered = false
+offset = Vector2(-102, -186)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -22)
-shape = SubResource("RectangleShape2D_8yg8c")
+[node name="WallMainCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(0, -25)
+shape = SubResource("RectangleShape2D_wall")
 
-[node name="FadeArea" type="Area2D" parent="."]
+[node name="FrontRailing" type="StaticBody2D" parent="."]
+position = Vector2(0, -14)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="FrontRailing"]
+texture_filter = 1
+texture = ExtResource("4_fr")
+centered = false
+offset = Vector2(-102, -210)
+
+[node name="Roof" type="Sprite2D" parent="."]
+z_index = 7
+texture_filter = 1
+texture = ExtResource("5_rf")
+centered = false
+offset = Vector2(-102, -224)
+
+[node name="RoofFadeArea" type="Area2D" parent="."]
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea"]
-position = Vector2(0, -116)
-shape = SubResource("RectangleShape2D_6dxot")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoofFadeArea"]
+position = Vector2(0, -148)
+shape = SubResource("RectangleShape2D_fade")

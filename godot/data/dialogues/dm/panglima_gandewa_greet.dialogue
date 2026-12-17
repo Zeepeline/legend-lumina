@@ -1,0 +1,63 @@
+~ start
+if GameState.story_stage >= 18
+	Panglima Agung Gandewa: Bratasena melapor kamu baru keluar dari ruang arsip Akademi membawa kabar buruk soal jalur timur. Kalau itu menyangkut kenapa monster di perbatasan makin liar, bicaralah langsung, jangan berputar seperti pejabat Istana.
+else
+	Panglima Agung Gandewa: Bratasena melapor kamu bersama Pemburu Raka dan warga desa membereskan sarang bandit di hutan selatan. Bagus, tanganmu tidak gemetar. Tapi jangan salah paham, bertarung di semak beda jauh dengan menahan tembok kalau yang di luar sana datang serombongan.
+- Warga desa dan Kota Bawah mengeluhkan wajib militer.
+	Panglima Agung Gandewa: Aku tahu Bu Prapti di Desa Pertanian dan Juragan Mahesa di Desa Ternak memaki namaku tiap musim panen. Kang Jati di Kota Bawah juga menggerutu soal pemuda yang kupanggil.
+	Panglima Agung Gandewa: Biar saja. Lebih baik mereka hidup sambil mengutukku, daripada mati sopan karena lumbungnya rata diterjang monster sementara Akademi masih sibuk berdebat di ruang baca.
+	=> more
+- Bagaimana kondisi pertahanan di Kota Lumina?
+	Panglima Agung Gandewa: Kapten Bratasena itu murid terbaikku, hanya saja hatinya kadang terlalu lunak pada warga sipil. Di Balai Dewan, Wakil Dewan Widya terus menahan anggaran karena kas kota tipis.
+	Panglima Agung Gandewa: Terpaksa aku berurusan dingin dengan Saudagar Prawira demi pasokan baja dan herba medis dari kebun Nimas di Desa Rempah. Pedang tidak bisa ditempa dari pidato Rektor Seno.
+	=> more
+- Apa yang diintai pasukan di luar ibu kota?
+	Panglima Agung Gandewa: Patroli di Jalan Raya Lama makin sering menemukan jejak asing dari arah Benteng Sendaru, dan kapal-kapal dari Benua Timur mulai terlalu sering menepi di pesisir kita.
+	Panglima Agung Gandewa: Ratu Wali menahan sebagian arsip tua di balik tembok istana. Aku tidak butuh dongeng kuno; yang kubutuhkan pasukan siap tempur sebelum pagar kita jebol.
+	=> more
+- Catatan Arsip menyebut kerukan kristal yang membangunkan bahaya bawah tanah. [if GameState.story_stage >= 18 /]
+	Panglima Agung Gandewa: ...Tunggu. Jadi bukan sekadar kawanan monster liar yang kebetulan naik dari Benteng Sendaru, melainkan akibat urat kristal tambang yang terus dikeruk?
+	Panglima Agung Gandewa: Kalau Bendahara Dananjaya dan Serikat Dagang memang menjual penahan benteng kita sendiri demi neraca dagang, sementara anak buahku menambal garis depan dengan darah, aku tidak akan tinggal diam. Bawa salinan bukti dari Akademi itu, biar kulihat siapa yang sebenarnya membahayakan negeri ini.
+	=> more
+- Bagaimana kesiapan Benteng Sendaru dan jalur perbatasan sekarang? [if GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Aku lanjutkan perjalanan, Panglima.
+	Panglima Agung Gandewa: Asah senjatamu dan jangan lengah di jalan terbuka. Kalau kelak terompet garnisun berbunyi, kita butuh orang yang tidak kabur.
+	=> END
+
+~ more
+Panglima Agung Gandewa: Ada laporan lain dari lapangan? Singkat saja.
+- Bagaimana kesiapan Benteng Sendaru dan jalur perbatasan sekarang? [if GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Warga desa dan Kota Bawah mengeluhkan wajib militer.
+	Panglima Agung Gandewa: Aku tahu Bu Prapti di Desa Pertanian dan Juragan Mahesa di Desa Ternak memaki namaku tiap musim panen. Kang Jati di Kota Bawah juga menggerutu soal pemuda yang kupanggil.
+	Panglima Agung Gandewa: Biar saja. Lebih baik mereka hidup sambil mengutukku, daripada mati sopan karena lumbungnya rata diterjang monster sementara Akademi masih sibuk berdebat di ruang baca.
+	=> more
+- Bagaimana kondisi pertahanan di Kota Lumina?
+	Panglima Agung Gandewa: Kapten Bratasena itu murid terbaikku, hanya saja hatinya kadang terlalu lunak pada warga sipil. Di Balai Dewan, Wakil Dewan Widya terus menahan anggaran karena kas kota tipis.
+	Panglima Agung Gandewa: Terpaksa aku berurusan dingin dengan Saudagar Prawira demi pasokan baja dan herba medis dari kebun Nimas di Desa Rempah. Pedang tidak bisa ditempa dari pidato Rektor Seno.
+	=> more
+- Apa yang diintai pasukan di luar ibu kota?
+	Panglima Agung Gandewa: Patroli di Jalan Raya Lama makin sering menemukan jejak asing dari arah Benteng Sendaru, dan kapal-kapal dari Benua Timur mulai terlalu sering menepi di pesisir kita.
+	Panglima Agung Gandewa: Ratu Wali menahan sebagian arsip tua di balik tembok istana. Aku tidak butuh dongeng kuno; yang kubutuhkan pasukan siap tempur sebelum pagar kita jebol.
+	=> more
+- Catatan Arsip menyebut kerukan kristal yang membangunkan bahaya bawah tanah. [if GameState.story_stage >= 18 /]
+	Panglima Agung Gandewa: ...Tunggu. Jadi bukan sekadar kawanan monster liar yang kebetulan naik dari Benteng Sendaru, melainkan akibat urat kristal tambang yang terus dikeruk?
+	Panglima Agung Gandewa: Kalau Bendahara Dananjaya dan Serikat Dagang memang menjual penahan benteng kita sendiri demi neraca dagang, sementara anak buahku menambal garis depan dengan darah, aku tidak akan tinggal diam. Bawa salinan bukti dari Akademi itu, biar kulihat siapa yang sebenarnya membahayakan negeri ini.
+	=> more
+- Aku lanjutkan perjalanan, Panglima.
+	Panglima Agung Gandewa: Asah senjatamu dan jangan lengah di jalan terbuka. Kalau kelak terompet garnisun berbunyi, kita butuh orang yang tidak kabur.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Panglima Agung Gandewa: Pangeran Cakra dan Ksatria Wira sudah membawa surat pembatalan wajib militer paksa beserta tim audit ke barakku. Bagus, kalau itu membuat warga desa tidur lebih nyenyak. Tetapi catat kata-kataku: barisan di Benteng Sendaru kini menipis di masa transisi, dan semangat sukarelawan akan diuji bukan di ruang sidang, melainkan saat ancaman perbatasan tenggara benar-benar datang serombongan.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Panglima Agung Gandewa: Pasokan baja, ransum kering, dan regu tambahan sudah mendarat penuh di Benteng Sendaru. Aku tidak butuh tepuk tangan dari desa-desa yang mengeluhkan pungutan ransum; tugas seorang panglima bukan membuat semua orang senang, melainkan memastikan tembok perbatasan masih berdiri ketika badai tiba.
+if GameState.get_flag("bm_nota_bratasena_buka", false)
+	Panglima Agung Gandewa: Bratasena ternyata masih menyimpan nyali yang dulu kuajarkan padanya. Menyita peti kristal gelap Serikat di tengah gerbang kota memang membuat kas Balai Dewan limbung dan Saudagar Prawira berteriak, tetapi membiarkan barang terlarang melenggang di bawah hidung prajurit jauh lebih memalukan daripada pasar yang gaduh tiga hari.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Panglima Agung Gandewa: Baskara bersikeras menolak penyatuan komando dan memilih iuran koperasi desa. Aku mengakui anak buahnya cekatan menolong kampung, tetapi ketika gelombang besar mengetuk perbatasan nanti, koperasi gerobak tidak akan sanggup membiayai baja tempa dan garis pertahanan penuh.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Panglima Agung Gandewa: Keputusan Balai Tapak Senja meneken Piagam Garnisun adalah langkah paling masuk akal tahun ini. Gaji mereka aman, zirah mereka utuh, dan pos perbatasan kini mendapat barisan berpengalaman. Soal desa jauh yang mengeluh antre, ingat satu hal: kalau perbatasan jebol, tidak ada desa yang tersisa untuk ditolong.
+=> more

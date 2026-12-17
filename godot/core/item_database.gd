@@ -73,6 +73,44 @@ const ITEMS: Array[ItemData] = [
 	preload("res://data/items/sea_salt.tres"),
 ]
 
+const ITEM_SOURCE_HINTS: Dictionary = {
+	&"wheat_sack": "Lapak Desa Pertanian, Ibu Kota, atau kafilah",
+	&"sea_salt": "Dermaga Desa Pesisir atau Kafilah Timur",
+	&"herb": "Kios Desa Rempah atau Koperasi Akademi",
+	&"fish": "Pancing perairan atau Dermaga Desa Pesisir",
+	&"wool_fleece": "Lapak Desa Ternak, Puncak Beku, atau Ibu Kota",
+	&"ore": "Tambang Gua Batu, Gerbang/Pasar Kota, Ibu Kota",
+	&"nails": "Bengkel Pak Besi, Pasar Kota, atau Ibu Kota",
+	&"wood": "Tebang pohon (Kapak) atau Pasar Desa Lumina",
+	&"wild_berry": "Petik di Padang Bunga, Hutan Gugur, & Rumput",
+	&"forest_mushroom": "Petik di Hutan Dalam, Hutan Gugur, & Pinus",
+	&"river_mint": "Petik di Lembah Sungai Senja & tepian Rawa",
+	&"pine_cone_nut": "Ambil di Dataran Tinggi Pinus & Sabana Timur",
+	&"coastal_clam": "Ambil di pasir pantai pesisir & Desa Pesisir",
+	&"carrot": "Kebun Rumah Desa & Lapak Desa Pertanian",
+	&"cabbage": "Kebun Rumah Desa & Lapak Desa Pertanian",
+	&"honey": "Pasar Desa Lumina, Padang Angin, Desa Rempah",
+	&"bread_mila": "Pasar Desa Lumina, Desa Pertanian, Jalan Raya",
+	&"fine_sand": "Urat Batu Sungai & Pantai Desa Pesisir",
+	&"pelt": "Buruan hutan, Desa Ternak, atau Puncak Beku",
+	&"tusk": "Buruan Hutan Lumina & Padang Angin",
+	&"jelly": "Slime Hutan Lumina, Sungai, atau Rawa",
+	&"shard": "Gua Batu, Pasar/Lelang Kota, Barter Jalan Raya",
+	&"ember_gel": "Slime Bara (Gua/Salju) atau Barter Jalan Raya",
+	&"ember_core": "Slime Bara (Gua/Salju) atau Barter Jalan Raya",
+	&"cloud_fiber": "Monster kecil medan benua terbuka",
+	&"dewdrop_core": "Monster kecil medan benua terbuka",
+	&"moss_spore": "Monster kecil medan benua terbuka",
+	&"pebble_shard": "Urat Batu Padang/Sungai & Satwa Batu Gua",
+	&"potion": "Racik sendiri atau beli di Pasar/Akademi",
+	&"hi_potion": "Beli di Pasar/Lelang atau Ibu Kota",
+	&"ether": "Racik sendiri atau beli di Pasar/Akademi",
+	&"antidote": "Racik sendiri atau beli di Pasar/Akademi",
+	&"grilled_fish": "Masak ikan atau beli di Pasar/Pesisir",
+	&"fire_blade_oil": "Racik Gel Bara atau Barter Kafilah",
+	&"dew_moss_tonic": "Racik Inti Embun & Spora Lumut",
+}
+
 
 static var _unarmed_cache: WeaponData = null
 
@@ -164,6 +202,44 @@ static func display_name(id: StringName) -> String:
 	if it != null:
 		return TranslationServer.translate(it.name_key)
 	return String(id)
+
+
+static func get_display_name(id: StringName) -> String:
+	return display_name(id)
+
+
+## Mengembalikan petunjuk singkat asal wilayah, lapak, atau aktivitas pengumpulan untuk bahan item_id.
+static func source_hint_for(item_id: StringName) -> String:
+	if item_id == &"":
+		return ""
+	if ITEM_SOURCE_HINTS.has(item_id):
+		return str(ITEM_SOURCE_HINTS[item_id])
+	var norm_id: StringName = StringName(str(item_id))
+	if ITEM_SOURCE_HINTS.has(norm_id):
+		return str(ITEM_SOURCE_HINTS[norm_id])
+	return ""
+
+
+## Menyusun hingga max_items baris petunjuk asal bahan yang masih kurang terhadap resep need.
+static func missing_ingredients_hint(inv: Dictionary, need: Dictionary, max_items: int = 2) -> String:
+	if need.is_empty() or max_items <= 0:
+		return ""
+	var lines: PackedStringArray = PackedStringArray()
+	for k: Variant in need.keys():
+		var iid: StringName = StringName(str(k))
+		var req: int = int(need[k])
+		if req <= 0:
+			continue
+		if InventoryLogic.count_item(inv, iid) >= req:
+			continue
+		var hint: String = source_hint_for(iid)
+		if hint.is_empty():
+			continue
+		var disp: String = get_display_name(iid).replace("\u2013", "-").replace("\u2014", "-")
+		lines.append("Cari %s: %s" % [disp, hint])
+		if lines.size() >= max_items:
+			break
+	return "\n".join(lines)
 
 
 static func buy_price(id: StringName) -> int:

@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dwddymjlgf5a2"
+path="res://.godot/imported/bm2_tapal_jalan_sunyi.dialogue-9e7b7f9b3ce62cb8ec991fd5e54913ea.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/quests/bm2_tapal_jalan_sunyi.dialogue"
+dest_files=["res://.godot/imported/bm2_tapal_jalan_sunyi.dialogue-9e7b7f9b3ce62cb8ec991fd5e54913ea.tres"]
+
+[params]
+
+defaults=true

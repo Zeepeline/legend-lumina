@@ -1,23 +1,69 @@
 ~ start
-Kapten Bratasena: Berdiri tegak, petualang. Kebiasaan lama, maaf, aku menyapa semua orang seperti prajurit.
-- Apa tugas Garnisun?
-	Kapten Bratasena: Pasukan gerbang menjaga perbatasan Kota Lumina dari perompak Jalan Raya.
+if GameState.story_stage >= 18
+	Kapten Bratasena: Langkahmu cepat sekali sejak keluar dari Distrik Akademi. Kalau catatan Arsip yang kamu baca menyangkut peti jalur timur, pelankan suara saat bicara di dekat gerbang.
+elif GameState.story_stage >= 12
+	Kapten Bratasena: Kabar dari selatan sampai lebih cepat dari kurir Dewan. Kamu bersama Pemburu Raka dan warga desa membereskan sarang bandit di Hutan Dalam, ya? Bagus, kerja lapangan memang tidak pernah dimenangkan sendirian.
+else
+	Kapten Bratasena: Berdiri tegak, petualang. Kebiasaan lama, maaf, aku memang menyapa semua orang seperti prajurit baru.
+- Apa tugas Garnisun dan kenapa gerbang terasa tegang?
+	Kapten Bratasena: Pasukan gerbang menjaga perbatasan Kota Lumina dari perompak Jalan Raya dan monster yang makin sering turun mendekati parit kota.
+	Kapten Bratasena: Yang bikin kepalaku berdenyut bukan cuma bandit luar, melainkan surat izin jalur cepat tanpa bongkar bercap Balai Dewan. Aku tahu Wakil Dewan Widya terpaksa menandatanganinya demi gaji prajuritku, tapi tiap kali peti tertutup Serikat lewat tanpa diperiksa, aku merasa jaga gerbang setengah buta.
 	=> more
-- Bisa kubantu?
-	Kapten Bratasena: Kalau kamu lihat gerak-gerik mencurigakan di jalan, kabari kami. Satu kabar bisa menyelamatkan satu kafilah.
+- Bagaimana hubunganmu dengan Balai Pemburu dan Panglima Gandewa?
+	Kapten Bratasena: Ketua Baskara di Balai Pemburu Tapak Senja itu kawan lamaku. Kami beda seragam, tapi kami sama-sama tidak mau warga biasa jadi tumbal jalanan.
+	Kapten Bratasena: Panglima Gandewa dulu mentorku sendiri di Ibu Kota. Beliau mengira aku terlalu lunak, padahal Ratu Wali Nirmala menempatkanku di sini justru agar Garnisun tidak sekadar menarik pemuda Kota Bawah seenaknya untuk wajib militer.
 	=> more
-- Siap, Kapten.
-	Kapten Bratasena: Bagus. Langkah tegap, kepala tegak. Bubar!
+- Soal catatan jalur kristal dari Arsip Akademi... [if GameState.story_stage >= 18 /]
+	Kapten Bratasena: Jadi Kinanti tidak mengada-ada waktu mencocokkan buku posku dengan manifes gudang Saudagar Prawira. Selisih tiga peti itu ternyata benar-benar menyusup lewat jalan tikus timur Juragan Mahesa.
+	Kapten Bratasena: Kumpulkan bukti yang rapi bersama Kinanti. Selama aku tidak punya bukti sah di atas kertas, menutup gerbang sembarangan hanya akan memancing Panglima Gandewa mengambil alih kota ini.
+	=> more
+- Ada yang bisa kubantu di sekitar gerbang?
+	Kapten Bratasena: Kalau kamu melihat jejak gerobak tak berbendera di Jalan Raya Lama atau gerak-gerik janggal di pinggiran timur, kabari aku atau catat bersama Kinanti. Satu kabar jujur di jalan bisa menyelamatkan satu kafilah.
+	Kapten Bratasena: Oh, dan kalau kamu berpapasan dengan anak muda bersyal lusuh yang mengaku tukang ukur jalan, jangan ribut-ribut. Anggap saja aku juga tidak pernah melihat wajahnya lewat pos ini.
+	=> more
+- Bagaimana situasi gerbang dan jalur luar setelah keputusan kita? [if GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Siap, Kapten. Aku lanjut jalan dulu.
+	Kapten Bratasena: Bagus. Langkah tegap, mata terbuka. Jaga dirimu di luar tembok.
 	=> END
 
 ~ more
-Kapten Bratasena: Ada laporan lain?
-- Apa tugas Garnisun?
-	Kapten Bratasena: Pasukan gerbang menjaga perbatasan Kota Lumina dari perompak Jalan Raya.
+Kapten Bratasena: Ada laporan lain dari jalanan?
+- Bagaimana situasi gerbang dan jalur luar setelah keputusan kita? [if GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Apa tugas Garnisun dan kenapa gerbang terasa tegang?
+	Kapten Bratasena: Pasukan gerbang menjaga perbatasan Kota Lumina dari perompak Jalan Raya dan monster yang makin sering turun mendekati parit kota.
+	Kapten Bratasena: Yang bikin kepalaku berdenyut bukan cuma bandit luar, melainkan surat izin jalur cepat tanpa bongkar bercap Balai Dewan. Aku tahu Wakil Dewan Widya terpaksa menandatanganinya demi gaji prajuritku, tapi tiap kali peti tertutup Serikat lewat tanpa diperiksa, aku merasa jaga gerbang setengah buta.
 	=> more
-- Bisa kubantu?
-	Kapten Bratasena: Kalau kamu lihat gerak-gerik mencurigakan di jalan, kabari kami. Satu kabar bisa menyelamatkan satu kafilah.
+- Bagaimana hubunganmu dengan Balai Pemburu dan Panglima Gandewa?
+	Kapten Bratasena: Ketua Baskara di Balai Pemburu Tapak Senja itu kawan lamaku. Kami beda seragam, tapi kami sama-sama tidak mau warga biasa jadi tumbal jalanan.
+	Kapten Bratasena: Panglima Gandewa dulu mentorku sendiri di Ibu Kota. Beliau mengira aku terlalu lunak, padahal Ratu Wali Nirmala menempatkanku di sini justru agar Garnisun tidak sekadar menarik pemuda Kota Bawah seenaknya untuk wajib militer.
 	=> more
-- Siap, Kapten.
-	Kapten Bratasena: Bagus. Langkah tegap, kepala tegak. Bubar!
+- Soal catatan jalur kristal dari Arsip Akademi... [if GameState.story_stage >= 18 /]
+	Kapten Bratasena: Jadi Kinanti tidak mengada-ada waktu mencocokkan buku posku dengan manifes gudang Saudagar Prawira. Selisih tiga peti itu ternyata benar-benar menyusup lewat jalan tikus timur Juragan Mahesa.
+	Kapten Bratasena: Kumpulkan bukti yang rapi bersama Kinanti. Selama aku tidak punya bukti sah di atas kertas, menutup gerbang sembarangan hanya akan memancing Panglima Gandewa mengambil alih kota ini.
+	=> more
+- Ada yang bisa kubantu di sekitar gerbang?
+	Kapten Bratasena: Kalau kamu melihat jejak gerobak tak berbendera di Jalan Raya Lama atau gerak-gerik janggal di pinggiran timur, kabari aku atau catat bersama Kinanti. Satu kabar jujur di jalan bisa menyelamatkan satu kafilah.
+	Kapten Bratasena: Oh, dan kalau kamu berpapasan dengan anak muda bersyal lusuh yang mengaku tukang ukur jalan, jangan ribut-ribut. Anggap saja aku juga tidak pernah melihat wajahnya lewat pos ini.
+	=> more
+- Siap, Kapten. Aku lanjut jalan dulu.
+	Kapten Bratasena: Bagus. Langkah tegap, mata terbuka. Jaga dirimu di luar tembok.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Kapten Bratasena: Gaji tiga puluh anak buahku cair utuh dan subsidi tepung di pasar berjalan tanpa keributan. Aku paham hitung-hitungan Wakil Dewan Widya, sungguh. Hanya saja, tiap kali teringat satu gerobak besar yang melintas tanpa boleh kubongkar malam itu, rasanya seperti ada noda yang menempel di lencana gerbang.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Kapten Bratasena: Peti kristal gelap yang kita sita di bawah lengkung gerbang sekarang terkunci rapat di gudang bukti garnisun. Serikat memang langsung membekukan pinjaman darurat dan harga gandum sempat melonjak bikin Widya lembur semalaman, tapi sekarang semua kusir tahu Gerbang Seribu Lentera bukan pintu yang bisa dibeli.
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Kapten Bratasena: Regu patroliku sudah memasang palang besi dan pos giliran di jalan tikus berbatu timur. Aku tahu jadwal kafilah Juragan Mahesa tersendat karena pemeriksaan surat jalan dan Galih harus menanggung denda makelar, tetapi memutus jalur penyelundupan di luar tembok memang tak pernah bebas biaya.
+elif GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Kapten Bratasena: Jejak serbuk lumut lumen dari peti bertanda itu jadi bukti paling bersih yang pernah mampir di buku posku. Karena alurnya langsung menunjuk nota kuota bayangan Bendahara Dananjaya, kami bisa membongkar gudang transit tanpa harus menghancurkan kandang warga Desa Ternak.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Kapten Bratasena: Iring-iringan baja, ransum, dan kuda beban menuju Benteng Sendaru baru saja lewat pos gerbang kami menuju jalur tenggara dengan kawalan ketat. Aku tahu Panglima Gandewa sedang menebalkan tembok perbatasan secepat mungkin, tapi mendengar keluhan petani dan peternak di sepanjang jalan raya membuatku bertanya sampai kapan punggung desa sanggup memikulnya.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Kapten Bratasena: Kawan lamaku Baskara memilih menjaga Balai Tapak Senja tetap berdiri lewat iuran koperasi lima desa. Aku menghormati keputusannya; pos gerbangku tetap bertukar laporan lapangan setiap sore dengannya, walau aku agak cemas melihat rak baja bengkel mereka makin tipis.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Kapten Bratasena: Piagam Garnisun yang kuteken bersama Balai Tapak Senja menjamin peti baja, barak, dan gaji pemburu tidak lagi tersendat. Tetapi aku berjanji pada Baskara untuk menjaga aturan main tetap wajar, karena surat keluhan dari desa kecil yang antre bantuannya sudah mulai sampai ke mejaku juga.
+=> more

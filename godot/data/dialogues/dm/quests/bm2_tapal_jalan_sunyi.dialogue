@@ -1,0 +1,127 @@
+~ start
+if GameState.get_flag("bm2_done", false)
+	=> bm2_epilogue
+elif GameState.get_flag("bm2_branch_choice", "") == "opsi_a"
+	=> bm2_resolve_a
+elif GameState.get_flag("bm2_branch_choice", "") == "opsi_b"
+	=> bm2_resolve_b
+elif GameState.get_flag("bm2_branch_choice", "") == "opsi_c"
+	=> bm2_resolve_c
+elif GameState.get_flag("bm2_ready_for_verdict", false)
+	=> bm2_verdict
+elif GameState.get_flag("bm2_started", false)
+	=> bm2_hub
+else
+	=> bm2_intro
+
+~ bm2_intro
+Juragan Mahesa: Sini, {{GameState.player_name}}, tutup pintu kandang timur pelan-pelan. Dua kuda bebanku kabur subuh tadi di jalan tikus berbatu arah timur, masih menarik gerobak kecil berisi peti serpihan kristal yang retak.
+Juragan Mahesa: Aku tidak akan pura-pura suci di depanmu. Selama ini aku menyewakan kuda cadangan dan jalan sunyi itu ke kurir tak berbendera biar dua puluh keluarga peternak Desa Ternak tidak gulung tikar dicekik pajak kandang dan harga pakan.
+Juragan Mahesa: Tapi semalam kuda yang pulang matanya memerah, menggigil hebat, dan peti retak itu memancarkan dingin yang bikin monster tepi jalan ikut gelisah. Di gerobak itu juga tertinggal potongan sketsa rute mirip tulisan Galih dari Desa Lumina. Kamu mau bantu melacak siapa saja yang bermain di rantai timur ini?
+- Aku akan cek kontrak Galih, jalur timur, dan buku pos Bratasena serta Prawira.
+	do GameState.set_flag("bm2_started", true)
+	do GameState.set_flag("bm2_clue_jalan_tikus", true)
+	Juragan Mahesa: Bagus. Cek dulu draf kontrak dan catatan rute Galih di Desa Lumina, lalu cocokkan selisih tiga peti dengan buku pos Kapten Bratasena di Gerbang Kota dan dengar jawaban Saudagar Prawira di Pasar Raya. Setelah itu kita putuskan nasib peti retak dan jalan tikus ini.
+	=> END
+- Urusan peti gelap ini terlalu panas, aku butuh waktu dulu.
+	Juragan Mahesa: Wajar kalau kamu ragu. Tapi dua ekor kudaku masih keluyuran di tebing batu timur, jadi aku tidak bisa menunggu sampai besok malam.
+	=> END
+
+~ bm2_hub
+Juragan Mahesa: Sudah dapat gambaran utuh soal peti retak di jalan tikus timur, {{GameState.player_name}}?
+- Aku ingin memeriksa draf kontrak dan catatan rute Galih di Desa Lumina. [if not GameState.get_flag("bm2_clue_klausul", false) /]
+	=> bm2_clue_galih
+- Aku ingin mencocokkan buku pos bersama Kapten Bratasena di Gerbang Kota. [if not GameState.get_flag("bm2_clue_manifes", false) /]
+	=> bm2_clue_bratasena
+- Aku ingin menanyakan langsung soal peti timur ke Saudagar Prawira. [if not GameState.get_flag("bm2_clue_prawira", false) /]
+	=> bm2_clue_prawira
+- Aku sudah punya cukup bukti untuk menentukan langkah di jalan tikus timur. [if GameState.get_flag("bm2_clue_klausul", false) or GameState.get_flag("bm2_clue_manifes", false) /]
+	do GameState.set_flag("bm2_ready_for_verdict", true)
+	=> bm2_verdict
+- Aku akan kembali setelah mengumpulkan keterangan lain.
+	Juragan Mahesa: Hati-hati di jalur batu timur. Kalau mendengar lonceng kuningan kudaku di balik kabut, jangan langsung didekati dari depan, mereka sedang panik.
+	=> END
+
+~ bm2_clue_galih
+Galih: Tunggu, kamu menemukan potongan sketsa jalur berbatu itu di bak gerobak jalan tikus Desa Ternak? Sial... itu memang salinan catatan rute yang kulampirkan di draf kontrak pasokan eksklusif buat kios Bu Sari.
+Galih: Sumpah, {{GameState.player_name}}, aku cuma ingin stok garam dan obat di kios Bu Sari penuh lagi tanpa menunggu surat Balai Dewan yang tak pernah turun. Aku tidak menyangka makelar Pasar Kota menyelipkan klausul denda berat di halaman belakang dan memakai sketsa ruteku buat menyelundupkan peti kristal retak lewat kandang Juragan Mahesa.
+Galih: Kalau kita menandatangani kontrak versi terbatas, kios Bu Sari pulih cepat tapi pengumpul liar pasti makin berani masuk tepi hutan. Kalau klausul denda ini kubongkar di depan Bu Sari dan Tetua Bram, hutan aman tapi aku terancam ditagih denda besar oleh makelar kota.
+do GameState.set_flag("bm2_clue_klausul", true)
+if GameState.get_flag("bm2_clue_jalan_tikus", false) or GameState.get_flag("bm2_clue_manifes", false)
+	do GameState.set_flag("bm2_ready_for_verdict", true)
+=> END
+
+~ bm2_clue_bratasena
+Kapten Bratasena: Jadi selisih tiga peti yang kucatat bersama Kinanti di buku pos gerbang selama ini benar-benar memutar lewat jalan tikus berbatu Desa Ternak, memakai sketsa rute dari selatan.
+Kapten Bratasena: Dengar baik-baik, {{GameState.player_name}}. Tangan Garnisun terikat oleh izin jalur cepat dari Balai Dewan. Kalau aku menyegel kandang Juragan Mahesa sekarang tanpa bukti fisik peti di tangan, Panglima Gandewa akan memakai alasan itu untuk menaruh tentara Ibu Kota di gerbang ini.
+Kapten Bratasena: Serahkan peti retak dan peta jalan tikus itu padaku agar aku punya dasar hukum resmi memotong penyelundupan. Atau kalau kamu dan Kinanti memilih menandai peti terakhir dengan serbuk lumut pelacak, bersiaplah menghadapi preman pengawal mereka saat kita menyergap pemesan aslinya di dalam kota.
+do GameState.set_flag("bm2_clue_manifes", true)
+if GameState.get_flag("bm2_clue_klausul", false) or GameState.get_flag("bm2_clue_jalan_tikus", false)
+	do GameState.set_flag("bm2_ready_for_verdict", true)
+=> END
+
+~ bm2_clue_prawira
+Saudagar Prawira: Peti retak di jalan tikus Desa Ternak? Pelankan suaramu di dekat serambi gudang, {{GameState.player_name}}. Aku memang meneken kuota serpihan kristal bersama Bendahara Dananjaya, tapi semua kiriman resmiku memakai peti berlapis timah, bukan peti retak yang bikin kuda sekarat.
+Saudagar Prawira: Artinya ada oknum makelar di bawah jaringanku sendiri yang menyisipkan klausul denda di kontrak Galih dan memanfaatkan kuda Juragan Mahesa untuk memotong cukai gerbang.
+Saudagar Prawira: Kalau kamu membongkar seluruh jalur ini ke Garnisun, audit kota akan membekukan rute dagang dan melukai nafkah para kuli Pasar Raya serta peternak timur. Sebaliknya, jika peti terakhir itu dilacak diam-diam ke pemesan besarnya, jejak kuota bayangan Bendahara Dananjaya sendiri bisa ikut terbuka.
+do GameState.set_flag("bm2_clue_prawira", true)
+if GameState.get_flag("bm2_clue_klausul", false) or GameState.get_flag("bm2_clue_manifes", false)
+	do GameState.set_flag("bm2_ready_for_verdict", true)
+=> END
+
+~ bm2_verdict
+Juragan Mahesa: Dua kudaku sudah berhasil kita tenangkan di balik bukit batu, tapi peti kristal retak itu masih tergeletak di bak gerobak, dan draf kontrak Galih menunggu jawaban malam ini. Kurir gelap sebentar lagi datang, sementara patroli Kapten Bratasena berjaga di persimpangan utama. Apa keputusanmu, {{GameState.player_name}}?
+- Dampingi kontrak Galih di kios Bu Sari dan bantu Mahesa menyelamatkan kuda.
+	do GameState.set_flag("bm2_branch_choice", "opsi_a")
+	Juragan Mahesa: Kamu benar-benar memikirkan nasib dua puluh keluarga di kandang ini dan lapak desa... Baik, kita tarik kuda pulang diam-diam dan peta jalan tikus ini kuserahkan penuh padamu.
+	=> bm2_resolve_a
+- Bongkar klausul denda Galih, lalu serahkan peti retak ke Kapten Bratasena.
+	do GameState.set_flag("bm2_branch_choice", "opsi_b")
+	Juragan Mahesa: Berat, tapi aku paham kenapa kamu memilih memutus jalur ini lewat hukum gerbang. Asal prajurit Garnisun tidak merampas kuda warga yang tidak bersalah, aku siap menghadapi audit kandang ini.
+	=> bm2_resolve_b
+- Tandai peti terakhir dengan serbuk lumut lumen untuk menjebak pemesan gelap.
+	do GameState.set_flag("bm2_branch_choice", "opsi_c")
+	Juragan Mahesa: Mengumpankan peti retak ke sarang serigala di pasar? Berisiko tinggi, preman bayaran mereka tidak akan tinggal diam, tapi setidaknya dalang besar di balik layar ikut terseret ke tempat terang.
+	=> bm2_resolve_c
+- Tahan dulu, aku ingin menimbang risikonya sekali lagi.
+	Juragan Mahesa: Jangan terlalu lama, Nak. Kabut malam di jalan batu cepat turun, dan kurir gelap tidak pernah datang dengan tangan kosong.
+	=> END
+
+~ bm2_resolve_a
+Galih: Kontrak pasokan terbatas sudah ditandatangani tanpa klausul sita. Rak kios Bu Sari mulai terisi garam dan perkakas lagi dengan harga terjangkau, meski aku sadar pengumpul liar dari luar mulai berani mengintip tepi hutan.
+Juragan Mahesa: Kedua kudaku sudah dirawat dengan air garam hangat dan dua puluh keluarga Desa Ternak luput dari penggeledahan mendadak. Aku bersumpah di atas lonceng kuningan kafilah ini, kandangku tidak akan lagi menyewakan satu kuda pun untuk peti tak berbendera.
+Juragan Mahesa: Peti retak tadi memang keburu diambil kurir gelap sebelum fajar, tapi peta lengkap jalan tikus berbatu ini sekarang ada di tanganmu.
+do GameState.set_flag("bm2_outcome", "kontrak_galih_aktif")
+do GameState.set_flag("bm2_kontrak_galih_aktif", true)
+do GameState.set_flag("bm2_forest_scavengers_spawn", true)
+do GameState.set_flag("bm2_done", true)
+=> END
+
+~ bm2_resolve_b
+Kapten Bratasena: Peti retak berlapis kayu mentah, peta jalan tikus timur, dan salinan klausul denda dari Galih. Dengan bukti sejelas ini, tidak ada alasan bagi Balai Dewan maupun Serikat untuk menolak penyegelan jalur gelap timur.
+Kapten Bratasena: Kandang Desa Ternak harus menjalani pemeriksaan surat jalan selama beberapa pekan ke depan, dan Galih harus menanggung denda pembatalan dari makelar kota. Namun tepi hutan Desa Lumina aman dan penyelundupan peti kristal berhasil dipotong di depan mata.
+Galih: Berat menanggung dendanya, tapi Bu Sari dan Tetua Bram setuju membantuku menutupinya lewat kerja jujur di desa. Terima kasih sudah tidak membiarkanku terjerat lebih dalam, {{GameState.player_name}}.
+do GameState.set_flag("bm2_outcome", "jalur_tikus_disegel")
+do GameState.set_flag("bm2_jalur_tikus_disegel", true)
+do GameState.set_flag("bm2_galih_fined", true)
+do GameState.set_flag("bm2_done", true)
+=> END
+
+~ bm2_resolve_c
+Saudagar Prawira: Serbuk lumut lumen yang kamu taburkan membawa kita tepat ke gudang transit tempat pengawal bayaran memindahkan peti gelap berstempel ganda. Setelah penyergapan di jalan batu selesai, tidak ada lagi ruang buatku menutup mata.
+Kapten Bratasena: Jejak serbuk pelacak itu tidak berhenti di gudang pasar, melainkan mengarah langsung ke nota kuota bayangan milik Bendahara Dananjaya di Istana. Kita akhirnya punya bukti kuat di atas kertas tanpa menghancurkan kandang Desa Ternak.
+Saudagar Prawira: Pembersihan internal ini akan membuat beberapa kuli Pasar Raya kehilangan upah lembur sementara, tapi setidaknya rantai di belakang punggungku mulai terlihat ujungnya.
+do GameState.set_flag("bm2_outcome", "peti_bertanda_dilacak")
+do GameState.set_flag("bm2_peti_bertanda_dilacak", true)
+do GameState.set_flag("bm2_dananjaya_evidence", true)
+do GameState.set_flag("bm2_done", true)
+=> END
+
+~ bm2_epilogue
+if GameState.get_flag("bm2_outcome", "") == "kontrak_galih_aktif"
+	Juragan Mahesa: Kandang Desa Ternak utuh dan kios Bu Sari kembali penuh, meski Pemburu Raka harus lebih rajin mengusir pengumpul liar di pinggir hutan. Simpan baik-baik peta jalan tikus dariku itu.
+elif GameState.get_flag("bm2_outcome", "") == "jalur_tikus_disegel"
+	Juragan Mahesa: Jalan tikus berbatu resmi disegel Garnisun dan audit kandang bikin jadwal kafilahku agak tersendat pekan ini. Berat, tapi setidaknya tidak ada lagi kuda yang pulang menggigil menarik peti dingin.
+else
+	Juragan Mahesa: Penandaan peti terakhir berhasil menyeret bukti kuota bayangan sampai ke catatan Istana. Jalan timur jauh lebih tenang sekarang, walau beberapa preman makelar masih menggerutu di sekitar pasar.
+=> END

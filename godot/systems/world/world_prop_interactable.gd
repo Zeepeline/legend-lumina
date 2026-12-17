@@ -4,15 +4,22 @@ extends Interactable
 ## lentera jalan, boneka latih, tungku pandai besi, tunggul kayu, dan monumen/landmark).
 ## Mendukung umpan balik visual/audio cozy, jeda pemulihan alami, serta progres misi sampingan.
 
-@export_enum("well", "fountain", "herb", "lantern", "training_dummy", "forge", "wood_chop", "inspect", "clue", "caravan", "arena_board", "camp_rest", "ancient_brazier", "wind_shrine_chime", "mirror_lantern", "fish_trap", "swamp_ward") var env_kind: String = "inspect"
+const TEX_STANDALONE_SIGNPOST: Texture2D = preload("res://assets/art/props/prop_signpost.png")
+const TEX_STANDALONE_CRATE_APPLES: Texture2D = preload("res://assets/art/props/city/city_crate_apples.png")
+const TEX_STANDALONE_SACK_GRAIN: Texture2D = preload("res://assets/art/props/city/city_sack_grain.png")
+
+@export_enum("well", "fountain", "herb", "lantern", "training_dummy", "forge", "wood_chop", "inspect", "clue", "caravan", "shop", "arena_board", "camp_rest", "ancient_brazier", "wind_shrine_chime", "mirror_lantern", "fish_trap", "swamp_ward") var env_kind: String = "inspect"
 @export var prop_id: String = ""
 @export var title_text: String = ""
 @export var inspect_text: String = ""
 @export var interact_radius: float = 24.0
+@export var shop_id: StringName = &""
+@export var shop_title_key: String = ""
 
 var _cooldown: float = 0.0
 var _tended_once: bool = false
 var _dummy_hurtbox: Hurtbox = null
+var _wobble_tween: Tween = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -31,7 +38,20 @@ func configure(
 	prompt_key = _default_prompt_key()
 	_sync_dynamic_prompt()
 	if is_node_ready():
+		_ensure_standalone_visual()
 		_restore_cooldown_from_state()
+
+
+func configure_shop(
+	sid: StringName,
+	stitle_key: String,
+	uid: String,
+	display_title: String,
+	radius: float = 28.0
+) -> void:
+	shop_id = sid
+	shop_title_key = stitle_key
+	configure("shop", uid, display_title, "", radius)
 
 
 func get_cooldown_remaining() -> float:
@@ -85,6 +105,8 @@ func _default_prompt_key() -> String:
 			return "prompt_env_clue"
 		"caravan":
 			return "prompt_env_caravan"
+		"shop":
+			return "prompt_shop"
 		"arena_board":
 			return "prompt_env_arena_board"
 		"ancient_brazier":
@@ -107,6 +129,14 @@ func _sync_dynamic_prompt() -> void:
 		dynamic_prompt = "[E] Amati · %s" % title_text
 	elif not title_text.is_empty() and env_kind == "clue":
 		dynamic_prompt = "[E] Periksa · %s" % title_text
+	elif env_kind == "shop":
+		var clean_shop_title: String = title_text.strip_edges()
+		if clean_shop_title.is_empty() or clean_shop_title.contains("_"):
+			clean_shop_title = ShopMenu.resolve_shop_title(shop_id, shop_title_key, clean_shop_title)
+		if not clean_shop_title.is_empty():
+			dynamic_prompt = "[E] Belanja · %s" % clean_shop_title
+		else:
+			dynamic_prompt = base
 	elif env_kind == "herb" and _cooldown > 0.0:
 		dynamic_prompt = "[E] Herbal Sedang Tumbuh..."
 	elif env_kind == "camp_rest" and _cooldown > 0.0:
@@ -138,8 +168,35 @@ func _ready() -> void:
 		interacted.connect(_on_interacted)
 	if env_kind == "training_dummy":
 		_attach_dummy_hurtbox()
+	_ensure_standalone_visual()
 	set_process(false)
 	_restore_cooldown_from_state()
+
+
+func _exit_tree() -> void:
+	if _wobble_tween != null and _wobble_tween.is_valid():
+		_wobble_tween.kill()
+	_wobble_tween = null
+
+
+func _ensure_standalone_visual() -> void:
+	if not (env_kind in ["shop", "caravan"]):
+		return
+	if _find_parent_sprite() != null:
+		return
+	var spr: Sprite2D = get_node_or_null("StandaloneVisual") as Sprite2D
+	if spr == null:
+		spr = Sprite2D.new()
+		spr.name = "StandaloneVisual"
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(spr)
+	if env_kind == "caravan":
+		spr.texture = TEX_STANDALONE_SIGNPOST
+		spr.offset = Vector2(0.0, -11.0)
+	else:
+		var sid_str: String = String(shop_id).to_lower()
+		spr.texture = TEX_STANDALONE_SACK_GRAIN if sid_str.contains("pertanian") else TEX_STANDALONE_CRATE_APPLES
+		spr.offset = Vector2(0.0, -8.0)
 
 
 func _attach_dummy_hurtbox() -> void:
@@ -183,7 +240,16 @@ func _on_dummy_hit(_hb: Hitbox) -> void:
 
 
 func _on_interacted(by: Node) -> void:
-	trigger_env_action(by)
+	var result: StringName = trigger_env_action(by)
+	var player: Player = by as Player
+	if player == null:
+		return
+	if result in [&"camp_rested", &"herb_picked", &"wood_chopped"]:
+		player.update_facing(global_position - player.global_position)
+		match result:
+			&"camp_rested": player.activities.start(player, "santai_hangat", true, 1.0, true)
+			&"herb_picked": player.activities.start(player, "kerja_ambil", false, 1.6, true)
+			&"wood_chopped": player.activities.start(player, "kerja_tebang", false, 1.5)
 
 
 ## Menjalankan interaksi lingkungan dan mengembalikan kode hasil (untuk feedback & pengujian otomatis).
@@ -210,6 +276,8 @@ func trigger_env_action(_by: Node) -> StringName:
 			return _do_clue(gs)
 		"caravan":
 			return _do_caravan(gs)
+		"shop":
+			return _do_shop()
 		"arena_board":
 			return _do_arena_board()
 		"camp_rest":
@@ -230,7 +298,7 @@ func trigger_env_action(_by: Node) -> StringName:
 
 func _do_well(gs: GameStateStore) -> StringName:
 	if _cooldown > 0.0:
-		_notify("Air sumur masih tenang — kamu sudah merasa segar (%d dtk)." % maxi(1, ceili(_cooldown)))
+		_notify("Air sumur kembali tenang. Kamu sudah merasa segar (%d dtk)." % maxi(1, ceili(_cooldown)))
 		return &"cooldown"
 	_apply_cooldown_state(18.0)
 	if _uses_persistent_cooldown():
@@ -244,13 +312,18 @@ func _do_well(gs: GameStateStore) -> StringName:
 	_play_sfx(&"heal")
 	_spawn_burst(Color(0.42, 0.84, 1.0, 0.92), 10)
 	_spawn_popup("+18 HP · +10 MP", Color(0.48, 0.92, 1.0))
-	_notify("Menimba air sumur yang sejuk! Tenaga & mana pulih.")
+	_notify(compose_village_prop_message(
+		"Air sumur yang dingin membasuh debu perjalanan. Tenaga dan mana kembali pulih.",
+		env_kind,
+		prop_id,
+		gs
+	))
 	return &"well_refreshed"
 
 
 func _do_fountain(gs: GameStateStore) -> StringName:
 	if _cooldown > 0.0:
-		_notify("Riak air mancur berkilau lembut tertimpa cahaya (%d dtk)." % maxi(1, ceili(_cooldown)))
+		_notify("Riak air mancur berkilau tenang di bawah cahaya (%d dtk)." % maxi(1, ceili(_cooldown)))
 		return &"cooldown"
 	_apply_cooldown_state(20.0)
 	if _uses_persistent_cooldown():
@@ -273,18 +346,18 @@ func _do_fountain(gs: GameStateStore) -> StringName:
 	_play_sfx(&"heal")
 	_spawn_burst(Color(0.65, 0.94, 1.0, 0.95), 12)
 	if spent_coin:
-		var pop: String = ("Harapan terkabul! +%d EXP" % bonus_exp) if bonus_exp > 0 else "+12 HP · +8 MP"
+		var pop: String = ("Harapan Terucap! +%d EXP" % bonus_exp) if bonus_exp > 0 else "+12 HP · +8 MP"
 		_spawn_popup(pop, Color(1.0, 0.92, 0.48))
-		_notify("Melempar 1 koin ke air mancur... riak air berkilau menenangkan hati.")
+		_notify("Sekeping koin tenggelam pelan di dasar air mancur. Riak beningnya menenangkan hati.")
 		return &"fountain_wish"
 	_spawn_popup("+12 HP · +8 MP", Color(0.55, 0.90, 1.0))
-	_notify("Membasuh wajah di air mancur yang sejuk.")
+	_notify("Membasuh wajah dengan air mancur yang sejuk membuat langkah terasa lebih ringan.")
 	return &"fountain_splash"
 
 
 func _do_herb(gs: GameStateStore) -> StringName:
 	if _cooldown > 0.0:
-		_notify("Tunas herbal sedang tumbuh kembali (%d dtk). Kunjungi lagi sebentar lagi!" % maxi(1, ceili(_cooldown)))
+		_notify("Tunas herbal masih pulih dan belum cukup rimbun dipetik (%d dtk)." % maxi(1, ceili(_cooldown)))
 		return &"cooldown"
 	_apply_cooldown_state(45.0)
 	if _uses_persistent_cooldown():
@@ -297,7 +370,7 @@ func _do_herb(gs: GameStateStore) -> StringName:
 	_spawn_burst(Color(0.45, 0.88, 0.42, 0.95), 10)
 	var iname: String = ItemDatabase.display_name(item_id)
 	_spawn_popup("+1 %s" % iname, Color(0.64, 0.96, 0.56))
-	_notify("Memetik tanaman segar! Mendapat +1 %s." % iname)
+	_notify("Memetik daun segar dari rumpun herbal dengan hati-hati. Mendapat +1 %s." % iname)
 	return &"herb_picked"
 
 
@@ -313,9 +386,19 @@ func _do_lantern(gs: GameStateStore) -> StringName:
 		gs.grant_rewards(5, 0)
 		var total_l: int = gs.record_env_action("env_lanterns_tended", 1)
 		_spawn_popup("Lentera Terang! +5 EXP", Color(1.0, 0.88, 0.42))
-		_notify("Sumbu lentera dirapikan hingga menyala hangat! (%d lentera dirawat)" % total_l)
+		_notify(compose_village_prop_message(
+			"Sumbu dan kaca lentera dirapikan hingga pendar hangatnya kembali stabil (%d lentera dirawat)." % total_l,
+			env_kind,
+			prop_id,
+			gs
+		))
 		return &"lantern_tended"
-	_notify("Api lentera ini sudah menyala hangat dan stabil.")
+	_notify(compose_village_prop_message(
+		"Lentera ini sudah menyala tenang, menjaga jalan tetap terang menjelang senja.",
+		env_kind,
+		prop_id,
+		gs
+	))
 	return &"lantern_already"
 
 
@@ -337,7 +420,7 @@ func _do_training_dummy(gs: GameStateStore) -> StringName:
 	else:
 		_spawn_popup("Tepat Sasaran!", Color(1.0, 0.92, 0.68))
 	if hits == 3:
-		_notify("Gerakanmu makin tajam! (3 latihan sasaran tercapai)")
+		_notify("Kuda-kuda dan ayunanmu terasa makin mantap! (3 latihan sasaran tercapai)")
 	return &"dummy_struck"
 
 
@@ -347,7 +430,7 @@ func _do_forge(gs: GameStateStore) -> StringName:
 		EventsBus.ref.player_stats_changed.emit()
 	_play_sfx(&"hit")
 	_spawn_burst(Color(1.0, 0.62, 0.22, 0.95), 12)
-	_spawn_popup("Tungku Tempa!", Color(1.0, 0.74, 0.34))
+	_spawn_popup("Tungku Tempa", Color(1.0, 0.74, 0.34))
 	if EventsBus.ref != null:
 		EventsBus.ref.forge_craft_requested.emit()
 	return &"forge_opened"
@@ -355,7 +438,7 @@ func _do_forge(gs: GameStateStore) -> StringName:
 
 func _do_wood_chop(gs: GameStateStore) -> StringName:
 	if _cooldown > 0.0:
-		_notify("Tumpukan kayu sudah tertata rapi untuk sementara ini (%d dtk)." % maxi(1, ceili(_cooldown)))
+		_notify("Tumpukan kayu bakar sudah tertata rapi untuk sementara ini (%d dtk)." % maxi(1, ceili(_cooldown)))
 		return &"cooldown"
 	_apply_cooldown_state(30.0)
 	if _uses_persistent_cooldown():
@@ -366,7 +449,7 @@ func _do_wood_chop(gs: GameStateStore) -> StringName:
 	gs.grant_rewards(4, 3)
 	gs.record_env_action("env_wood_chopped", 1)
 	_spawn_popup("+3 G · +4 EXP", Color(1.0, 0.88, 0.36))
-	_notify("Membelah kayu bakar dengan rapi! Warga memberi upah +3 Emas.")
+	_notify("Kayu bakar terbelah rapi di samping tunggul. Warga menyelipkan upah +3 Emas.")
 	return &"wood_chopped"
 
 
@@ -383,7 +466,7 @@ func _do_inspect(gs: GameStateStore) -> StringName:
 		_play_sfx(&"ui_click")
 	var msg: String = inspect_text if not inspect_text.is_empty() else title_text
 	if not msg.is_empty():
-		_notify(msg)
+		_notify(compose_village_prop_message(msg, env_kind, prop_id, gs))
 	return &"inspected_new" if first_time else &"inspected"
 
 
@@ -399,21 +482,21 @@ func _do_clue(gs: GameStateStore) -> StringName:
 			reward_exp = 10
 			lines = PackedStringArray([
 				"Patok kayu baru ini ditancapkan memotong sisi timur ladang gandum keluarga Pak Joko.",
-				"Di sisi batangnya tertempel cap lilin merah bertuliskan: 'Kredit Lahan — Perwakilan Serikat Dagang Simpang Rantau'.",
-				"Sebaiknya kau tanyakan langsung kepada Darma di sebelah timur patok ini.",
+				"Di sisi batangnya tertempel cap lilin merah bertuliskan: 'Kredit Lahan - Perwakilan Serikat Dagang Simpang Rantau'.",
+				"Sebaiknya kamu tanyakan langsung kepada Darma di sebelah timur patok ini.",
 			])
 		"road_supply_cart":
 			flag_to_set = &"supply_road_recovered"
 			reward_exp = 10
 			lines = PackedStringArray([
-				"Di samping roda gerobak yang tergelincir tersimpan beberapa karung gandum berlabel 'Desa Kincir -> Dapur Umum Kota Bawah'.",
-				"Isinya masih utuh dan kering! Kau mengemasi bungkusan pasokan itu untuk segera diantarkan kepada Guru Lestari di Kota Bawah.",
+				"Di samping roda gerobak yang tergelincir tersimpan beberapa karung gandum berlabel 'Padang Angin -> Dapur Umum Kota Bawah'.",
+				"Isinya masih utuh dan kering. Kamu mengemasi bungkusan pasokan itu untuk segera diantarkan kepada Guru Lestari di Kota Bawah.",
 			])
 		"river_clarity_spot":
 			if not bool(gs.flags.get("boss_witch", false)):
 				lines = PackedStringArray([
-					"Air Sungai Senja di tepian ini masih tampak keruh kecokelatan dan berbau getah pekat yang terbawa dari arah Rawa Senja.",
-					"Tak ada ikan yang tampak mendekati dermaga—sumber racun sihir Morgath di Rawa Senja harus disingkirkan lebih dulu.",
+					"Air Sungai Senja di tepian ini masih tampak keruh kecokelatan dan berbau getah pekat yang terbawa arus dari Rawa Senja.",
+					"Tak ada ikan yang mendekati tepian; sumber racun sihir Morgath di Rawa Senja harus disingkirkan lebih dulu.",
 				])
 				_emit_clue_dialogue(&"clue_river_murky", speaker, lines)
 				_play_sfx(&"ui_click")
@@ -421,39 +504,39 @@ func _do_clue(gs: GameStateStore) -> StringName:
 			flag_to_set = &"river_water_checked"
 			reward_exp = 15
 			lines = PackedStringArray([
-				"Riak Sungai Senja kembali berkilau jernih hingga bebatuan dasarnya terlihat jelas!",
-				"Sekawanan ikan kecil berenang lincah menyusuri arus ke arah hilir. Kabar baik ini harus segera disampaikan kepada Pak Teguh.",
+				"Riak Sungai Senja kembali jernih hingga bebatuan di dasarnya tampak jelas.",
+				"Kawanan ikan kecil berenang lincah menyusuri arus ke hilir. Kabar baik ini layak segera disampaikan kepada Pak Teguh.",
 			])
 		"kpasar_smuggle_crate":
 			flag_to_set = &"clue_smuggle_crate"
 			reward_exp = 15
 			lines = PackedStringArray([
-				"Peti kayu berat ini disegel ganda tanpa stempel bea cukai Dewan Kota. Dari sela papannya menempel debu biru pucat khas serpihan kristal Lumina!",
+				"Peti kayu berat ini disegel ganda tanpa stempel bea cukai Dewan Kota. Dari sela papannya menempel debu biru pucat khas serpihan kristal Lumina.",
 				"Di balik papan terselip faktur pengiriman setengah robek: 'Tambang Lembah Besi -> Gudang Serikat Simpang Rantau -> Kapal Teluk Karang'.",
-				"Konfirmasikan daftar karavan ini kepada Kapten Bratasena di Gerbang Kota dan laporkan ke Petugas Dewan di Balai Dewan!",
+				"Konfirmasikan daftar angkutan ini kepada Kapten Bratasena di Gerbang Kota dan laporkan temuannya ke Balai Dewan.",
 			])
 		"council_ledger":
 			flag_to_set = &"council_ledger_read"
 			reward_exp = 10
 			if bool(gs.flags.get("clue_smuggle_dewan", false)):
 				lines = PackedStringArray([
-					"Buku Arsip Pajak Balai Dewan kini memuat stempel merah 'MANDAT PENYELIDIKAN RESMI — JALUR TIMUR'.",
+					"Buku Arsip Pajak Balai Dewan kini memuat stempel merah: 'MANDAT PENYELIDIKAN RESMI - JALUR TIMUR'.",
 					"Catatan terakhir menyebut: 'Pengiriman bijih dari Lembah Besi melalui Simpang Rantau wajib diperiksa penuh atas dugaan penyelundupan serpihan kristal.'",
 				])
 			else:
 				lines = PackedStringArray([
-					"Buku Arsip Pajak Balai Dewan mencatat iuran dagang dari lima distrik Kota Lumina dan karavan luar.",
-					"Pada tiga lembar terakhir terdapat catatan pinggir bertinta merah: 'Selisih berat muatan karavan Serikat Dagang Simpang Rantau belum terjelaskan.'",
+					"Buku Arsip Pajak Balai Dewan mencatat iuran dagang lima distrik Kota Lumina, tagihan kas Istana, serta daftar kafilah luar.",
+					"Pada tiga lembar terakhir terdapat catatan pinggir bertinta merah: 'Selisih berat muatan kafilah Serikat Dagang Simpang Rantau belum terjelaskan.'",
 				])
 		"garrison_tactics":
 			flag_to_set = &"garrison_map_read"
 			reward_exp = 10
-			var s_forest: String = "AMAN" if bool(gs.flags.get("boss_slaver_captain", false)) else "WASPADA (Pemburu Budak)"
+			var s_forest: String = "AMAN" if bool(gs.flags.get("boss_slaver_captain", false)) else "WASPADA (Bandit Penjarah)"
 			var s_cave: String = "AMAN" if bool(gs.flags.get("boss_golemk", false)) else "WASPADA (Golem Purba)"
 			var s_swamp: String = "AMAN" if bool(gs.flags.get("boss_witch", false)) else "BAHAYA (Morgath)"
 			var s_snow: String = "TENANG" if bool(gs.flags.get("boss_kryos", false)) else "BADAI (Naga Es Kryos)"
 			lines = PackedStringArray([
-				"Peta Patroli Garnisun Gerbang Seribu Lentera — Laporan Keamanan Benua:",
+				"Peta Patroli Garnisun Gerbang Seribu Lentera - Laporan Keamanan Benua:",
 				"• Hutan Dalam: %s · Gua Batu: %s" % [s_forest, s_cave],
 				"• Rawa Senja: %s · Puncak Beku: %s" % [s_swamp, s_snow],
 			])
@@ -462,7 +545,7 @@ func _do_clue(gs: GameStateStore) -> StringName:
 			reward_exp = 12
 			lines = PackedStringArray([
 				"Kereta luncur kayu cemara milik kafilah Tapal Salju ini ditinggalkan sementara saat badai puncak mendadak turun.",
-				"Di dalam peti terikat gulungan wol kambing salju dan surat jalan bertuliskan: 'Tapal Salju -> Pos Tukar Lembah Besi — tertahan selama celah utara masih diamuk badai es.'",
+				"Di dalam peti terikat gulungan wol kambing salju dan surat jalan: 'Tapal Salju -> Pos Tukar Lembah Besi - tertahan selama celah utara masih diamuk badai es.'",
 			])
 		"cave_iron_valley_gate":
 			flag_to_set = &"clue_iron_valley_gate"
@@ -504,10 +587,13 @@ func _do_clue(gs: GameStateStore) -> StringName:
 func _emit_clue_dialogue(dlg_id: StringName, speaker: String, lines: PackedStringArray) -> void:
 	if EventsBus.ref == null or lines.is_empty():
 		return
+	var clean_lines: PackedStringArray = PackedStringArray()
+	for ln: String in lines:
+		clean_lines.append(ln.replace("\u2013", "-"))
 	var dlg: DialogueData = DialogueData.new()
 	dlg.id = dlg_id
-	dlg.speaker_key = speaker
-	dlg.line_keys = lines
+	dlg.speaker_key = speaker.replace("\u2013", "-")
+	dlg.line_keys = clean_lines
 	DialogueBox.pending_sheet = null
 	DialogueBox.pending_portrait_rect = Rect2()
 	DialogueBox.pending_activity = ""
@@ -705,12 +791,35 @@ func _do_swamp_ward(gs: GameStateStore) -> StringName:
 
 
 func _do_caravan(gs: GameStateStore) -> StringName:
-	var origin: StringName = WorldLayout.id_from_path(gs.current_map)
+	var origin: StringName = &""
+	if prop_id.begins_with("caravan_"):
+		var trimmed: String = prop_id.trim_prefix("caravan_")
+		var trimmed_id: StringName = StringName(trimmed)
+		if not CaravanDatabase.get_stop(trimmed_id).is_empty():
+			origin = trimmed_id
+	if origin == &"":
+		origin = WorldLayout.id_from_path(gs.current_map)
+	if origin == &"" and is_inside_tree():
+		origin = WorldLayout.region_at(global_position)
 	if origin == &"" and prop_id.begins_with("caravan_"):
 		origin = StringName(prop_id.trim_prefix("caravan_"))
 	if EventsBus.ref != null:
 		EventsBus.ref.caravan_requested.emit(origin, title_text if not title_text.is_empty() else tr("npc_kafilah_name"))
 	return &"caravan_opened"
+
+
+func _do_shop() -> StringName:
+	if shop_id == &"":
+		return &"none"
+	_play_sfx(&"ui_open")
+	var tkey: String = shop_title_key.strip_edges()
+	if tkey.is_empty():
+		tkey = title_text.strip_edges()
+	elif tr(tkey) == tkey and tkey.contains("_"):
+		tkey = ShopMenu.resolve_shop_title(shop_id, tkey, title_text)
+	if EventsBus.ref != null:
+		EventsBus.ref.shop_requested.emit(shop_id, tkey, [] as Array[StringName])
+	return &"shop_opened"
 
 
 func _do_arena_board() -> StringName:
@@ -748,9 +857,32 @@ func _play_sfx(sfx_id: StringName) -> void:
 		AudioService.ref.play_sfx_id(sfx_id, &"SFX", -4.0)
 
 
+static func _is_village_prop(prop_uid: String, gs: GameStateStore) -> bool:
+	if prop_uid.to_lower().begins_with("village"):
+		return true
+	if gs != null and WorldLayout.id_from_path(gs.current_map) == &"village":
+		return true
+	return false
+
+
+## Menggabungkan kabar mingguan Desa Lumina (14 flag Hexa-Quest) pada prop alun-alun desa.
+## Mengembalikan base_msg 100% utuh bila bukan di Desa Lumina, gs == null, atau 0 flag aktif.
+static func compose_village_prop_message(base_msg: String, env_k: String, prop_uid: String, gs: GameStateStore) -> String:
+	if base_msg.is_empty() or gs == null:
+		return base_msg
+	if not (env_k in ["well", "lantern", "inspect"]):
+		return base_msg
+	if not _is_village_prop(prop_uid, gs):
+		return base_msg
+	var wk_note: String = VillageWeekDatabase.branch_week_note(gs)
+	if wk_note.is_empty():
+		return base_msg
+	return "%s %s" % [base_msg, wk_note]
+
+
 func _notify(msg: String) -> void:
 	if EventsBus.ref != null and not msg.is_empty():
-		EventsBus.ref.notification_requested.emit(msg)
+		EventsBus.ref.notification_requested.emit(msg.replace("\u2013", "-").replace("\u2014", "-"))
 
 
 func _spawn_popup(txt: String, col: Color) -> void:
@@ -780,15 +912,24 @@ func _find_parent_sprite() -> Sprite2D:
 
 
 func _wobble_parent() -> void:
-	if DisplayServer.get_name() == "headless":
-		return
 	var spr: Sprite2D = _find_parent_sprite()
 	if spr == null:
 		return
-	var tw: Tween = create_tween()
-	tw.tween_property(spr, "scale", Vector2(1.12, 0.90), 0.06)
-	tw.tween_property(spr, "scale", Vector2(0.94, 1.06), 0.06)
-	tw.tween_property(spr, "scale", Vector2.ONE, 0.08)
+	var base_scale: Vector2 = spr.scale
+	if spr.has_meta("_base_wobble_scale"):
+		base_scale = spr.get_meta("_base_wobble_scale") as Vector2
+	else:
+		spr.set_meta("_base_wobble_scale", base_scale)
+	if _wobble_tween != null and _wobble_tween.is_valid():
+		_wobble_tween.kill()
+	_wobble_tween = null
+	spr.scale = base_scale
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return
+	_wobble_tween = create_tween()
+	_wobble_tween.tween_property(spr, "scale", Vector2(base_scale.x * 1.12, base_scale.y * 0.90), 0.06)
+	_wobble_tween.tween_property(spr, "scale", Vector2(base_scale.x * 0.94, base_scale.y * 1.06), 0.06)
+	_wobble_tween.tween_property(spr, "scale", base_scale, 0.08)
 
 
 func _dim_parent_tint(col: Color) -> void:
@@ -803,10 +944,25 @@ func _restore_parent_tint() -> void:
 		spr.modulate = Color.WHITE
 
 
-func _spawn_burst(col: Color, amount: int) -> void:
-	if DisplayServer.get_name() == "headless" or not is_inside_tree():
-		return
+func _is_unshaded_burst_kind() -> bool:
+	return env_kind in [
+		"lantern",
+		"mirror_lantern",
+		"ancient_brazier",
+		"camp_rest",
+		"forge",
+		"wind_shrine_chime",
+		"swamp_ward",
+		"clue",
+	]
+
+
+func _spawn_burst(col: Color, amount: int, force_in_headless: bool = false) -> CPUParticles2D:
+	if (not force_in_headless and DisplayServer.get_name() == "headless") or not is_inside_tree():
+		return null
 	var p: CPUParticles2D = CPUParticles2D.new()
+	if _is_unshaded_burst_kind():
+		p.material = NightLightFx.unshaded_material()
 	p.position = Vector2(0.0, -14.0)
 	p.z_index = 6
 	p.one_shot = true
@@ -826,3 +982,4 @@ func _spawn_burst(col: Color, amount: int) -> void:
 	var tw: Tween = create_tween()
 	tw.tween_interval(0.55)
 	tw.tween_callback(p.queue_free)
+	return p

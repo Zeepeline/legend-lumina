@@ -1,23 +1,57 @@
 ~ start
-Kusir Kafilah: Hoo, tenang, kuda... Maaf, dia gampang kaget sama orang asing.
-- Jalan ini ke mana?
-	Kusir Kafilah: Jalan Raya Lama ini menghubungkan Danau Cermin dengan gerbang selatan Kota Lumina.
+if GameState.story_stage >= 17
+	Kusir Kafilah: Hoo, tenang, kuda... Maaf, akhir-akhir ini dia makin gampang kaget tiap melihat lentera gerbang meredup atau mencium angin kabut dari timur. Kamu juga sedang menuju Kota Lumina?
+else
+	Kusir Kafilah: Hoo, tenang, kuda... Maaf, dia gampang kaget sama orang asing, apalagi sejak jalur selatan makin sering diganggu bandit dan serigala liar.
+- Jalan Raya Lama ini menghubungkan ke mana saja?
+	Kusir Kafilah: Dari tepi Danau Cermin di selatan lurus ke utara menembus Gerbang Kota Lumina, bahkan tersambung ke jaringan Pos Kereta Kafilah hingga Ibu Kota. Kalau berbelok ke timur lewat Padang Angin dan Desa Ternak, armada gerobak darat kami bertaut dengan tongkang sungai serta perahu layar pesisir lintas benua sampai ke dermaga Desa Pesisir.
+	Kusir Kafilah: Kalau kakimu pegal, menumpang saja di pos kereta terdekat, apalagi setiap Hari Pasar pekanan ongkos kereta dipangkas separuh harga. Cuma lewat sore hari, tanpa pengawal Balai Pemburu Tapak Senja banyak kusir tetap mikir dua kali buat berangkat.
 	=> more
-- Sering lewat sini?
-	Kusir Kafilah: Aku sudah bolak-balik ratusan kali. Tiap lubangnya aku hafal, sampai bisa kuberi nama.
+- Bagaimana keadaan jalan, cuaca, dan bahaya rimba belakangan ini?
+	Kusir Kafilah: Lubang jalannya sih sudah kuhafal ratusan kali sampai kuberi nama. Yang bikin merinding itu kabut tipis yang mendadak turun meski langit cerah, plus monster rimba yang makin berani mendekat ke pinggir jalan raya.
+	Kusir Kafilah: Semalam aku berpapasan dengan gerobak tanpa bendera yang memotong dari jalan tikus timur; kudanya gelisah sekali, mendengus terus seolah menarik peti yang hawanya dingin.
 	=> more
-- Selamat jalan.
-	Kusir Kafilah: Kamu juga. Awas lubang si Gendut di tikungan depan.
+- Kudengar pemeriksaan di Gerbang Kota Lumina makin ketat?
+	Kusir Kafilah: Betul sekali. Prajurit Kapten Bratasena sekarang mengecek karung gandum dari Desa Pertanian dan karung rempah satu per satu, sementara sebagian peti bertanda cap khusus Serikat Dagang malah bisa lewat jalur cepat tanpa dibongkar. Kami kusir kecil cuma bisa mengelus dada sambil berharap roda gerobak tidak patah.
+	=> more
+- Bagaimana keadaan jalur dan gerbang setelah keputusan terakhir? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Selamat jalan, Pak Kusir.
+	Kusir Kafilah: Kamu juga. Awas lubang si Gendut di tikungan depan, dan jangan jalan sendirian di jalur ini kalau matahari sudah tenggelam.
 	=> END
 
 ~ more
-Kusir Kafilah: Ada lagi? Kudaku mulai gelisah.
-- Jalan ini ke mana?
-	Kusir Kafilah: Jalan Raya Lama ini menghubungkan Danau Cermin dengan gerbang selatan Kota Lumina.
+Kusir Kafilah: Ada lagi? Kudaku mulai gelisah mencium angin dari arah semak.
+- Jalan Raya Lama ini menghubungkan ke mana saja?
+	Kusir Kafilah: Dari tepi Danau Cermin di selatan lurus ke utara menembus Gerbang Kota Lumina, bahkan tersambung ke jaringan Pos Kereta Kafilah hingga Ibu Kota. Kalau berbelok ke timur lewat Padang Angin dan Desa Ternak, armada gerobak darat kami bertaut dengan tongkang sungai serta perahu layar pesisir lintas benua sampai ke dermaga Desa Pesisir.
+	Kusir Kafilah: Kalau kakimu pegal, menumpang saja di pos kereta terdekat, apalagi setiap Hari Pasar pekanan ongkos kereta dipangkas separuh harga. Cuma lewat sore hari, tanpa pengawal Balai Pemburu Tapak Senja banyak kusir tetap mikir dua kali buat berangkat.
 	=> more
-- Sering lewat sini?
-	Kusir Kafilah: Aku sudah bolak-balik ratusan kali. Tiap lubangnya aku hafal, sampai bisa kuberi nama.
+- Bagaimana keadaan jalan, cuaca, dan bahaya rimba belakangan ini?
+	Kusir Kafilah: Lubang jalannya sih sudah kuhafal ratusan kali sampai kuberi nama. Yang bikin merinding itu kabut tipis yang mendadak turun meski langit cerah, plus monster rimba yang makin berani mendekat ke pinggir jalan raya.
+	Kusir Kafilah: Semalam aku berpapasan dengan gerobak tanpa bendera yang memotong dari jalan tikus timur; kudanya gelisah sekali, mendengus terus seolah menarik peti yang hawanya dingin.
 	=> more
-- Selamat jalan.
-	Kusir Kafilah: Kamu juga. Awas lubang si Gendut di tikungan depan.
+- Kudengar pemeriksaan di Gerbang Kota Lumina makin ketat?
+	Kusir Kafilah: Betul sekali. Prajurit Kapten Bratasena sekarang mengecek karung gandum dari Desa Pertanian dan karung rempah satu per satu, sementara sebagian peti bertanda cap khusus Serikat Dagang malah bisa lewat jalur cepat tanpa dibongkar. Kami kusir kecil cuma bisa mengelus dada sambil berharap roda gerobak tidak patah.
+	=> more
+- Bagaimana keadaan jalur dan gerbang setelah keputusan terakhir? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Selamat jalan, Pak Kusir.
+	Kusir Kafilah: Kamu juga. Awas lubang si Gendut di tikungan depan, dan jangan jalan sendirian di jalur ini kalau matahari sudah tenggelam.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Kusir Kafilah: Gerobak garam dan perkakas kembali lancar karena kontrak terbatas Galih. Tapi jangan menepi sembarangan di pinggir rimba, pengumpul luar sedang berkeliaran.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Kusir Kafilah: Jalan tikus timur sudah disegel, jadi jalur resmi jauh lebih aman dari gerobak malam. Antrean periksa surat jalan di gerbang saja yang makin panjang.
+elif GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Kusir Kafilah: Sejak peti bertanda terlacak, petugas gerbang mencatat nomor setiap peti. Kami kusir ikut repot, tapi setidaknya tidak ada lagi yang menyelundupkan peti di bawah karungku.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Kusir Kafilah: Subsidi tepung dan gaji gerbang cair, lalu lintas lancar. Walau kami dengar satu peti bercap kuningan lolos, tidak ada yang berani bertanya keras-keras.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Kusir Kafilah: Kapten Bratasena memeriksa semua gerobak sama rata sekarang, tanpa jalur istimewa. Antre lebih lama, tapi rasanya adil.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Kusir Kafilah: Kusir muda tidak lagi takut surat tarik paksa, jadi rombongan kami penuh tenaga baru. Jalur ke perbatasan tenggara memang butuh kawalan ekstra karena barak sedang menipis.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Kusir Kafilah: Iring-iringan ransum menuju Benteng Sendaru di tenggara memenuhi jalan raya, dan kawalan prajurit membuat jalur aman dari bandit. Tarif dan antrean ikut naik.
+=> more

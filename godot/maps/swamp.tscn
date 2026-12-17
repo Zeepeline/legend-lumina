@@ -25,7 +25,7 @@
 [ext_resource type="Script" path="res://systems/world/fishing_spot.gd" id="23_sgw7g"]
 [ext_resource type="PackedScene" path="res://systems/world/portal.tscn" id="24_tttqm"]
 [ext_resource type="Script" path="res://systems/world/portal.gd" id="25_0cb8c"]
-[ext_resource type="Texture2D" path="res://assets/art/bridges/river_2.png" id="26_sdwqs"]
+[ext_resource type="Texture2D" path="res://assets/art/bridges/swamp_0.png" id="26_sdwqs"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1fg2r"]
 size = Vector2(1280, 12)
@@ -35,6 +35,9 @@ size = Vector2(1280, 12)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_xfyr3"]
 size = Vector2(12, 960)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_swampfish"]
+radius = 40.0
 
 [node name="Swamp" type="Node2D"]
 y_sort_enabled = true
@@ -392,7 +395,7 @@ variant = "swamp"
 position = Vector2(1079.2717, 216.116)
 collision_mask = 0
 script = ExtResource("18_eyxu0")
-variant = "swamp"
+variant = "willow"
 
 [node name="NatTree_8" type="StaticBody2D" parent="YSorted" instance=ExtResource("17_0gfso")]
 position = Vector2(325.9809, 334.24002)
@@ -471,19 +474,19 @@ variant = "swamp"
 position = Vector2(94.98041, 698.4029)
 collision_mask = 0
 script = ExtResource("18_eyxu0")
-variant = "swamp"
+variant = "willow"
 
 [node name="NatTree_21" type="StaticBody2D" parent="YSorted" instance=ExtResource("17_0gfso")]
 position = Vector2(126.70528, 728.4407)
 collision_mask = 0
 script = ExtResource("18_eyxu0")
-variant = "swamp"
+variant = "willow"
 
 [node name="NatTree_23" type="StaticBody2D" parent="YSorted" instance=ExtResource("17_0gfso")]
 position = Vector2(91.66357, 743.23553)
 collision_mask = 0
 script = ExtResource("18_eyxu0")
-variant = "swamp"
+variant = "willow"
 
 [node name="NatTree_24" type="StaticBody2D" parent="YSorted" instance=ExtResource("17_0gfso")]
 position = Vector2(574.10425, 715.92676)
@@ -534,25 +537,25 @@ young = true
 position = Vector2(956.04865, 834.7191)
 collision_mask = 0
 script = ExtResource("18_eyxu0")
-variant = "swamp"
+variant = "willow"
 
 [node name="NatTree_32" type="StaticBody2D" parent="YSorted" instance=ExtResource("17_0gfso")]
 position = Vector2(994.52606, 807.45056)
 collision_mask = 0
 script = ExtResource("18_eyxu0")
-variant = "swamp"
+variant = "willow"
 
 [node name="NatTree_33" type="StaticBody2D" parent="YSorted" instance=ExtResource("17_0gfso")]
 position = Vector2(1107.0155, 823.5125)
 collision_mask = 0
 script = ExtResource("18_eyxu0")
-variant = "swamp"
+variant = "willow"
 
 [node name="NatTree_34" type="StaticBody2D" parent="YSorted" instance=ExtResource("17_0gfso")]
 position = Vector2(1066.5294, 859.2005)
 collision_mask = 0
 script = ExtResource("18_eyxu0")
-variant = "swamp"
+variant = "willow"
 
 [node name="NatDeco_0" type="Sprite2D" parent="YSorted"]
 z_index = -5
@@ -1051,6 +1054,9 @@ position = Vector2(560, 445)
 collision_layer = 64
 collision_mask = 0
 script = ExtResource("23_sgw7g")
+
+[node name="CollisionShape2D" parent="SwampFish" index="2"]
+shape = SubResource("CircleShape2D_swampfish")
 
 [node name="ToMeadow" type="Area2D" parent="." instance=ExtResource("24_tttqm")]
 position = Vector2(640, 14)

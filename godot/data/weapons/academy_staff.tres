@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/weapon_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"academy_staff"
+name_key = "wpn_academy_staff_name"
+description_key = "wpn_academy_staff_desc"
+weapon_type = "staff"
+damage_bonus = 14
+magic_bonus = 10
+damage_mult = 1.12
+crit_chance = 0.18
+stamina_cost = 7.0
+knockback = 135.0
+cooldown = 0.35
+hitbox_radius = 18.0
+hitbox_reach = 20.0
+price = 270
+sell_price = 135

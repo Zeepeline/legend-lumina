@@ -29,19 +29,21 @@ func _init(rng: RandomNumberGenerator = null) -> void:
 
 
 func rise(hours: float) -> void:
-	if hours <= 0.0:
+	if not is_finite(hours) or hours <= 0.0:
 		return
 	for n: String in NEEDS:
 		needs[n] = clampf(float(needs[n]) + float(RISE_PER_HOUR[n]) * hours, 0.0, 1.0)
 
 
 func satisfy(spot_needs: Dictionary, hours: float, has_company: bool) -> void:
-	if hours <= 0.0:
+	if not is_finite(hours) or hours <= 0.0:
 		return
 	for n: String in spot_needs:
 		if not needs.has(n):
 			continue
 		var gain: float = float(spot_needs[n])
+		if not is_finite(gain):
+			continue
 		if n == "social" and not has_company:
 			gain *= SOCIAL_ALONE_FACTOR
 		needs[n] = clampf(float(needs[n]) - gain * hours, 0.0, 1.0)
@@ -137,7 +139,7 @@ static func release_all_for_npc(npc_id: int) -> int:
 	if npc_id == 0:
 		return 0
 	var released: int = 0
-	for k: Variant in _reservations.keys():
+	for k: Variant in _reservations:
 		var arr: PackedInt64Array = _reservations[k] as PackedInt64Array
 		var changed: bool = false
 		for i: int in arr.size():
@@ -201,9 +203,10 @@ func choose(map_key: String, spots: Array, from_local: Vector2, hour: float, hom
 
 ## Tempat berteduh terdekat yang masih muat (hujan): rumah sendiri bila dekat, lalu benda "shelter".
 static func choose_shelter(map_key: String, spots: Array, from_local: Vector2, home: Dictionary, home_near: float, hour: float = -1.0) -> Dictionary:
-	if not home.is_empty() and free_slot(map_key, home) >= 0:
+	var home_slot: int = free_slot(map_key, home) if not home.is_empty() else -1
+	if home_slot >= 0:
 		if from_local.distance_to(NpcLifeSpotDatabase.stand_point(home, 0)) <= home_near:
-			return {"spot": home, "slot": free_slot(map_key, home)}
+			return {"spot": home, "slot": home_slot}
 	var best: Dictionary = {}
 	var best_d: float = INF
 	for sv: Variant in spots:
@@ -219,8 +222,8 @@ static func choose_shelter(map_key: String, spots: Array, from_local: Vector2, h
 		if d < best_d:
 			best_d = d
 			best = {"spot": spot, "slot": slot}
-	if best.is_empty() and not home.is_empty() and free_slot(map_key, home) >= 0:
-		return {"spot": home, "slot": free_slot(map_key, home)}
+	if best.is_empty() and home_slot >= 0:
+		return {"spot": home, "slot": home_slot}
 	return best
 
 

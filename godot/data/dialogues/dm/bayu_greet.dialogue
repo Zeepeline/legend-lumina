@@ -1,23 +1,87 @@
 ~ start
-Pedagang Bayu: Fuh, kakiku pegal. Kafilahku baru saja tiba!
-- Bawa barang apa?
-	Pedagang Bayu: Mau ke Gua Batu atau mendaki Puncak Beku? Jangan berangkat tanpa ramuan, sungguh.
+if GameState.story_stage >= 18
+	Pedagang Bayu: Wah, kamu sudah pulang dari Kota Lumina, {{GameState.player_name}}! Kudengar catatan Arsip Akademi bikin para makelar Serikat di pasar gelisah, sampai-sampai gerobak gelap yang biasa lewat jalur timur mendadak senyap dua malam ini.
+elif GameState.story_stage >= 17
+	Pedagang Bayu: Kamu hendak naik ke Jalan Raya Lama menuju Kota Lumina? Siapkan bekal dulu di tendaku ini, pos pemeriksaan di Gerbang Kota belakangan makin ketat dan harga makanan di dalam kota lagi melambung.
+elif GameState.story_stage >= 14
+	Pedagang Bayu: Akhirnya angin dari arah rawa tidak lagi membawa bau busuk! Kafilahku di Padang Angin ini akhirnya bisa membuka tenda barang tanpa bikin kuda batuk-batuk.
+elif GameState.story_stage >= 12
+	Pedagang Bayu: Huh, kakiku pegal sekali menahan roda gerobak di tanah berbatu tadi. Jalur menuju Gua Batu belakangan terasa bergetar samar, bikin hewan angkutku susah tenang.
+else
+	Pedagang Bayu: Huh, akhirnya sampai juga di pos Padang Angin! Tenda kafilahku baru saja kubuka, silakan lihat-lihat.
+- Kamu membawa perbekalan apa saja?
+	Pedagang Bayu: Ramuan, salep, dan perbekalan buat yang mau nekat masuk Gua Batu atau mendaki Puncak Beku. Sungguh, jangan berangkat ke sana dengan tas kosong.
+	if GameState.story_stage >= 18
+		Pedagang Bayu: Belakangan stok salep dari Desa Rempah agak dibatasi karena Nimas menjaga kebunnya dari pengumpul liar. Untung pasokan roti kering dari Pak Joko di kincir Padang Angin masih cukup buat para pengelana.
+	elif GameState.story_stage >= 12
+		Pedagang Bayu: Wati saja kemarin habis memborong obat penawar gara-gara nyaris dicaplok bunga pemakan di jalan timur. Aku juga sempat bertemu Galih dari Desa Lumina menanyakan harga pasar kota.
+	else
+		Pedagang Bayu: Wati di dekat rumpun timur sering jadi langganan tetapku. Katanya tanpa salep dariku, dia sudah tumbang sejak pekan lalu.
 	=> more
-- Harganya mahal?
-	Pedagang Bayu: Lihat-lihat saja dulu. Harganya ramah, asal jangan tanya soal unta yang kabur kemarin.
+- Bagaimana kabar jalur dagang dan harganya?
+	if GameState.story_stage >= 18
+		Pedagang Bayu: Sejak kabar soal peti serpihan kristal mencuat dari Kota Lumina, pasukan Kapten Bratasena makin rajin memeriksa surat muatan di jalur utama. Bagus sih buat keamanan, tapi ongkos angkut dan harga gandum ikut tersendat.
+		Pedagang Bayu: Anehnya, gerobak tak berbendera dari arah Desa Ternak langsung menghilang dari jalur malam. Kata Juragan Mahesa, kuda-kudanya sendiri sudah tidak mau disuruh menarik peti dingin lagi.
+	elif GameState.story_stage >= 17
+		Pedagang Bayu: Cukai gerbang Kota Lumina naik lagi bulan ini, sementara makelar Saudagar Prawira menahan banyak karung tepung di gudang pasar. Pedagang kecil macam aku harus putar otak biar warga Padang Angin tetap bisa beli barang.
+		Pedagang Bayu: Kalau kamu melintas ke utara, jangan kaget melihat antrean gerobak di Jalan Raya Lama. Semua terburu-buru mengurus surat jalan sebelum peraturan baru turun dari Balai Dewan.
+	elif GameState.story_stage >= 14
+		Pedagang Bayu: Harganya tetap kuusahakan ramah, biarpun cukai kota dan makelar Serikat Dagang makin ketat mengatur barang lewat jalur timur.
+		Pedagang Bayu: Kadang aku berpapasan dengan gerobak tak berbendera dari arah Desa Ternak tengah malam. Kata Juragan Mahesa, lebih aman pura-pura tidak lihat.
+	else
+		Pedagang Bayu: Lihat-lihat saja dulu. Harganya masih masuk akal, asal jangan menyinggung soal kuda bebanku yang kabur kemarin waktu kaget melihat bayangan di padang.
 	=> more
-- Aku lihat-lihat dulu.
-	Pedagang Bayu: Silakan! Jangan sentuh peti yang bergerak sendiri, itu bukan dagangan.
+- Bagaimana dampaknya buat dagang dan jalur setelah kabar terbaru? [if GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Aku lihat-lihat dulu, Bayu.
+	Pedagang Bayu: Silakan! Satu pesan saja, kalau ada peti di sudut tenda yang bergoyang sendiri, jangan disentuh. Itu bukan barang dagangan.
 	=> END
 
 ~ more
-Pedagang Bayu: Ada lagi yang kamu cari?
-- Bawa barang apa?
-	Pedagang Bayu: Mau ke Gua Batu atau mendaki Puncak Beku? Jangan berangkat tanpa ramuan, sungguh.
+Pedagang Bayu: Ada lagi barang atau kabar jalanan yang kamu cari?
+- Kamu membawa perbekalan apa saja?
+	Pedagang Bayu: Ramuan, salep, dan perbekalan buat yang mau nekat masuk Gua Batu atau mendaki Puncak Beku. Sungguh, jangan berangkat ke sana dengan tas kosong.
+	if GameState.story_stage >= 18
+		Pedagang Bayu: Belakangan stok salep dari Desa Rempah agak dibatasi karena Nimas menjaga kebunnya dari pengumpul liar. Untung pasokan roti kering dari Pak Joko di kincir Padang Angin masih cukup buat para pengelana.
+	elif GameState.story_stage >= 12
+		Pedagang Bayu: Wati saja kemarin habis memborong obat penawar gara-gara nyaris dicaplok bunga pemakan di jalan timur. Aku juga sempat bertemu Galih dari Desa Lumina menanyakan harga pasar kota.
+	else
+		Pedagang Bayu: Wati di dekat rumpun timur sering jadi langganan tetapku. Katanya tanpa salep dariku, dia sudah tumbang sejak pekan lalu.
 	=> more
-- Harganya mahal?
-	Pedagang Bayu: Lihat-lihat saja dulu. Harganya ramah, asal jangan tanya soal unta yang kabur kemarin.
+- Bagaimana kabar jalur dagang dan harganya?
+	if GameState.story_stage >= 18
+		Pedagang Bayu: Sejak kabar soal peti serpihan kristal mencuat dari Kota Lumina, pasukan Kapten Bratasena makin rajin memeriksa surat muatan di jalur utama. Bagus sih buat keamanan, tapi ongkos angkut dan harga gandum ikut tersendat.
+		Pedagang Bayu: Anehnya, gerobak tak berbendera dari arah Desa Ternak langsung menghilang dari jalur malam. Kata Juragan Mahesa, kuda-kudanya sendiri sudah tidak mau disuruh menarik peti dingin lagi.
+	elif GameState.story_stage >= 17
+		Pedagang Bayu: Cukai gerbang Kota Lumina naik lagi bulan ini, sementara makelar Saudagar Prawira menahan banyak karung tepung di gudang pasar. Pedagang kecil macam aku harus putar otak biar warga Padang Angin tetap bisa beli barang.
+		Pedagang Bayu: Kalau kamu melintas ke utara, jangan kaget melihat antrean gerobak di Jalan Raya Lama. Semua terburu-buru mengurus surat jalan sebelum peraturan baru turun dari Balai Dewan.
+	elif GameState.story_stage >= 14
+		Pedagang Bayu: Harganya tetap kuusahakan ramah, biarpun cukai kota dan makelar Serikat Dagang makin ketat mengatur barang lewat jalur timur.
+		Pedagang Bayu: Kadang aku berpapasan dengan gerobak tak berbendera dari arah Desa Ternak tengah malam. Kata Juragan Mahesa, lebih aman pura-pura tidak lihat.
+	else
+		Pedagang Bayu: Lihat-lihat saja dulu. Harganya masih masuk akal, asal jangan menyinggung soal kuda bebanku yang kabur kemarin waktu kaget melihat bayangan di padang.
 	=> more
-- Aku lihat-lihat dulu.
-	Pedagang Bayu: Silakan! Jangan sentuh peti yang bergerak sendiri, itu bukan dagangan.
+- Bagaimana dampaknya buat dagang dan jalur setelah kabar terbaru? [if GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Aku lihat-lihat dulu, Bayu.
+	Pedagang Bayu: Silakan! Satu pesan saja, kalau ada peti di sudut tenda yang bergoyang sendiri, jangan disentuh. Itu bukan barang dagangan.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Pedagang Bayu: Kuota kompromi membuat harga tepung tenang, dan pembeliku tidak lagi saling berebut. Tapi petani pemasok masih mengeluh untung mereka tipis.
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Pedagang Bayu: Kontrak terbatas Galih membuat barang desa masuk teratur lewat loketku. Sayangnya jejak pengumpul luar di tepi hutan bikin kusir sering minta kawalan.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Pedagang Bayu: Sejak jalan tikus timur ditutup, saingan gelap hilang dan jalur resmi ramai. Ongkos sempat naik gara-gara audit surat jalan, tapi aku tidur lebih tenang.
+elif GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Pedagang Bayu: Terbongkarnya peti bertanda membuat makelar besar kelabakan. Kami pedagang kecil sedikit lega karena tidak lagi dipotong sembarangan.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Pedagang Bayu: Subsidi tepung cair dan harga tidak melonjak, jadi daganganku aman. Tinggal desas-desus soal peti kuningan yang lolos, yang bikin kusir bicara pelan.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Pedagang Bayu: Setelah peti gelap dibongkar, beberapa makelar besar menahan kredit. Dagang tunai memang lebih seret, tapi pedagang kecil seperti aku jadi lebih dihargai.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Pedagang Bayu: Herba Nimas dan ikan pesisir mulai ramai lagi di daganganku, tapi botol kaca dan perkakas timur makin mahal. Selalu ada yang untung dan ada yang buntung.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Pedagang Bayu: Pesanan ransum dan logistik menuju Benteng Sendaru di tenggara membuat jalan raya padat. Permintaan garam dan ikan asap naik, tapi cukai pun ikut naik.
+=> more

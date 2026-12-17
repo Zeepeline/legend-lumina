@@ -1,11 +1,11 @@
 class_name ExplorationJuiceFx
 extends Node2D
 ## Modul Game Juice & VFX Eksplorasi Piksel Murni (100% Nearest-Pixel, 480x270):
-## 1) spawn_chest_reveal       — Pilar cahaya emas + ikon hadiah nyata melayang & kilau bintang
-## 2) spawn_mining_burst       — Kilat pahat + serpihan batu/kristal + parabola bongkahan ore/shard
-## 3) spawn_fishing_catch_arc  — Ikan piksel melompat (sesuai tint AnglerDatabase + aura Arwana Lumina) & curio
-## 4) spawn_water_splash       — Cipratan air piksel murni (tanpa CPUParticles2D)
-## 5) spawn_shrine_blessing    — Pilar berkah emas-cyan + cincin rune piksel 1-px + butiran cahaya naik
+## 1) spawn_chest_reveal       - Pilar cahaya emas + ikon hadiah nyata melayang & kilau bintang
+## 2) spawn_mining_burst       - Kilat pahat + serpihan batu/kristal + parabola bongkahan ore/shard
+## 3) spawn_fishing_catch_arc  - Ikan piksel melompat (sesuai tint AnglerDatabase + aura Arwana Lumina) & curio
+## 4) spawn_water_splash       - Cipratan air piksel murni (tanpa CPUParticles2D)
+## 5) spawn_shrine_blessing    - Pilar berkah emas-cyan + cincin rune piksel 1-px + butiran cahaya naik
 ## Semua geometri memakai koordinat bulat & garis/elips 1-px tanpa anti-aliasing; otomatis `queue_free()`.
 
 enum FxMode {
@@ -70,14 +70,20 @@ const TREE_DUST_COLORS: Array[Color] = [
 
 static var _icon_cache: Dictionary = {}
 
-var mode: FxMode = FxMode.WATER_SPLASH
+var mode: FxMode = FxMode.WATER_SPLASH:
+	set(value):
+		mode = value
+		_apply_mode_material()
 var elapsed: float = 0.0
 var duration: float = 0.60
 
 var _icon_tex: Texture2D = null
 var _secondary_tex: Texture2D = null
 var _has_gold_badge: bool = false
-var _vein_kind: String = "ore"
+var _vein_kind: String = "ore":
+	set(value):
+		_vein_kind = value
+		_apply_mode_material()
 var _is_final: bool = false
 var _is_legendary: bool = false
 var _fish_tint: Color = Color(0.58, 0.88, 1.0, 1.0)
@@ -204,7 +210,7 @@ static func draw_pixel_fish(
 	var fin_col: Color = GOLD_HI if is_legendary else tint.lightened(0.40)
 	canvas.draw_set_transform(Vector2(roundf(center.x), roundf(center.y)), tilt, Vector2(flip_x, 1.0))
 	if is_legendary:
-		# Arwana Lumina — tubuh panjang berkilau emas dengan sirip punggung elegan
+		# Arwana Lumina - tubuh panjang berkilau emas dengan sirip punggung elegan
 		canvas.draw_rect(Rect2(-8.0, -3.0, 4.0, 6.0), OUTLINE)
 		canvas.draw_rect(Rect2(-5.0, -4.0, 11.0, 8.0), OUTLINE)
 		canvas.draw_rect(Rect2(5.0, -2.0, 3.0, 4.0), OUTLINE)
@@ -385,10 +391,19 @@ static func _leaf_palette_for_variant(v: String) -> Array[Color]:
 	return [Color(0.42, 0.74, 0.28, 1.0), Color(0.60, 0.84, 0.36, 1.0), Color(0.28, 0.58, 0.22, 1.0)]
 
 
+func _should_use_unshaded() -> bool:
+	return mode != FxMode.WATER_SPLASH
+
+
+func _apply_mode_material() -> void:
+	material = NightLightFx.unshaded_material() if _should_use_unshaded() else null
+
+
 func _ready() -> void:
 	name = "ExplorationJuiceFx"
 	z_index = 20
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_apply_mode_material()
 	_rng.randomize()
 	if _p_life.is_empty():
 		_init_particles()
@@ -477,6 +492,8 @@ func _seed_burst(
 
 
 func step_for_preview(dt: float) -> void:
+	if not is_finite(dt) or dt <= 0.0:
+		return
 	var sub: int = maxi(1, int(ceilf(dt / 0.04)))
 	var h: float = dt / float(sub)
 	for _i: int in sub:
@@ -485,18 +502,29 @@ func step_for_preview(dt: float) -> void:
 
 
 func _step_sim(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
 	elapsed += delta
 	var i: int = _p_life.size() - 1
 	while i >= 0:
 		var nl: float = _p_life[i] - delta
 		if nl <= 0.0:
-			_p_pos.remove_at(i)
-			_p_vel.remove_at(i)
-			_p_grav.remove_at(i)
-			_p_life.remove_at(i)
-			_p_max.remove_at(i)
-			_p_size.remove_at(i)
-			_p_col.remove_at(i)
+			var last: int = _p_life.size() - 1
+			if i != last:
+				_p_pos[i] = _p_pos[last]
+				_p_vel[i] = _p_vel[last]
+				_p_grav[i] = _p_grav[last]
+				_p_life[i] = _p_life[last]
+				_p_max[i] = _p_max[last]
+				_p_size[i] = _p_size[last]
+				_p_col[i] = _p_col[last]
+			_p_pos.resize(last)
+			_p_vel.resize(last)
+			_p_grav.resize(last)
+			_p_life.resize(last)
+			_p_max.resize(last)
+			_p_size.resize(last)
+			_p_col.resize(last)
 		else:
 			_p_life[i] = nl
 			var v: Vector2 = _p_vel[i]
@@ -507,6 +535,8 @@ func _step_sim(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
 	_step_sim(delta)
 	if elapsed >= duration:
 		queue_free()

@@ -13,13 +13,113 @@ const WALL_END_MARGIN: float = 18.0
 const WALK_SPEED_MIN: float = 26.0
 const WALK_SPEED_MAX: float = 30.0
 const REDRAW_STEP: float = 0.066
+const CHATTER_COOLDOWN_MIN: float = 7.5
+const CHATTER_COOLDOWN_MAX: float = 11.5
+const CHATTER_PLAYER_RANGE: float = 240.0
+const CHATTER_DURATION: float = 3.6
 
 const COL_FOOT_SHADOW: Color = Color(0.10, 0.06, 0.04, 0.34)
 const COL_LANTERN_FRAME: Color = Color(0.20, 0.14, 0.10, 1.0)
 const COL_LANTERN_CORE: Color = Color(1.0, 0.90, 0.50, 1.0)
 const COL_LANTERN_HALO: Color = Color(1.0, 0.78, 0.34, 0.42)
 
+## Balon ucapan patroli tembok 5 distrik (membumi, 0 hero-worship, 0 en-dash).
+const PATROL_CHATTER_BY_DISTRICT: Dictionary = {
+	&"kgate": [
+		{"text": "Kapten Bratasena minta peti tanpa cap diperiksa ulang.", "emote": &"alert"},
+		{"text": "Surat jalur cepat Serikat makin banyak, antrean menumpuk.", "emote": &"rumor"},
+		{"text": "Regu Balai Pemburu Tapak Senja baru masuk, selatan aman.", "emote": &""},
+		{"text": "Ketua Baskara kirim kabar, serigala turun dekat pos luar.", "emote": &"alert"},
+		{"text": "Catat kereta gandum barat sebelum palang gerbang dibuka.", "emote": &""},
+	],
+	&"kpasar": [
+		{"text": "Gudang Serikat penuh sejak subuh, harga gandum tetap tinggi.", "emote": &"rumor"},
+		{"text": "Awasi gerobak belakang Balai Lelang, jangan macetkan jalan.", "emote": &""},
+		{"text": "Izin jalur cepat baru dari Balai Dewan, cek segel lilinnya.", "emote": &"alert"},
+		{"text": "Kuli pasar ribut soal timbangan, jaga jalur gerbang lancar.", "emote": &""},
+	],
+	&"kpermukiman": [
+		{"text": "Kurir Istana baru turun membawa surat wajib militer Gandewa.", "emote": &"alert"},
+		{"text": "Wakil Dewan Widya rapat sejak fajar, pos selatan harap tenang.", "emote": &""},
+		{"text": "Lentera sudut selatan berkedip lagi, lapor pengawas lampu.", "emote": &"rumor"},
+		{"text": "Lonceng Katedral hampir berdentang, bersiap ganti regu.", "emote": &""},
+	],
+	&"kakademi": [
+		{"text": "Pelajar Akademi dilarang naik tembok untuk ukur cahaya lampu.", "emote": &"alert"},
+		{"text": "Rektor Seno minta gerbang Arsip dijaga lebih ketat pekan ini.", "emote": &""},
+		{"text": "Pagi tadi pemburu Balai Tapak mengantar laporan ke Akademi.", "emote": &"rumor"},
+		{"text": "Angin bukit dingin, pastikan lentera menara tetap menyala.", "emote": &""},
+	],
+	&"kbawah": [
+		{"text": "Antrean Dapur Umum makin panjang, awasi tanpa bikin gaduh.", "emote": &""},
+		{"text": "Kabar wajib militer Panglima Gandewa bikin lorong barat tegang.", "emote": &"alert"},
+		{"text": "Shift tambang baru naik, catat gerobak yang keluar malam.", "emote": &""},
+		{"text": "Bengkel Perakit Lingga kurang baja, jatah Istana ditahan lagi.", "emote": &"rumor"},
+	],
+}
+
+const PATROL_CHATTER_RAIN: Array[Dictionary] = [
+	{"text": "Papan tembok licin kena hujan, melangkah pelan dan jaga lampu.", "emote": &"rain"},
+	{"text": "Hujan begini surat jalur cepat sering basah, cek segelnya.", "emote": &"rain"},
+	{"text": "Kabut hujan menutup jalan selatan, tetap awasi luar tembok.", "emote": &"rain"},
+	{"text": "Untung pemburu Tapak Senja tetap ronda di luar meski hujan.", "emote": &"rain"},
+]
+
+const PATROL_CHATTER_NIGHT_DIM: Array[Dictionary] = [
+	{"text": "Lentera kristal tembok agak meredup, siapkan minyak cadangan.", "emote": &"rumor"},
+	{"text": "Jaga malam panjang. Gerobak tanpa lentera segera tahan di pos.", "emote": &"alert"},
+	{"text": "Regu malam Balai Pemburu baru melintas bawah tembok, aman.", "emote": &""},
+]
+
+const PATROL_CHATTER_NIGHT_STEADY: Array[Dictionary] = [
+	{"text": "Malam ini lentera tembok menyala tenang, semoga jalur jelas.", "emote": &""},
+	{"text": "Regu malam Balai Pemburu baru melintas bawah tembok, aman.", "emote": &""},
+	{"text": "Jaga malam tertib. Kapten Bratasena cek pos tiap dua jam.", "emote": &""},
+]
+
+const PATROL_CHATTER_LATE: Array[Dictionary] = [
+	{"text": "Kapten Bratasena perketat razia surat, jangan ada peti lolos.", "emote": &"alert"},
+	{"text": "Prajurit baru makin banyak ditarik atas perintah Panglima Gandewa.", "emote": &"rumor"},
+	{"text": "Pemburu Tapak Senja bilang jejak peti gelap menuju ke timur.", "emote": &"rumor"},
+]
+
 static var _merlon_overlay_cache: Dictionary = {}
+
+## Balon ucapan jaga kontekstual untuk 14 flag Okta-Quest yang paling relevan bagi garnisun & gerbang kota.
+## Hanya dipakai bila flag aktif (0 perubahan pada baseline 0-flag).
+const PATROL_CHATTER_HEXA_ORDER: Array[StringName] = [
+	&"bm1_pajak_ditinjau_istana",
+	&"bm1_jalur_pangan_terbuka",
+	&"bm2_jalur_tikus_disegel",
+	&"bm2_peti_bertanda_dilacak",
+	&"bm3_manifes_timur_terbuka",
+	&"bm_nota_widya_diam",
+	&"bm_nota_bratasena_buka",
+	&"bm_buku_publikasi_terbuka",
+	&"bm_sendaru_reformasi_cakra",
+	&"bm_sendaru_pasokan_gandewa",
+	&"bm_balai_mandiri_koperasi",
+	&"bm_balai_piagam_garnisun",
+	&"bm_kuil_rawat_warga",
+	&"bm_kuil_jaga_katedral",
+]
+
+const PATROL_CHATTER_HEXA: Dictionary = {
+	&"bm1_pajak_ditinjau_istana": {"text": "Timbangan karung gandum kini dicatat, periksa tiap segelnya.", "emote": &"alert"},
+	&"bm1_jalur_pangan_terbuka": {"text": "Gerobak gandum ke Kota Bawah lewat, biarkan jalan lancar.", "emote": &""},
+	&"bm2_jalur_tikus_disegel": {"text": "Jalan tikus timur sudah disegel, gerobak gelap berkurang.", "emote": &""},
+	&"bm2_peti_bertanda_dilacak": {"text": "Peti bertanda dilacak sampai Ibu Kota, catat tiap cap lilin.", "emote": &"rumor"},
+	&"bm3_manifes_timur_terbuka": {"text": "Kayu perahu dan obat dari timur lewat gerbang, periksa manifesnya.", "emote": &""},
+	&"bm_nota_widya_diam": {"text": "Gaji jaga cair tepat waktu, tapi cap kuningan tetap diawasi.", "emote": &"rumor"},
+	&"bm_nota_bratasena_buka": {"text": "Peti Serikat kini dibongkar di gerbang, antrean memang panjang.", "emote": &"alert"},
+	&"bm_buku_publikasi_terbuka": {"text": "Warga ramai membahas data lentera, jaga agar tidak ricuh.", "emote": &"alert"},
+	&"bm_sendaru_reformasi_cakra": {"text": "Surat tarik paksa dicabut, regu sukarelawan baru mulai berjaga.", "emote": &""},
+	&"bm_sendaru_pasokan_gandewa": {"text": "Kereta baja dan ransum ke Sendaru lewat, beri jalan lebih dulu.", "emote": &"alert"},
+	&"bm_balai_mandiri_koperasi": {"text": "Balai Tapak Senja tetap mandiri lewat koperasi; tukar kabar tetap lancar.", "emote": &"rumor"},
+	&"bm_balai_piagam_garnisun": {"text": "Regu Balai berpiagam ikut isi pos perbatasan, peti baja barusan masuk.", "emote": &""},
+	&"bm_kuil_rawat_warga": {"text": "Panduan lentera sudah beredar ke desa; awasi tas gerobak dari penjarah serpihan.", "emote": &"alert"},
+	&"bm_kuil_jaga_katedral": {"text": "Kurir kuota serpihan Katedral lewat gerbang; kawal tertib dan jaga dari pencuri.", "emote": &""},
+}
 
 
 class _GuardFootShadow extends Node2D:
@@ -42,8 +142,15 @@ var _region_id: StringName = &"kgate"
 var _ysorted: Node2D = null
 var _high_quality: bool = true
 var _hour: float = 9.0
+var _rain_intensity: float = 0.0
+var _weather_mode: StringName = &"clear"
+var _story_stage: int = 0
 var _time: float = 0.0
 var _redraw_acc: float = 0.0
+var _chatter_cooldown: float = 4.0
+var _chatter_seq: int = 0
+var _player_ref: Node2D = null
+var _player_lookup_acc: float = 0.0
 var _guards: Array[Dictionary] = []
 var _fade_overlays: Array[Dictionary] = []
 var _merlon_overlay_count: int = 0
@@ -52,6 +159,7 @@ var _merlon_overlay_count: int = 0
 func configure(rid: StringName, ysorted: Node2D) -> void:
 	_region_id = rid
 	_ysorted = ysorted
+	_disconnect_guard_notifiers()
 	_guards.clear()
 	_fade_overlays.clear()
 	_merlon_overlay_count = 0
@@ -104,12 +212,14 @@ func configure(rid: StringName, ysorted: Node2D) -> void:
 
 
 func _ready() -> void:
-	if GameStateStore.ref != null:
-		_hour = GameStateStore.ref.world_hour
-		_high_quality = GameStateStore.ref.visual_quality_high
+	_sync_world_context()
 	if EventsBus.ref != null:
 		if not EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
 			EventsBus.ref.time_of_day_changed.connect(_on_time_changed)
+		if EventsBus.ref.has_signal(&"weather_changed") and not EventsBus.ref.weather_changed.is_connected(_on_weather_changed):
+			EventsBus.ref.weather_changed.connect(_on_weather_changed)
+		if EventsBus.ref.has_signal(&"quest_updated") and not EventsBus.ref.quest_updated.is_connected(_on_quest_updated):
+			EventsBus.ref.quest_updated.connect(_on_quest_updated)
 		if EventsBus.ref.has_signal(&"visual_quality_changed") and not EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
 			EventsBus.ref.visual_quality_changed.connect(_on_quality_changed)
 	for g: Dictionary in _guards:
@@ -121,36 +231,73 @@ func _exit_tree() -> void:
 	if EventsBus.ref != null:
 		if EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
 			EventsBus.ref.time_of_day_changed.disconnect(_on_time_changed)
+		if EventsBus.ref.has_signal(&"weather_changed") and EventsBus.ref.weather_changed.is_connected(_on_weather_changed):
+			EventsBus.ref.weather_changed.disconnect(_on_weather_changed)
+		if EventsBus.ref.has_signal(&"quest_updated") and EventsBus.ref.quest_updated.is_connected(_on_quest_updated):
+			EventsBus.ref.quest_updated.disconnect(_on_quest_updated)
 		if EventsBus.ref.has_signal(&"visual_quality_changed") and EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
 			EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
+	_disconnect_guard_notifiers()
 	_guards.clear()
 	_fade_overlays.clear()
 
 
+func _sync_world_context() -> void:
+	if GameStateStore.ref != null:
+		_hour = GameStateStore.ref.world_hour
+		_high_quality = GameStateStore.ref.visual_quality_high
+		_story_stage = GameStateStore.ref.story_stage
+	if WeatherOverlay.ref != null:
+		_rain_intensity = WeatherOverlay.ref.rain_intensity
+		_weather_mode = WeatherOverlay.ref.weather_mode
+	else:
+		_rain_intensity = 0.0
+		_weather_mode = &"clear"
+
+
 func _process(delta: float) -> void:
-	_time += delta
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	_time = fmod(_time + delta, TAU * 100.0)
+	if _chatter_cooldown > 0.0:
+		_chatter_cooldown = maxf(0.0, _chatter_cooldown - delta)
+	if _player_lookup_acc > 0.0:
+		_player_lookup_acc = maxf(0.0, _player_lookup_acc - delta)
 	_sync_fade_overlays()
 	step_patrol(delta)
 	_redraw_acc += delta
 	if _redraw_acc >= REDRAW_STEP:
 		_redraw_acc = 0.0
+		if WeatherOverlay.ref != null:
+			_rain_intensity = WeatherOverlay.ref.rain_intensity
+			_weather_mode = WeatherOverlay.ref.weather_mode
 		_sync_lantern_visibility()
+		_sync_bubbles_visibility()
 
 
 func step_patrol(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	var rain_speed_scale: float = 0.88 if (_rain_intensity >= 0.35 or _weather_mode == &"rain") else 1.0
 	for g: Dictionary in _guards:
-		if delta <= 0.0:
-			continue
 		var vis: bool = bool(g.get("on_screen", true))
-		var rig: PixelKitRig = g["rig"] as PixelKitRig
-		if rig != null and is_instance_valid(rig):
-			rig.set_process(vis)
+		var rig_v: Variant = g["rig"]
+		if rig_v != null and is_instance_valid(rig_v):
+			var rig: PixelKitRig = rig_v as PixelKitRig
+			if rig != null:
+				var mode: ProcessMode = PROCESS_MODE_INHERIT if vis else PROCESS_MODE_DISABLED
+				if rig.process_mode != mode:
+					rig.process_mode = mode
 		var state: String = str(g["state"])
 		if state == "watch":
 			var rem: float = float(g["watch_timer"]) - delta
 			g["watch_timer"] = rem
+			if not bool(g.get("glanced", false)) and rem <= float(g.get("watch_half", 1.2)):
+				g["glanced"] = true
+				_apply_guard_glance(g)
 			if rem <= 0.0:
 				g["state"] = "walk"
+				g["glanced"] = false
 				var next_dir: int = -int(g["dir"])
 				if float(g["t"]) <= 0.02:
 					next_dir = 1
@@ -164,7 +311,7 @@ func step_patrol(delta: float) -> void:
 		var p_max: float = float(g["max"])
 		var span: float = maxf(1.0, p_max - p_min)
 		var dir_sign: int = int(g["dir"])
-		var speed: float = float(g["speed"])
+		var speed: float = float(g["speed"]) * rain_speed_scale
 		var prev_t: float = float(g["t"])
 		var next_t: float = prev_t + float(dir_sign) * (speed * delta / span)
 		var mid_t: float = float(g["mid_watch_t"])
@@ -187,11 +334,16 @@ func step_patrol(delta: float) -> void:
 
 		if hit_end or hit_mid:
 			g["state"] = "watch"
+			g["glanced"] = false
 			var phase: float = float(g["seed"]) * 0.37
-			g["watch_timer"] = 2.2 + fmod(phase, 2.2)
+			var extra_rain_watch: float = 0.55 if _rain_intensity >= 0.35 else 0.0
+			var w_dur: float = 2.2 + fmod(phase, 2.2) + extra_rain_watch
+			g["watch_timer"] = w_dur
+			g["watch_half"] = w_dur * 0.5
 			if hit_end:
 				g["dir"] = 1 if next_t <= 0.01 else -1
 			_apply_guard_visual(g)
+			_try_show_guard_callout(g)
 
 
 func get_guard_count() -> int:
@@ -232,9 +384,129 @@ func _on_time_changed(hour: float) -> void:
 	_sync_lantern_visibility()
 
 
+func _on_weather_changed(mode: StringName) -> void:
+	_weather_mode = mode
+	if WeatherOverlay.ref != null:
+		_rain_intensity = WeatherOverlay.ref.rain_intensity
+	elif mode == &"rain":
+		_rain_intensity = 0.65
+	else:
+		_rain_intensity = 0.0
+	_sync_lantern_visibility()
+
+
+func _on_quest_updated() -> void:
+	if GameStateStore.ref != null:
+		_story_stage = GameStateStore.ref.story_stage
+
+
 func _on_quality_changed(high: bool) -> void:
 	_high_quality = high
 	_sync_lantern_visibility()
+
+
+static func pick_patrol_callout(
+	rid: StringName,
+	hour: float,
+	rain_intensity: float,
+	story_stage: int,
+	seed_idx: int,
+	flags: Dictionary = {}
+) -> Dictionary:
+	var idx: int = absi(seed_idx)
+	var h: float = fposmod(hour, 24.0)
+	var is_night: bool = h >= 19.0 or h < 5.0
+	var is_rain: bool = rain_intensity >= 0.35
+	if is_rain and (idx % 2 == 0):
+		return (PATROL_CHATTER_RAIN[idx % PATROL_CHATTER_RAIN.size()] as Dictionary).duplicate()
+	if is_night and (idx % 3 == 1):
+		var night_pool: Array[Dictionary] = PATROL_CHATTER_NIGHT_STEADY if story_stage >= 18 else PATROL_CHATTER_NIGHT_DIM
+		return (night_pool[idx % night_pool.size()] as Dictionary).duplicate()
+	if story_stage >= 17 and (idx % 4 == 3):
+		return (PATROL_CHATTER_LATE[idx % PATROL_CHATTER_LATE.size()] as Dictionary).duplicate()
+	if not flags.is_empty() and (idx % 3 == 2):
+		var hexa_active: Array[StringName] = []
+		for hk: StringName in PATROL_CHATTER_HEXA_ORDER:
+			if bool(flags.get(String(hk), false)):
+				hexa_active.append(hk)
+		if not hexa_active.is_empty():
+			var pick_key: StringName = hexa_active[int(float(idx) / 3.0) % hexa_active.size()]
+			return (PATROL_CHATTER_HEXA[pick_key] as Dictionary).duplicate()
+	var dist_pool: Array = PATROL_CHATTER_BY_DISTRICT.get(rid, PATROL_CHATTER_BY_DISTRICT[&"kgate"]) as Array
+	if dist_pool.is_empty():
+		return {"text": "", "emote": &""}
+	return (dist_pool[idx % dist_pool.size()] as Dictionary).duplicate()
+
+
+func _find_player_global_pos() -> Vector2:
+	if _player_ref != null and is_instance_valid(_player_ref):
+		return _player_ref.global_position
+	if _player_lookup_acc > 0.0:
+		return Vector2(INF, INF)
+	_player_lookup_acc = 1.0
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return Vector2(INF, INF)
+	var p: Node2D = tree.get_first_node_in_group(&"player") as Node2D
+	if p == null or not is_instance_valid(p):
+		return Vector2(INF, INF)
+	_player_ref = p
+	return _player_ref.global_position
+
+
+func _try_show_guard_callout(g: Dictionary) -> void:
+	if DisplayServer.get_name() == "headless" or _chatter_cooldown > 0.0:
+		return
+	if not bool(g.get("on_screen", false)):
+		return
+	if DialogueBox.ref != null and DialogueBox.ref.is_open():
+		return
+	var visual: Node2D = g["visual"] as Node2D
+	if visual == null or not is_instance_valid(visual):
+		return
+	var ppos: Vector2 = _find_player_global_pos()
+	if ppos.x < 1e9 and visual.global_position.distance_to(ppos) > CHATTER_PLAYER_RANGE:
+		return
+	var bubble: NpcChatBubble = g.get("bubble", null) as NpcChatBubble
+	if bubble == null or not is_instance_valid(bubble):
+		bubble = NpcChatBubble.new()
+		bubble.position = Vector2(0.0, -44.0)
+		visual.add_child(bubble)
+		g["bubble"] = bubble
+	var live_flags: Dictionary = GameStateStore.ref.flags if GameStateStore.ref != null else {}
+	var line_data: Dictionary = pick_patrol_callout(_region_id, _hour, _rain_intensity, _story_stage, int(g["seed"]) + _chatter_seq, live_flags)
+	var txt: String = str(line_data.get("text", ""))
+	if txt.is_empty():
+		return
+	var emote: StringName = line_data.get("emote", &"") as StringName
+	bubble.show_message(txt, emote, CHATTER_DURATION)
+	_chatter_seq += 1
+	_chatter_cooldown = lerpf(CHATTER_COOLDOWN_MIN, CHATTER_COOLDOWN_MAX, float(_chatter_seq % 5) / 4.0)
+
+
+func _sync_bubbles_visibility() -> void:
+	var dlg_open: bool = DialogueBox.ref != null and DialogueBox.ref.is_open()
+	for g: Dictionary in _guards:
+		var bubble: NpcChatBubble = g.get("bubble", null) as NpcChatBubble
+		if bubble == null or not is_instance_valid(bubble):
+			continue
+		if dlg_open or not bool(g.get("on_screen", true)):
+			if bubble.is_showing():
+				bubble.hide_bubble()
+
+
+func _apply_guard_glance(g: Dictionary) -> void:
+	var rig: PixelKitRig = g["rig"] as PixelKitRig
+	if rig == null or not rig.is_node_ready():
+		return
+	var kind: String = str(g["kind"])
+	var face_d: String = rig.current_dir
+	if kind == "h" or kind == "gate":
+		face_d = "SE" if face_d == "SW" or face_d == "S" else "SW"
+	elif kind == "v":
+		face_d = "SW" if float(g["fixed"]) < 680.0 else "SE"
+	rig.face_dir(face_d)
+	_position_lantern_for_dir(g, face_d)
 
 
 func _build_horizontal_patrols(
@@ -421,6 +693,8 @@ func _spawn_guard(
 	var rig: PixelKitRig = PIXEL_KIT_RIG_SCENE.instantiate() as PixelKitRig
 	rig.name = "PixelKitRig"
 	rig.skin = "knight_v7_2"
+	rig.use_v2_visual = true
+	rig.v2_outfit_key = gname
 	rig.position = Vector2(0.0, -28.0)
 	rig.playback_speed = 0.72
 	visual.add_child(rig)
@@ -453,6 +727,7 @@ func _spawn_guard(
 		"lantern": l_node,
 		"glow": glow,
 		"vis": vis_notifier,
+		"bubble": null,
 		"on_screen": true,
 		"kind": kind,
 		"fixed": fixed_axis,
@@ -463,13 +738,19 @@ func _spawn_guard(
 		"dir": dir0,
 		"state": "walk",
 		"watch_timer": 0.0,
+		"watch_half": 1.2,
+		"glanced": false,
 		"mid_watch_t": 0.42 + float(seed_val % 19) / 100.0,
 		"speed": speed,
 		"seed": seed_val,
 	}
 
-	vis_notifier.screen_entered.connect(func() -> void: entry["on_screen"] = true)
-	vis_notifier.screen_exited.connect(func() -> void: entry["on_screen"] = false)
+	var guard_idx: int = _guards.size()
+	var cb_enter: Callable = _on_guard_screen_entered.bind(guard_idx)
+	var cb_exit: Callable = _on_guard_screen_exited.bind(guard_idx)
+	entry["cb_enter"] = cb_enter
+	entry["cb_exit"] = cb_exit
+	entry["lantern_static_drawn"] = false
 
 	_update_guard_node_transform(entry)
 	_ysorted.add_child(root_node)
@@ -477,6 +758,50 @@ func _spawn_guard(
 	if rig.is_node_ready():
 		_apply_guard_visual(entry)
 	_guards.append(entry)
+	vis_notifier.screen_entered.connect(cb_enter)
+	vis_notifier.screen_exited.connect(cb_exit)
+
+
+func _on_guard_screen_entered(idx: int) -> void:
+	if idx < 0 or idx >= _guards.size():
+		return
+	var g: Dictionary = _guards[idx]
+	g["on_screen"] = true
+	g["lantern_static_drawn"] = false
+	var rig_v: Variant = g.get("rig", null)
+	if rig_v != null and is_instance_valid(rig_v):
+		var rig: PixelKitRig = rig_v as PixelKitRig
+		if rig != null and rig.process_mode != PROCESS_MODE_INHERIT:
+			rig.process_mode = PROCESS_MODE_INHERIT
+
+
+func _on_guard_screen_exited(idx: int) -> void:
+	if idx < 0 or idx >= _guards.size():
+		return
+	var g: Dictionary = _guards[idx]
+	g["on_screen"] = false
+	var rig_v: Variant = g.get("rig", null)
+	if rig_v != null and is_instance_valid(rig_v):
+		var rig: PixelKitRig = rig_v as PixelKitRig
+		if rig != null and rig.process_mode != PROCESS_MODE_DISABLED:
+			rig.process_mode = PROCESS_MODE_DISABLED
+
+
+func _disconnect_guard_notifiers() -> void:
+	for i: int in _guards.size():
+		var g: Dictionary = _guards[i]
+		var vis_v: Variant = g.get("vis", null)
+		if vis_v == null or not is_instance_valid(vis_v):
+			continue
+		var vis_n: VisibleOnScreenNotifier2D = vis_v as VisibleOnScreenNotifier2D
+		if vis_n == null:
+			continue
+		var cb_in: Callable = g.get("cb_enter", _on_guard_screen_entered.bind(i)) as Callable
+		var cb_out: Callable = g.get("cb_exit", _on_guard_screen_exited.bind(i)) as Callable
+		if cb_in.is_valid() and vis_n.screen_entered.is_connected(cb_in):
+			vis_n.screen_entered.disconnect(cb_in)
+		if cb_out.is_valid() and vis_n.screen_exited.is_connected(cb_out):
+			vis_n.screen_exited.disconnect(cb_out)
 
 
 func _update_guard_node_transform(g: Dictionary) -> void:
@@ -551,20 +876,42 @@ func _position_lantern_for_dir(g: Dictionary, face_d: String) -> void:
 
 func _sync_lantern_visibility() -> void:
 	var nf: float = NightLightFx.night_factor(_hour)
-	var lit: bool = nf > 0.05
+	var rain_lit: bool = _rain_intensity >= 0.45
+	var lit: bool = nf > 0.05 or rain_lit
+	var eff_nf: float = maxf(nf, 0.58 if rain_lit else 0.0)
+	var pre_crisis_clear: bool = _story_stage < 18
+	var target_core: float = clampf(eff_nf * 1.15 * (0.94 if pre_crisis_clear else 1.0), 0.25, 1.0)
 	for i: int in _guards.size():
 		var g: Dictionary = _guards[i]
 		var l_node: _GuardLanternDraw = g["lantern"] as _GuardLanternDraw
 		var glow: Sprite2D = g["glow"] as Sprite2D
 		if l_node == null or glow == null:
 			continue
+		var was_lit: bool = l_node.visible
 		l_node.visible = lit
 		glow.visible = lit and _high_quality
-		if lit:
-			var pulse: float = 0.90 + 0.10 * sin(_time * 4.6 + float(i) * 1.37)
-			l_node.core_alpha = clampf(nf * 1.15, 0.25, 1.0)
+		if not lit:
+			g["lantern_static_drawn"] = false
+			continue
+		if not bool(g.get("on_screen", true)):
+			continue
+		if not _high_quality:
+			var pulse_static: float = 1.0
+			if not was_lit or not bool(g.get("lantern_static_drawn", false)) or not is_equal_approx(l_node.core_alpha, target_core * pulse_static):
+				l_node.core_alpha = target_core * pulse_static
+				l_node.queue_redraw()
+				g["lantern_static_drawn"] = true
+			continue
+		g["lantern_static_drawn"] = false
+		var fi: float = float(i)
+		var base_pulse: float = 0.92 + 0.08 * sin(_time * 4.2 + fi * 1.37)
+		if pre_crisis_clear:
+			var dip: float = 0.08 * sin(_time * 7.8 + fi * 2.1) * sin(_time * 2.3 + fi * 0.9)
+			base_pulse = clampf(base_pulse * 0.90 + dip, 0.72, 1.0)
+		if not was_lit or not is_equal_approx(l_node.core_alpha, target_core):
+			l_node.core_alpha = target_core
 			l_node.queue_redraw()
-			glow.modulate = Color(COL_LANTERN_HALO.r, COL_LANTERN_HALO.g, COL_LANTERN_HALO.b, 0.40 * nf * pulse)
+		glow.modulate = Color(COL_LANTERN_HALO.r, COL_LANTERN_HALO.g, COL_LANTERN_HALO.b, 0.40 * eff_nf * base_pulse)
 
 
 func _attach_merlon_overlay(seg: Dictionary) -> void:
@@ -595,13 +942,24 @@ func _attach_merlon_overlay(seg: Dictionary) -> void:
 
 
 func _sync_fade_overlays() -> void:
+	if _fade_overlays.is_empty():
+		return
 	for pair: Dictionary in _fade_overlays:
-		var src: Sprite2D = pair["src"] as Sprite2D
-		var ov: Sprite2D = pair["ov"] as Sprite2D
-		if src == null or ov == null or not is_instance_valid(src) or not is_instance_valid(ov):
+		var src_v: Variant = pair["src"]
+		var ov_v: Variant = pair["ov"]
+		if src_v == null or ov_v == null or not is_instance_valid(src_v) or not is_instance_valid(ov_v):
 			continue
-		ov.modulate.a = src.modulate.a
-		if ov.material != src.material:
+		var src: Sprite2D = src_v as Sprite2D
+		var ov: Sprite2D = ov_v as Sprite2D
+		if src == null or ov == null:
+			continue
+		var src_a: float = src.modulate.a
+		var same_mat: bool = ov.material == src.material
+		if is_equal_approx(ov.modulate.a, src_a) and same_mat:
+			continue
+		if not is_equal_approx(ov.modulate.a, src_a):
+			ov.modulate.a = src_a
+		if not same_mat:
 			ov.material = src.material
 
 

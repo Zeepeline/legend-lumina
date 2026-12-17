@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://c4vtoprulvqrx"
+path="res://.godot/imported/pandu_greet.dialogue-0450863e5bf53a6c0c5570a201fcf68c.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/pandu_greet.dialogue"
+dest_files=["res://.godot/imported/pandu_greet.dialogue-0450863e5bf53a6c0c5570a201fcf68c.tres"]
+
+[params]
+
+defaults=true

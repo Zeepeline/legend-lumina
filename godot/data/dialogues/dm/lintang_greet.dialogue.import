@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://nvabb6m8ae1p"
+path="res://.godot/imported/lintang_greet.dialogue-0a3b699ac71e933e3b6ccd5a157d5a6b.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/lintang_greet.dialogue"
+dest_files=["res://.godot/imported/lintang_greet.dialogue-0a3b699ac71e933e3b6ccd5a157d5a6b.tres"]
+
+[params]
+
+defaults=true

@@ -1,39 +1,132 @@
 ~ start
 if GameState.story_stage == 0
-	Tetua Bram: Selamat datang di Desa Lumina. Pagi-pagi sudah rapi saja, {{GameState.player_name}}.
+	Tetua Bram: Pagi di bawah Pohon Induk memang paling teduh, {{GameState.player_name}}. Duduklah sebentar kalau kakimu masih pegal.
+elif GameState.story_stage <= 6
+	Tetua Bram: Syukurlah kamu sudah tampak lebih segar dibanding hari pertama datang ke sini, {{GameState.player_name}}. Sudah beberapa hari ini warga makin sering menyebut namamu.
+elif GameState.story_stage <= 11
+	Tetua Bram: Angin dari selatan masih terasa berat sejak malam badai itu, Nak. Kalau hatimu sedang penuh, duduk saja di bangku depan rumahku ini.
+elif GameState.story_stage <= 16
+	Tetua Bram: Kamu sudah pulang dari timur, {{GameState.player_name}}? Kepingan lencana kuningan di sakumu itu... masih membuatku sulit tidur tiap malam.
+elif GameState.story_stage == 17
+	Tetua Bram: Pohon Induk masih berdiri di tengah alun-alun, tapi rasanya bayangannya tak lagi sama setelah semua rahasia 16 tahun lalu terucap, Nak.
 else
-	Tetua Bram: Ah, kamu lagi. Duduk dulu, Nak, lututku butuh teman ngobrol.
-Tetua Bram: Ada yang bisa kubantu?
-- Ke mana sebaiknya aku pergi?
-	Tetua Bram: Tiga jalan desa: Danau Cermin di barat, Padang Angin di timur, Hutan Lumina di selatan.
-	Tetua Bram: Kalau masih ragu, mulai dari Danau Cermin. Airnya tenang, musuhnya juga.
+	Tetua Bram: Kamu sudah membuka catatan lama di Arsip Akademi Cahaya, {{GameState.player_name}}? Berarti benang yang dulu kusembunyikan bersama Seno kini sudah tersambung seluruhnya di tanganmu.
+Tetua Bram: Ada yang ingin kamu bicarakan?
+- Ke mana sebaiknya aku melangkah?
+	if GameState.story_stage <= 6
+		Tetua Bram: Desa ini punya tiga jalan utama: Danau Cermin di barat, Padang Angin di timur, dan Hutan Lumina di selatan.
+		Tetua Bram: Kalau baru mulai berkeliling, arah Danau Cermin paling tenang. Jangan memaksa masuk hutan selatan sebelum bekalmu cukup.
+	elif GameState.story_stage <= 11
+		Tetua Bram: Pemburu Raka lebih hafal jalur gerobak di Hutan Lumina daripada aku. Temui dia di perbatasan selatan, jangan nekat menerobos Hutan Dalam sendirian.
+	elif GameState.story_stage <= 16
+		Tetua Bram: Setelah melihat Surat Kontrak Upeti itu, arah paling jelas adalah Padang Angin di timur, lalu Gua Batu dan Rawa Senja.
+		Tetua Bram: Bila kamu melintas ke Danau Cermin di barat, sempatkan mampir ke Kuil Penjaga Cahaya. Pendeta Elian lebih paham urusan lencana tua daripada aku.
+	elif GameState.story_stage == 17
+		Tetua Bram: Jalan Raya Lama di utara membawa langkahmu ke Kota Lumina. Temui kawan lamaku, Rektor Seno, dan periksa Arsip Akademi Cahaya.
+		Tetua Bram: Kota Seribu Lentera tak sesederhana desa kita, {{GameState.player_name}}. Dengar orang-orang di sana dengan kepala dingin.
+	else
+		Tetua Bram: Karena tiga gulungan Arsip sudah terbaca, jaga hubunganmu dengan Rektor Seno, Kinanti, dan kawan-kawanmu di desa maupun Ibu Kota.
+		Tetua Bram: Jangan melangkah sendiri lagi, {{GameState.player_name}}. Badai yang datang menuntut semua mata tetap terbuka.
 	=> more
 - Aku butuh bekal dan senjata.
-	Tetua Bram: Temui Bu Sari di pasar untuk ramuan, atau Pak Besi di bengkel tenggara.
-	Tetua Bram: Bilang saja Bram yang suruh. Siapa tahu dapat potongan, hehe.
+	Tetua Bram: Temui Bu Sari di lapak dekat sumur untuk ramuan, atau Pak Besi di bengkel tenggara kalau bilahmu mulai tumpul.
+	if GameState.story_stage >= 12
+		Tetua Bram: Stok Bu Sari belakangan memang makin seret, tapi dia selalu menyisihkan salep untuk warga yang hendak keluar desa.
+	else
+		Tetua Bram: Bilang saja Bram yang mengarahkan. Paling tidak kamu dapat nasihat gratis sambil menawar, hehe.
 	=> more
 - Ada kabar apa di desa? [if GameState.story_stage >= 1 /]
-	Tetua Bram: Hutan selatan... akhir-akhir ini burung-burungnya diam semua.
-	Tetua Bram: Lututku sudah tak kuat jalan jauh. Kalau kamu ke sana, ceritakan padaku apa yang kamu lihat.
+	if GameState.story_stage <= 6
+		Tetua Bram: Sudah beberapa pagi burung-burung di tepi Hutan Lumina mendadak senyap. Pagar ladang Pak Darto juga sempat rusak, dan bekasnya bukan tapak babi hutan.
+		Tetua Bram: Lututku sudah tak kuat menyusuri tepi rimba lagi. Kalau kamu lewat gerbang selatan, tolong perhatikan keadaan di sana.
+	elif GameState.story_stage <= 11
+		Tetua Bram: Warga bergantian menaruh bunga di bawah pohon rindang timur laut tempat Mila dimakamkan. Pita merah di pergelanganmu itu... jaga baik-baik sebagai pengingat, bukan beban yang membutakanmu.
+		Tetua Bram: Penjaga Desa dan warga tetap bersiaga di gerbang. Kamu tidak memikul duka desa ini sendirian, {{GameState.player_name}}.
+	elif GameState.story_stage <= 16
+		Tetua Bram: Galih beberapa kali berdebat denganku di depan Pohon Induk soal izin dagang ke Kota Lumina. Aku mengerti niatnya menghidupkan kios desa, tapi uang dari makelar kota selalu membawa syarat tersembunyi.
+		Tetua Bram: Apalagi sejak kita tahu para bandit dulu dibayar untuk menjarah serpihan kristal.
+	elif GameState.story_stage == 17
+		Tetua Bram: Kini kamu sudah tahu kenapa aku bungkam soal Selene dan malam 16 tahun lalu. Aku hanya takut sejarah lama kembali menyeret desa kecil ini.
+		Tetua Bram: Desa-desa lain di benua juga mulai resah soal pajak, panen, dan kristal yang meredup. Semoga di Kota Lumina kamu menemukan utas yang terputus.
+	else
+		Tetua Bram: Kabar dari Arsip dan keresahan di empat desa penjuru benua sudah sampai juga ke telinga warga kita. Pajak naik, serpihan kristal diselundupkan, dan lentera mulai meredup.
+		Tetua Bram: Aku tak bisa lagi menyembunyikan desa ini di balik pagar kayu. Namun setidaknya kali ini kita tidak berjalan dalam gelap, Nak.
 	=> more
+- Bagaimana kabar warga Desa Lumina setelah keputusan kita di luar desa? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
 - Sampai jumpa, Kek.
-	Tetua Bram: Jaga dirimu. Desa ini butuh orang sepertimu.
+	Tetua Bram: Hati-hati di jalan, Nak. Kalau lelah, bangku di bawah Pohon Induk ini selalu terbuka untukmu.
 	=> END
 
 ~ more
-Tetua Bram: Ada lagi yang mau kamu tanyakan, Nak?
-- Ke mana sebaiknya aku pergi?
-	Tetua Bram: Tiga jalan desa: Danau Cermin di barat, Padang Angin di timur, Hutan Lumina di selatan.
-	Tetua Bram: Kalau masih ragu, mulai dari Danau Cermin. Airnya tenang, musuhnya juga.
+Tetua Bram: Ada lagi yang ingin kamu tanyakan, Nak?
+- Bagaimana kabar warga Desa Lumina setelah keputusan kita di luar desa? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Ke mana sebaiknya aku melangkah?
+	if GameState.story_stage <= 6
+		Tetua Bram: Desa ini punya tiga jalan utama: Danau Cermin di barat, Padang Angin di timur, dan Hutan Lumina di selatan.
+		Tetua Bram: Kalau baru mulai berkeliling, arah Danau Cermin paling tenang. Jangan memaksa masuk hutan selatan sebelum bekalmu cukup.
+	elif GameState.story_stage <= 11
+		Tetua Bram: Pemburu Raka lebih hafal jalur gerobak di Hutan Lumina daripada aku. Temui dia di perbatasan selatan, jangan nekat menerobos Hutan Dalam sendirian.
+	elif GameState.story_stage <= 16
+		Tetua Bram: Setelah melihat Surat Kontrak Upeti itu, arah paling jelas adalah Padang Angin di timur, lalu Gua Batu dan Rawa Senja.
+		Tetua Bram: Bila kamu melintas ke Danau Cermin di barat, sempatkan mampir ke Kuil Penjaga Cahaya. Pendeta Elian lebih paham urusan lencana tua daripada aku.
+	elif GameState.story_stage == 17
+		Tetua Bram: Jalan Raya Lama di utara membawa langkahmu ke Kota Lumina. Temui kawan lamaku, Rektor Seno, dan periksa Arsip Akademi Cahaya.
+		Tetua Bram: Kota Seribu Lentera tak sesederhana desa kita, {{GameState.player_name}}. Dengar orang-orang di sana dengan kepala dingin.
+	else
+		Tetua Bram: Karena tiga gulungan Arsip sudah terbaca, jaga hubunganmu dengan Rektor Seno, Kinanti, dan kawan-kawanmu di desa maupun Ibu Kota.
+		Tetua Bram: Jangan melangkah sendiri lagi, {{GameState.player_name}}. Badai yang datang menuntut semua mata tetap terbuka.
 	=> more
 - Aku butuh bekal dan senjata.
-	Tetua Bram: Temui Bu Sari di pasar untuk ramuan, atau Pak Besi di bengkel tenggara.
-	Tetua Bram: Bilang saja Bram yang suruh. Siapa tahu dapat potongan, hehe.
+	Tetua Bram: Temui Bu Sari di lapak dekat sumur untuk ramuan, atau Pak Besi di bengkel tenggara kalau bilahmu mulai tumpul.
+	if GameState.story_stage >= 12
+		Tetua Bram: Stok Bu Sari belakangan memang makin seret, tapi dia selalu menyisihkan salep untuk warga yang hendak keluar desa.
+	else
+		Tetua Bram: Bilang saja Bram yang mengarahkan. Paling tidak kamu dapat nasihat gratis sambil menawar, hehe.
 	=> more
 - Ada kabar apa di desa? [if GameState.story_stage >= 1 /]
-	Tetua Bram: Hutan selatan... akhir-akhir ini burung-burungnya diam semua.
-	Tetua Bram: Lututku sudah tak kuat jalan jauh. Kalau kamu ke sana, ceritakan padaku apa yang kamu lihat.
+	if GameState.story_stage <= 6
+		Tetua Bram: Sudah beberapa pagi burung-burung di tepi Hutan Lumina mendadak senyap. Pagar ladang Pak Darto juga sempat rusak, dan bekasnya bukan tapak babi hutan.
+		Tetua Bram: Lututku sudah tak kuat menyusuri tepi rimba lagi. Kalau kamu lewat gerbang selatan, tolong perhatikan keadaan di sana.
+	elif GameState.story_stage <= 11
+		Tetua Bram: Warga bergantian menaruh bunga di bawah pohon rindang timur laut tempat Mila dimakamkan. Pita merah di pergelanganmu itu... jaga baik-baik sebagai pengingat, bukan beban yang membutakanmu.
+		Tetua Bram: Penjaga Desa dan warga tetap bersiaga di gerbang. Kamu tidak memikul duka desa ini sendirian, {{GameState.player_name}}.
+	elif GameState.story_stage <= 16
+		Tetua Bram: Galih beberapa kali berdebat denganku di depan Pohon Induk soal izin dagang ke Kota Lumina. Aku mengerti niatnya menghidupkan kios desa, tapi uang dari makelar kota selalu membawa syarat tersembunyi.
+		Tetua Bram: Apalagi sejak kita tahu para bandit dulu dibayar untuk menjarah serpihan kristal.
+	elif GameState.story_stage == 17
+		Tetua Bram: Kini kamu sudah tahu kenapa aku bungkam soal Selene dan malam 16 tahun lalu. Aku hanya takut sejarah lama kembali menyeret desa kecil ini.
+		Tetua Bram: Desa-desa lain di benua juga mulai resah soal pajak, panen, dan kristal yang meredup. Semoga di Kota Lumina kamu menemukan utas yang terputus.
+	else
+		Tetua Bram: Kabar dari Arsip dan keresahan di empat desa penjuru benua sudah sampai juga ke telinga warga kita. Pajak naik, serpihan kristal diselundupkan, dan lentera mulai meredup.
+		Tetua Bram: Aku tak bisa lagi menyembunyikan desa ini di balik pagar kayu. Namun setidaknya kali ini kita tidak berjalan dalam gelap, Nak.
 	=> more
 - Sampai jumpa, Kek.
-	Tetua Bram: Jaga dirimu. Desa ini butuh orang sepertimu.
+	Tetua Bram: Hati-hati di jalan, Nak. Kalau lelah, bangku di bawah Pohon Induk ini selalu terbuka untukmu.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Tetua Bram: Kabar peninjauan pajak Lumbung Barat dari Istana sampai juga ke warung Bu Sari, Nak. Harga tepung memang sempat goyah beberapa hari karena gudang pasar menahan stok, tetapi melihat petani seperti Bu Prapti bisa menyimpan benih musim depan membuat Pak Darto dan warga sini ikut bernapas lega.
+elif GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Tetua Bram: Aku dengar karung gandum dari barat mengalir langsung ke dapur warga Kota Bawah bersama Kang Jati. Patroli di jalan raya memang jadi jauh lebih ketat dan pedagang kota banyak mengeluh, namun di desa kecil seperti ini, orang-orang mengerti arti sepiring nasi hangat saat musim sulit.
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Tetua Bram: Galih dan Bu Sari akhirnya bisa menata ulang rak kios dengan kontrak terbatas tanpa takut disita makelar. Hanya saja, aku sudah berpesan pada Pemburu Raka agar ronda tepi hutan diperketat karena beberapa pengumpul liar mulai berani mendekat sejak senja.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Tetua Bram: Denda pembatalan dari makelar kota memang terasa berat di pundak Galih, tapi Bu Sari dan warga desa sepakat membantunya menutup cicilan lewat kerja jujur di sini. Yang paling penting, jalan tikus timur sudah ditutup dan desa kita tidak terseret makin dalam ke urusan gelap.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Tetua Bram: Utusan dari Desa Rempah berkabar bahwa lereng lumut lumen mulai pulih sejak panen liar dan muatan dermaga dihentikan. Bu Sari memang mengeluh botol kaca salep agak susah didapat sekarang, tetapi menjaga tanah agar tetap hidup selalu sepadan dengan kesabaran.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Tetua Bram: Kabar dari buku data yang dibuka bersama Kinanti dan Cakra membuat orang-orang di sekitar Pohon Induk sempat gelisah dua malam berturut-turut, Nak. Namun aku tidak menyalahkanmu; jauh lebih baik warga bersiap menghadapi kenyataan bersama daripada terus dibuai ketenangan palsu seperti enam belas tahun silam.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Tetua Bram: Waktu surat pembatalan wajib militer paksa dibacakan di alun-alun, beberapa ibu di desa ini sampai menyeka mata dengan ujung celemeknya, Nak. Tembok perbatasan tenggara memang harus dijaga lebih teliti selama barak menata sukarelawan, tetapi setidaknya anak-anak muda tidak lagi dipisahkan paksa dari ladang keluarganya.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Tetua Bram: Warga Desa Lumina sepakat menyisihkan sebagian hasil kebun dan kayu bakar untuk koperasi Balai Tapak Senja, Nak. Uang mereka memang serba pas-pasan dan bengkelnya berhemat baja, tapi melihat pemburu datang cepat saat batas desa memanggil mengingatkan kami bahwa kampung kecil tidak harus berdiri sendirian.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Tetua Bram: Aku bisa memahami mengapa Balai Tapak Senja akhirnya meneken Piagam Garnisun demi gaji dan zirah baja pemula mereka, Nak. Hanya saja, karena pos perbatasan kini didahulukan, aku sudah berpesan pada Penjaga Desa dan Pemburu Raka agar ronda desa kita tetap kuat tanpa bergantung penuh pada panggilan kota.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Tetua Bram: Salinan panduan perawatan lentera dari Pendeta Elian, Pertapa Sura, dan Penjaga Nila kini dipegang Pak Besi di bengkel desa, Nak. Melihat lima desa kembali mandiri merawat pelita mereka sendiri menghangatkan hati tuaku, meski aku sepakat dengan peringatan Katedral agar kotak serpihan cadangan selalu diawasi ketat dari pemburu liar.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Tetua Bram: Penjagaan terpusat oleh Uskup Vaelen dan Rektor Seno memang membuat penjarah serpihan menjauh dan lentera Kota Lumina menyala stabil, Nak. Tetapi di Desa Lumina, setiap kali pelita tepi jalan meredup kami harus menunggu jadwal kurir kuota kota, dan ketergantungan semacam itu tak baik dibiarkan terlalu lama.
+=> more

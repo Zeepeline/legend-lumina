@@ -39,7 +39,7 @@ func enter(msg: Dictionary) -> void:
 	p.play_directional_anim("swim_idle", true)
 	if not bool(msg.get("silent", false)):
 		if AudioService.ref != null:
-			AudioService.ref.play_footstep(&"water", true)
+			AudioService.ref.play_sfx_id(&"swim_splash", &"SFX", -5.0)
 		if p.get_parent() != null and DisplayServer.get_name() != "headless":
 			FootstepFx.spawn_dash_burst(p.get_parent(), p.global_position + Vector2(0.0, -5.0), p.facing, &"water")
 

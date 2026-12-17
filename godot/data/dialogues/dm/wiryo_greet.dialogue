@@ -1,25 +1,60 @@
 ~ start
-Kakek Wiryo: Dulu desa ini cuma tiga rumah.
-- Rumah siapa saja, Kek?
-	Kakek Wiryo: Rumahku, rumah Bram, dan... ah, rumah yang sekarang jadi penginapan Bu Rina.
-	Kakek Wiryo: Sekarang ramai, ya? Aku senang.
+if GameState.story_stage >= 17
+	Kakek Wiryo: Wah, langkahmu makin tegap saja, Nak. Aku dengar dari Bram kamu sudah berangkat jauh menuju Kota Lumina. Ingat, sejauh apa pun perjalananmu, tungku desa ini selalu punya tempat buatmu pulang.
+elif GameState.story_stage >= 9
+	Kakek Wiryo: Desa ini baru melewati malam yang berat, Nak. Tapi melihat warga saling menolong membenahi pagar dan kamu ikut berdiri bersama penjaga desa, hatiku tenang; Desa Lumina tidak mudah roboh.
+else
+	Kakek Wiryo: Dulu waktu rambutku masih hitam semua, desa ini cuma tiga rumah di bawah teduhnya Pohon Induk.
+- Dulu rumah siapa saja yang ada di sini, Kek?
+	Kakek Wiryo: Rumahku, rumah Bram, dan... ah, rumah kayu tua yang sekarang diperluas jadi penginapan dan kedai Bu Rina. Waktu itu jalan ke Danau Cermin dan Padang Angin masih setapak rumput liar.
+	Kakek Wiryo: Sekarang ramai pedagang singgah dan anak-anak berlarian di alun-alun. Meski kabar dari luar desa kadang terdengar cemas, aku tetap senang melihat desa ini hidup.
 	=> more
-- Ada nasihat, Kek?
-	Kakek Wiryo: Anak muda, jangan lupa istirahat. Badan juga perlu dirawat.
+- Kakek merasakan ada perubahan cuaca atau alam akhir-akhir ini?
+	if GameState.story_stage >= 15
+		Kakek Wiryo: Enam belas tahun lalu, satu malam langit di atas Pohon Induk pernah berpendar biru-emas dan tanah bergetar pelan sampai cangkir tehku bergeser. Sejak malam itu, Bram jadi jauh lebih pendiam, dan wanita tenang yang dulu sering singgah ke desa tak pernah kembali lagi. Nenek Ratih di Danau Cermin pasti juga mengingatnya.
+	else
+		Kakek Wiryo: Beberapa pekan ini angin dari arah hutan selatan terasa lebih kering, dan malam hari pendar Pohon Induk tidak sehangat biasanya. Terakhir kali aku merasakan hawa seganjil ini sudah belasan tahun silam, tapi Bram selalu bilang orang tua tidak perlu menakut-nakuti anak muda.
 	=> more
-- Terima kasih, Kek.
-	Kakek Wiryo: Hehe, mampirlah lagi. Ceritaku masih banyak.
+- Ada nasihat buat pengelana muda, Kek?
+	Kakek Wiryo: Anak muda, jangan cuma merawat senjata lalu lupa merawat badan sendiri. Sempatkan tidur nyenyak di rumahmu dan makan sup hangat di kedai Bu Rina. Perjalanan panjang tidak pernah dimenangkan oleh orang yang kehabisan napas di hari pertama.
+	=> more
+- Apa kata Kakek soal kabar-kabar dari luar desa belakangan ini? [if GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) /]
+	=> dampak_pilihan
+- Terima kasih ceritanya, Kek.
+	Kakek Wiryo: Hehe, mampirlah lagi kalau sempat. Lututku memang sudah tidak kuat jauh-jauh dari alun-alun, tapi ceritaku masih banyak buat dibagi.
 	=> END
 
 ~ more
-Kakek Wiryo: Ada lagi yang mau kamu dengar?
-- Rumah siapa saja, Kek?
-	Kakek Wiryo: Rumahku, rumah Bram, dan... ah, rumah yang sekarang jadi penginapan Bu Rina.
-	Kakek Wiryo: Sekarang ramai, ya? Aku senang.
+Kakek Wiryo: Ada lagi yang mau kamu dengar dari orang tua ini?
+- Dulu rumah siapa saja yang ada di sini, Kek?
+	Kakek Wiryo: Rumahku, rumah Bram, dan... ah, rumah kayu tua yang sekarang diperluas jadi penginapan dan kedai Bu Rina. Waktu itu jalan ke Danau Cermin dan Padang Angin masih setapak rumput liar.
+	Kakek Wiryo: Sekarang ramai pedagang singgah dan anak-anak berlarian di alun-alun. Meski kabar dari luar desa kadang terdengar cemas, aku tetap senang melihat desa ini hidup.
 	=> more
-- Ada nasihat, Kek?
-	Kakek Wiryo: Anak muda, jangan lupa istirahat. Badan juga perlu dirawat.
+- Kakek merasakan ada perubahan cuaca atau alam akhir-akhir ini?
+	if GameState.story_stage >= 15
+		Kakek Wiryo: Enam belas tahun lalu, satu malam langit di atas Pohon Induk pernah berpendar biru-emas dan tanah bergetar pelan sampai cangkir tehku bergeser. Sejak malam itu, Bram jadi jauh lebih pendiam, dan wanita tenang yang dulu sering singgah ke desa tak pernah kembali lagi. Nenek Ratih di Danau Cermin pasti juga mengingatnya.
+	else
+		Kakek Wiryo: Beberapa pekan ini angin dari arah hutan selatan terasa lebih kering, dan malam hari pendar Pohon Induk tidak sehangat biasanya. Terakhir kali aku merasakan hawa seganjil ini sudah belasan tahun silam, tapi Bram selalu bilang orang tua tidak perlu menakut-nakuti anak muda.
 	=> more
-- Terima kasih, Kek.
-	Kakek Wiryo: Hehe, mampirlah lagi. Ceritaku masih banyak.
+- Ada nasihat buat pengelana muda, Kek?
+	Kakek Wiryo: Anak muda, jangan cuma merawat senjata lalu lupa merawat badan sendiri. Sempatkan tidur nyenyak di rumahmu dan makan sup hangat di kedai Bu Rina. Perjalanan panjang tidak pernah dimenangkan oleh orang yang kehabisan napas di hari pertama.
+	=> more
+- Apa kata Kakek soal kabar-kabar dari luar desa belakangan ini? [if GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) /]
+	=> dampak_pilihan
+- Terima kasih ceritanya, Kek.
+	Kakek Wiryo: Hehe, mampirlah lagi kalau sempat. Lututku memang sudah tidak kuat jauh-jauh dari alun-alun, tapi ceritaku masih banyak buat dibagi.
 	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Kakek Wiryo: Kudengar gandum Desa Pertanian kini langsung mengalir ke dapur umum di Kota Bawah. Aku ingat masa paceklik dulu, waktu kita saling berbagi sup di alun-alun. Rasa lapar memang selalu mengingatkan orang untuk saling menolong.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Kakek Wiryo: Cerita dari Desa Rempah bilang lumut lumen pulih lagi. Tanah memang pandai menyembuhkan diri kalau kita mau memberinya waktu, tapi jangan lupa orang pesisir yang kehilangan kayu perahu mereka.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Kakek Wiryo: Orang kota membuka catatan tentang cahaya yang meredup itu ke semua orang. Aku bersyukur mereka jujur. Di usiaku, kabar buruk yang diketahui bersama lebih ringan daripada rahasia yang dipikul sendirian.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Kakek Wiryo: Kabarnya kota menutup rapat soal cahaya yang meredup demi menjaga ketenangan. Aku mengerti niatnya, tapi dari pengalamanku, orang kecil biasanya yang paling cepat merasakan akibatnya.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Kakek Wiryo: Anak muda desa tidak lagi ditarik paksa ke barak Benteng Sendaru di tenggara. Aku lega, sebab dulu aku melihat sendiri bagaimana para ibu menunggu di gerbang dengan wajah cemas.
+=> more

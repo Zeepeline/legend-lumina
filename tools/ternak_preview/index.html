@@ -1,0 +1,54 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;font:14px system-ui;color:var(--foreground,inherit)}button{font:inherit;padding:7px 12px;border:1px solid #96825c;border-radius:8px;color:inherit;background:transparent;cursor:pointer}button.on{background:#365b41;color:white}nav{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}canvas{width:100%;image-rendering:pixelated;border-radius:8px}p{margin:6px 0}</style>
+<img hidden id="base" src="dasar.png">
+<img hidden id="im0" src="hewan.png"><img hidden id="im6" src="../../godot/assets/art/props/city/city_feed_trough.png"><img hidden id="im7" src="../../godot/assets/rig/animals/duck/sheet.png"><img hidden id="im4" src="ortho50/kolam.png"><img hidden id="layer0" src="../../godot/assets/art/buildings/layered/house_cottage_porch_floor.png"><img hidden id="layer1" src="../../godot/assets/art/buildings/layered/house_cottage_body.png"><img hidden id="layer2" src="../../godot/assets/art/buildings/layered/house_cottage_front_railing.png"><img hidden id="layer3" src="../../godot/assets/art/buildings/layered/house_cottage_roof.png"><img hidden id="layer4" src="arsitektur/istal_lantai.png"><img hidden id="layer5" src="arsitektur/istal_body.png"><img hidden id="layer6" src="arsitektur/istal_bay_posts.png"><img hidden id="layer7" src="arsitektur/istal_roof.png"><img hidden id="layer8" src="arsitektur/ayam_lantai.png"><img hidden id="layer9" src="arsitektur/ayam_body.png"><img hidden id="layer10" src="arsitektur/ayam_depan.png"><img hidden id="layer11" src="arsitektur/ayam_roof.png"><img hidden id="layer12" src="../../godot/assets/art/buildings/village_utilities/mill_PorchFloor.png"><img hidden id="layer13" src="../../godot/assets/art/buildings/village_utilities/mill_Body.png"><img hidden id="layer14" src="../../godot/assets/art/buildings/village_utilities/mill_FrontRailing.png"><img hidden id="layer15" src="../../godot/assets/art/buildings/village_utilities/mill_Roof.png"><img hidden id="layer16" src="../../godot/assets/art/buildings/layered/stall_food_floor.png"><img hidden id="layer17" src="../../godot/assets/art/buildings/layered/stall_food_back_body.png"><img hidden id="layer18" src="../../godot/assets/art/buildings/layered/stall_food_front_counter.png"><img hidden id="layer19" src="arsitektur/lapak_roof.png"><img hidden id="rotor" src="../../godot/assets/art/buildings/sp_b_blades_rot.png"><nav><button class="on" onclick="show(0)">A · Padang gembala</button><button onclick="show(1)">B · Pasar ternak</button><button onclick="show(2)">Bangunan berlapis</button></nav><section style="display:flex;flex-wrap:wrap;gap:10px;margin:9px 0" onchange="show(mode)"><label><input type="checkbox" checked> Lantai</label><label><input type="checkbox" checked> Badan</label><label><input type="checkbox" checked> Bagian depan</label><label><input type="checkbox" checked> Atap</label><select aria-label="Kepekatan atap"><option value="1">Atap utuh</option><option value=".32">Atap 32%</option></select></section><canvas id="map" width="1024" height="896"></canvas><p id="note"></p>
+<script>
+const c=document.querySelector('canvas'),g=c.getContext('2d'),baseImg=document.querySelector('#base');
+const im=Array.from({length:8},(_,i)=>document.getElementById('im'+i));
+const parts={"0":[["layer4",-74,-244],["layer5",-74,-244],["layer6",-74,-244],["layer7",-74,-244]],"1":[["layer12",-100,-258],["layer13",-100,-258],["layer14",-100,-258],["layer15",-100,-258]],"2":[["layer16",-64,-118],["layer17",-64,-118],["layer18",-64,-118],["layer19",-64,-118]],"7":[["layer8",-53,-194],["layer9",-53,-194],["layer10",-53,-194],["layer11",-53,-194]],"9":[["layer0",-100,-235],["layer1",-100,-235],["layer2",-100,-235],["layer3",-100,-235]]};
+let mode=2;
+function building(i){
+let checks=document.querySelectorAll('input');
+parts[i].forEach(([key,x,y],j)=>{
+if(!checks[j].checked)return;
+g.save();if(j===3)g.globalAlpha=Number(document.querySelector('select').value);
+g.drawImage(document.getElementById(key),x,y);
+if(i===1&&j===3)g.drawImage(document.getElementById('rotor'),216*12,0,216,216,-93,-272,216,216);
+g.restore()})}
+function sprite(i,x,y,w,f=false){
+g.save();g.translate(x,y);if(f)g.scale(-1,1);
+function draw(n,a,b,width,height){g.drawImage(im[n],a,b,width,height)}
+function animal(sx,sw,width,height){
+let grad=g.createRadialGradient(0,-2,0,0,-2,width/2);grad.addColorStop(0,'#102a1988');grad.addColorStop(1,'#102a1900');g.save();g.scale(1,.26);g.fillStyle=grad;g.fillRect(-width/2,-width/2-6,width,width);g.restore();
+g.drawImage(im[0],sx,0,sw,34,-width/2,-height,width,height)}
+switch(i){
+case 0:case 1:case 2:case 7:g.scale(.5,.5);building(i);if(i===7){g.translate(-39,9);animal(90,22,24,32);g.translate(76,4);animal(90,22,24,32)}break;
+case 3:animal(0,43,26,21);break;
+case 4:g.drawImage(im[0],132,0,62,48,-16,-25,32,25);break;
+case 5:animal(48,32,18,19);break;
+case 6:draw(4,-60,-94,120,94);
+for(let [a,b] of [[-11,-39],[21,-52]])g.drawImage(im[7],0,96,32,32,a-9,b-10,18,18);break;
+case 8:draw(6,-11,-14,22,14);break}
+g.restore()}
+function show(k){mode=k;
+document.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i==k));c.height=k==2?780:896;g.imageSmoothingEnabled=false;g.imageSmoothingQuality='high';
+document.querySelector('#note').textContent=['Timur laut untuk kuda, barat daya untuk sapi dan bebek. Kambing merumput di selatan.','Kincir dan lapak di utara jalan timur. Tiga petak jual menghadap jalan.','Semua bangunan memakai skala piksel yang sama. Matikan atap untuk melihat bagian di bawahnya.'][k];
+if(k===2){
+c.width=720;c.height=578;g.imageSmoothingEnabled=false;g.fillStyle='#91ae52';g.fillRect(0,0,720,578);
+for(let [i,x,y,label] of [[9,123,253,'Rumah Village · acuan'],[0,367,253,'Istal'],[7,594,253,'Kandang ayam'],[1,192,556,'Penggilingan'],[2,524,556,'Lapak']]){
+g.save();g.translate(x,y);building(i);g.restore();
+g.fillStyle='#26391e';g.font='bold 14px system-ui';g.textAlign='center';g.fillText(label,x,y+17)}
+return}c.width=1024;g.imageSmoothingEnabled=false;
+g.drawImage(baseImg,0,0);
+function grass(x,y,w,h){for(let a=0;a<w;a+=90)for(let b=0;b<h;b+=75){let m=Math.min(90,w-a),n=Math.min(75,h-b);g.drawImage(baseImg,882,65,m,n,x+a,y+b,m,n)}}
+grass(578,734,96,34);grass(687,140,190,180);grass(146,620,140,118);grass(902,463,91,85);
+function rail(x,y,w,v=false){for(let j=0;j<w;j+=15){let a=x+(v?0:j),b=y+(v?j:0),l=Math.min(15,w-j);for(let t of [0,5]){g.fillStyle='#613923';g.fillRect(a,b-t,v?3:l,v?l:3);g.fillStyle='#e3aa60';g.fillRect(a,b-t,v?1:l,v?l:1)}g.fillStyle='#593324';g.fillRect(a-1,b-9,5,13);g.fillStyle='#c18a48';g.fillRect(a,b-8,3,10);g.fillStyle='#ffe1a0';g.fillRect(a,b-9,3,2)}}
+function pen(x,y,w,h){rail(x,y,w);rail(x,y,h,true);rail(x+w,y,h,true);rail(x,y+h,w/2-18);rail(x+w/2+18,y+h,w/2-18)}
+pen(110,637,174,113);sprite(6,192,732,120);sprite(7,353,790,74);
+pen(541,675,145,106);sprite(5,580,727,26,true);sprite(5,630,754,30);sprite(8,660,704,32);
+sprite(0,946,542,94);sprite(8,941,568,36);
+if(!k){pen(704,153,259,151);sprite(4,760,214,40);sprite(4,829,257,44,true);sprite(4,899,207,42,true);sprite(8,931,283,38);sprite(8,732,286,36);
+pen(43,524,222,82);sprite(3,90,571,40,true);sprite(3,186,581,44);sprite(8,235,559,34)}
+else{sprite(1,785,182,120);sprite(2,933,187,98);for(let i=0;i<3;i++){let x=695+i*100,y=247-i*19;pen(x,y,85,80);sprite([3,5,4][i],x+42,y+53,[40,28,40][i],i==0)}sprite(4,863,593,42,true);pen(48,524,203,82);sprite(3,91,573,42,true);sprite(8,219,559,34);sprite(5,166,583,28)}
+}
+window.addEventListener('load',()=>show(2))
+</script>

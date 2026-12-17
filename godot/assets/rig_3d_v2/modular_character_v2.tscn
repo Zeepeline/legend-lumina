@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://assets/rig_3d_v2/modular_character_v2.gd" id="1_modv2"]
+
+[node name="ModularCharacterV2" type="Node2D"]
+script = ExtResource("1_modv2")

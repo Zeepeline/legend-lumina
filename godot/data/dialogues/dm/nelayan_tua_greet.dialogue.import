@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dckojou0fq020"
+path="res://.godot/imported/nelayan_tua_greet.dialogue-f2ed6514855e5875740669708e8dc3b7.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/nelayan_tua_greet.dialogue"
+dest_files=["res://.godot/imported/nelayan_tua_greet.dialogue-f2ed6514855e5875740669708e8dc3b7.tres"]
+
+[params]
+
+defaults=true

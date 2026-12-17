@@ -14,7 +14,9 @@ const WINDMILL_Y_SLICES: Array[Vector3i] = [
 	Vector3i(172, 10, -36), # Dinding miring oktagonal kanan 3 (+72..+82)
 	Vector3i(182, 18, -44), # Sudut batu oktagonal kanan (+82..+100)
 ]
+const PEEK_MAT_POOL_MAX: int = 12
 static var _curtain_mat_pool: Array[ShaderMaterial] = []
+static var _peek_mat_pool: Array[ShaderMaterial] = []
 
 @onready var sprite: Sprite2D = get_node_or_null("Sprite2D") as Sprite2D
 @onready var fade_area: Area2D = get_node_or_null("FadeArea") as Area2D
@@ -43,8 +45,12 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	if fade_area != null:
-		fade_area.body_entered.connect(_on_fade_entered)
-		fade_area.body_exited.connect(_on_fade_exited)
+		if not (self is SproutTree):
+			_ensure_fade_area_walk_behind()
+		if not fade_area.body_entered.is_connected(_on_fade_entered):
+			fade_area.body_entered.connect(_on_fade_entered)
+		if not fade_area.body_exited.is_connected(_on_fade_exited):
+			fade_area.body_exited.connect(_on_fade_exited)
 	_setup_animated_rig()
 	_setup_night_lights()
 	if not (self is SproutTree):
@@ -64,6 +70,16 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if Engine.is_editor_hint():
 		return
+	if fade_area != null and is_instance_valid(fade_area):
+		if fade_area.body_entered.is_connected(_on_fade_entered):
+			fade_area.body_entered.disconnect(_on_fade_entered)
+		if fade_area.body_exited.is_connected(_on_fade_exited):
+			fade_area.body_exited.disconnect(_on_fade_exited)
+	if _vis_notifier != null and is_instance_valid(_vis_notifier):
+		if _vis_notifier.screen_entered.is_connected(_on_screen_entered):
+			_vis_notifier.screen_entered.disconnect(_on_screen_entered)
+		if _vis_notifier.screen_exited.is_connected(_on_screen_exited):
+			_vis_notifier.screen_exited.disconnect(_on_screen_exited)
 	if EventsBus.ref != null:
 		if EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
 			EventsBus.ref.time_of_day_changed.disconnect(_on_time_changed)
@@ -75,12 +91,48 @@ func _exit_tree() -> void:
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
 	_fade_tween = null
+	_release_peek_mat()
 	if _interior_audio != null and is_instance_valid(_interior_audio) and _interior_audio.playing:
 		_interior_audio.stop()
 
 
 func _has_night_fx() -> bool:
 	return _window_glow != null or _porch_light != null or _curtain_overlay != null or _interior_audio != null
+
+
+## Menjamin FadeArea menutupi jalur walk-behind tepat di balik tepi utara kolisi bangunan.
+func _ensure_fade_area_walk_behind() -> void:
+	if fade_area == null:
+		return
+	var col_top_local: float = 1e9
+	for ch: Node in get_children():
+		if ch is CollisionShape2D:
+			var cs: CollisionShape2D = ch as CollisionShape2D
+			if cs.disabled or cs.shape == null:
+				continue
+			var br: Rect2 = cs.shape.get_rect()
+			var y_top: float = cs.position.y + br.position.y
+			if y_top < col_top_local:
+				col_top_local = y_top
+	if col_top_local > 1e8:
+		return
+	var fade_cs: CollisionShape2D = null
+	for fch: Node in fade_area.get_children():
+		if fch is CollisionShape2D and not (fch as CollisionShape2D).disabled and (fch as CollisionShape2D).shape is RectangleShape2D:
+			fade_cs = fch as CollisionShape2D
+			break
+	if fade_cs == null:
+		return
+	var frect: RectangleShape2D = fade_cs.shape as RectangleShape2D
+	var cur_top: float = fade_area.position.y + fade_cs.position.y - frect.size.y * 0.5
+	var cur_bot: float = fade_area.position.y + fade_cs.position.y + frect.size.y * 0.5
+	var target_bot: float = maxf(cur_bot, col_top_local + 2.0)
+	if target_bot <= cur_bot + 0.5:
+		return
+	var dup: RectangleShape2D = frect.duplicate() as RectangleShape2D
+	dup.size.y = target_bot - cur_top
+	fade_cs.shape = dup
+	fade_cs.position.y = (cur_top + target_bot) * 0.5 - fade_area.position.y
 
 
 static func _get_pooled_curtain_mat(phase: float) -> ShaderMaterial:
@@ -100,8 +152,10 @@ func _setup_visibility_culling() -> void:
 	_vis_notifier = VisibleOnScreenNotifier2D.new()
 	_vis_notifier.name = "NightFxVisibility"
 	_vis_notifier.rect = Rect2(-160.0, -180.0, 320.0, 260.0)
-	_vis_notifier.screen_entered.connect(_on_screen_entered)
-	_vis_notifier.screen_exited.connect(_on_screen_exited)
+	if not _vis_notifier.screen_entered.is_connected(_on_screen_entered):
+		_vis_notifier.screen_entered.connect(_on_screen_entered)
+	if not _vis_notifier.screen_exited.is_connected(_on_screen_exited):
+		_vis_notifier.screen_exited.connect(_on_screen_exited)
 	add_child(_vis_notifier)
 	_on_screen = _vis_notifier.is_on_screen()
 	_sync_screen_fx()
@@ -405,7 +459,9 @@ func _on_time_changed(hour: float) -> void:
 		return
 	if _light_tween != null and _light_tween.is_valid():
 		_light_tween.kill()
-	_light_tween = create_tween().set_parallel(true)
+	_light_tween = create_tween()
+	_light_tween.set_ignore_time_scale(true)
+	_light_tween.set_parallel(true)
 	for wg: Sprite2D in _window_glow_nodes:
 		if is_instance_valid(wg):
 			wg.visible = is_on or wg.modulate.a > 0.01
@@ -470,6 +526,37 @@ func _peek_target_sprites() -> Array[Sprite2D]:
 	return targets
 
 
+static func _acquire_peek_mat(initial_cutout: float = 0.0) -> ShaderMaterial:
+	var mat: ShaderMaterial = null
+	while not _peek_mat_pool.is_empty():
+		var candidate: ShaderMaterial = _peek_mat_pool.pop_back()
+		if candidate != null and is_instance_valid(candidate):
+			mat = candidate
+			break
+	if mat == null:
+		mat = ShaderMaterial.new()
+		mat.shader = PEEK_SHADER
+	mat.set_shader_parameter(&"radius_px", 26.0)
+	mat.set_shader_parameter(&"cutout_amount", initial_cutout)
+	return mat
+
+
+func _release_peek_mat() -> void:
+	if _peek_mat == null:
+		_peek_val = 0.0
+		return
+	var mat: ShaderMaterial = _peek_mat
+	_peek_mat = null
+	_peek_val = 0.0
+	for sp: Sprite2D in _peek_target_sprites():
+		if sp != null and is_instance_valid(sp) and sp.material == mat:
+			sp.material = null
+	mat.set_shader_parameter(&"radius_px", 26.0)
+	mat.set_shader_parameter(&"cutout_amount", 0.0)
+	if _peek_mat_pool.size() < PEEK_MAT_POOL_MAX and not _peek_mat_pool.has(mat):
+		_peek_mat_pool.append(mat)
+
+
 func _set_peek_state(active: bool) -> void:
 	if sprite == null or not is_inside_tree():
 		return
@@ -479,19 +566,35 @@ func _set_peek_state(active: bool) -> void:
 	var lead: Sprite2D = targets[0]
 	var high: bool = GameStateStore.ref == null or GameStateStore.ref.visual_quality_high
 	if high and (lead.material == null or lead.material == _peek_mat):
-		if _peek_mat == null:
-			_peek_mat = ShaderMaterial.new()
-			_peek_mat.shader = PEEK_SHADER
-			_peek_mat.set_shader_parameter(&"radius_px", 26.0)
-			_peek_mat.set_shader_parameter(&"cutout_amount", 0.0)
-		for sp: Sprite2D in targets:
-			sp.material = _peek_mat
-			sp.modulate.a = 1.0
 		if _fade_tween != null and _fade_tween.is_valid():
 			_fade_tween.kill()
-		_fade_tween = create_tween()
-		_fade_tween.tween_method(_apply_peek_val, _peek_val, 1.0 if active else 0.0, 0.16)
+		_fade_tween = null
+		if active:
+			if _peek_mat == null:
+				_peek_mat = _acquire_peek_mat(_peek_val)
+			for sp: Sprite2D in targets:
+				sp.material = _peek_mat
+				sp.modulate.a = 1.0
+			_fade_tween = create_tween()
+			_fade_tween.set_ignore_time_scale(true)
+			_fade_tween.tween_method(_apply_peek_val, _peek_val, 1.0, 0.16)
+		else:
+			if _peek_mat == null:
+				_peek_val = 0.0
+				for sp: Sprite2D in targets:
+					sp.modulate.a = 1.0
+				return
+			for sp: Sprite2D in targets:
+				if sp.material == null or sp.material == _peek_mat:
+					sp.material = _peek_mat
+				sp.modulate.a = 1.0
+			_fade_tween = create_tween()
+			_fade_tween.set_ignore_time_scale(true)
+			_fade_tween.tween_method(_apply_peek_val, _peek_val, 0.0, 0.16)
+			_fade_tween.tween_callback(_release_peek_mat)
 	else:
+		if _peek_mat != null:
+			_release_peek_mat()
 		_tween_alpha(0.45 if active else 1.0)
 
 
@@ -509,6 +612,8 @@ func _tween_alpha(target_a: float) -> void:
 		return
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
-	_fade_tween = create_tween().set_parallel(true)
+	_fade_tween = create_tween()
+	_fade_tween.set_ignore_time_scale(true)
+	_fade_tween.set_parallel(true)
 	for sp: Sprite2D in targets:
 		_fade_tween.tween_property(sp, "modulate:a", target_a, 0.16)

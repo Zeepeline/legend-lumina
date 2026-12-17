@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://81xrq4m53gb3"
+path="res://.godot/imported/bm_gerbang_sendaru.dialogue-2e41a7bc926630500d75b38a0e464b31.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/quests/bm_gerbang_sendaru.dialogue"
+dest_files=["res://.godot/imported/bm_gerbang_sendaru.dialogue-2e41a7bc926630500d75b38a0e464b31.tres"]
+
+[params]
+
+defaults=true

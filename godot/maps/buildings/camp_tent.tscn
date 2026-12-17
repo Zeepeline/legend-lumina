@@ -1,19 +1,82 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_36n58"]
-[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_camp_tent.png" id="2_ug7vb"]
+[ext_resource type="Script" path="res://systems/world/layered_building.gd" id="1_lb"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/camp_tent_porch_floor.png" id="2_pf"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/camp_tent_body.png" id="3_bd"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/camp_tent_front_railing.png" id="4_fr"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/camp_tent_roof.png" id="5_rf"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_5lhg2"]
-size = Vector2(66, 28)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(68, 28)
 
-[node name="Camp Tent" type="StaticBody2D"]
-collision_mask = 0
-script = ExtResource("1_36n58")
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_stake_l"]
+size = Vector2(8, 8)
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-texture = ExtResource("2_ug7vb")
-offset = Vector2(0, -34)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_stake_r"]
+size = Vector2(8, 8)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fade"]
+size = Vector2(90, 52)
+
+[node name="Camp Tent" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_lb")
+roof_fade_alpha = 0.32
+enable_window_glow = false
+enable_ground_polish = false
+enable_night_lights = false
+porch_is_covered = false
+
+[node name="PorchFloor" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+texture = ExtResource("2_pf")
+centered = false
+offset = Vector2(-48, -88)
+
+[node name="Body" type="StaticBody2D" parent="."]
 position = Vector2(0, -16)
-shape = SubResource("RectangleShape2D_5lhg2")
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="Body"]
+texture_filter = 1
+texture = ExtResource("3_bd")
+centered = false
+offset = Vector2(-48, -72)
+
+[node name="WallMainCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(0, 0)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="FrontRailing" type="StaticBody2D" parent="."]
+position = Vector2(0, -8)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="FrontRailing"]
+texture_filter = 1
+texture = ExtResource("4_fr")
+centered = false
+offset = Vector2(-48, -80)
+
+[node name="StakeLeftCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(-41, -3)
+shape = SubResource("RectangleShape2D_stake_l")
+
+[node name="StakeRightCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(41, -3)
+shape = SubResource("RectangleShape2D_stake_r")
+
+[node name="Roof" type="Sprite2D" parent="."]
+z_index = 7
+texture_filter = 1
+texture = ExtResource("5_rf")
+centered = false
+offset = Vector2(-48, -88)
+
+[node name="RoofFadeArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoofFadeArea"]
+position = Vector2(0, -60)
+shape = SubResource("RectangleShape2D_fade")

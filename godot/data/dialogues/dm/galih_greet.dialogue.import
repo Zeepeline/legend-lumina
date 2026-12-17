@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://j6ctq1xm04au"
+path="res://.godot/imported/galih_greet.dialogue-f5abd6aa9386c15a45c7bd16972b486b.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/galih_greet.dialogue"
+dest_files=["res://.godot/imported/galih_greet.dialogue-f5abd6aa9386c15a45c7bd16972b486b.tres"]
+
+[params]
+
+defaults=true

@@ -1,0 +1,125 @@
+~ start
+if GameState.get_flag("ktb_done", false)
+	=> ktb_epilogue
+elif GameState.get_flag("ktb_branch_choice", "") == "opsi_a"
+	=> ktb_resolve_a
+elif GameState.get_flag("ktb_branch_choice", "") == "opsi_b"
+	=> ktb_resolve_b
+elif GameState.get_flag("ktb_branch_choice", "") == "opsi_c"
+	=> ktb_resolve_c
+elif GameState.get_flag("ktb_ready_for_verdict", false)
+	=> ktb_verdict
+elif GameState.get_flag("ktb_started", false)
+	=> ktb_hub
+else
+	=> ktb_intro
+
+~ ktb_intro
+Bu Prapti: Pelankan suaramu, {{GameState.player_name}}, dan ikut aku ke belakang karung gandum ini. Besok fajar juru ukur Balai Dewan datang bersama pengawal Serikat Dagang untuk menghitung ulang timbangan Lumbung Barat.
+Bu Prapti: Aku tidak akan berbohong padamu. Selama dua musim ini aku menuliskan sebagian panen sebagai susut hama. Separuhnya kusimpan untuk cadangan benih tujuh ladang Desa Pertanian, separuhnya lagi kukirim diam-diam malam hari ke Dapur Umum di Kota Bawah.
+Bu Prapti: Kalau besok mereka membongkar karung tak bernomor di loteng, benih petani bisa disita atas nama tunggakan pajak, dan anak-anak di lorong bawah bakal kehabisan tepung. Kamu mau membantu menelusuri jalan keluar sebelum fajar?
+- Aku akan menyelidiki dulu ke Pak Joko, Kang Jati, dan melacak catatan di lapangan.
+	do GameState.set_flag("ktb_started", true)
+	do GameState.set_flag("ktb_clue_prapti", true)
+	Bu Prapti: Terima kasih, Nak. Jangan cuma dengar keluhanku. Tanya Pak Joko di kincir angin Padang Angin soal cukai gilingan, cek keadaan Dapur Umum bersama Kang Jati di Kota Bawah, lalu temui juga si juru ukur jalan bernama Cakra yang belakangan mencatat selisih karung kami.
+	Bu Prapti: Setelah kamu mendengar sisi semua orang, kembalilah ke pelataran lumbung ini sebelum matahari terbit.
+	=> END
+- Beri aku waktu berpikir dulu, Bu.
+	Bu Prapti: Jangan terlalu lama, Nak. Roda gerobak juru ukur Dewan tidak pernah mau menunggu petani selesai berunding.
+	=> END
+
+~ ktb_hub
+Bu Prapti: Bagaimana hasil penelusuranmu soal karung tak bernomor itu, {{GameState.player_name}}?
+- Aku ingin mengecek keterangan Pak Joko di Padang Angin. [if not GameState.get_flag("ktb_clue_joko", false) /]
+	=> ktb_clue_joko
+- Aku ingin mengecek keterangan Kang Jati di Kota Bawah. [if not GameState.get_flag("ktb_clue_jati", false) /]
+	=> ktb_clue_jati
+- Aku ingin membandingkan catatan bersama Pangeran Cakra. [if not GameState.get_flag("ktb_clue_cakra", false) /]
+	=> ktb_clue_cakra
+- Aku sudah mengumpulkan cukup petunjuk untuk menentukan sikap. [if GameState.get_flag("ktb_clue_joko", false) or GameState.get_flag("ktb_clue_jati", false) or GameState.get_flag("ktb_clue_cakra", false) /]
+	do GameState.set_flag("ktb_ready_for_verdict", true)
+	=> ktb_verdict
+- Aku akan kembali setelah memeriksa pihak lain.
+	Bu Prapti: Baik, hati-hati di jalan. Jangan sampai surat timbanganku jatuh ke tangan makelar sebelum kita memutuskan.
+	=> END
+
+~ ktb_clue_joko
+Pak Joko: Jadi Bu Prapti akhirnya bercerita soal karung tak bernomor itu padamu, ya? Dengar sendiri derit kincir angin Padang Angin ini; tiap pekan kami menggiling gandum sampai malam, tapi catatan bersih yang pulang ke petani makin tipis.
+Pak Joko: Cukai gilingan dari kota naik, sementara anak buah Saudagar Prawira menawar tepung kami separuh harga sebelum menimbunnya di gudang Pasar Raya. Aku ikut menandatangani surat susut hama itu bersama Bu Prapti.
+Pak Joko: Kalau kamu mau membawa buku timbangan ke atas, aku siap bersaksi di depan Balai Dewan maupun Istana. Cuma ingat, begitu sidang resmi dibuka, gudang pasar pasti melambatkan kiriman selama beberapa hari dan warga kota bisa ikut resah.
+do GameState.set_flag("ktb_clue_joko", true)
+if GameState.get_flag("ktb_clue_jati", false) or GameState.get_flag("ktb_clue_cakra", false)
+	do GameState.set_flag("ktb_ready_for_verdict", true)
+=> END
+
+~ ktb_clue_jati
+Kang Jati: Oh, jadi kamu yang dikirim Bu Prapti mengecek isi panci di lorong sini? Lihat sendiri barisan mangkuk depan Dapur Umum Guru Lestari, lalu bilang padaku apakah kami masih punya pilihan manis.
+Kang Jati: Karung tak bernomor dari Desa Pertanian itu yang bikin anak-anak buruh di Kota Bawah masih bisa makan sebelum tidur. Saudagar Prawira memang sesekali menyumbang gandum, tapi tangan satunya menahan pasokan di gudang supaya harga melambung.
+Kang Jati: Anak-anak muda di lorong sini sudah gatal ingin membakar gudang transit Serikat malam ini. Kalau kamu mau membongkar penimbunan itu terang-terangan bersama kami, aku bisa menahan mereka agar tidak ada darah tumpah. Tapi jangan harap Garnisun dan Balai Dewan akan diam saja sesudahnya.
+do GameState.set_flag("ktb_clue_jati", true)
+if GameState.get_flag("ktb_clue_joko", false) or GameState.get_flag("ktb_clue_cakra", false)
+	do GameState.set_flag("ktb_ready_for_verdict", true)
+=> END
+
+~ ktb_clue_cakra
+Pangeran Cakra: Pelankan langkahmu, {{GameState.player_name}}. Aku baru mencocokkan buku pajak Bendahara Dananjaya dengan angka gilingan Pak Joko dan jatah Dapur Umum Kang Jati. Selisih lima belas persen itu memang tidak pernah masuk kantong pribadi Bu Prapti.
+Pangeran Cakra: Masalahnya, Wakil Dewan Widya juga tidak meneken nota utang ke Saudagar Prawira karena serakah. Tanpa dana talangan Serikat, gaji tiga puluh penjaga gerbang Kapten Bratasena dan lentera jalan kota bisa macet bulan ini.
+Pangeran Cakra: Aku bisa membukakan pintu audiensi langsung ke Bibi Nirmala di Ibu Kota kalau kamu memilih membawa bukti timbangan petani ke Istana. Tapi apa pun pilihanmu besok pagi, satu pihak pasti harus menanggung ongkosnya.
+do GameState.set_flag("ktb_clue_cakra", true)
+do GameState.set_flag("ktb_ready_for_verdict", true)
+=> END
+
+~ ktb_verdict
+Bu Prapti: Kamu sudah mendengar sendiri suara dari kincir Padang Angin, lorong Kota Bawah, dan catatan anak muda dari Istana itu. Sidak lumbung dimulai fajar besok, {{GameState.player_name}}. Jalan mana yang harus kita ambil?
+- Bela petani, bawa buku timbangan ke Ratu Wali Nirmala dan Pangeran Cakra.
+	do GameState.set_flag("ktb_branch_choice", "opsi_a")
+	Bu Prapti: Berani juga kamu mengetuk pintu Istana demi lumbung desa. Baik, bawa dua karung sampel gandum dan salinan buku timbanganku ini. Biar Ratu Wali melihat sendiri bagaimana pajak mencekik tujuh ladang kami.
+	=> ktb_resolve_a
+- Tengahi kuota kompromi tertulis dengan Saudagar Prawira dan Wakil Dewan Widya.
+	do GameState.set_flag("ktb_branch_choice", "opsi_b")
+	Bu Prapti: Huh, berunding dengan saudagar selalu meninggalkan ekor panjang. Tapi kalau itu bisa melindungi benih ladang tanpa membuat gerbang kota rusuh, cobalah bicara dengan Prawira dan Widya.
+	=> ktb_resolve_b
+- Bongkar gudang gelap dan alirkan karung tak bernomor bersama Kang Jati.
+	do GameState.set_flag("ktb_branch_choice", "opsi_c")
+	Bu Prapti: Jalan paling keras, tapi memang perut orang lorong bawah yang paling cepat kosong kalau kita terus menunggu surat cap dari atas. Temui Kang Jati di Kota Bawah malam ini juga.
+	=> ktb_resolve_c
+- Aku perlu menimbang semuanya sekali lagi sebelum fajar.
+	Bu Prapti: Baik, jangan pulang terlalu larut. Begitu lonceng pagi berbunyi, keputusan akan diambil oleh juru ukur Dewan, bukan oleh kita.
+	=> END
+
+~ ktb_resolve_a
+Ratu Wali Nirmala: Salinan buku timbangan Desa Pertanian, kesaksian penggiling Padang Angin, dan catatan lapangan keponakanku sendiri. Kamu tidak datang membawa keluhan kosong, {{GameState.player_name}}.
+Pangeran Cakra: Dengan bukti ini, Bibi bisa menangguhkan denda lumbung Bu Prapti dan membuka peninjauan ulang tarif pajak pangan tanpa menunggu laporan bulanan Bendahara Dananjaya.
+Ratu Wali Nirmala: Benih tujuh ladang Desa Pertanian akan kulindungi lewat surat takhta pagi ini. Namun jangan salah paham, penyelidikan Istana akan membuat Saudagar Prawira menahan distribusi gudangnya selama beberapa hari, sehingga harga gandum di Pasar Kota akan sempat melonjak sebelum stabil lagi.
+Ratu Wali Nirmala: Itu harga yang harus dibayar ketika kita memotong simpul dari atas. Terima kasih telah membawa kenyataan lapangan ke mejaku tanpa dipoles.
+do GameState.set_flag("ktb_outcome", "bela_petani_istana")
+do GameState.set_flag("bm1_pajak_ditinjau_istana", true)
+do GameState.set_flag("ktb_done", true)
+=> END
+
+~ ktb_resolve_b
+Saudagar Prawira: Akhirnya ada orang yang mau membawa angka, bukan cuma amarah. Tujuh puluh persen stok gudang kulepas ke pasar resmi besok pagi, lima belas persen masuk subsidi tepung Balai Dewan, dan benih Bu Prapti tidak akan disentuh juru ukur.
+Wakil Dewan Widya: Sebagai gantinya, catatan susut hama Desa Pertanian kututup tanpa denda dan izin jalur cepat Serikat di gerbang tetap berlaku sampai akhir musim agar gaji prajurit Kapten Bratasena tidak macet.
+Wakil Dewan Widya: Aku tahu Kang Jati dan anak-anak Kota Bawah akan memaki kompromi ini karena mereka masih harus bergantung pada timbangan Serikat. Tapi malam ini tidak ada darah tumpah, dan dapur kota tetap bisa membeli tepung.
+do GameState.set_flag("ktb_outcome", "negosiasi_serikat_dewan")
+do GameState.set_flag("bm1_kuota_kompromi_aktif", true)
+do GameState.set_flag("ktb_done", true)
+=> END
+
+~ ktb_resolve_c
+Kang Jati: Lihat muka pengawas gudang gelap itu waktu warga lorong datang membawa lentera dan buku catatan ganda miliknya. Tidak ada satu pun gudang yang terbakar, dan karung-karung tak bernomor dari Bu Prapti sudah aman di belakang dapur Guru Lestari.
+Kang Jati: Jangan kaget kalau besok Garnisun memperketat pemeriksaan gerbang dan Wakil Dewan Widya pusing karena Serikat membekukan pinjaman darurat mereka. Bu Prapti juga harus ekstra hati-hati menutup jejak kiriman berikutnya.
+Kang Jati: Tapi malam ini, tidak ada satu anak pun di Kota Bawah yang tidur memeluk perut kosong. Mulai sekarang, mata dan telinga lorong bawah terbuka penuh buatmu, {{GameState.player_name}}.
+do GameState.set_flag("ktb_outcome", "jalur_gelap_kota_bawah")
+do GameState.set_flag("bm1_jalur_pangan_terbuka", true)
+do GameState.set_flag("ktb_done", true)
+=> END
+
+~ ktb_epilogue
+if GameState.get_flag("ktb_outcome", "") == "bela_petani_istana"
+	Bu Prapti: Surat peninjauan pajak dari Ratu Wali Nirmala membuat tujuh ladang Desa Pertanian bisa bernapas lega. Pasar Kota memang masih agak gaduh menahan perubahan harga, tapi setidaknya benih kami selamat.
+elif GameState.get_flag("ktb_outcome", "") == "negosiasi_serikat_dewan"
+	Bu Prapti: Nota kompromi dengan Wakil Dewan Widya dan Saudagar Prawira membuat lumbung kami batal disita. Memang Kang Jati di Kota Bawah masih menggerutu soal hak timbang Serikat, tapi warga desa bisa tidur tenang pekan ini.
+else
+	Bu Prapti: Dapur Umum Kota Bawah tertolong penuh dari karung yang kita loloskan bersama Kang Jati. Patroli di gerbang kota memang makin ketat, jadi kami di Desa Pertanian harus lebih pintar mengatur jadwal gerobak.
+=> END

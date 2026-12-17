@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="V2ItemDef" format=3]
+
+[ext_resource type="Script" path="res://assets/rig_3d_v2/items/v2_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hair_ranger_hood"
+slot = "hair"
+style = "ranger_hood"
+display_name = "Tudung Pengintai"
+default_color = "forest"
+order = 11
+split_back = false
+mirror_loco = true
+bake_in_actions = true
+hides_slots = PackedStringArray()
+shape_path = "res://tools/v2_items/shapes/hair_ranger_hood.gd"

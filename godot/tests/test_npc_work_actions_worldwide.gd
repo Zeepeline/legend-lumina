@@ -34,10 +34,10 @@ func _run() -> void:
 
 
 func _test_all_13_tool_kinds_and_particles() -> void:
-	_assert(NpcWorkActionFx.ALL_TOOL_KINDS.size() == 13, "ALL_TOOL_KINDS harus tepat 13 profesi (%d)" % NpcWorkActionFx.ALL_TOOL_KINDS.size())
+	_assert(NpcWorkActionFx.ALL_TOOL_KINDS.size() == 14, "ALL_TOOL_KINDS harus tepat 14 profesi (%d)" % NpcWorkActionFx.ALL_TOOL_KINDS.size())
 	var expected_kinds: Array[StringName] = [
 		&"hoe", &"watering_can", &"axe", &"forge_hammer", &"mallet", &"broom",
-		&"fishing_rod", &"mortar_pestle", &"ladle", &"crate", &"book", &"quill_scroll", &"brush",
+		&"fishing_rod", &"mortar_pestle", &"ladle", &"crate", &"book", &"quill_scroll", &"brush", &"fish_net",
 	]
 	for k: StringName in expected_kinds:
 		_assert(k in NpcWorkActionFx.ALL_TOOL_KINDS, "ALL_TOOL_KINDS memuat '%s'" % String(k))

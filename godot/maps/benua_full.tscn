@@ -8,7 +8,7 @@
 [ext_resource type="PackedScene" path="res://maps/river.tscn" id="6_01kjp"]
 [ext_resource type="PackedScene" path="res://maps/swamp.tscn" id="7_q4hjk"]
 [ext_resource type="PackedScene" path="res://maps/snow.tscn" id="8_13qij"]
-[ext_resource type="PackedScene" uid="uid://byn7afmxkgekb" path="res://maps/road.tscn" id="9_fwgav"]
+[ext_resource type="PackedScene" path="res://maps/road.tscn" id="9_fwgav"]
 [ext_resource type="PackedScene" path="res://maps/kgate.tscn" id="10_lch5s"]
 [ext_resource type="PackedScene" path="res://maps/kpasar.tscn" id="11_rumsq"]
 [ext_resource type="PackedScene" path="res://maps/kakademi.tscn" id="12_jvhns"]

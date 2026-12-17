@@ -1,0 +1,66 @@
+~ start
+if GameState.story_stage >= 18
+	Prajurit Anggara: Berhenti sejenak dan rapikan langkahmu, pengelana. Sejak kabar dari timur dan ruang arsip mulai ramai, Kapten Bratasena melipatgandakan giliran patroli di halaman gerbang ini.
+elif GameState.world_hour >= 19.0 or GameState.world_hour < 5.0
+	Prajurit Anggara: Malam di pelataran gerbang memang sejuk, tapi jangan lengah. Lampu lentera membantu pandangan, bukan menggantikan kewaspadaan prajurit.
+else
+	Prajurit Anggara: Selamat datang di Gerbang Seribu Lentera. Langkahmu mantap juga, kalau kamu sering keluar-masuk jalur selatan, ada baiknya tahu aturan jaga di pos kami.
+- Bagaimana disiplin jaga gerbang dan rute aman bagi kafilah?
+	Prajurit Anggara: Aturan pertama dari Kapten Bratasena sederhana: setiap gerobak yang masuk atau keluar harus tercatat jelas, tidak peduli membawa karung gandum dari desa atau peti dagang Serikat. Begitu antrean tertib, celah bagi penyusup langsung sempit.
+	Prajurit Anggara: Kalau kamu bepergian bersama kafilah, usahakan melintasi Jalan Raya Lama saat matahari masih tinggi dan ikuti batu patok utama sampai Gerbang Kota. Menjelang senja, jarak pandang cepat turun dan gerobak yang tertinggal di belakang paling rawan dicegat.
+	=> more
+- Ada kabar soal gerombolan Bandit Kekar di luar tembok?
+	Prajurit Anggara: Ya, laporan patroli minggu ini cukup bikin sibuk. Gerombolan Bandit Kekar makin berani turun dari Hutan Dalam ke tikungan Jalan Raya Lama untuk menghadang gerobak yang melambat.
+	Prajurit Anggara: Jangan tertipu gerak mereka yang terlihat lamban. Tubuh besar dan senjata berat Bandit Kekar bisa meremukkan pertahanan kalau kamu nekat beradu hantaman di ruang sempit, baca dulu ayunan mereka sebelum melangkah masuk.
+	=> more
+- Ada tips menghadapi lawan berzirah berat dan serangan keras?
+	Prajurit Anggara: Di latihan garnisun, kami selalu melatih satu kebiasaan penting: jangan menahan hantaman berat mentah-mentah. Perhatikan bahu dan ancang-ancang musuh, lalu lakukan Elak Sempurna tepat sesaat sebelum pukulannya menyentuhmu.
+	Prajurit Anggara: Begitu serangan berat mereka meleset karena Elak Sempurna, bobot senjata dan zirah berat justru membuat kuda-kuda mereka terbuka lebar. Serang balik di celah itu untuk memecah keseimbangan musuh sebelum mereka sempat berdiri tegak lagi.
+	=> more
+- Bagaimana jaga gerbang setelah keputusan-keputusan terakhir di kota? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Terima kasih sarannya, Prajurit Anggara.
+	Prajurit Anggara: Sama-sama. Jaga kuda-kudamu di jalanan luar, dan kalau melihat gerak mencurigakan di Jalan Raya Lama, segera laporkan ke pos gerbang.
+	=> END
+
+~ more
+Prajurit Anggara: Masih ada yang ingin kamu tanyakan soal jaga gerbang, bandit, atau kuda-kuda tempur?
+- Bagaimana disiplin jaga gerbang dan rute aman bagi kafilah?
+	Prajurit Anggara: Aturan pertama dari Kapten Bratasena sederhana: setiap gerobak yang masuk atau keluar harus tercatat jelas, tidak peduli membawa karung gandum dari desa atau peti dagang Serikat. Begitu antrean tertib, celah bagi penyusup langsung sempit.
+	Prajurit Anggara: Kalau kamu bepergian bersama kafilah, usahakan melintasi Jalan Raya Lama saat matahari masih tinggi dan ikuti batu patok utama sampai Gerbang Kota. Menjelang senja, jarak pandang cepat turun dan gerobak yang tertinggal di belakang paling rawan dicegat.
+	=> more
+- Ada kabar soal gerombolan Bandit Kekar di luar tembok?
+	Prajurit Anggara: Ya, laporan patroli minggu ini cukup bikin sibuk. Gerombolan Bandit Kekar makin berani turun dari Hutan Dalam ke tikungan Jalan Raya Lama untuk menghadang gerobak yang melambat.
+	Prajurit Anggara: Jangan tertipu gerak mereka yang terlihat lamban. Tubuh besar dan senjata berat Bandit Kekar bisa meremukkan pertahanan kalau kamu nekat beradu hantaman di ruang sempit, baca dulu ayunan mereka sebelum melangkah masuk.
+	=> more
+- Ada tips menghadapi lawan berzirah berat dan serangan keras?
+	Prajurit Anggara: Di latihan garnisun, kami selalu melatih satu kebiasaan penting: jangan menahan hantaman berat mentah-mentah. Perhatikan bahu dan ancang-ancang musuh, lalu lakukan Elak Sempurna tepat sesaat sebelum pukulannya menyentuhmu.
+	Prajurit Anggara: Begitu serangan berat mereka meleset karena Elak Sempurna, bobot senjata dan zirah berat justru membuat kuda-kuda mereka terbuka lebar. Serang balik di celah itu untuk memecah keseimbangan musuh sebelum mereka sempat berdiri tegak lagi.
+	=> more
+- Bagaimana jaga gerbang setelah keputusan-keputusan terakhir di kota? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Terima kasih sarannya, Prajurit Anggara.
+	Prajurit Anggara: Sama-sama. Jaga kuda-kudamu di jalanan luar, dan kalau melihat gerak mencurigakan di Jalan Raya Lama, segera laporkan ke pos gerbang.
+	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Prajurit Anggara: Karung gandum dari barat kini kami periksa satu per satu sesuai audit pajak Istana. Antreannya memang lebih panjang, tapi para petani tidak lagi dimarahi karena catatan mereka rapi.
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Prajurit Anggara: Sejak jalan tikus timur disegel, gerobak tanpa lonceng yang dulu menyelinap lewat malam hampir tidak terlihat lagi. Semua kini lewat gerbang resmi, dan jaga kami lebih mudah dibaca.
+if GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Prajurit Anggara: Kapten Bratasena menambah pencatatan nomor peti pada setiap kafilah. Awalnya merepotkan, tapi sekarang kami hafal pola peti mana yang selalu minta lewat cepat.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Prajurit Anggara: Gaji regu jaga cair tepat waktu bulan ini, jadi dapur barak tenang. Hanya saja kami semua masih membicarakan satu peti bercap kuningan yang lolos tanpa dibuka.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Prajurit Anggara: Kini peti Serikat dibongkar di hadapan semua orang, tanpa pengecualian cap kuningan. Antrean panjang dan pedagang mengomel, tapi kami berdiri di sini tanpa merasa harus menutup mata.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Prajurit Anggara: Surat tarik paksa dicabut, jadi teman-teman dari desa yang dulu cemas kini bisa pulang menengok ladang. Regu jaga kami sempat tipis, tapi sukarelawan berupah mulai datang bergantian.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Prajurit Anggara: Kereta ransum dan baja ke Benteng Sendaru melintas hampir setiap hari dengan kawalan ketat. Pos kami kebagian tugas membuka jalan, dan kami semua tahu desa-desa harus mengencangkan ikat pinggang untuk itu.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Prajurit Anggara: Di sebelah pos ini, buku iuran koperasi lima desa untuk Balai Tapak Senja selalu ramai oleh kusir yang menitip kabar. Kami tetap menjaga kerja sama lapangan dengan pemburu Balai sesuai arahan Kapten Bratasena, walau terlihat jelas mereka menghemat peralatan bengkel.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Prajurit Anggara: Sejak Piagam Garnisun berlaku, peti baja resmi untuk Balai Tapak Senja rutin lewat gerbang dan regu mereka sering berlatih berdampingan dengan kami. Pos perbatasan makin kuat, meski aku ikut mendengar keluhan kusir kampung selatan yang jadwal kawalnya kini mengantre.
+=> more

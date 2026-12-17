@@ -1,0 +1,84 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/layered_building.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/prototypes/village_utilities_v2/barn_PorchFloor.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/prototypes/village_utilities_v2/barn_Body.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/prototypes/village_utilities_v2/barn_FrontRailing.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/prototypes/village_utilities_v2/barn_Roof.png" id="5"]
+
+[sub_resource type="RectangleShape2D" id="wall"]
+size = Vector2(170, 50)
+
+[sub_resource type="RectangleShape2D" id="left"]
+size = Vector2(71, 7)
+
+[sub_resource type="RectangleShape2D" id="right"]
+size = Vector2(17, 7)
+
+[sub_resource type="RectangleShape2D" id="fade"]
+size = Vector2(192, 112)
+
+[node name="Prototype_barn" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1")
+roof_fade_alpha = 0.32
+polish_bounds = Rect2(20, 190, 170, 35)
+stairs_gap_x = Vector2(92, 174)
+porch_light_pos = Vector2(-60, -58)
+porch_light_scale = Vector2(0.65, 0.4)
+lantern_pos = Vector2(-60, -58)
+enable_window_glow = false
+
+[node name="PorchFloor" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+texture = ExtResource("2")
+centered = false
+offset = Vector2(-100, -235)
+
+[node name="Body" type="StaticBody2D" parent="."]
+position = Vector2(0, -45)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="Body"]
+texture_filter = 1
+texture = ExtResource("3")
+centered = false
+offset = Vector2(-100, -190)
+
+[node name="Wall" type="CollisionShape2D" parent="Body"]
+position = Vector2(1, -25)
+shape = SubResource("wall")
+
+[node name="FrontRailing" type="StaticBody2D" parent="."]
+position = Vector2(0, -19)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="FrontRailing"]
+texture_filter = 1
+texture = ExtResource("4")
+centered = false
+offset = Vector2(-100, -216)
+
+[node name="RailLeft" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(-44.5, -4)
+shape = SubResource("left")
+
+[node name="RailRight" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(81.5, -4)
+shape = SubResource("right")
+
+[node name="Roof" type="Sprite2D" parent="."]
+z_index = 5
+texture_filter = 1
+texture = ExtResource("5")
+centered = false
+offset = Vector2(-100, -235)
+
+[node name="RoofFadeArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoofFadeArea"]
+position = Vector2(0, -151)
+shape = SubResource("fade")

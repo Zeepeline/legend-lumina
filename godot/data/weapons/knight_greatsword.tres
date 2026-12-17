@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/weapon_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"knight_greatsword"
+name_key = "wpn_knight_greatsword_name"
+description_key = "wpn_knight_greatsword_desc"
+weapon_type = "sword"
+damage_bonus = 24
+magic_bonus = 0
+damage_mult = 1.32
+crit_chance = 0.16
+stamina_cost = 11.0
+knockback = 210.0
+cooldown = 0.42
+hitbox_radius = 24.0
+hitbox_reach = 26.0
+price = 340
+sell_price = 170

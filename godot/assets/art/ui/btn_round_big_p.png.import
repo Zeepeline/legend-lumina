@@ -2,16 +2,12 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b6uvnh47l8rw1"
-path="res://.godot/imported/btn_round_big_p.png-45c622db268ee48bd5a1938a2d4383b2.ctex"
-metadata={
-"vram_texture": false
-}
+uid="uid://dyec83vmyh4ah"
+valid=false
 
 [deps]
 
 source_file="res://assets/art/ui/btn_round_big_p.png"
-dest_files=["res://.godot/imported/btn_round_big_p.png-45c622db268ee48bd5a1938a2d4383b2.ctex"]
 
 [params]
 

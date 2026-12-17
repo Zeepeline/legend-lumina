@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dfq0vv0v7jffc"
+path="res://.godot/imported/raka_archer_greet.dialogue-47deeaa5c2d3f9c6561228bc7862badc.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/raka_archer_greet.dialogue"
+dest_files=["res://.godot/imported/raka_archer_greet.dialogue-47deeaa5c2d3f9c6561228bc7862badc.tres"]
+
+[params]
+
+defaults=true

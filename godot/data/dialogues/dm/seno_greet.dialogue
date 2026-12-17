@@ -1,0 +1,77 @@
+~ start
+if GameState.story_stage >= 18
+	Rektor Seno: Kamu sudah membuka tiga gulungan di ruang arsip, dan aku melihat Kepingan Lencana Kuningan Ordo itu di sakumu. Duduklah, Nak. Berarti rahasia enam belas tahun yang dijaga Tetua Bram memang tidak bisa lagi ditunda di balik kunci.
+else
+	Rektor Seno: Langkahmu tenang, tapi matamu menyimpan banyak pertanyaan dari selatan. Jangan-jangan Tetua Bram lagi-lagi menyuruh orang muda berjalan jauh demi mencari jawabannya sendiri?
+- Kenapa pendar kristal dan lentera kota melemah?
+	Rektor Seno: Muridku, Kinanti, pasti sudah menodongmu dengan tabel lentera dan sampel lumut dari Nimas di Desa Rempah. Anak itu terlalu cerdas untuk dibohongi dengan angka setengah matang.
+	Rektor Seno: Aku tidak menutup mata. Bahkan utusan Benua Timur, Duta Soraya, sempat diam-diam bertanya apakah kristal di benua ini mulai meredup seperti di negerinya. Tapi mengumumkan dugaanku tanpa obat penstabil hanya akan memicu bencana lebih cepat.
+	=> more
+- Mengapa rak terdalam Arsip tetap disegel?
+	Rektor Seno: Dahulu aku pernah membuka terlalu banyak catatan akar kepada murid terbaikku, dan kamu mungkin sudah mendengar nama Morgath di selatan. Kesalahan seperti itu cukup terjadi sekali seumur hidup.
+	Rektor Seno: Lagipula, Ratu Wali Nirmala mengikat kami dengan Sumpah Sunyi. Bayangkan kalau besok pagi aku berteriak tanah di bawah kita bisa retak. Sebelum apa pun bangun, Panglima Gandewa akan menyita desa-desa dan warga saling bunuh berebut kapal.
+	=> more
+- Bagaimana sikap Akademi terhadap Dewan dan Serikat?
+	Rektor Seno: Saudagar Prawira menyebut kami orang tua menara gading, sementara Bendahara Dananjaya memotong anggaran riset kami tiap musim demi menutup kas Istana.
+	Rektor Seno: Wakil Dewan Widya masih mau mendengar, meski tangannya ikut terikat utang. Selama lentera Akademi masih menyala, tugasku menjaga agar nalar kota ini tidak padam lebih dulu daripada kristalnya.
+	=> more
+- Tentang Kepingan Lencana Kuningan Selene dan tiga gulungan Arsip... [if GameState.story_stage >= 18 /]
+	Rektor Seno: Enam belas tahun silam, Selene dan Tetua Bram berdiri di aula ini sebelum malam di Desa Lumina. Kepingan lencana itu bukan pertanda langit yang memilih satu orang pahlawan, melainkan kunci tugas para Penjaga Cahaya agar segel paku kristal tetap dirawat.
+	Rektor Seno: Karena kamu dan Kinanti sudah merangkai jaring jalur kristal timur sampai ke kapal Duta Soraya, aku tidak bisa lagi menyuruhmu berpaling. Pelajari datanya bersama Kinanti dengan kepala dingin; kita butuh penstabil yang nyata, bukan kepanikan massal.
+	=> more
+- Bagaimana cara kerja Jubah Penyihir Akademi dan Tongkat Agung Kristal?
+	Rektor Seno: Jubah Penyihir Akademi dan Topi Runcing bukan sekadar seragam upacara, Nak. Jahitan benang perak berukir aksara cahaya di bahu dan tepian topinya menyelaraskan aliran mana di tubuhmu, sehingga daya sihirmu meningkat tajam tanpa membuat pembuluh nadimu panas.
+	Rektor Seno: Bila dipadukan dengan Tongkat Agung Kristal, kamu tak perlu berhenti pada satu percikan saja. Atur tarikan napas pada dua lontaran awal sebagai pembuka celah, lalu lepaskan rentetan tiga bola cahaya Tri-Panah Cahaya di ketukan akhir agar barisan musuh goyah sebelum sempat mendekat.
+	=> more
+- Bagaimana kabar Akademi dan riset jalur timur setelah keputusan kita? [if GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Aku permisi dulu, Rektor.
+	Rektor Seno: Berjalanlah dengan hati-hati, Nak. Bila suatu hari kamu menemukan bukti yang tidak sanggup disangkal lagi, kembalilah ke ruang ini.
+	=> END
+
+~ more
+Rektor Seno: Masih ada hal lain yang ingin kamu tanyakan?
+- Bagaimana kabar Akademi dan riset jalur timur setelah keputusan kita? [if GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Kenapa pendar kristal dan lentera kota melemah?
+	Rektor Seno: Muridku, Kinanti, pasti sudah menodongmu dengan tabel lentera dan sampel lumut dari Nimas di Desa Rempah. Anak itu terlalu cerdas untuk dibohongi dengan angka setengah matang.
+	Rektor Seno: Aku tidak menutup mata. Bahkan utusan Benua Timur, Duta Soraya, sempat diam-diam bertanya apakah kristal di benua ini mulai meredup seperti di negerinya. Tapi mengumumkan dugaanku tanpa obat penstabil hanya akan memicu bencana lebih cepat.
+	=> more
+- Mengapa rak terdalam Arsip tetap disegel?
+	Rektor Seno: Dahulu aku pernah membuka terlalu banyak catatan akar kepada murid terbaikku, dan kamu mungkin sudah mendengar nama Morgath di selatan. Kesalahan seperti itu cukup terjadi sekali seumur hidup.
+	Rektor Seno: Lagipula, Ratu Wali Nirmala mengikat kami dengan Sumpah Sunyi. Bayangkan kalau besok pagi aku berteriak tanah di bawah kita bisa retak. Sebelum apa pun bangun, Panglima Gandewa akan menyita desa-desa dan warga saling bunuh berebut kapal.
+	=> more
+- Bagaimana sikap Akademi terhadap Dewan dan Serikat?
+	Rektor Seno: Saudagar Prawira menyebut kami orang tua menara gading, sementara Bendahara Dananjaya memotong anggaran riset kami tiap musim demi menutup kas Istana.
+	Rektor Seno: Wakil Dewan Widya masih mau mendengar, meski tangannya ikut terikat utang. Selama lentera Akademi masih menyala, tugasku menjaga agar nalar kota ini tidak padam lebih dulu daripada kristalnya.
+	=> more
+- Tentang Kepingan Lencana Kuningan Selene dan tiga gulungan Arsip... [if GameState.story_stage >= 18 /]
+	Rektor Seno: Enam belas tahun silam, Selene dan Tetua Bram berdiri di aula ini sebelum malam di Desa Lumina. Kepingan lencana itu bukan pertanda langit yang memilih satu orang pahlawan, melainkan kunci tugas para Penjaga Cahaya agar segel paku kristal tetap dirawat.
+	Rektor Seno: Karena kamu dan Kinanti sudah merangkai jaring jalur kristal timur sampai ke kapal Duta Soraya, aku tidak bisa lagi menyuruhmu berpaling. Pelajari datanya bersama Kinanti dengan kepala dingin; kita butuh penstabil yang nyata, bukan kepanikan massal.
+	=> more
+- Bagaimana cara kerja Jubah Penyihir Akademi dan Tongkat Agung Kristal?
+	Rektor Seno: Jubah Penyihir Akademi dan Topi Runcing bukan sekadar seragam upacara, Nak. Jahitan benang perak berukir aksara cahaya di bahu dan tepian topinya menyelaraskan aliran mana di tubuhmu, sehingga daya sihirmu meningkat tajam tanpa membuat pembuluh nadimu panas.
+	Rektor Seno: Bila dipadukan dengan Tongkat Agung Kristal, kamu tak perlu berhenti pada satu percikan saja. Atur tarikan napas pada dua lontaran awal sebagai pembuka celah, lalu lepaskan rentetan tiga bola cahaya Tri-Panah Cahaya di ketukan akhir agar barisan musuh goyah sebelum sempat mendekat.
+	=> more
+- Aku permisi dulu, Rektor.
+	Rektor Seno: Berjalanlah dengan hati-hati, Nak. Bila suatu hari kamu menemukan bukti yang tidak sanggup disangkal lagi, kembalilah ke ruang ini.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Rektor Seno: Aku masih ingat bagaimana keributan di Pasar Raya pecah begitu salinan buku data tandingan beredar luas, Nak. Selama dua hari pertama aku hampir menyesali seluruh riset ini, tetapi setelah debu mereda, ruang baca Akademi justru dipenuhi pengrajin lentera, utusan Dewan, dan catatan penuh Duta Soraya tanpa lagi harus sembunyi di balik sumpah.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Rektor Seno: Protokol riset terkendali memberi ruang napas yang sangat kami butuhkan, Nak. Pasar tetap tenang dan Ratu Wali Nirmala benar-benar membuka rak terdalam untuk tim gabungan kami bersama Duta Soraya. Hanya saja, tiap kali melihat Kinanti menunduk sepulang dari Kota Bawah, aku sadar ketenangan ini dibayar dengan rasa tidak percaya warga kecil.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Rektor Seno: Laporan Nimas dari lereng Desa Rempah sudah sampai ke mejaku: pendar lumut lumen berhenti merosot sejak panen liar dan muatan dermaga selatan dihentikan. Memang kiriman botol kaca dari kota diputus makelar dan sebagian catatan Benua Timur belum terbuka penuh, tetapi menahan kebocoran di akar sendiri tetap keputusan yang rasional.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Rektor Seno: Tiga jilid manifes dan catatan sepuluh tahun mercusuar Benua Timur dari Duta Soraya sedang kami salin lembar demi lembar di ruang atas. Aku tahu lereng kebun Nimas harus pulih jauh lebih lambat karena dua peti itu tetap berlayar, namun tanpa kurva pembanding lintas benua itu, Akademi hanya meraba dalam gelap.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Rektor Seno: Keputusan Ketua Baskara menjaga Balai Tapak Senja tetap mandiri lewat koperasi desa memberi manfaat besar bagi catatan lapangan kami; Pengintai Lintang tetap leluasa mengirim sampel residu kristal tanpa melewati meja perizinan barak, meski aku tahu dana peralatan mereka sedang serba tipis.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Rektor Seno: Penyatuan pasokan Balai Tapak Senja melalui Piagam Garnisun memudahkan pengawalan utusan riset Akademi di poros utara berbaja lengkap. Hanya saja, beberapa peneliti botani kami mencatat bahwa kiriman laporan anomali dari desa-desa selatan kini datang lebih jarang dari sebelumnya.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Rektor Seno: Pembagian panduan perawatan lentera oleh Pendeta Elian ke perajin lima desa memang mempercepat arus bacaan lapangan ke meja Kinanti dan membuat warga desa lebih mandiri. Namun aku sependapat dengan Uskup Vaelen: tersebarnya serpihan cadangan di luar pengawasan tunggal membuka celah baru bagi pemburu liar yang harus kita waspadai ketat.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Rektor Seno: Pemusatan stok serpihan cadangan bersama Uskup Vaelen di Katedral dan Akademi membuat kalibrasi lentera Kota Lumina jauh lebih stabil serta memotong jalur penjarah liar. Aku tahu kritik Pendeta Elian soal lambatnya kuota desa luar ada benarnya, dan kami sedang menata jadwal kurir agar lima desa tidak terus tertinggal.
+=> more

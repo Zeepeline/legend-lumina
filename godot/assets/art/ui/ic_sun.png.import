@@ -2,16 +2,12 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bkd5xt0rt1hnc"
-path="res://.godot/imported/ic_sun.png-4c048ceaf2704c4d638795e6630b72df.ctex"
-metadata={
-"vram_texture": false
-}
+uid="uid://epqs8o5yxuu1"
+valid=false
 
 [deps]
 
 source_file="res://assets/art/ui/ic_sun.png"
-dest_files=["res://.godot/imported/ic_sun.png-4c048ceaf2704c4d638795e6630b72df.ctex"]
 
 [params]
 

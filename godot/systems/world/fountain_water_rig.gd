@@ -4,22 +4,76 @@ extends Node2D
 ## aliran air turun berkilau pada pancuran, riak elips piksel 1-px di kolam, dan buih percikan.
 
 const REDRAW_STEP: float = 0.05
+const ACAD_JETS: PackedVector2Array = [
+	Vector2(-14.0, -39.0), Vector2(0.0, -37.0), Vector2(13.0, -39.0),
+]
+const ACAD_SPLASH_PTS: PackedVector2Array = [
+	Vector2(-14.0, -28.0), Vector2(0.0, -26.0), Vector2(13.0, -28.0),
+]
+const JETS: PackedVector2Array = [
+	Vector2(-12.0, -61.0), Vector2(0.0, -58.0), Vector2(14.0, -61.0),
+]
+const SPLASH_PTS: PackedVector2Array = [
+	Vector2(-12.0, -43.0), Vector2(0.0, -40.0), Vector2(14.0, -43.0),
+]
 
 var _time: float = 0.0
 var _redraw_accum: float = 0.0
 var _is_acad: bool = false
 var _phase: float = 0.0
 var _vis_notifier: VisibleOnScreenNotifier2D = null
+var _high_quality: bool = true
 
 
 func _ready() -> void:
+	_high_quality = GameStateStore.ref == null or GameStateStore.ref.visual_quality_high
 	_vis_notifier = VisibleOnScreenNotifier2D.new()
 	_vis_notifier.name = "VisibilityNotifier"
 	_vis_notifier.rect = Rect2(-48.0, -84.0, 96.0, 96.0)
-	_vis_notifier.screen_entered.connect(func() -> void: set_process(true); queue_redraw())
-	_vis_notifier.screen_exited.connect(func() -> void: set_process(false))
+	_vis_notifier.screen_entered.connect(_on_screen_entered)
+	_vis_notifier.screen_exited.connect(_on_screen_exited)
 	add_child(_vis_notifier)
-	set_process(_vis_notifier.is_on_screen())
+	if EventsBus.ref != null and EventsBus.ref.has_signal(&"visual_quality_changed"):
+		if not EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
+			EventsBus.ref.visual_quality_changed.connect(_on_quality_changed)
+	_refresh_process_state(true)
+
+
+func _exit_tree() -> void:
+	if _vis_notifier != null and is_instance_valid(_vis_notifier):
+		if _vis_notifier.screen_entered.is_connected(_on_screen_entered):
+			_vis_notifier.screen_entered.disconnect(_on_screen_entered)
+		if _vis_notifier.screen_exited.is_connected(_on_screen_exited):
+			_vis_notifier.screen_exited.disconnect(_on_screen_exited)
+	if EventsBus.ref != null and EventsBus.ref.has_signal(&"visual_quality_changed"):
+		if EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
+			EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
+
+
+func _on_screen_entered() -> void:
+	_refresh_process_state(true)
+
+
+func _on_screen_exited() -> void:
+	set_process(false)
+
+
+func _on_quality_changed(high: bool) -> void:
+	_high_quality = high
+	_redraw_accum = 0.0
+	_refresh_process_state(true)
+
+
+func _refresh_process_state(force_static_draw: bool = false) -> void:
+	if not _high_quality:
+		set_process(false)
+		if force_static_draw:
+			queue_redraw()
+		return
+	var on_screen: bool = _vis_notifier != null and is_instance_valid(_vis_notifier) and _vis_notifier.is_on_screen()
+	set_process(on_screen)
+	if on_screen or force_static_draw:
+		queue_redraw()
 
 
 func configure(is_academy: bool, seed_val: float = 0.0) -> void:
@@ -28,7 +82,12 @@ func configure(is_academy: bool, seed_val: float = 0.0) -> void:
 
 
 func _process(delta: float) -> void:
-	_time += delta
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	if not _high_quality:
+		set_process(false)
+		return
+	_time = fmod(_time + delta, 3600.0)
 	_redraw_accum += delta
 	if _redraw_accum < REDRAW_STEP:
 		return
@@ -56,16 +115,16 @@ func _draw() -> void:
 
 	if _is_acad:
 		# sp_b_acad_fountain.png (61x56, offset (0, -28)) -> puncak di (0, -48), kolam di y=-27..-19
-		var jets: Array[Vector2] = [Vector2(-14.0, -39.0), Vector2(0.0, -37.0), Vector2(13.0, -39.0)]
-		for j: int in jets.size():
-			var jp: Vector2 = jets[j]
+		for j: int in ACAD_JETS.size():
+			var jp: Vector2 = ACAD_JETS[j]
+			var sp: Vector2 = ACAD_SPLASH_PTS[j]
 			var off: float = fmod(t * 14.0 + float(j) * 3.1, 10.0)
 			for k: int in 2:
 				var y0: float = jp.y + fmod(off + float(k) * 5.0, 10.0)
 				draw_rect(Rect2(floorf(jp.x - 1.0), floorf(y0), 2.0, 2.0), stream_col)
 			# Buih titik jatuh di permukaan kolam
 			var sp_r: float = 1.5 + sin(t * 5.2 + float(j) * 2.0) * 0.8
-			draw_rect(Rect2(floorf(jp.x - sp_r), floorf(jp.y + 11.0), floorf(sp_r * 2.0), 1.0), foam_hi)
+			draw_rect(Rect2(floorf(sp.x - sp_r), floorf(sp.y), floorf(sp_r * 2.0), 1.0), foam_hi)
 		# Riak elips piksel 1-px murni di kolam
 		for r_i: int in 2:
 			var p: float = fmod(t * 0.62 + float(r_i) * 0.5, 1.0)
@@ -79,15 +138,15 @@ func _draw() -> void:
 			draw_rect(Rect2(-1.0, -49.0 - roundf(top_pulse), 2.0, 1.0), foam_hi)
 	else:
 		# fountain.png (83x85, offset (0, -42.5)) -> puncak di (0, -70), kolam di y=-48..-28
-		var jets2: Array[Vector2] = [Vector2(-12.0, -61.0), Vector2(0.0, -58.0), Vector2(14.0, -61.0)]
-		for j: int in jets2.size():
-			var jp: Vector2 = jets2[j]
+		for j: int in JETS.size():
+			var jp: Vector2 = JETS[j]
+			var sp: Vector2 = SPLASH_PTS[j]
 			var off: float = fmod(t * 16.0 + float(j) * 4.2, 16.0)
 			for k: int in 3:
 				var y0: float = jp.y + fmod(off + float(k) * 5.3, 16.0)
 				draw_rect(Rect2(floorf(jp.x - 1.0), floorf(y0), 2.0, 2.0), stream_col)
 			var sp_r: float = 2.0 + sin(t * 5.0 + float(j) * 1.9) * 1.0
-			draw_rect(Rect2(floorf(jp.x - sp_r), floorf(jp.y + 18.0), floorf(sp_r * 2.0), 1.0), foam_hi)
+			draw_rect(Rect2(floorf(sp.x - sp_r), floorf(sp.y), floorf(sp_r * 2.0), 1.0), foam_hi)
 		for r_i: int in 2:
 			var p: float = fmod(t * 0.58 + float(r_i) * 0.5, 1.0)
 			var rx: float = 5.0 + p * 17.0

@@ -1,0 +1,69 @@
+~ start
+if GameState.story_stage >= 18
+	Kinanti: Akhirnya ketemu juga! Aku baru dengar dari Arsiparis kamu berhasil membaca tiga gulungan tersegel dan mencocokkan Kepingan Lencana Kuningan Ordo di sana. Ayo cocokkan dengan buku catatanku, semua angkanya nyambung!
+else
+	Kinanti: Eh, tunggu sebentar! Kamu pelancong dari selatan itu, kan? Kebetulan sekali, lensa ukurku baru saja mencatat penurunan pendar di lentera gerbang, dan angkanya nggak masuk akal kalau cuma dibilang rusak biasa.
+- Angka janggal apa yang sedang kamu teliti?
+	Kinanti: Aku lagi nyandingkan kurva redup lentera kota dengan sampel lumut mutasi yang kudapat dari Nimas di Desa Rempah. Klop banget, setiap kali gerobak batu lewat, lentera sektor timur turun dua tingkat dalam sepekan!
+	Kinanti: Aku juga sudah membandingkan buku pos Kapten Bratasena dengan manifes gudang Saudagar Prawira. Ada selisih peti yang lolos pakai surat jalur cepat dari Balai Dewan, dan tidak ada satu pun yang mau mengaku isinya apa.
+	=> more
+- Kenapa tidak langsung lapor ke Rektor Seno?
+	Kinanti: Rektor Seno itu mentorku, dan beliau jelas tahu lebih banyak daripada yang tertulis di rak umum. Tapi setiap kali aku singgung arsip lama atau surat Istana dari Ratu Wali Nirmala, beliau langsung mengganti topik.
+	Kinanti: Kalau kubuka buku catatanku sekarang tanpa bukti utuh, izin risetku bakal dicabut, dan sumbangan gandum Serikat ke dapur Guru Lestari di Kota Bawah bisa ikut diputus. Tapi kalau aku tutup mata, rasanya sama saja ikut nyabut paku di rumah sendiri.
+	=> more
+- Kamu sering berkeliling ke distrik lain juga?
+	Kinanti: Pagi aku merapikan katalog di Akademi, siang keliling gerbang dan pasar, sore pulang nengok Guru Lestari dan berdebat sehat sama Kang Jati di Kota Bawah.
+	Kinanti: Sempat juga aku bertukar catatan lapangan dengan seorang juru ukur jalan yang penasaran soal rute dagang desa dan kabar dari Galih di Desa Lumina. Anehnya, cara dia membaca peta mirip sekali dengan standar arsip Istana... tapi jangan bilang siapa-siapa dulu, ya!
+	=> more
+- Isi tiga gulungan Arsip dan jalur kristal timur benar-benar cocok! [if GameState.story_stage >= 18 /]
+	Kinanti: Tuh kan, aku nggak berlebihan! Berarti paku segel dari Gua Batu, lumut mati di kebun Nimas, peti tak tercatat Juragan Mahesa, sampai kapal Duta Soraya di dermaga Nahkoda Pandu memang satu rantai utuh.
+	Kinanti: Sekarang kita bukan cuma modal curiga lagi. Tapi ingat ya, kita harus jalan pelan-pelan bareng Kapten Bratasena, Kang Jati, dan si juru ukur itu, supaya membongkar jalur kristal tidak bikin warga kecil dan Dapur Umum kehabisan makan.
+	=> more
+- Gimana kabar riset dan temuan lapangan kita belakangan ini? [if GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Semangat risetnya, Kinanti.
+	Kinanti: Siap! Kalau kamu nemu serpihan kristal dingin atau batu aneh di luar kota, langsung kabari aku, ya. Kita cocokkan datanya bareng!
+	=> END
+
+~ more
+Kinanti: Ada catatan atau pertanyaan lain yang mau kita cocokkan?
+- Gimana kabar riset dan temuan lapangan kita belakangan ini? [if GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Angka janggal apa yang sedang kamu teliti?
+	Kinanti: Aku lagi nyandingkan kurva redup lentera kota dengan sampel lumut mutasi yang kudapat dari Nimas di Desa Rempah. Klop banget, setiap kali gerobak batu lewat, lentera sektor timur turun dua tingkat dalam sepekan!
+	Kinanti: Aku juga sudah membandingkan buku pos Kapten Bratasena dengan manifes gudang Saudagar Prawira. Ada selisih peti yang lolos pakai surat jalur cepat dari Balai Dewan, dan tidak ada satu pun yang mau mengaku isinya apa.
+	=> more
+- Kenapa tidak langsung lapor ke Rektor Seno?
+	Kinanti: Rektor Seno itu mentorku, dan beliau jelas tahu lebih banyak daripada yang tertulis di rak umum. Tapi setiap kali aku singgung arsip lama atau surat Istana dari Ratu Wali Nirmala, beliau langsung mengganti topik.
+	Kinanti: Kalau kubuka buku catatanku sekarang tanpa bukti utuh, izin risetku bakal dicabut, dan sumbangan gandum Serikat ke dapur Guru Lestari di Kota Bawah bisa ikut diputus. Tapi kalau aku tutup mata, rasanya sama saja ikut nyabut paku di rumah sendiri.
+	=> more
+- Kamu sering berkeliling ke distrik lain juga?
+	Kinanti: Pagi aku merapikan katalog di Akademi, siang keliling gerbang dan pasar, sore pulang nengok Guru Lestari dan berdebat sehat sama Kang Jati di Kota Bawah.
+	Kinanti: Sempat juga aku bertukar catatan lapangan dengan seorang juru ukur jalan yang penasaran soal rute dagang desa dan kabar dari Galih di Desa Lumina. Anehnya, cara dia membaca peta mirip sekali dengan standar arsip Istana... tapi jangan bilang siapa-siapa dulu, ya!
+	=> more
+- Isi tiga gulungan Arsip dan jalur kristal timur benar-benar cocok! [if GameState.story_stage >= 18 /]
+	Kinanti: Tuh kan, aku nggak berlebihan! Berarti paku segel dari Gua Batu, lumut mati di kebun Nimas, peti tak tercatat Juragan Mahesa, sampai kapal Duta Soraya di dermaga Nahkoda Pandu memang satu rantai utuh.
+	Kinanti: Sekarang kita bukan cuma modal curiga lagi. Tapi ingat ya, kita harus jalan pelan-pelan bareng Kapten Bratasena, Kang Jati, dan si juru ukur itu, supaya membongkar jalur kristal tidak bikin warga kecil dan Dapur Umum kehabisan makan.
+	=> more
+- Semangat risetnya, Kinanti.
+	Kinanti: Siap! Kalau kamu nemu serpihan kristal dingin atau batu aneh di luar kota, langsung kabari aku, ya. Kita cocokkan datanya bareng!
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Kinanti: Dua hari pertama setelah buku data tandingan kita ditempel di papan Dewan dan Kota Bawah, kupingku sempat panas mendengar teriakan pedagang pasar. Tapi sekarang lihat hasilnya: Guru Lestari, warga lorong, sampai para murid Akademi akhirnya memegang angka yang sama, dan Duta Soraya nggak bisa lagi main tebak-tebakan soal Benua Timur!
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Kinanti: Riset di ruang baca atas memang jalan mulus tanpa diganggu makelar pasar, dan aku ikut membantu menyusun grafik dari catatan Duta Soraya. Cuma jujur ya, dadaku masih mengganjal tiap pulang ke Kota Bawah; orang-orang di sana merawat lentera yang meredup setiap malam tanpa tahu apa yang sebenarnya terjadi di bawah kaki mereka.
+if GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Kinanti: Serbuk lumut lumen yang kita pakai menandai peti terakhir di jalur timur benar-benar bekerja persis seperti hitunganku! Jejaknya bukan cuma berhenti di gudang pasar, tapi langsung nyambung ke nota kuota bayangan Bendahara Dananjaya. Memang beberapa kuli gudang sempat kena imbas pemotongan lembur, tapi bukti di atas kertas sekarang nggak bisa dibantah lagi.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Kinanti: Kabar pembatalan wajib militer paksa dan audit barak Benteng Sendaru bikin suasana sore di Kota Bawah jauh lebih lega, lho! Kang Jati bilang beberapa pemuda yang tadinya mau kabur ke luar tembok malah balik lagi bantu memperbaiki saluran air, walau barak Sendaru di tenggara sekarang harus kejar-kejaran melatih sukarelawan baru.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Kinanti: Karena Balai Tapak Senja tetap berdiri mandiri lewat koperasi lima desa, aku masih bisa langsung tukar catatan lentera sama Lintang dan Tantri tanpa takut laporanku ditahan pejabat barak! Memang kas bengkel Lingga lagi tipis banget, jadi kadang aku ikut membantu merawat ikatan kristal alat ukur mereka.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Kinanti: Piagam Garnisun memang bikin data pengawasan di koridor utara lebih teratur dan pemburu Balai nggak kekurangan zirah lagi. Tapi aku agak khawatir, soalnya laporan anomali dari kampung-kampung selatan yang jauh dari jalan utama sekarang masuknya jadi lebih lambat ke mejaku.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Kinanti: Aku senang banget lihat salinan panduan perawatan lentera Pendeta Elian dan Pertapa Sura mulai dipakai perajin lima desa sampai lorong Kota Bawah! Data pendar lokal yang masuk ke mejaku jadi jauh lebih lengkap, walau aku tetap bantu mengecek daftar bengkel supaya serpihan cadangan nggak bocor ke pemburu liar seperti kekhawatiran Rektor Seno.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Kinanti: Di ruang kalibrasi Akademi, grafik lentera Kota Lumina memang stabil banget sejak stok serpihan dikunci bersama Katedral dan penjarah liar mulai menjauh. Cuma tiap kali surat permintaan kuota dari Desa Lumina atau Desa Rempah menumpuk di meja, aku sadar kemandirian desa jadi tergadaikan oleh jadwal kurir kota.
+=> more

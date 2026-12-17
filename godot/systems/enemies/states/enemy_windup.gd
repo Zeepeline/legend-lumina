@@ -6,20 +6,17 @@ var _timer: float = 0.45
 
 func enter(_msg: Dictionary) -> void:
 	var e: EnemyBase = actor as EnemyBase
-	if e.has_pack_coordination() and not e.claim_pack_turn():
-		finished.emit(&"Chase", {})
-		return
 	if not CombatDirector.request_token(e):
-		e.release_pack_turn()
 		finished.emit(&"Chase", {})
 		return
 	e.velocity = Vector2.ZERO
 	e.set_attack_hitbox(false)
 	e.prepare_attack_pattern()
-	_timer = e.data.windup_sec if e.data != null else 0.45
+	_timer = float(e.strike.get("windup", e.data.windup_sec if e.data != null else 0.45))
 	var player: Node2D = e.find_player()
 	if player != null:
-		e.face_toward(player.global_position - e.global_position)
+		e.face_toward(e.strike_aim if e.strike_aim != Vector2.ZERO else player.global_position - e.global_position)
+	e.strike_aim = Vector2.ZERO
 	e.set_telegraph_glow(true)
 	e.spawn_attack_telegraph(_timer)
 	e.trigger_shroom_water_vfx(&"windup")
@@ -36,4 +33,4 @@ func exit() -> void:
 func physics_update(delta: float) -> void:
 	_timer -= delta
 	if _timer <= 0.0:
-		finished.emit(&"Attack", {})
+		finished.emit(&"Chase" if (actor as EnemyBase).strike.has("fake") else &"Attack", {})

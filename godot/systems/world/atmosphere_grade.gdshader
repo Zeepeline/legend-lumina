@@ -12,6 +12,7 @@ uniform float saturation : hint_range(0.5, 1.5) = 1.07;
 uniform float contrast : hint_range(0.8, 1.3) = 1.02;
 uniform float vignette_strength : hint_range(0.0, 0.8) = 0.09;
 uniform vec3 vignette_color : source_color = vec3(0.08, 0.14, 0.16);
+uniform highp vec2 viewport_size = vec2(480.0, 270.0);
 
 void fragment() {
 	vec4 base = textureLod(screen_texture, SCREEN_UV, 0.0);
@@ -24,7 +25,9 @@ void fragment() {
 	float lum2 = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(lum2), c, saturation);
 	c = (c - 0.5) * contrast + 0.5;
-	vec2 d = (SCREEN_UV - 0.5) * vec2(1.22, 1.0);
+	highp float aspect_ratio = (viewport_size.x / max(viewport_size.y, 1.0)) / (480.0 / 270.0);
+	highp float vig_x_scale = 1.22 * clamp(aspect_ratio, 0.75, 1.45);
+	vec2 d = (SCREEN_UV - 0.5) * vec2(vig_x_scale, 1.0);
 	float vig = smoothstep(0.32, 0.94, length(d)) * vignette_strength;
 	c = mix(c, vignette_color, vig);
 	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);

@@ -1,29 +1,57 @@
 @tool
 class_name ModularHouse
 extends StaticBody2D
-## Bangunan modular reusable yang memadukan sprite pixel-art asli (atap segitiga lancip & tekstur tangan)
-## dengan shader ganti warna atap, penggabungan sayap (compound wide/L-shape), cermin, kanopi, & papan toko.
+## Bangunan modular reusable 50° ortogonal bergaya Village (patokan house_arka/house_cottage):
+## - Varian rumah deret kota (base_variant 5..9 -> city_row_1..5, 80x112 px) memakai 2-layer
+##   terpisah (_body_visuals z=0 & _roof_visuals z=7) sehingga shader recolor atap (roof_cutoff_y=1.0)
+##   dan RoofFadeArea (alpha 0.32) HANYA bekerja pada layer atap tanpa memudarkan dinding/pintu/kanopi.
+## - Seluruh @export, enum, collision (64x42 @ (0,-23)), & kompatibilitas 62 instansi peta dijaga 100%.
 
 const ROOF_SHADER: Shader = preload("res://systems/world/roof_recolor.gdshader")
 const KIT_TEX: Texture2D = preload("res://assets/art/buildings/building_kit.png")
-static var _roof_mat_cache: Dictionary = {}
+
+const LAYERED_BASE_PAIRS: Dictionary = {
+	5: {
+		"body": preload("res://assets/art/buildings/layered/city_row_1_body.png"),
+		"roof": preload("res://assets/art/buildings/layered/city_row_1_roof.png"),
+	},
+	6: {
+		"body": preload("res://assets/art/buildings/layered/city_row_2_body.png"),
+		"roof": preload("res://assets/art/buildings/layered/city_row_2_roof.png"),
+	},
+	7: {
+		"body": preload("res://assets/art/buildings/layered/city_row_3_body.png"),
+		"roof": preload("res://assets/art/buildings/layered/city_row_3_roof.png"),
+	},
+	8: {
+		"body": preload("res://assets/art/buildings/layered/city_row_4_body.png"),
+		"roof": preload("res://assets/art/buildings/layered/city_row_4_roof.png"),
+	},
+	9: {
+		"body": preload("res://assets/art/buildings/layered/city_row_5_body.png"),
+		"roof": preload("res://assets/art/buildings/layered/city_row_5_roof.png"),
+	},
+}
+
+static var _roof_mat_cache_legacy: Dictionary = {}
+static var _roof_mat_cache_layered: Dictionary = {}
 static var _porch_add_mat: CanvasItemMaterial = null
 
 const BASE_TEXTURES: Array[String] = [
-	"res://assets/art/buildings/sp_house_red_cottage.png",    # 0: Cottage Lebar (atap miring + cerobong)
-	"res://assets/art/buildings/sp_house_brown_cottage.png",  # 1: Cottage Tinggi (atap lancip + tong)
-	"res://assets/art/buildings/sp_houseA.png",               # 2: Rumah Pedesaan A
-	"res://assets/art/buildings/sp_houseB.png",               # 3: Rumah Pedesaan B
-	"res://assets/art/buildings/sp_houseC.png",               # 4: Rumah Pedesaan C
-	"res://assets/art/buildings/sp_b_cityHouse1.png",         # 5: Ruko Kota 1
-	"res://assets/art/buildings/sp_b_cityHouse2.png",         # 6: Ruko Kota 2
-	"res://assets/art/buildings/sp_b_cityHouse3.png",         # 7: Ruko Kota 3
-	"res://assets/art/buildings/sp_b_cityHouse4.png",         # 8: Ruko Kota 4
-	"res://assets/art/buildings/sp_b_cityHouse5.png",         # 9: Ruko Kota 5
-	"res://assets/art/buildings/sp_b_acad_dorm.png",          # 10: Gedung Sayap Lebar
-	"res://assets/art/buildings/sp_b_gar_barracks.png",       # 11: Barak/Balai Panjang
-	"res://assets/art/buildings/sp_b_barakBayaran.png",       # 12: Rumah Batu & Kayu
-	"res://assets/art/buildings/sp_b_balaiDewan.png",         # 13: Balai Bertingkat
+	"res://assets/art/buildings/sp_house_red_cottage.png",    # 0: Cottage Lebar (fallback)
+	"res://assets/art/buildings/sp_house_brown_cottage.png",  # 1: Cottage Tinggi (fallback)
+	"res://assets/art/buildings/sp_houseA.png",               # 2: Rumah Pedesaan A (fallback)
+	"res://assets/art/buildings/sp_houseB.png",               # 3: Rumah Pedesaan B (fallback)
+	"res://assets/art/buildings/sp_houseC.png",               # 4: Rumah Pedesaan C (fallback)
+	"res://assets/art/buildings/sp_b_cityHouse1.png",         # 5: Ruko Kota 1 -> city_row_1 (2-layer)
+	"res://assets/art/buildings/sp_b_cityHouse2.png",         # 6: Ruko Kota 2 -> city_row_2 (2-layer)
+	"res://assets/art/buildings/sp_b_cityHouse3.png",         # 7: Ruko Kota 3 -> city_row_3 (2-layer)
+	"res://assets/art/buildings/sp_b_cityHouse4.png",         # 8: Ruko Kota 4 -> city_row_4 (2-layer)
+	"res://assets/art/buildings/sp_b_cityHouse5.png",         # 9: Ruko Kota 5 -> city_row_5 (2-layer)
+	"res://assets/art/buildings/sp_b_acad_dorm.png",          # 10: Gedung Sayap Lebar (fallback)
+	"res://assets/art/buildings/sp_b_gar_barracks.png",       # 11: Barak/Balai Panjang (fallback)
+	"res://assets/art/buildings/sp_b_barakBayaran.png",       # 12: Rumah Batu & Kayu (fallback)
+	"res://assets/art/buildings/sp_b_balaiDewan.png",         # 13: Balai Bertingkat (fallback)
 ]
 
 enum RoofColor { ORIGINAL, TERRACOTTA_RED, ROYAL_BLUE, SLATE_BLUE, WARM_BROWN, MOSS_GREEN, BURGUNDY }
@@ -66,7 +94,9 @@ enum ShopSign { NONE, TAVERN, WEAPON, POTION, MAGIC, CLINIC }
 		shop_sign = v
 		_rebuild()
 
-var _visuals: Node2D = null
+var _body_visuals: Node2D = null
+var _roof_visuals: Node2D = null
+var _has_layered_roof: bool = false
 var _col_shape: CollisionShape2D = null
 var _fade_area: Area2D = null
 var _fade_shape: CollisionShape2D = null
@@ -103,6 +133,11 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if Engine.is_editor_hint():
 		return
+	if _fade_area != null and is_instance_valid(_fade_area):
+		if _fade_area.body_entered.is_connected(_on_fade_entered):
+			_fade_area.body_entered.disconnect(_on_fade_entered)
+		if _fade_area.body_exited.is_connected(_on_fade_exited):
+			_fade_area.body_exited.disconnect(_on_fade_exited)
 	if _light_tween != null and is_instance_valid(_light_tween):
 		_light_tween.kill()
 		_light_tween = null
@@ -114,23 +149,43 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if Engine.is_editor_hint() or _visuals == null:
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	var fade_target: Node2D = _roof_visuals if _has_layered_roof else _body_visuals
+	if Engine.is_editor_hint() or fade_target == null:
 		set_process(false)
 		return
-	if not is_equal_approx(_visuals.modulate.a, _target_alpha):
-		_visuals.modulate.a = lerpf(_visuals.modulate.a, _target_alpha, minf(1.0, delta * 10.0))
+	if not is_equal_approx(fade_target.modulate.a, _target_alpha):
+		fade_target.modulate.a = lerpf(fade_target.modulate.a, _target_alpha, minf(1.0, delta * 12.0))
 	else:
-		_visuals.modulate.a = _target_alpha
+		fade_target.modulate.a = _target_alpha
 		set_process(false)
 
 
 func _ensure_containers() -> void:
-	if _visuals == null:
-		_visuals = get_node_or_null("Visuals") as Node2D
-	if _visuals == null:
-		_visuals = Node2D.new()
-		_visuals.name = "Visuals"
-		add_child(_visuals)
+	var legacy_visuals: Node = get_node_or_null("Visuals")
+	if legacy_visuals != null:
+		legacy_visuals.queue_free()
+
+	if _body_visuals == null:
+		_body_visuals = get_node_or_null("BodyVisuals") as Node2D
+	if _body_visuals == null:
+		_body_visuals = Node2D.new()
+		_body_visuals.name = "BodyVisuals"
+		_body_visuals.z_index = 0
+		add_child(_body_visuals)
+	else:
+		_body_visuals.z_index = 0
+
+	if _roof_visuals == null:
+		_roof_visuals = get_node_or_null("RoofVisuals") as Node2D
+	if _roof_visuals == null:
+		_roof_visuals = Node2D.new()
+		_roof_visuals.name = "RoofVisuals"
+		_roof_visuals.z_index = 7
+		add_child(_roof_visuals)
+	else:
+		_roof_visuals.z_index = 7
 
 	if _col_shape == null:
 		_col_shape = get_node_or_null("CollisionShape2D") as CollisionShape2D
@@ -154,11 +209,13 @@ func _ensure_containers() -> void:
 			_fade_area.add_child(_fade_shape)
 			_fade_area.body_entered.connect(_on_fade_entered)
 			_fade_area.body_exited.connect(_on_fade_exited)
+		elif _fade_shape == null:
+			_fade_shape = _fade_area.get_node_or_null("FadeShape") as CollisionShape2D
 
 
 func _on_fade_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
-		_target_alpha = 0.45
+		_target_alpha = 0.32 if _has_layered_roof else 0.45
 		set_process(true)
 
 
@@ -184,31 +241,54 @@ func _roof_palette(rc: RoofColor) -> Array[Color]:
 			return [Color("#68221c"), Color("#a83d2e"), Color("#d45f46")]
 
 
-func _make_roof_material() -> ShaderMaterial:
+func _make_roof_material(is_layered: bool) -> ShaderMaterial:
 	if roof_color == RoofColor.ORIGINAL:
 		return null
-	if not Engine.is_editor_hint() and _roof_mat_cache.has(roof_color):
-		return _roof_mat_cache[roof_color] as ShaderMaterial
+	var cache: Dictionary = _roof_mat_cache_layered if is_layered else _roof_mat_cache_legacy
+	if not Engine.is_editor_hint() and cache.has(roof_color):
+		return cache[roof_color] as ShaderMaterial
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = ROOF_SHADER
 	var pal: Array[Color] = _roof_palette(roof_color)
 	mat.set_shader_parameter("recolor_enabled", true)
-	mat.set_shader_parameter("roof_cutoff_y", 0.56)
+	mat.set_shader_parameter("roof_cutoff_y", 1.0 if is_layered else 0.56)
 	mat.set_shader_parameter("col_dark", pal[0])
 	mat.set_shader_parameter("col_mid", pal[1])
 	mat.set_shader_parameter("col_hi", pal[2])
 	if not Engine.is_editor_hint():
-		_roof_mat_cache[roof_color] = mat
+		cache[roof_color] = mat
 	return mat
 
 
-func _load_tex(idx: int) -> Texture2D:
-	var path: String = BASE_TEXTURES[clampi(idx, 0, BASE_TEXTURES.size() - 1)]
-	return ResourceLoader.load(path) as Texture2D
-
-
-func _add_bldg_sprite(tex: Texture2D, pos: Vector2, mirrored: bool, mat: ShaderMaterial, z: int = 0) -> void:
+func _get_variant_spec(idx: int) -> Dictionary:
+	var clamped: int = clampi(idx, 0, BASE_TEXTURES.size() - 1)
+	if LAYERED_BASE_PAIRS.has(clamped):
+		var pair: Dictionary = LAYERED_BASE_PAIRS[clamped] as Dictionary
+		var body_t: Texture2D = pair.get("body", null) as Texture2D
+		var roof_t: Texture2D = pair.get("roof", null) as Texture2D
+		if body_t != null and roof_t != null:
+			return {
+				"layered": true,
+				"body": body_t,
+				"roof": roof_t,
+				"w": float(body_t.get_width()),
+				"h": float(body_t.get_height()),
+			}
+	var fallback_path: String = BASE_TEXTURES[clamped]
+	var tex: Texture2D = ResourceLoader.load(fallback_path) as Texture2D
 	if tex == null:
+		return {}
+	return {
+		"layered": false,
+		"body": tex,
+		"roof": null,
+		"w": float(tex.get_width()),
+		"h": float(tex.get_height()),
+	}
+
+
+func _add_sprite_to(parent_node: Node2D, tex: Texture2D, pos: Vector2, mirrored: bool, mat: ShaderMaterial, z: int = 0) -> void:
+	if parent_node == null or tex == null:
 		return
 	var spr: Sprite2D = Sprite2D.new()
 	spr.texture = tex
@@ -218,10 +298,23 @@ func _add_bldg_sprite(tex: Texture2D, pos: Vector2, mirrored: bool, mat: ShaderM
 	spr.z_index = z
 	if mat != null:
 		spr.material = mat
-	_visuals.add_child(spr)
+	parent_node.add_child(spr)
 	if not Engine.is_editor_hint():
-		# Window glow scan runs off the main thread to avoid a hitch on chunk load.
 		NightLightFx.request_window_glow(tex, _on_window_glow_ready.bind(spr, mirrored))
+
+
+func _add_variant_piece(spec: Dictionary, pos: Vector2, mirrored: bool, mat_layered: ShaderMaterial, mat_legacy: ShaderMaterial, z: int = 0) -> void:
+	if spec.is_empty():
+		return
+	var is_lay: bool = bool(spec.get("layered", false))
+	var body_tex: Texture2D = spec.get("body", null) as Texture2D
+	if is_lay:
+		_has_layered_roof = true
+		var roof_tex: Texture2D = spec.get("roof", null) as Texture2D
+		_add_sprite_to(_body_visuals, body_tex, pos, mirrored, null, z)
+		_add_sprite_to(_roof_visuals, roof_tex, pos, mirrored, mat_layered, z)
+	else:
+		_add_sprite_to(_body_visuals, body_tex, pos, mirrored, mat_legacy, z)
 
 
 func _on_window_glow_ready(wtex: Texture2D, spr: Sprite2D, mirrored: bool) -> void:
@@ -287,71 +380,80 @@ func _rebuild() -> void:
 	_ensure_containers()
 	_glow_sprites.clear()
 	_porch_glow = null
-	for ch: Node in _visuals.get_children():
+	_has_layered_roof = false
+	_body_visuals.modulate.a = 1.0
+	_roof_visuals.modulate.a = 1.0
+	for ch: Node in _body_visuals.get_children():
 		ch.queue_free()
+	for ch2: Node in _roof_visuals.get_children():
+		ch2.queue_free()
 
-	var main_tex: Texture2D = _load_tex(base_variant)
-	if main_tex == null:
+	var main_spec: Dictionary = _get_variant_spec(base_variant)
+	if main_spec.is_empty():
 		return
-	var mat: ShaderMaterial = _make_roof_material()
-	var total_w: float = float(main_tex.get_width())
-	var total_h: float = float(main_tex.get_height())
+	var mat_layered: ShaderMaterial = _make_roof_material(true)
+	var mat_legacy: ShaderMaterial = _make_roof_material(false)
+	var total_w: float = float(main_spec.get("w", 80.0))
+	var total_h: float = float(main_spec.get("h", 112.0))
 
 	match wing_mode:
 		WingMode.SINGLE:
-			_add_bldg_sprite(main_tex, Vector2.ZERO, flip_h, mat, 0)
+			_add_variant_piece(main_spec, Vector2.ZERO, flip_h, mat_layered, mat_legacy, 0)
 		WingMode.DOUBLE_WIDE:
-			var wing_tex: Texture2D = _load_tex(wing_variant)
-			var w1: float = float(main_tex.get_width())
-			var w2: float = float(wing_tex.get_width()) if wing_tex != null else w1
+			var wing_spec: Dictionary = _get_variant_spec(wing_variant)
+			var w1: float = total_w
+			var w2: float = float(wing_spec.get("w", w1)) if not wing_spec.is_empty() else w1
 			var sep: float = (w1 + w2) * 0.42
-			_add_bldg_sprite(main_tex, Vector2(-sep * 0.5, 0.0), flip_h, mat, 0)
-			if wing_tex != null:
-				_add_bldg_sprite(wing_tex, Vector2(sep * 0.5, 4.0), not flip_h, mat, 1)
+			_add_variant_piece(main_spec, Vector2(-sep * 0.5, 0.0), flip_h, mat_layered, mat_legacy, 0)
+			if not wing_spec.is_empty():
+				_add_variant_piece(wing_spec, Vector2(sep * 0.5, 4.0), not flip_h, mat_layered, mat_legacy, 1)
 				total_w = sep + (w1 + w2) * 0.5
-				total_h = maxf(total_h, float(wing_tex.get_height()))
+				total_h = maxf(total_h, float(wing_spec.get("h", total_h)))
 		WingMode.WING_LEFT:
-			var wing_tex: Texture2D = _load_tex(wing_variant)
-			var w1: float = float(main_tex.get_width())
-			var w2: float = float(wing_tex.get_width()) if wing_tex != null else w1 * 0.8
-			if wing_tex != null:
-				_add_bldg_sprite(wing_tex, Vector2(-w1 * 0.42, 8.0), flip_h, mat, 1)
-			_add_bldg_sprite(main_tex, Vector2(w2 * 0.28, 0.0), not flip_h, mat, 0)
+			var wing_spec: Dictionary = _get_variant_spec(wing_variant)
+			var w1: float = total_w
+			var w2: float = float(wing_spec.get("w", w1 * 0.8)) if not wing_spec.is_empty() else w1 * 0.8
+			if not wing_spec.is_empty():
+				_add_variant_piece(wing_spec, Vector2(-w1 * 0.42, 8.0), flip_h, mat_layered, mat_legacy, 1)
+			_add_variant_piece(main_spec, Vector2(w2 * 0.28, 0.0), not flip_h, mat_layered, mat_legacy, 0)
 			total_w = w1 * 0.7 + w2 * 0.7
 		WingMode.WING_RIGHT:
-			var wing_tex: Texture2D = _load_tex(wing_variant)
-			var w1: float = float(main_tex.get_width())
-			var w2: float = float(wing_tex.get_width()) if wing_tex != null else w1 * 0.8
-			_add_bldg_sprite(main_tex, Vector2(-w2 * 0.28, 0.0), flip_h, mat, 0)
-			if wing_tex != null:
-				_add_bldg_sprite(wing_tex, Vector2(w1 * 0.42, 8.0), not flip_h, mat, 1)
+			var wing_spec: Dictionary = _get_variant_spec(wing_variant)
+			var w1: float = total_w
+			var w2: float = float(wing_spec.get("w", w1 * 0.8)) if not wing_spec.is_empty() else w1 * 0.8
+			_add_variant_piece(main_spec, Vector2(-w2 * 0.28, 0.0), flip_h, mat_layered, mat_legacy, 0)
+			if not wing_spec.is_empty():
+				_add_variant_piece(wing_spec, Vector2(w1 * 0.42, 8.0), not flip_h, mat_layered, mat_legacy, 1)
 			total_w = w1 * 0.7 + w2 * 0.7
 
-	# Kanopi toko (awning) di bagian depan bawah bangunan
+	# Kanopi toko (awning) pada BodyVisuals (tetap solid saat atap memudar!)
 	if awning_color != AwningColor.NONE:
 		var ac: int = int(awning_color) - 1
 		var aw_count: int = clampi(int(total_w / 24.0), 2, 5)
 		var start_x: float = -float(aw_count * 16) * 0.5
+		var awning_y: float = -40.0 if _has_layered_roof else -34.0
 		for i: int in aw_count:
 			var spr: Sprite2D = Sprite2D.new()
 			spr.texture = KIT_TEX
 			spr.region_enabled = true
 			spr.region_rect = Rect2(ac * 16, 8 * 16, 16, 16)
 			spr.centered = false
-			spr.position = Vector2(start_x + float(i * 16), -34.0)
+			spr.position = Vector2(start_x + float(i * 16), awning_y)
 			spr.z_index = 2
-			_visuals.add_child(spr)
+			_body_visuals.add_child(spr)
 
-	# Papan toko gantung
+	# Papan toko gantung pada BodyVisuals (bebas menutup jendela lantai 2)
 	if shop_sign != ShopSign.NONE:
 		var sc: int = int(shop_sign) - 1
 		var s_spr: Sprite2D = Sprite2D.new()
 		s_spr.texture = KIT_TEX
 		s_spr.region_enabled = true
 		s_spr.region_rect = Rect2(sc * 16, 9 * 16, 16, 16)
-		s_spr.position = Vector2(total_w * 0.24 * (-1.0 if flip_h else 1.0), -30.0)
+		var sign_x: float = (total_w * 0.5 - 6.0 if _has_layered_roof else total_w * 0.24) * (-1.0 if flip_h else 1.0)
+		var sign_y: float = -34.0 if _has_layered_roof else -30.0
+		s_spr.position = Vector2(sign_x, sign_y)
 		s_spr.z_index = 3
-		_visuals.add_child(s_spr)
+		_body_visuals.add_child(s_spr)
 
 	# Bias cahaya hangat beranda depan (additive unshaded — nol beban shadow untuk Android)
 	if not Engine.is_editor_hint():
@@ -362,16 +464,14 @@ func _rebuild() -> void:
 		_porch_glow.scale = Vector2(0.58, 0.42)
 		_porch_glow.z_index = 4
 		if _porch_add_mat == null:
-			_porch_add_mat = CanvasItemMaterial.new()
-			_porch_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-			_porch_add_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+			_porch_add_mat = NightLightFx.additive_light_material()
 		_porch_glow.material = _porch_add_mat
 		var pk: float = _compute_light_factor(GameStateStore.ref.world_hour) if GameStateStore.ref != null else 0.0
 		_porch_glow.modulate = Color(_light_tint.r, _light_tint.g, _light_tint.b, pk * 0.32)
 		_porch_glow.visible = pk > 0.02
-		_visuals.add_child(_porch_glow)
+		_body_visuals.add_child(_porch_glow)
 
-	# Collision & RoofFadeArea otomatis sesuai ukuran gabungan
+	# Collision identik non-breaking (64x42 @ (0, -23) untuk total_w = 80)
 	var col_rect: RectangleShape2D = RectangleShape2D.new()
 	col_rect.size = Vector2(maxf(64.0, total_w - 16.0), 42.0)
 	_col_shape.shape = col_rect

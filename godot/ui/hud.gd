@@ -18,7 +18,7 @@ const LOW_HP_THRESHOLD: float = 0.30
 const LOW_HP_VIG_MIN_ALPHA: float = 0.08
 const LOW_HP_VIG_MAX_ALPHA: float = 0.22
 const STATS_BASE_POS: Vector2 = Vector2(8.0, 6.0)
-const STATS_BASE_SIZE: Vector2 = Vector2(126.0, 38.0)
+const STATS_BASE_SIZE: Vector2 = Vector2(126.0, 42.0)
 const BOSS_BASE_HALF_W: float = 100.0
 const BOSS_BASE_TOP: float = 6.0
 const BOSS_BASE_BOTTOM: float = 46.0
@@ -27,12 +27,15 @@ const COL_SAGE_INK: Color = Color(0.137, 0.110, 0.102, 1.0)
 const COL_OUTLINE_DARK: Color = Color(0.114, 0.082, 0.098, 1.0)
 const COL_MARKET_INK: Color = Color(0.545, 0.305, 0.065, 1.0)
 
-const IC_MEAL_FALLBACK: Texture2D = preload("res://assets/art/ui/ic_meal_camp_tea.png")
+const IC_MEAL_FALLBACK: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_status_meal.png")
 const IC_HUD_SUN: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_hud_sun.png")
-const IC_HOLY: Texture2D = preload("res://assets/art/ui/ic_holy.png")
-const IC_FIRE: Texture2D = preload("res://assets/art/ui/ic_fire.png")
-const IC_VENOM: Texture2D = preload("res://assets/art/ui/ic_venom.png")
-const IC_NOVA: Texture2D = preload("res://assets/art/ui/ic_nova.png")
+const IC_STATUS_RESTED: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_status_rested.png")
+const IC_STATUS_BLADE_OIL: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_status_blade_oil.png")
+const IC_STATUS_WARD: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_status_ward.png")
+const IC_HOLY: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_status_astro.png")
+const IC_FIRE: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_status_burn.png")
+const IC_VENOM: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_status_poison.png")
+const IC_NOVA: Texture2D = preload("res://assets/art/ui/ivory_hud/ic_status_freeze.png")
 
 const BLOCKING_MENU_NAMES: Array[StringName] = [
 	&"InventoryMenu",
@@ -79,6 +82,8 @@ class DiegeticVignette extends Control:
 		name = "LowHpVignette"
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		if not resized.is_connected(queue_redraw):
+			resized.connect(queue_redraw)
 
 	func _draw() -> void:
 		var w: float = floorf(size.x)
@@ -167,7 +172,8 @@ class DiegeticVignette extends Control:
 @onready var boss_hp_bar: HudGradientBar = $BossPanel/VBox/BossHpBar
 
 @onready var prompt_panel: PanelContainer = $PromptPanel
-@onready var prompt_label: Label = $PromptPanel/PromptLabel
+@onready var prompt_glyph: TextureRect = get_node_or_null("PromptPanel/PromptRow/PromptGlyph") as TextureRect
+@onready var prompt_label: Label = $PromptPanel/PromptRow/PromptLabel
 @onready var toast_panel: PanelContainer = $ToastPanel
 @onready var toast_label: Label = $ToastPanel/ToastLabel
 @onready var spell_bar: Control = get_node_or_null("SpellBar") as Control
@@ -217,6 +223,8 @@ var _meal_buff_icon: TextureRect = null
 var _meal_buff_accum: float = 0.0
 var _meal_icon_cache: Dictionary = {}
 var _rested_buff_chip: PanelContainer = null
+var _blade_oil_buff_chip: PanelContainer = null
+var _ward_buff_chip: PanelContainer = null
 var _astro_buff_chip: PanelContainer = null
 var _astro_buff_icon: TextureRect = null
 var _astro_buff_plank: PanelContainer = null  # Pengait kompatibilitas ClockRow/AstroBuffPlank (0x0 tak terlihat)
@@ -228,6 +236,7 @@ var _status_accum: float = 0.0
 var _minimap_hud: MinimapHud = null
 var _style_toggle_btn: Button = null
 var _style_drawer: ComboStyleDrawer = null
+var _style_wpn_icon_cache: Dictionary = {}
 var _narrative_hidden: bool = false
 var _hp_pulse_t: float = 0.0
 const ActivityMenu = preload("res://ui/activity_menu.gd")
@@ -280,6 +289,8 @@ func _ready() -> void:
 
 	if EventsBus.ref != null:
 		EventsBus.ref.combo_chain_changed.connect(_refresh_style_btn_icon)
+		if not EventsBus.ref.inventory_changed.is_connected(_refresh_style_btn_icon):
+			EventsBus.ref.inventory_changed.connect(_refresh_style_btn_icon)
 		EventsBus.ref.combo_progress.connect(_on_combo_progress_hud)
 		EventsBus.ref.player_stats_changed.connect(_refresh_stats)
 		EventsBus.ref.inventory_changed.connect(_refresh_stats)
@@ -307,6 +318,8 @@ func _ready() -> void:
 	quest_toggle_btn.pressed.connect(_toggle_quest_card)
 	quest_name_btn.pressed.connect(_toggle_quest_card)
 	quest_card.resized.connect(_sync_minimap_position)
+	if not resized.is_connected(_sync_style_drawer_position):
+		resized.connect(_sync_style_drawer_position)
 	stats_panel.mouse_entered.connect(_wake_stats_panel)
 	if _clock_row != null:
 		_clock_row.mouse_entered.connect(_wake_stats_panel)
@@ -318,12 +331,16 @@ func _ready() -> void:
 	_refresh_portrait()
 	_setup_meal_buff_pill()
 	_setup_rested_buff_chip()
+	_setup_blade_oil_buff_chip()
+	_setup_ward_buff_chip()
 	_setup_astro_buff_pill()
 	_setup_status_pill()
 	_refresh_stats()
 	_refresh_quest_card()
 	_refresh_meal_buff()
 	_refresh_rested_buff()
+	_refresh_blade_oil_buff()
+	_refresh_ward_buff()
 	_refresh_astro_buff()
 	_refresh_status_pill()
 
@@ -373,10 +390,14 @@ func _exit_tree() -> void:
 			EventsBus.ref.touch_controls_toggled.disconnect(_on_touch_toggled)
 		if EventsBus.ref.combo_chain_changed.is_connected(_refresh_style_btn_icon):
 			EventsBus.ref.combo_chain_changed.disconnect(_refresh_style_btn_icon)
+		if EventsBus.ref.inventory_changed.is_connected(_refresh_style_btn_icon):
+			EventsBus.ref.inventory_changed.disconnect(_refresh_style_btn_icon)
 		if EventsBus.ref.combo_progress.is_connected(_on_combo_progress_hud):
 			EventsBus.ref.combo_progress.disconnect(_on_combo_progress_hud)
 	if _minimap_hud != null and is_instance_valid(_minimap_hud) and _minimap_hud.visibility_changed.is_connected(_sync_minimap_position):
 		_minimap_hud.visibility_changed.disconnect(_sync_minimap_position)
+	if resized.is_connected(_sync_style_drawer_position):
+		resized.disconnect(_sync_style_drawer_position)
 	if _toast_tween != null and _toast_tween.is_valid():
 		_toast_tween.kill()
 	if _banner_tween != null and _banner_tween.is_valid():
@@ -430,10 +451,22 @@ func _on_touch_toggled(enabled: bool) -> void:
 	else:
 		prompt_panel.visible = not _prompt_key.is_empty()
 		if prompt_panel.visible:
-			prompt_label.text = device_prompt(tr(_prompt_key), _device)
+			_update_prompt_visual()
+
+
+func _sync_style_drawer_position() -> void:
+	if _style_drawer == null:
+		return
+	var target_y: float = 88.0 if _touch_layout_active else 54.0
+	var vp_h: float = get_viewport_rect().size.y if is_inside_tree() else (size.y if size.y > 0.0 else 270.0)
+	if vp_h <= 0.0:
+		vp_h = 270.0
+	var clamped_y: float = minf(target_y, maxf(68.0, vp_h - ComboStyleDrawer.DRAWER_SIZE.y - 4.0))
+	_style_drawer.position = Vector2(8.0, clamped_y)
 
 
 func _apply_responsive_layout(touch_enabled: bool) -> void:
+	_touch_layout_active = touch_enabled
 	if _clock_row != null:
 		if touch_enabled:
 			# Mode touch: ClockRow naik ke Kiri-Atas (x=8, y=66) agar bebas dari joystick kiri-bawah
@@ -480,8 +513,7 @@ func _apply_responsive_layout(touch_enabled: bool) -> void:
 			quick_bar.offset_top = -168.0
 			quick_bar.offset_bottom = -30.0
 
-	if _style_drawer != null:
-		_style_drawer.position = Vector2(8.0, 88.0 if touch_enabled else 54.0)
+	_sync_style_drawer_position()
 
 	_sync_minimap_position()
 
@@ -594,7 +626,7 @@ static func _compact_badge_title(raw: String, max_len: int = 20) -> String:
 	var s: String = raw.strip_edges()
 	if s.length() <= max_len:
 		return s
-	return s.substr(0, maxi(1, max_len - 1)).strip_edges() + "…"
+	return s.substr(0, maxi(1, max_len - 3)).strip_edges() + "..."
 
 
 func _is_feature_tooltip_visible() -> bool:
@@ -630,6 +662,7 @@ func _trigger_bar_hit_flash(bar: HudGradientBar, duration: float = 0.08) -> void
 		bar.set(&"flash_alpha", 1.0)
 		if is_inside_tree() and DisplayServer.get_name() != "headless":
 			var tw: Tween = create_tween()
+			tw.set_ignore_time_scale(true)
 			_bar_flash_tweens[bar_id] = tw
 			tw.tween_property(bar, "flash_alpha", 0.0, duration)
 		else:
@@ -640,6 +673,7 @@ func _trigger_bar_hit_flash(bar: HudGradientBar, duration: float = 0.08) -> void
 		return
 	bar.self_modulate = Color(1.45, 1.45, 1.45, 1.0)
 	var ftw: Tween = create_tween()
+	ftw.set_ignore_time_scale(true)
 	_bar_flash_tweens[bar_id] = ftw
 	ftw.tween_property(bar, "self_modulate", Color.WHITE, duration)
 
@@ -727,7 +761,7 @@ func _process(delta: float) -> void:
 		# Low-HP Diegetic Vignette (<= 30%) + denyut medalion HeartIcon halus
 		var is_low_hp: bool = (not _narrative_hidden) and gs.hp > 0 and _hp_target_ratio <= LOW_HP_THRESHOLD
 		if is_low_hp:
-			_hp_pulse_t += delta * 4.5
+			_hp_pulse_t = fmod(_hp_pulse_t + delta * 4.5, TAU)
 			var pulse01: float = 0.5 + 0.5 * sin(_hp_pulse_t)
 			if _low_hp_vignette != null:
 				_low_hp_vignette.visible = true
@@ -810,6 +844,8 @@ func _process(delta: float) -> void:
 		_meal_buff_accum = 0.5
 		_refresh_meal_buff()
 		_refresh_rested_buff()
+		_refresh_blade_oil_buff()
+		_refresh_ward_buff()
 	_status_accum -= delta
 	if _status_accum <= 0.0:
 		_status_accum = 0.25
@@ -819,25 +855,24 @@ func _process(delta: float) -> void:
 func _make_buff_chip_panel(chip_name: String, sb_variant: StringName, seed_id: int, icon_tex: Texture2D) -> Dictionary:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = chip_name
-	panel.custom_minimum_size = Vector2(16.0, 16.0)
+	panel.custom_minimum_size = Vector2(20.0, 20.0)
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	panel.visible = false
 
 	var sb: StorybookStyleBox = StorybookStyleBox.create(sb_variant, seed_id)
 	sb.draw_shadow = false
-	sb.content_margin_left = 2.0
-	sb.content_margin_right = 2.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 2.0
+	sb.content_margin_left = 4.0
+	sb.content_margin_right = 4.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
 	panel.add_theme_stylebox_override(&"panel", sb)
 
 	var icon: TextureRect = TextureRect.new()
 	icon.name = "Icon"
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.custom_minimum_size = Vector2(12.0, 12.0)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.texture = icon_tex
 	panel.add_child(icon)
@@ -847,12 +882,9 @@ func _make_buff_chip_panel(chip_name: String, sb_variant: StringName, seed_id: i
 func _resolve_meal_icon(meal_id: StringName) -> Texture2D:
 	if _meal_icon_cache.has(meal_id):
 		return _meal_icon_cache[meal_id] as Texture2D
-	var p: String = "res://assets/art/ui/ic_meal_%s.png" % String(meal_id)
-	var tex: Texture2D = IC_MEAL_FALLBACK
-	if ResourceLoader.exists(p):
-		var loaded: Texture2D = ResourceLoader.load(p) as Texture2D
-		if loaded != null:
-			tex = loaded
+	var tex: Texture2D = IconRegistry.for_meal(meal_id)
+	if tex == null:
+		tex = IC_MEAL_FALLBACK
 	_meal_icon_cache[meal_id] = tex
 	return tex
 
@@ -877,7 +909,7 @@ func _refresh_meal_buff() -> void:
 	if meal.is_empty():
 		_meal_buff_plank.visible = false
 		return
-	_meal_buff_icon.texture = _resolve_meal_icon(gs.active_meal_id)
+	_meal_buff_icon.texture = IC_MEAL_FALLBACK
 	_meal_buff_plank.tooltip_text = ContinentGeography.sanitize_text("%s (%s)" % [
 		tr(str(meal["buff_name_key"])),
 		CookingDatabase.format_timer(gs.meal_buff_timer),
@@ -888,7 +920,7 @@ func _refresh_meal_buff() -> void:
 func _setup_rested_buff_chip() -> void:
 	if _buff_chip_row == null or _rested_buff_chip != null:
 		return
-	var chip: Dictionary = _make_buff_chip_panel("RestedBuffChip", &"slot_moss", 92, IC_HUD_SUN)
+	var chip: Dictionary = _make_buff_chip_panel("RestedBuffChip", &"slot_moss", 92, IC_STATUS_RESTED)
 	_rested_buff_chip = chip["panel"] as PanelContainer
 	_buff_chip_row.add_child(_rested_buff_chip)
 
@@ -905,6 +937,63 @@ func _refresh_rested_buff() -> void:
 		CookingDatabase.format_timer(gs.rested_buff_timer),
 	])
 	_rested_buff_chip.visible = true
+
+
+func _setup_blade_oil_buff_chip() -> void:
+	if _buff_chip_row == null or _blade_oil_buff_chip != null:
+		return
+	var chip: Dictionary = _make_buff_chip_panel("BladeOilBuffChip", &"slot_plum", 95, IC_STATUS_BLADE_OIL)
+	_blade_oil_buff_chip = chip["panel"] as PanelContainer
+	_buff_chip_row.add_child(_blade_oil_buff_chip)
+
+
+func _refresh_blade_oil_buff() -> void:
+	if _blade_oil_buff_chip == null:
+		return
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null or gs.fire_blade_timer <= 0.0:
+		_blade_oil_buff_chip.visible = false
+		return
+	_blade_oil_buff_chip.tooltip_text = ContinentGeography.sanitize_text("Minyak Bilah Api (%s)" % [
+		CookingDatabase.format_timer(gs.fire_blade_timer),
+	])
+	_blade_oil_buff_chip.visible = true
+
+
+func _setup_ward_buff_chip() -> void:
+	if _buff_chip_row == null or _ward_buff_chip != null:
+		return
+	var chip: Dictionary = _make_buff_chip_panel("WardBuffChip", &"slot_moss", 96, IC_STATUS_WARD)
+	_ward_buff_chip = chip["panel"] as PanelContainer
+	_buff_chip_row.add_child(_ward_buff_chip)
+
+
+func _refresh_ward_buff() -> void:
+	if _ward_buff_chip == null:
+		return
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null or gs.equipped_charm_id == &"":
+		_ward_buff_chip.visible = false
+		return
+	var ch: Dictionary = CharmDatabase.get_charm(gs.equipped_charm_id)
+	if ch.is_empty():
+		_ward_buff_chip.visible = false
+		return
+	var notes: Array[String] = []
+	if bool(ch.get("immune_poison", false)):
+		notes.append("Kebal Racun")
+	if bool(ch.get("immune_freeze", false)):
+		notes.append("Kebal Beku")
+	if bool(ch.get("immune_burn", false)):
+		notes.append("Kebal Api")
+	var dur_mult: float = float(ch.get("status_dur_mult", 1.0))
+	if dur_mult < 0.99:
+		notes.append("Tahan Status -%d%%" % roundi((1.0 - dur_mult) * 100.0))
+	if notes.is_empty():
+		_ward_buff_chip.visible = false
+		return
+	_ward_buff_chip.tooltip_text = ContinentGeography.sanitize_text("Perisai Jimat · %s" % ", ".join(notes))
+	_ward_buff_chip.visible = true
 
 
 func _setup_astro_buff_pill() -> void:
@@ -951,17 +1040,17 @@ func _setup_status_pill() -> void:
 		return
 	_status_plank = PanelContainer.new()
 	_status_plank.name = "StatusEffectPlank"
-	_status_plank.custom_minimum_size = Vector2(16.0, 16.0)
+	_status_plank.custom_minimum_size = Vector2(20.0, 20.0)
 	_status_plank.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_status_plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_plank.visible = false
 
 	var sb: StorybookStyleBox = StorybookStyleBox.create(&"slot_plum", 94)
 	sb.draw_shadow = false
-	sb.content_margin_left = 3.0
-	sb.content_margin_right = 4.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 2.0
+	sb.content_margin_left = 5.0
+	sb.content_margin_right = 5.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
 	_status_plank.add_theme_stylebox_override(&"panel", sb)
 
 	var hbox: HBoxContainer = HBoxContainer.new()
@@ -972,10 +1061,9 @@ func _setup_status_pill() -> void:
 	_status_icon = TextureRect.new()
 	_status_icon.name = "StatusEffectIcon"
 	_status_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_status_icon.custom_minimum_size = Vector2(10.0, 10.0)
+	_status_icon.custom_minimum_size = Vector2(12.0, 12.0)
 	_status_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_status_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_status_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_status_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	_status_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_icon.texture = IC_VENOM
 	hbox.add_child(_status_icon)
@@ -1104,6 +1192,7 @@ func _set_dim_state(next_state: int) -> void:
 		return
 
 	_stats_tween = create_tween()
+	_stats_tween.set_ignore_time_scale(true)
 	_stats_tween.set_parallel(true)
 	for node: CanvasItem in c_targets:
 		_stats_tween.tween_property(node, "modulate:a", stats_alpha, PEACE_FADE_DURATION).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -1187,7 +1276,7 @@ func _refresh_quest_card() -> void:
 		if gs.story_stage == 6 and int(gs.flags.get("ch1a_hunt_state", 0)) == 1:
 			var h_left: int = int(gs.flags.get("ch1a_hunt_left", 0))
 			st_title = "Buru Jamur Air (%d/4)" % (4 - clampi(h_left, 0, 4))
-		_active_badge_title = _compact_badge_title(st_title if not st_title.is_empty() else tr("ui_story_card_title"), 20)
+		_active_badge_title = _compact_badge_title(st_title if not st_title.is_empty() else tr("ui_story_card_title"), 28)
 		quest_name_btn.text = _active_badge_title
 		var story_desc: String = ContinentGeography.sanitize_text("%s - %s" % [
 			st_title,
@@ -1211,7 +1300,7 @@ func _refresh_quest_card() -> void:
 	var is_ready: bool = QuestDatabase.is_completed(chosen, snap)
 	var q_name: String = ContinentGeography.sanitize_text(tr(String(chosen["name_key"])))
 	var prog_txt: String = ContinentGeography.sanitize_text(QuestDatabase.progress_text(chosen, snap))
-	_active_badge_title = _compact_badge_title(q_name, 19) + ("!" if is_ready else "")
+	_active_badge_title = _compact_badge_title(q_name, 24) + ("!" if is_ready else "")
 	quest_name_btn.text = _active_badge_title
 	if is_ready:
 		var giver_key: String = String(chosen.get("giver_npc", ""))
@@ -1351,7 +1440,7 @@ func _update_quest_wayfinder() -> void:
 	var new_hint: String = "%s (%s · %dm)" % [str(info["label"]), dirs[sec], meters]
 	quest_arrow_icon.tooltip_text = new_hint
 	var pill_base: String = _active_badge_title if not _active_badge_title.is_empty() else tr("ui_story_card_title")
-	quest_name_btn.text = _compact_badge_title(pill_base, 20)
+	quest_name_btn.text = _compact_badge_title(pill_base, 28)
 	if new_hint != _last_wayfinder_hint:
 		_last_wayfinder_hint = new_hint
 		if quest_card.visible:
@@ -1384,7 +1473,7 @@ func _sync_minimap_position() -> void:
 	var ribbon_top: float = 74.0 if minimap_vis else 6.0
 	var ribbon_h: float = 20.0
 	if _top_right_capsule != null:
-		_top_right_capsule.offset_left = -134.0
+		_top_right_capsule.offset_left = -166.0
 		_top_right_capsule.offset_right = -8.0
 		_top_right_capsule.offset_top = ribbon_top
 		_top_right_capsule.offset_bottom = ribbon_top + ribbon_h
@@ -1394,7 +1483,7 @@ func _sync_minimap_position() -> void:
 	var ribbon_bottom: float = ribbon_top + ribbon_h
 	if quest_card != null:
 		var q_top: float = ribbon_bottom + 4.0
-		quest_card.offset_left = -166.0
+		quest_card.offset_left = -194.0
 		quest_card.offset_right = -8.0
 		quest_card.offset_top = q_top
 		var q_min_h: float = quest_card.get_combined_minimum_size().y
@@ -1505,7 +1594,35 @@ func _on_interact_prompt(label_key: String, is_visible: bool) -> void:
 	var touch_on: bool = GameStateStore.ref != null and GameStateStore.ref.is_touch_enabled()
 	prompt_panel.visible = (not _prompt_key.is_empty()) and not touch_on
 	if prompt_panel.visible:
-		prompt_label.text = device_prompt(tr(_prompt_key), _device)
+		_update_prompt_visual()
+
+
+static func _is_playstation_pad() -> bool:
+	var pads: Array[int] = Input.get_connected_joypads()
+	if pads.is_empty():
+		return false
+	var jname: String = Input.get_joy_name(pads[0]).to_lower()
+	return jname.contains("playstation") or jname.contains("dualshock") or jname.contains("dualsense") or jname.contains("sony") or jname.contains("ps4") or jname.contains("ps5")
+
+
+func _update_prompt_visual() -> void:
+	if prompt_label == null:
+		return
+	var raw: String = tr(_prompt_key)
+	var has_key_token: bool = raw.contains("[E]")
+	if prompt_glyph != null and has_key_token and _device != "touch":
+		var g_id: StringName = &"key_e"
+		if _device == "pad":
+			g_id = &"pad_cross" if _is_playstation_pad() else &"pad_a"
+		var g_tex: Texture2D = IconRegistry.for_glyph(g_id)
+		prompt_glyph.texture = g_tex
+		prompt_glyph.visible = g_tex != null
+		if prompt_glyph.visible:
+			prompt_label.text = raw.replace("[E] ", "").replace(" [E]", "").replace("[E]", "")
+			return
+	if prompt_glyph != null:
+		prompt_glyph.visible = false
+	prompt_label.text = device_prompt(raw, _device)
 
 
 ## Ganti petunjuk tombol [E] sesuai perangkat: [A] untuk controller, tanpa petunjuk untuk layar sentuh.
@@ -1528,7 +1645,7 @@ func _input(event: InputEvent) -> void:
 	if dev != _device:
 		_device = dev
 		if not _prompt_key.is_empty():
-			prompt_label.text = device_prompt(tr(_prompt_key), _device)
+			_update_prompt_visual()
 
 
 static func canonical_region_name(rid: StringName, fallback: String = "") -> String:
@@ -1624,6 +1741,7 @@ func _show_region_banner(title_text: String, sub_text: String) -> void:
 		_banner_tween.kill()
 	region_banner.modulate.a = 0.0
 	_banner_tween = create_tween()
+	_banner_tween.set_ignore_time_scale(true)
 	_banner_tween.tween_property(region_banner, "modulate:a", 1.0, 0.28)
 	_banner_tween.tween_interval(1.8)
 	_banner_tween.tween_property(region_banner, "modulate:a", 0.0, 0.45)
@@ -1656,6 +1774,7 @@ func _show_toast(msg: String) -> void:
 	if _toast_tween != null and _toast_tween.is_valid():
 		_toast_tween.kill()
 	_toast_tween = create_tween()
+	_toast_tween.set_ignore_time_scale(true)
 	_toast_tween.tween_interval(2.0)
 	_toast_tween.tween_property(toast_panel, "modulate:a", 0.0, 0.45)
 	_toast_tween.tween_callback(func() -> void: toast_panel.visible = false)
@@ -1709,8 +1828,8 @@ func _make_style_toggle_sb(sb_variant: StringName, seed_id: int, pressed_state: 
 	sb.draw_shadow = not pressed_state
 	sb.content_margin_left = 8.0
 	sb.content_margin_right = 8.0
-	sb.content_margin_top = 4.0 if pressed_state else 3.0
-	sb.content_margin_bottom = 3.0 if pressed_state else 4.0
+	sb.content_margin_top = 5.0 if pressed_state else 4.0
+	sb.content_margin_bottom = 4.0 if pressed_state else 5.0
 	return sb
 
 
@@ -1722,10 +1841,11 @@ func _setup_style_switcher() -> void:
 		_style_toggle_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_style_toggle_btn.focus_mode = Control.FOCUS_NONE
 		_style_toggle_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_style_toggle_btn.custom_minimum_size = Vector2(46.0, 18.0)
+		_style_toggle_btn.custom_minimum_size = Vector2(54.0, 20.0)
 		_style_toggle_btn.text = tr("hud_style_btn")
 		_style_toggle_btn.tooltip_text = tr("hud_style_title")
 		_style_toggle_btn.add_theme_font_size_override(&"font_size", 8)
+		_style_toggle_btn.add_theme_constant_override(&"icon_max_width", 12)
 		_style_toggle_btn.add_theme_color_override(&"font_color", COL_SAGE_INK)
 		_style_toggle_btn.add_theme_color_override(&"font_hover_color", COL_SAGE_INK)
 		_style_toggle_btn.add_theme_color_override(&"font_pressed_color", COL_SAGE_INK)
@@ -1748,15 +1868,50 @@ func _setup_style_switcher() -> void:
 	_refresh_style_btn_icon()
 
 
+func _resolve_weapon_style_icon(wpn_id: StringName) -> Texture2D:
+	if wpn_id == &"":
+		return null
+	if _style_wpn_icon_cache.has(wpn_id):
+		return _style_wpn_icon_cache[wpn_id] as Texture2D
+	var path: String = "res://assets/art/ui/ic_wpn_%s.png" % String(wpn_id)
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = ResourceLoader.load(path) as Texture2D
+	_style_wpn_icon_cache[wpn_id] = tex
+	return tex
+
+
 func _refresh_style_btn_icon() -> void:
 	if _style_toggle_btn == null:
 		return
 	var gs: GameStateStore = GameStateStore.ref
 	var fin_id: StringName = gs.finisher_id if gs != null else ComboDatabase.DEFAULT_FINISHER
 	var move_d: Dictionary = ComboDatabase.get_move(fin_id)
-	var tex: Texture2D = move_d.get("icon", null) as Texture2D
-	if tex != null:
-		_style_toggle_btn.icon = tex
+	var chosen_tex: Texture2D = move_d.get("icon", null) as Texture2D
+	var tip: String = tr("hud_style_title")
+	if gs != null and gs.equipped_weapon_id != &"":
+		var wpn: WeaponData = ItemDatabase.get_weapon(gs.equipped_weapon_id)
+		if wpn != null:
+			var wtype: String = wpn.weapon_type
+			var is_greatsword: bool = wtype == "greatsword" or String(wpn.id).contains("greatsword")
+			if wtype == "bow":
+				var bow_tex: Texture2D = _resolve_weapon_style_icon(wpn.id)
+				if bow_tex != null:
+					chosen_tex = bow_tex
+				tip = "%s · Busur (tembakan 3-hit kipas & tahan Serang)" % tr("hud_style_title")
+			elif wtype == "staff":
+				var staff_tex: Texture2D = _resolve_weapon_style_icon(wpn.id)
+				if staff_tex != null:
+					chosen_tex = staff_tex
+				tip = "%s · Tongkat (tembakan 3-hit kipas & tahan Serang)" % tr("hud_style_title")
+			elif is_greatsword:
+				var gs_tex: Texture2D = _resolve_weapon_style_icon(wpn.id)
+				if gs_tex != null:
+					chosen_tex = gs_tex
+				tip = "%s · Pedang Besar (%s)" % [tr("hud_style_title"), tr("combo_" + String(fin_id))]
+	if chosen_tex != null:
+		_style_toggle_btn.icon = chosen_tex
+	_style_toggle_btn.tooltip_text = tip
 
 
 func _can_toggle_style_drawer() -> bool:
@@ -1783,6 +1938,7 @@ func _toggle_style_drawer() -> void:
 	elif _can_toggle_style_drawer():
 		quick_bar.visible = false
 		_collapse_quest_card()
+		_sync_style_drawer_position()
 		_style_drawer.open_drawer()
 
 

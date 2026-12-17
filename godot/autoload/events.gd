@@ -50,6 +50,8 @@ signal arcane_study_requested
 @warning_ignore("unused_signal")
 signal homestead_changed
 @warning_ignore("unused_signal")
+signal farm_bed_changed(bed_idx: int, action: StringName)
+@warning_ignore("unused_signal")
 signal weather_changed(mode: StringName)
 @warning_ignore("unused_signal")
 signal caravan_requested(origin_region_id: StringName, driver_name: String)
@@ -63,6 +65,12 @@ signal status_effects_changed
 signal day_changed(world_day: int, day_of_week: int)
 @warning_ignore("unused_signal")
 signal camera_zoom_changed(zoom_val: float)
+## Susunan Rantai Jurus diubah pemain (Jurnal → Jurus).
+@warning_ignore("unused_signal")
+signal combo_chain_changed
+## Posisi pemain di Rantai Jurus: index 0-based jurus yang sedang dimainkan, -1 bila rantai putus/selesai.
+@warning_ignore("unused_signal")
+signal combo_progress(index: int, length: int)
 
 
 func _enter_tree() -> void:

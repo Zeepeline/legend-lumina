@@ -1,19 +1,63 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://systems/world/building_prop.gd" id="1_bg6km"]
-[ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_yard_pergola.png" id="2_ea56j"]
+[ext_resource type="Script" path="res://systems/world/layered_building.gd" id="1_lb"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/yard_pergola_body.png" id="2_bd"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/yard_pergola_roof.png" id="3_rf"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_c51lq"]
-size = Vector2(92, 32)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bench"]
+size = Vector2(56, 16)
 
-[node name="Yard Pergola" type="StaticBody2D"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pillar_l"]
+size = Vector2(20, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pillar_r"]
+size = Vector2(20, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fade"]
+size = Vector2(108, 76)
+
+[node name="Yard Pergola" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_lb")
+roof_fade_alpha = 0.32
+enable_window_glow = false
+enable_ground_polish = false
+enable_night_lights = false
+porch_is_covered = false
+
+[node name="Body" type="StaticBody2D" parent="."]
+position = Vector2(0, -24)
 collision_mask = 0
-script = ExtResource("1_bg6km")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-texture = ExtResource("2_ea56j")
-offset = Vector2(0, -53)
+[node name="Sprite2D" type="Sprite2D" parent="Body"]
+texture_filter = 1
+texture = ExtResource("2_bd")
+centered = false
+offset = Vector2(-58, -84)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -18)
-shape = SubResource("RectangleShape2D_c51lq")
+[node name="BenchCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(0, -10)
+shape = SubResource("RectangleShape2D_bench")
+
+[node name="PillarLeftCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(-40, 12)
+shape = SubResource("RectangleShape2D_pillar_l")
+
+[node name="PillarRightCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(40, 12)
+shape = SubResource("RectangleShape2D_pillar_r")
+
+[node name="Roof" type="Sprite2D" parent="."]
+z_index = 7
+texture_filter = 1
+texture = ExtResource("3_rf")
+centered = false
+offset = Vector2(-58, -108)
+
+[node name="RoofFadeArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoofFadeArea"]
+position = Vector2(0, -54)
+shape = SubResource("RectangleShape2D_fade")

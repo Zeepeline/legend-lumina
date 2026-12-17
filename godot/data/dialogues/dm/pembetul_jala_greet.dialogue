@@ -1,0 +1,73 @@
+~ start
+if GameState.story_stage >= 18
+	Pembetul Jala: Sebentar, tinggal satu simpul lagi. Sejak kabar dari Arsip Akademi terbongkar, warga Desa Pesisir sepakat ikut menjaga dermaga selatan bareng Nahkoda Pandu supaya sekoci kristal gelap tidak lagi menyusup malam hari.
+elif GameState.story_stage >= 17
+	Pembetul Jala: Sebentar, tanganku masih sibuk mengikat rami. Harga kayu tambal perahu dan cukai kiriman dari Kota Lumina naik lagi, jadi jala lama ini harus kutambal serapat mungkin biar tahan sebulan lagi.
+elif GameState.story_stage >= 14
+	Pembetul Jala: Sebentar, tinggal satu simpul lagi. Enak sekali hari ini, jala yang habis dicuci di tepi teluk tidak lagi bau lumpur busuk seperti pekan kemarin.
+else
+	Pembetul Jala: Sebentar, tanganku masih penuh tali rami. Satu simpul lagi baru kuangkat kepala.
+- Jalanya kenapa sampai sobek lebar?
+	if GameState.story_stage >= 18
+		Pembetul Jala: Sobek kena karang tajam di sisi selatan teluk. Untung air dari hulu Rawa Senja sudah bersih, jadi serat talinya tidak lagi rapuh.
+		Pembetul Jala: Memang setelah palang dermaga selatan ditutup buat sekoci gelap, uang tambal perahu harus kami cari lagi lewat barter garam dan ikan kering. Berat, tapi jauh lebih tenang daripada ikut melepas batu cahaya benua ini.
+	elif GameState.story_stage >= 17
+		Pembetul Jala: Sobek kena karang di ujung teluk. Air teluk sudah jauh lebih baik, tapi harga tali rami dan kayu perahu di Pasar Kota terus menanjak gara-gara pajak pelabuhan dari kota.
+		Pembetul Jala: Kami mengandalkan barter garam dengan Desa Pertanian dan Desa Ternak supaya perahu nelayan tetap bisa melaut tiap pagi.
+	elif GameState.story_stage >= 14
+		Pembetul Jala: Sobek kena karang di ujung teluk. Untung lendir ungu dari arus Rawa Senja sudah tidak lagi merusak serat tali kami.
+		Pembetul Jala: Nahkoda Pandu sampai ikut lega melihat gudang jala kembali sibuk. Cuma harga tali rami dan kayu tambal perahu dari kota tetap saja bikin napas sesak.
+	else
+		Pembetul Jala: Sobek kena karang tajam, ditambah kemarin sempat lengket kena lendir ungu yang hanyut dari arah Rawa Senja. Lubang sekecil koin saja, ikan sudah langsung tahu jalan keluarnya.
+	=> more
+- Susah tidak menyambung simpul jala begini?
+	Pembetul Jala: Simpulnya gampang dihafal, sabarnya yang susah. Aku diajari langsung oleh nelayan tua di ujung dermaga seberang.
+	if GameState.story_stage >= 18
+		Pembetul Jala: Dari depan gudang jala ini, kemarin aku melihat layar kapal besar Benua Timur di dekat Teluk Karang berputar menjauh begitu sekoci mereka ditolak bersandar. Semoga saja urusan pelabuhan mereka di seberang sana juga menemukan jalan tanpa menguras laut kami.
+	elif GameState.story_stage >= 14
+		Pembetul Jala: Sambil duduk di depan gudang jala begini, aku sering memperhatikan layar kapal asing Benua Timur di ujung Teluk Karang. Bentuk layarnya berbeda jauh dari perahu nelayan kami.
+	=> more
+- Bagaimana kerja jala dan perahu setelah kabar terbaru? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Aku lanjut jalan dulu.
+	Pembetul Jala: Hati-hati melangkah, jangan sampai sepatumu tersangkut gulungan jala di tanah.
+	=> END
+
+~ more
+Pembetul Jala: Ada lagi yang mau ditanyakan sambil aku mengikat rami?
+- Jalanya kenapa sampai sobek lebar?
+	if GameState.story_stage >= 18
+		Pembetul Jala: Sobek kena karang tajam di sisi selatan teluk. Untung air dari hulu Rawa Senja sudah bersih, jadi serat talinya tidak lagi rapuh.
+		Pembetul Jala: Memang setelah palang dermaga selatan ditutup buat sekoci gelap, uang tambal perahu harus kami cari lagi lewat barter garam dan ikan kering. Berat, tapi jauh lebih tenang daripada ikut melepas batu cahaya benua ini.
+	elif GameState.story_stage >= 17
+		Pembetul Jala: Sobek kena karang di ujung teluk. Air teluk sudah jauh lebih baik, tapi harga tali rami dan kayu perahu di Pasar Kota terus menanjak gara-gara pajak pelabuhan dari kota.
+		Pembetul Jala: Kami mengandalkan barter garam dengan Desa Pertanian dan Desa Ternak supaya perahu nelayan tetap bisa melaut tiap pagi.
+	elif GameState.story_stage >= 14
+		Pembetul Jala: Sobek kena karang di ujung teluk. Untung lendir ungu dari arus Rawa Senja sudah tidak lagi merusak serat tali kami.
+		Pembetul Jala: Nahkoda Pandu sampai ikut lega melihat gudang jala kembali sibuk. Cuma harga tali rami dan kayu tambal perahu dari kota tetap saja bikin napas sesak.
+	else
+		Pembetul Jala: Sobek kena karang tajam, ditambah kemarin sempat lengket kena lendir ungu yang hanyut dari arah Rawa Senja. Lubang sekecil koin saja, ikan sudah langsung tahu jalan keluarnya.
+	=> more
+- Susah tidak menyambung simpul jala begini?
+	Pembetul Jala: Simpulnya gampang dihafal, sabarnya yang susah. Aku diajari langsung oleh nelayan tua di ujung dermaga seberang.
+	if GameState.story_stage >= 18
+		Pembetul Jala: Dari depan gudang jala ini, kemarin aku melihat layar kapal besar Benua Timur di dekat Teluk Karang berputar menjauh begitu sekoci mereka ditolak bersandar. Semoga saja urusan pelabuhan mereka di seberang sana juga menemukan jalan tanpa menguras laut kami.
+	elif GameState.story_stage >= 14
+		Pembetul Jala: Sambil duduk di depan gudang jala begini, aku sering memperhatikan layar kapal asing Benua Timur di ujung Teluk Karang. Bentuk layarnya berbeda jauh dari perahu nelayan kami.
+	=> more
+- Bagaimana kerja jala dan perahu setelah kabar terbaru? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Aku lanjut jalan dulu.
+	Pembetul Jala: Hati-hati melangkah, jangan sampai sepatumu tersangkut gulungan jala di tanah.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Pembetul Jala: Teluk makin jernih dan jala yang sobek berkurang, tapi palang dermaga selatan membuat kayu tambal perahu menipis. Aku menyambung seadanya.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Pembetul Jala: Kayu perbaikan perahu akhirnya datang dari kapal timur, jadi tumpukan jala dan lambung rusak mulai berkurang. Untuk sementara aku punya cukup kerjaan dan bahan.
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Pembetul Jala: Sekoci malam tak berbendera sudah jarang, jadi jala kami jarang tersangkut kemudi asing. Kerjaku lebih ringan.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Pembetul Jala: Pesanan jala besar dan karung garam untuk barak Benteng Sendaru di tenggara menumpuk. Aku kebagian kerja, tapi upahnya terpotong cukai pesisir.
+=> more

@@ -1,23 +1,89 @@
 ~ start
-Bu Wulan: Kamu sudah makan? Muka pucat begitu, sini kuambilkan roti.
-- Lina bagaimana?
-	Bu Wulan: Lina sering cerita tentang petualanganmu. Dia sampai susah tidur, saking semangatnya.
+if GameState.story_stage >= 18
+	Bu Wulan: Akhirnya kamu pulang juga dari Kota Lumina, {{GameState.player_name}}! Duduk dulu dekat tungku; Lina dari kemarin tidak berhenti menanyakan kabar tentang perjalananmu dan catatan tua di Akademi.
+elif GameState.story_stage >= 17
+	Bu Wulan: Aku dengar dari Tetua Bram kamu sudah tahu rahasia lencana itu dan hendak berangkat ke Kota Lumina, Nak. Ambil dulu dua potong roti gandum hangat ini buat bekalmu di jalan.
+elif GameState.story_stage >= 8 and GameState.story_stage <= 11
+	Bu Wulan: Masuk dulu, Nak. Pintu rumah memang sengaja kukunci rapat sejak malam serbuan itu, tapi tungku dapurku masih menyala kalau kamu mau menghangatkan diri.
+elif GameState.story_stage >= 12
+	Bu Wulan: Eh, kamu mampir? Pas sekali, roti gandum dari tungku baru saja matang. Bau tepung dari Desa Pertanian minggu ini terasa lebih wangi.
+else
+	Bu Wulan: Kamu sudah makan belum? Muka agak pucat begitu, sini kuambilkan sepotong roti hangat dari atas tungku.
+- Lina bagaimana, Bu?
+	if GameState.story_stage >= 8 and GameState.story_stage <= 11
+		Bu Wulan: Lina jadi lebih pendiam sejak Mila pergi. Semalam dia hanya duduk di dekat jendela sambil memandang Pohon Induk di alun-alun.
+		Bu Wulan: Aku memeluknya sampai tertidur. Kita semua masih berusaha menguatkan diri, Nak.
+	elif GameState.story_stage >= 17
+		Bu Wulan: Lina bangga sekali melihatmu berani menempuh jalan sampai ke Kota Lumina. Tadi malam dia menulis panjang lebar di bukunya tentang cerita para kusir soal pajak gandum, lentera kota yang meredup, dan penyelundup kristal.
+		Bu Wulan: Meski dunia di luar terasa makin rumit, melihat Lina tetap berani bermimpi dan menunggumu pulang membuat hatiku hangat.
+	elif GameState.story_stage >= 12
+		Bu Wulan: Lina sudah mulai ceria lagi, syukurlah. Sekarang tiap sore dia suka mencatat cerita pelancong yang lewat alun-alun, lalu membacakannya sambil menungguku menanak makan malam.
+	else
+		Bu Wulan: Lina sering bercerita soal langkahmu keliling desa, {{GameState.player_name}}. Kadang sampai lupa makan siang saking semangatnya mendengar kabar dari luar gerbang.
 	=> more
-- Aku mau ke luar desa.
-	Bu Wulan: Jangan lupa bawa cukup ramuan, ya. Ibu-ibu di sini semua khawatir, tahu.
+- Aku mau berangkat ke luar desa.
+	if GameState.story_stage >= 17
+		Bu Wulan: Tepung dari Desa Pertanian pekan ini naik harganya gara-gara pajak kota, tapi tungku rumahku tetap menyisihkan roti buatmu kapan pun kamu singgah.
+		Bu Wulan: Jangan sampai lupa diri saat menghadapi orang-orang besar di Kota Lumina atau Ibu Kota, ya. Di sini selalu ada rumah hangat yang menunggumu pulang.
+	elif GameState.story_stage >= 12
+		Bu Wulan: Katanya jalan menuju Padang Angin dan Jalan Raya Lama makin ramai gerobak luar, tapi monsternya juga ikut gelisah.
+		Bu Wulan: Bawa ramuan dari Bu Sari, dan jangan lupa istirahat kalau bahumu terasa berat. Ibu-ibu di desa ini masih suka memantau dari balik jendela, tahu.
+	else
+		Bu Wulan: Jangan lupa bawa cukup ramuan dan bekal, ya. Biarpun kamu sudah biasa bekerja keras di sini, jalan di luar gerbang selatan bukan halaman rumah.
 	=> more
-- Aku berangkat, Bu.
-	Bu Wulan: Hati-hati. Rotinya dimakan, jangan cuma disimpan!
+- Bagaimana pengaruh kabar luar desa di dapur dan warga kita, Bu? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Aku pamit dulu, Bu.
+	Bu Wulan: Hati-hati di jalan. Rotinya dimakan saat masih hangat, jangan cuma disimpan di tas!
 	=> END
 
 ~ more
-Bu Wulan: Ada lagi, Nak?
-- Lina bagaimana?
-	Bu Wulan: Lina sering cerita tentang petualanganmu. Dia sampai susah tidur, saking semangatnya.
+Bu Wulan: Ada lagi yang mau kamu bicarakan, Nak?
+- Bagaimana pengaruh kabar luar desa di dapur dan warga kita, Bu? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Lina bagaimana, Bu?
+	if GameState.story_stage >= 8 and GameState.story_stage <= 11
+		Bu Wulan: Lina jadi lebih pendiam sejak Mila pergi. Semalam dia hanya duduk di dekat jendela sambil memandang Pohon Induk di alun-alun.
+		Bu Wulan: Aku memeluknya sampai tertidur. Kita semua masih berusaha menguatkan diri, Nak.
+	elif GameState.story_stage >= 17
+		Bu Wulan: Lina bangga sekali melihatmu berani menempuh jalan sampai ke Kota Lumina. Tadi malam dia menulis panjang lebar di bukunya tentang cerita para kusir soal pajak gandum, lentera kota yang meredup, dan penyelundup kristal.
+		Bu Wulan: Meski dunia di luar terasa makin rumit, melihat Lina tetap berani bermimpi dan menunggumu pulang membuat hatiku hangat.
+	elif GameState.story_stage >= 12
+		Bu Wulan: Lina sudah mulai ceria lagi, syukurlah. Sekarang tiap sore dia suka mencatat cerita pelancong yang lewat alun-alun, lalu membacakannya sambil menungguku menanak makan malam.
+	else
+		Bu Wulan: Lina sering bercerita soal langkahmu keliling desa, {{GameState.player_name}}. Kadang sampai lupa makan siang saking semangatnya mendengar kabar dari luar gerbang.
 	=> more
-- Aku mau ke luar desa.
-	Bu Wulan: Jangan lupa bawa cukup ramuan, ya. Ibu-ibu di sini semua khawatir, tahu.
+- Aku mau berangkat ke luar desa.
+	if GameState.story_stage >= 17
+		Bu Wulan: Tepung dari Desa Pertanian pekan ini naik harganya gara-gara pajak kota, tapi tungku rumahku tetap menyisihkan roti buatmu kapan pun kamu singgah.
+		Bu Wulan: Jangan sampai lupa diri saat menghadapi orang-orang besar di Kota Lumina atau Ibu Kota, ya. Di sini selalu ada rumah hangat yang menunggumu pulang.
+	elif GameState.story_stage >= 12
+		Bu Wulan: Katanya jalan menuju Padang Angin dan Jalan Raya Lama makin ramai gerobak luar, tapi monsternya juga ikut gelisah.
+		Bu Wulan: Bawa ramuan dari Bu Sari, dan jangan lupa istirahat kalau bahumu terasa berat. Ibu-ibu di desa ini masih suka memantau dari balik jendela, tahu.
+	else
+		Bu Wulan: Jangan lupa bawa cukup ramuan dan bekal, ya. Biarpun kamu sudah biasa bekerja keras di sini, jalan di luar gerbang selatan bukan halaman rumah.
 	=> more
-- Aku berangkat, Bu.
-	Bu Wulan: Hati-hati. Rotinya dimakan, jangan cuma disimpan!
+- Aku pamit dulu, Bu.
+	Bu Wulan: Hati-hati di jalan. Rotinya dimakan saat masih hangat, jangan cuma disimpan di tas!
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Bu Wulan: Tepung gandum sempat agak langka tiga hari kemarin waktu gudang kota menahan kiriman karena pemeriksaan pajak Istana, jadi aku harus mengecilkan sedikit potongan rotiku. Untungnya pagi ini kabar dari Desa Pertanian sudah tenang lagi; setidaknya petani seperti Bu Prapti tidak harus mengorbankan benih musim depan.
+elif GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Bu Wulan: Kusir yang lewat gerbang cerita bahwa gandum barat sekarang banyak langsung dikirim ke dapur warga Kota Bawah. Ongkos kirim ke desa memang jadi agak tersendat gara-gara patroli cukai makin ketat, tapi aku ikut lega membayangkan anak-anak di lorong kota sana masih kebagian bubur hangat.
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Bu Wulan: Syukurlah rak Bu Sari di dekat sumur sudah terisi garam dan minyak lagi sejak kontrak terbatas Galih berjalan, jadi belanja dapurku tidak sesulit bulan lalu. Cuma tetap saja aku menyuruh Lina masuk rumah sebelum magrib; katanya Pemburu Raka melihat beberapa orang asing mengintip di tepi hutan.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Bu Wulan: Kemarin sore aku dan ibu-ibu dekat sumur benar-benar menarik napas lega waktu dengar wajib militer paksa dibatalkan lewat aturan baru dari Pangeran Cakra. Memang penjagaan di perbatasan tenggara katanya harus ditata ulang pelan-pelan, tapi melihat anak-anak muda tidak diseret jauh dari keluarganya sudah cukup membuat tidurku lebih tenang.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Bu Wulan: Kemarin gerobak ransum buat barak Panglima Gandewa lewat Jalan Raya Lama beriring-iringan, sampai harga garam dan gandum di pasar ikut terdorong naik. Tembok perbatasan mungkin memang cepat kuat begitu, Nak, tapi di dapur rumah kecil seperti ini, setiap kenaikan harga langsung terasa di panci makan malam.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Bu Wulan: Aku ikut menyisihkan dua potong roti gandum untuk titipan koperasi Balai Tapak Senja yang dikumpulkan dekat sumur. Kata Lina, pemburu Balai sekarang bekerja keras dengan perlengkapan hemat supaya kampung kecil seperti desa kita tidak pernah dibiarkan menunggu bila ada bahaya.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Bu Wulan: Lina baru bercerita bahwa Balai Tapak Senja kini meneken Piagam Garnisun agar pemburu mendapat baja baru dan gaji tetap. Syukurlah mereka tidak kekurangan lagi, Nak, walau aku agak cemas mendengar panggilan desa kecil sekarang harus menunggu jadwal pos perbatasan.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Bu Wulan: Tadi malam Lina senang sekali melihat lentera dekat sumur menyala terang lagi setelah Pak Besi merawatnya memakai panduan terbuka dari Pendeta Elian. Rasanya lega desa kita tidak lagi bergantung pada kiriman kota, asal ronda malam tetap menjaga kotak serpihan dari tangan-tangan liar.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Bu Wulan: Kusir yang mampir kemarin bilang lentera Kota Lumina sekarang menyala tenang dan pencuri serpihan berkurang berkat penjagaan Katedral dan Akademi. Cuma di Desa Lumina ini, kami jadi harus sering menandai pelita yang redup sambil menunggu kurir kuota datang pekan depan.
+=> more

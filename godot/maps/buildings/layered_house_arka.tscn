@@ -96,7 +96,7 @@ position = Vector2(124, -20)
 shape = SubResource("RectangleShape2D_qi25m")
 
 [node name="Roof" type="Sprite2D" parent="." unique_id=1974012220]
-z_index = 5
+z_index = 7
 texture_filter = 1
 texture = ExtResource("5_uqgus")
 centered = false

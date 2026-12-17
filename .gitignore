@@ -31,6 +31,7 @@ godot/tests/tour_shots/
 # Cache tool AI lokal
 graphify-out/
 .serena/
+.mcp_tools/
 
 # Media hasil generate Vault Obsidian (bisa dibangun ulang via tools/build_obsidian_archive.py)
 lumina-archive/_media/
@@ -45,3 +46,7 @@ tools/*/out/
 art_src/**/backups/
 tools/vfx/src/
 *.aseprite~
+
+# Arsip zip lokal di root & folder eksperimen berat (lokal)
+/*.zip
+eksperimen/

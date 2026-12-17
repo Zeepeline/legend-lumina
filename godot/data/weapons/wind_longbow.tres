@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/weapon_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"wind_longbow"
+name_key = "wpn_wind_longbow_name"
+description_key = "wpn_wind_longbow_desc"
+weapon_type = "bow"
+damage_bonus = 26
+magic_bonus = 4
+damage_mult = 1.24
+crit_chance = 0.28
+stamina_cost = 7.0
+knockback = 145.0
+cooldown = 0.30
+hitbox_radius = 18.0
+hitbox_reach = 20.0
+price = 490
+sell_price = 245

@@ -1,10 +1,16 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://ui/shop_menu.gd" id="1_shop"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/seal_close.png" id="2_seal"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/ic_coin.png" id="3_coin"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ivory_btn_close.png" id="2_seal"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_hud_coin.png" id="3_coin"]
 [ext_resource type="Script" path="res://ui/grimoire_card.gd" id="4_gcard"]
 [ext_resource type="Script" path="res://ui/grimoire_dotted_rule.gd" id="5_grule"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/tabs/ic_tab_buy.png" id="6_tbuy"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/tabs/ic_tab_sell.png" id="7_tsell"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_key_q.png" id="8_keyq"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_key_e.png" id="9_keye"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_key_tab.png" id="10_keytab"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_key_esc.png" id="11_keyesc"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_nobox"]
 
@@ -38,7 +44,7 @@ grow_vertical = 2
 
 [node name="Root" type="Control" parent="Center"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(436, 250)
+custom_minimum_size = Vector2(458, 256)
 layout_mode = 2
 
 [node name="Tabs" type="HBoxContainer" parent="Center/Root"]
@@ -51,19 +57,25 @@ theme_override_constants/separation = 3
 
 [node name="BuyTab" type="Button" parent="Center/Root/Tabs"]
 unique_name_in_owner = true
+texture_filter = 1
 layout_mode = 2
 size_flags_horizontal = 3
-focus_mode = 0
+focus_mode = 2
 theme_type_variation = &"TabOn"
+theme_override_constants/h_separation = 3
 text = "Beli"
+icon = ExtResource("6_tbuy")
 
 [node name="SellTab" type="Button" parent="Center/Root/Tabs"]
 unique_name_in_owner = true
+texture_filter = 1
 layout_mode = 2
 size_flags_horizontal = 3
-focus_mode = 0
+focus_mode = 2
 theme_type_variation = &"TabOff"
+theme_override_constants/h_separation = 3
 text = "Jual"
+icon = ExtResource("7_tsell")
 
 [node name="Panel" type="PanelContainer" parent="Center/Root"]
 unique_name_in_owner = true
@@ -82,7 +94,7 @@ layout_mode = 2
 theme_override_constants/separation = 4
 
 [node name="CoinIcon" type="TextureRect" parent="Center/Root/Panel/VBox/StatusBar"]
-custom_minimum_size = Vector2(8, 10)
+custom_minimum_size = Vector2(12, 12)
 layout_mode = 2
 size_flags_vertical = 4
 texture = ExtResource("3_coin")
@@ -100,9 +112,60 @@ text_overrun_behavior = 3
 
 [node name="HintLabel" type="Label" parent="Center/Root/Panel/VBox/StatusBar"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
 text = "[Q/E] Tab · [W/S] Pilih"
+vertical_alignment = 1
+
+[node name="HintGlyphRow" type="HBoxContainer" parent="Center/Root/Panel/VBox/StatusBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 3
+alignment = 2
+
+[node name="GlyphQ" type="TextureRect" parent="Center/Root/Panel/VBox/StatusBar/HintGlyphRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("8_keyq")
+stretch_mode = 3
+
+[node name="GlyphE" type="TextureRect" parent="Center/Root/Panel/VBox/StatusBar/HintGlyphRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("9_keye")
+stretch_mode = 3
+
+[node name="GlyphTab" type="TextureRect" parent="Center/Root/Panel/VBox/StatusBar/HintGlyphRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(16, 12)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("10_keytab")
+stretch_mode = 3
+
+[node name="TabHintLbl" type="Label" parent="Center/Root/Panel/VBox/StatusBar/HintGlyphRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
+text = "Tab"
+vertical_alignment = 1
+
+[node name="GlyphEsc" type="TextureRect" parent="Center/Root/Panel/VBox/StatusBar/HintGlyphRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(16, 12)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("11_keyesc")
+stretch_mode = 3
+
+[node name="CloseHintLbl" type="Label" parent="Center/Root/Panel/VBox/StatusBar/HintGlyphRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.353, 0.302, 0.361, 1)
+text = "Tutup"
 vertical_alignment = 1
 
 [node name="SubDivider" type="Control" parent="Center/Root/Panel/VBox"]
@@ -127,6 +190,7 @@ horizontal_scroll_mode = 0
 [node name="ScrollMargin" type="MarginContainer" parent="Center/Root/Panel/VBox/BodyHBox/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/margin_left = 2
 theme_override_constants/margin_top = 1
 theme_override_constants/margin_right = 4
 theme_override_constants/margin_bottom = 2
@@ -139,7 +203,7 @@ theme_override_constants/separation = 4
 
 [node name="InspectCard" type="PanelContainer" parent="Center/Root/Panel/VBox/BodyHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(162, 0)
+custom_minimum_size = Vector2(152, 0)
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("4_gcard")
@@ -213,7 +277,7 @@ unique_name_in_owner = true
 layout_mode = 2
 text = ""
 autowrap_mode = 3
-max_lines_visible = 2
+max_lines_visible = 3
 text_overrun_behavior = 3
 
 [node name="InspectDesc" type="Label" parent="Center/Root/Panel/VBox/BodyHBox/InspectCard/InspectVBox"]
@@ -223,14 +287,13 @@ size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.137, 0.11, 0.102, 1)
 text = ""
 autowrap_mode = 3
-max_lines_visible = 4
-text_overrun_behavior = 3
+text_overrun_behavior = 0
 
 [node name="InspectActionBtn" type="Button" parent="Center/Root/Panel/VBox/BodyHBox/InspectCard/InspectVBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 21)
 layout_mode = 2
-focus_mode = 0
+focus_mode = 2
 theme_type_variation = &"PrimaryButton"
 text = "Beli"
 clip_text = true
@@ -260,6 +323,6 @@ offset_left = 418.0
 offset_top = 5.0
 offset_right = 438.0
 offset_bottom = 25.0
-focus_mode = 0
+focus_mode = 2
 texture_normal = ExtResource("2_seal")
 stretch_mode = 3

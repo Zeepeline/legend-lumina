@@ -1,23 +1,83 @@
 ~ start
-Pak Besi: Dengar bunyinya? Tang! Tang! Itu baja yang lagi belajar jadi pedang.
-- Senjata apa yang bagus?
-	Pak Besi: Pedang yang bagus menentukan nasib petualang. Mau lihat tempaan bengkel desa?
+if GameState.story_stage >= 18
+	Pak Besi: Wah, kamu sudah pulang dari Kota Lumina, {{GameState.player_name}}! Sempat mampir ke bengkel kawan lamaku, Perakit Lingga, di Balai Pemburu? Katanya kabar dari Arsip Akademi bikin seluruh kota gempar.
+elif GameState.story_stage >= 17
+	Pak Besi: Dengar-dengar kamu mau menempuh jalan jauh ke Kota Lumina? Bawa bilahmu kemari dulu sebelum berangkat; jalan utara tidak seramah pekarangan desa.
+elif GameState.story_stage >= 8 and GameState.story_stage <= 11
+	Pak Besi: Awas percikan arang, Nak. Sejak malam badai itu, aku lembur di depan tungku menajamkan tombak Penjaga Desa dan membetulkan engsel Gerbang Selatan.
+elif GameState.story_stage >= 12
+	Pak Besi: Dengar denting palu di atas paron ini? Selama arang di bengkel tenggara masih merah, tanganku belum mau berhenti menempa.
+else
+	Pak Besi: Dengar denting paronku dari jauh? Itu artinya baja di tungku bengkel tenggara lagi dibentuk jadi bilah yang jujur.
+- Senjata seperti apa yang bagus?
+	Pak Besi: Bukan yang paling mengilap di rak, tapi yang bobotnya pas di tanganmu. Bilah yang terlalu berat cuma bikin bahumu telat menangkis.
+	if GameState.story_stage >= 8 and GameState.story_stage <= 11
+		Pak Besi: Pedang besi yang kamu bawa sekarang punya lekuk kasar khas rampasan bandit, tapi bajanya masih cukup ulet. Bawa ke sini kapan-kapan kalau matanya mulai sumbing.
+	else
+		Pak Besi: Selain cangkul dan sabit warga, rak kanan bengkelku selalu sedia tempaan siap pakai buat kamu yang sering keluar desa.
 	=> more
-- Mana karya terbaikmu?
-	Pak Besi: Yang di rak kanan itu kuselesaikan semalaman. Coba pegang, rasakan seimbangnya.
+- Pasokan besi bengkel lancar, Pak?
+	if GameState.story_stage >= 18
+		Pak Besi: Makin seret, Nak. Surat Perakit Lingga dari Balai Pemburu membenarkan dugaanku: kuota bijih besi Lembah Besi disedot monopoli Bendahara Dananjaya dan barak Panglima Gandewa, sementara para makelar malah menguras serpihan kristal sampai urat tanah mendingin.
+		Pak Besi: Aku memang cuma pandai besi desa, tapi melihat harga alat ladang ikut melambung gara-gara kebijakan Ibu Kota, hatiku ikut panas melebihi tungku ini.
+	elif GameState.story_stage >= 17
+		Pak Besi: Bijih besi bagus dari Lembah Besi makin susah turun ke desa kecil. Kalau kamu mampir ke Gerbang Kota Lumina, titip salam buat Perakit Lingga di Balai Pemburu; bilang saja paron tuaku di Desa Lumina masih berdenting keras.
+	elif GameState.story_stage >= 12
+		Pak Besi: Makin cekak, jujur saja. Kiriman bijih besi dari jalur timur banyak disedot garnisun kota dan makelar Serikat Dagang.
+		Pak Besi: Galih sempat nawarin perantara besi dari Pasar Kota, tapi harganya bikin aku mengernyit. Aku lebih suka melebur ulang besi tua daripada berutang ke tengkulak.
+	else
+		Pak Besi: Masih cukup buat memperbaiki alat ladang Pak Darto dan perlengkapan Penjaga Desa. Asal gerobak dari timur tidak macet, tungkuku tetap aman.
 	=> more
+- Bagaimana dampak keputusan luar desa pada bengkel dan pasokan besi, Pak? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
 - Terima kasih, Pak.
-	Pak Besi: Kembali kalau pedangmu sudah tumpul. Atau patah, hah!
+	Pak Besi: Kembali saja kalau pedangmu sudah tumpul atau gagangnya longgar. Jangan tunggu patah di tengah hutan!
 	=> END
 
 ~ more
-Pak Besi: Ada lagi? Bajanya keburu dingin.
-- Senjata apa yang bagus?
-	Pak Besi: Pedang yang bagus menentukan nasib petualang. Mau lihat tempaan bengkel desa?
+Pak Besi: Ada lagi? Besi di tungku keburu dingin.
+- Bagaimana dampak keputusan luar desa pada bengkel dan pasokan besi, Pak? [if GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Senjata seperti apa yang bagus?
+	Pak Besi: Bukan yang paling mengilap di rak, tapi yang bobotnya pas di tanganmu. Bilah yang terlalu berat cuma bikin bahumu telat menangkis.
+	if GameState.story_stage >= 8 and GameState.story_stage <= 11
+		Pak Besi: Pedang besi yang kamu bawa sekarang punya lekuk kasar khas rampasan bandit, tapi bajanya masih cukup ulet. Bawa ke sini kapan-kapan kalau matanya mulai sumbing.
+	else
+		Pak Besi: Selain cangkul dan sabit warga, rak kanan bengkelku selalu sedia tempaan siap pakai buat kamu yang sering keluar desa.
 	=> more
-- Mana karya terbaikmu?
-	Pak Besi: Yang di rak kanan itu kuselesaikan semalaman. Coba pegang, rasakan seimbangnya.
+- Pasokan besi bengkel lancar, Pak?
+	if GameState.story_stage >= 18
+		Pak Besi: Makin seret, Nak. Surat Perakit Lingga dari Balai Pemburu membenarkan dugaanku: kuota bijih besi Lembah Besi disedot monopoli Bendahara Dananjaya dan barak Panglima Gandewa, sementara para makelar malah menguras serpihan kristal sampai urat tanah mendingin.
+		Pak Besi: Aku memang cuma pandai besi desa, tapi melihat harga alat ladang ikut melambung gara-gara kebijakan Ibu Kota, hatiku ikut panas melebihi tungku ini.
+	elif GameState.story_stage >= 17
+		Pak Besi: Bijih besi bagus dari Lembah Besi makin susah turun ke desa kecil. Kalau kamu mampir ke Gerbang Kota Lumina, titip salam buat Perakit Lingga di Balai Pemburu; bilang saja paron tuaku di Desa Lumina masih berdenting keras.
+	elif GameState.story_stage >= 12
+		Pak Besi: Makin cekak, jujur saja. Kiriman bijih besi dari jalur timur banyak disedot garnisun kota dan makelar Serikat Dagang.
+		Pak Besi: Galih sempat nawarin perantara besi dari Pasar Kota, tapi harganya bikin aku mengernyit. Aku lebih suka melebur ulang besi tua daripada berutang ke tengkulak.
+	else
+		Pak Besi: Masih cukup buat memperbaiki alat ladang Pak Darto dan perlengkapan Penjaga Desa. Asal gerobak dari timur tidak macet, tungkuku tetap aman.
 	=> more
 - Terima kasih, Pak.
-	Pak Besi: Kembali kalau pedangmu sudah tumpul. Atau patah, hah!
+	Pak Besi: Kembali saja kalau pedangmu sudah tumpul atau gagangnya longgar. Jangan tunggu patah di tengah hutan!
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Pak Besi: Kontrak terbatas Galih bikin dua peti paku dan besi batang akhirnya ikut mampir di gerobak desa tanpa jerat utang gila-gilaan. Cuma aku tetap menajamkan tombak ekstra buat Penjaga Desa; Raka bilang sejak ada peti retak yang lolos, tangan-tangan jahil dari luar mulai mengintip tepi hutan lagi.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Pak Besi: Jalan tikus timur ditutup palang besi oleh Kapten Bratasena, jadi kiriman besi dari arah timur memang lebih lambat dua hari karena semua surat jalan diperiksa. Galih juga lagi menanggung denda makelar, tapi sudah kuajak dia bantu mengikir gagang cangkul di sini supaya cicilannya cepat lunas lewat keringat bersih.
+if GameState.get_flag("bm_nota_bratasena_buka", false)
+	Pak Besi: Perakit Lingga sempat titip kabar kalau Kapten Bratasena nekat menyita peti gelap Serikat di gerbang kota sampai pinjaman Dewan dibekukan dan harga bahan bengkel ikut naik. Jujur saja dompetku ikut kempis tiap beli arang baru, tapi aku angkat topi buat prajurit yang berani membongkar barang selundupan di depan mata makelar.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Pak Besi: Waktu wajib militer paksa dicabut dan diganti sukarelawan lewat usulan Pangeran Cakra, anak-anak muda di desa tetangga akhirnya bisa balik memegang cangkul dan membantu bengkel. Aku tahu barak Sendaru sekarang agak repot menyusun ulang pasukannya, jadi kalau Balai Pemburu butuh tempaan tambahan buat bantu patroli, paronku siap.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Pak Besi: Sejak pasokan baja Panglima Gandewa digeber penuh ke Benteng Sendaru, jatah bijih bagus buat bengkel desa langsung terjepit. Dinding benteng memang makin kokoh menahan monster perbatasan tenggara, tapi di sini aku sampai harus melebur ulang sabit tua warga cuma supaya alat ladang Pak Darto tidak mangkrak.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Pak Besi: Kawan lamaku Perakit Lingga di Balai Tapak Senja barusan menitip surat; kas koperasi desa memang bikin mereka menghemat paku dan menambal bilah lama, jadi kusisihkan beberapa batang besi sisa dari paronku buat dikirim ke gerbang. Selama Balai masih berdiri buat warga kampung, bengkel desa ikut menopang.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Pak Besi: Lingga berkabar rak bajanya kini penuh sejak Balai meneken Piagam Garnisun, jadi dia tidak perlu lagi mengemis besi rongsokan buat pemula. Bagus buat tangannya di tungku, cuma karena jatah baja Garnisun memusatkan perhatian ke perbatasan tenggara, alat ladang dan tombak jaga desa tetap harus kutempa sendiri dengan sabar.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Pak Besi: Panduan perawatan lentera dari Pendeta Elian dan Pertapa Sura sekarang kubuka di sebelah paronku, Nak! Dudukan kristal pelita dekat sumur sudah kubersihkan sendiri tanpa menunggu surat jatah kota, dan peti serpihan cadangan kukunci di laci besi agar pemburu liar tak bisa menyentuhnya.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Pak Besi: Kabar dari gerbang bilang penjarah serpihan minggat sejak Katedral dan Akademi memusatkan stok di kota. Bagus kalau lentera kota stabil, tapi tiap kali pelita di ujung desa redup dan kami dilarang memperbaikinya sebelum kurir kuota tiba, rasanya tangan perajin di desa ini seperti diikat.
+=> more

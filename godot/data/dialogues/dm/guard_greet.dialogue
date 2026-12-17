@@ -1,25 +1,80 @@
 ~ start
-Penjaga Desa: Berhenti! ...Ah, kamu rupanya. Maaf, refleks.
-- Apa di balik gerbang?
-	Penjaga Desa: Gerbang selatan menuju Hutan Lumina. Hati-hati, ada markas bandit di dalam sana.
+if GameState.story_stage >= 18
+	Penjaga Desa: Lapor, {{GameState.player_name}}. Tadi pagi kurir Kapten Bratasena dari Gerbang Kota Lumina sempat singgah mencocokkan catatan gerobak malam; ternyata penyelundup kristal yang dulu melintas selatan memang satu jaringan dengan makelar kota.
+elif GameState.story_stage >= 17
+	Penjaga Desa: Kudengar kamu sudah bersiap menempuh Jalan Raya Lama menuju Kota Lumina, {{GameState.player_name}}. Jangan cemas soal Gerbang Selatan; aku dan warga akan menjaga desa ini tetap rapat selama kamu berangkat.
+elif GameState.story_stage >= 8 and GameState.story_stage <= 11
+	Penjaga Desa: Siapa di situ? Oh, kamu, {{GameState.player_name}}. Maaf, sejak malam badai kemarin, obor di Gerbang Selatan ini tidak pernah kubiarkan redup barang semenit pun.
+elif GameState.story_stage >= 12
+	Penjaga Desa: Lapor, Gerbang Selatan aman. Aku dan Pemburu Raka baru saja mencocokkan giliran ronda tepi hutan pagi ini.
+else
+	Penjaga Desa: Berhenti! Oh, kamu rupanya. Maaf, refleks jaga gerbang.
+- Bagaimana keadaan di balik Gerbang Selatan?
+	if GameState.story_stage <= 6
+		Penjaga Desa: Di balik pagar kayu ini langsung masuk Hutan Lumina. Seminggu terakhir pengintaiku menemukan bekas obor ter dan tapak sepatu bot berat di pinggir jalur gerobak.
+		Penjaga Desa: Kalau mau masuk, jangan sendirian terlalu jauh dan selalu cek arah jalan pulang.
+	elif GameState.story_stage <= 11
+		Penjaga Desa: Malam serbuan itu kami menahan barisan bandit yang menerobos sisi timur dan utara desa, sementara kamu bertarung di alun-alun. Tetap saja, hati ini masih berat karena kami terlambat melindungi Mila.
+		Penjaga Desa: Pemburu Raka sudah turun duluan melacak jejak gerobak ke Hutan Dalam. Kalau kamu menyusul, ikuti aba-abanya dan jangan hadapi markas mereka tanpa rencana.
+	elif GameState.story_stage >= 18
+		Penjaga Desa: Jalur hutan selatan sudah terkendali, tapi kabar dari kurir kota bikin pos jaga tidak bisa tidur nyenyak. Pajak gandum naik di desa tetangga, gerobak peti kristal masih menyelinap di jalan tikus timur, dan obor lentera gerbang belakangan terasa lebih cepat redup.
+		Penjaga Desa: Aku sudah sepakat dengan Kapten Bratasena di Kota Lumina dan Pemburu Raka untuk saling kirim tanda jika ada rombongan mencurigakan mendekati selatan.
+	elif GameState.story_stage >= 17
+		Penjaga Desa: Hutan selatan relatif tenang, tapi lalu lintas gerobak di utara menuju Kota Lumina makin ketat oleh petugas pajak dan pengawal bayaran.
+		Penjaga Desa: Kalau kamu melewati gerbang Kota Lumina, sampaikan salam hormatku pada Kapten Bratasena. Beliau salah satu prajurit kota yang masih peduli nasib desa kecil.
+	else
+		Penjaga Desa: Sarang Kapten Bandit di Hutan Dalam sudah bubar berkat kerja barengmu dengan Pemburu Raka. Jalan selatan jauh lebih lega sekarang.
+		Penjaga Desa: Tapi kami masih harus melototi gerobak asing yang kadang menyusup malam-malam mencari pengumpul batu kristal liar.
 	=> more
-- Ajari aku bertarung.
-	Penjaga Desa: Tahan tombol serang untuk melepaskan Tebasan Putar.
-	Penjaga Desa: Atau tekan tombol Sihir untuk melempar Bola Api. Jangan ke arahku, ya!
+- Ada teknik bertarung yang bisa kupelajari?
+	Penjaga Desa: Tahan tombol serang untuk melepaskan Tebasan Putar saat dikepung dari beberapa sisi. Kalau mau menguji jarak ayunan tanpa takut terpojok, mampirlah ke Arena Latihan Desa di tepi utara desa.
+	Penjaga Desa: Kalau sudah punya jurus, tekan tombol Sihir untuk melempar Bola Api. Cuma tolong, arahkan ke sasaran di luar pagar atau di Arena Latihan Desa, jangan ke pos jagaku, ya!
 	=> more
-- Siap, aku berangkat.
-	Penjaga Desa: Hati-hati. Kalau terluka, pulang dulu. Gerbang ini tidak ke mana-mana.
+- Bagaimana jaga desa setelah kabar-kabar dari kota? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Siap, aku lanjut jalan.
+	Penjaga Desa: Jaga langkahmu. Kalau luka atau stamina habis, mundur dulu ke desa. Gerbang ini tidak ke mana-mana.
 	=> END
 
 ~ more
-Penjaga Desa: Ada lagi? Aku masih bertugas.
-- Apa di balik gerbang?
-	Penjaga Desa: Gerbang selatan menuju Hutan Lumina. Hati-hati, ada markas bandit di dalam sana.
+Penjaga Desa: Ada lagi? Aku masih harus memantau jalur selatan.
+- Bagaimana keadaan di balik Gerbang Selatan?
+	if GameState.story_stage <= 6
+		Penjaga Desa: Di balik pagar kayu ini langsung masuk Hutan Lumina. Seminggu terakhir pengintaiku menemukan bekas obor ter dan tapak sepatu bot berat di pinggir jalur gerobak.
+		Penjaga Desa: Kalau mau masuk, jangan sendirian terlalu jauh dan selalu cek arah jalan pulang.
+	elif GameState.story_stage <= 11
+		Penjaga Desa: Malam serbuan itu kami menahan barisan bandit yang menerobos sisi timur dan utara desa, sementara kamu bertarung di alun-alun. Tetap saja, hati ini masih berat karena kami terlambat melindungi Mila.
+		Penjaga Desa: Pemburu Raka sudah turun duluan melacak jejak gerobak ke Hutan Dalam. Kalau kamu menyusul, ikuti aba-abanya dan jangan hadapi markas mereka tanpa rencana.
+	elif GameState.story_stage >= 18
+		Penjaga Desa: Jalur hutan selatan sudah terkendali, tapi kabar dari kurir kota bikin pos jaga tidak bisa tidur nyenyak. Pajak gandum naik di desa tetangga, gerobak peti kristal masih menyelinap di jalan tikus timur, dan obor lentera gerbang belakangan terasa lebih cepat redup.
+		Penjaga Desa: Aku sudah sepakat dengan Kapten Bratasena di Kota Lumina dan Pemburu Raka untuk saling kirim tanda jika ada rombongan mencurigakan mendekati selatan.
+	elif GameState.story_stage >= 17
+		Penjaga Desa: Hutan selatan relatif tenang, tapi lalu lintas gerobak di utara menuju Kota Lumina makin ketat oleh petugas pajak dan pengawal bayaran.
+		Penjaga Desa: Kalau kamu melewati gerbang Kota Lumina, sampaikan salam hormatku pada Kapten Bratasena. Beliau salah satu prajurit kota yang masih peduli nasib desa kecil.
+	else
+		Penjaga Desa: Sarang Kapten Bandit di Hutan Dalam sudah bubar berkat kerja barengmu dengan Pemburu Raka. Jalan selatan jauh lebih lega sekarang.
+		Penjaga Desa: Tapi kami masih harus melototi gerobak asing yang kadang menyusup malam-malam mencari pengumpul batu kristal liar.
 	=> more
-- Ajari aku bertarung.
-	Penjaga Desa: Tahan tombol serang untuk melepaskan Tebasan Putar.
-	Penjaga Desa: Atau tekan tombol Sihir untuk melempar Bola Api. Jangan ke arahku, ya!
+- Ada teknik bertarung yang bisa kupelajari?
+	Penjaga Desa: Tahan tombol serang untuk melepaskan Tebasan Putar saat dikepung dari beberapa sisi. Kalau mau menguji jarak ayunan tanpa takut terpojok, mampirlah ke Arena Latihan Desa di tepi utara desa.
+	Penjaga Desa: Kalau sudah punya jurus, tekan tombol Sihir untuk melempar Bola Api. Cuma tolong, arahkan ke sasaran di luar pagar atau di Arena Latihan Desa, jangan ke pos jagaku, ya!
 	=> more
-- Siap, aku berangkat.
-	Penjaga Desa: Hati-hati. Kalau terluka, pulang dulu. Gerbang ini tidak ke mana-mana.
+- Bagaimana jaga desa setelah kabar-kabar dari kota? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Siap, aku lanjut jalan.
+	Penjaga Desa: Jaga langkahmu. Kalau luka atau stamina habis, mundur dulu ke desa. Gerbang ini tidak ke mana-mana.
 	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Penjaga Desa: Kata kurir kota, pajak gandum Desa Pertanian sedang diperiksa Istana. Jalur gerobak gandum di utara jadi lebih lama diperiksa, tapi petani tetangga kami akhirnya didengar.
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Penjaga Desa: Kios desa kembali penuh garam berkat kontrak Galih. Aku dan Pemburu Raka makin ketat mengusir pengumpul liar di tepi hutan supaya kontrak itu tidak jadi alasan orang merusak rimba.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Penjaga Desa: Jalan tikus timur ditutup Kapten Bratasena, dan malam di gerbang selatan terasa lebih sunyi. Aku sempat curiga, tapi ternyata gerobak gelap itu memang sudah berhenti lewat.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Penjaga Desa: Surat tarik paksa dicabut, jadi pemuda desa kembali tenang. Sekarang giliran jaga kami diisi sukarelawan berupah, dan itu membuat pos terasa lebih hidup.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Penjaga Desa: Ransum dan baja berangkat ke Benteng Sendaru. Aku lega perbatasan kuat, tapi setoran kami ke gudang desa menipis dan jatah pos ikut diperketat.
+=> more

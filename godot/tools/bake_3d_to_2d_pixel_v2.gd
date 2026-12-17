@@ -1,5 +1,7 @@
 @tool
 extends SceneTree
+const ActionMotion = preload("res://assets/rig_3d_v2/v2_action_motion.gd")
+const BakeRig = preload("res://tools/v2_items/v2_bake_rig.gd")
 ## 3D-to-2D Pixel-Art Sprite Baker (V2 — Separated Pipeline)
 ## 100% Static-Typed GDScript (0 file Python).
 ## Merender mesh 3D organik (human_doll_3d_v2_data.json) menjadi sprite 2D Pixel Art 48x48 super bersih:
@@ -11,17 +13,19 @@ extends SceneTree
 const MESH_JSON_PATH: String = "/Users/herlambang/.gemini/antigravity/brain/6485c4c4-cd22-4bad-a2a3-940a0bf7738c/scratch/human_doll_3d_v2_data.json"
 const REF_IMG_PATH: String   = "/Users/herlambang/.gemini/antigravity/brain/4c379091-ece8-454f-8591-072584fd84dc/.user_uploaded/media_1796731166122_cb10b00e.jpg"
 
-const OUT_IDLE_8DIR: String = "res://assets/rig_3d_v2/human_doll_2d_v2_idle_8dir.png"
-const OUT_WALK_8DIR: String = "res://assets/rig_3d_v2/human_doll_2d_v2_walk_8dir.png"
-const OUT_RUN_8DIR: String  = "res://assets/rig_3d_v2/human_doll_2d_v2_run_8dir.png"
+## V2_BASE_OUT (opsional) mengalihkan hasil bake ke folder lain (staging/uji regresi); preview dilewati.
+var out_base_dir: String = OS.get_environment("V2_BASE_OUT") if OS.get_environment("V2_BASE_OUT") != "" else "res://assets/rig_3d_v2/"
 
-const OUT_VS_REF_5X: String = "/Users/herlambang/.gemini/antigravity/brain/6485c4c4-cd22-4bad-a2a3-940a0bf7738c/scratch/v2_2d_vs_ref_5x.png"
+const OUT_VS_REF_5X: String = "/Users/herlambang/Documents/legend-lumina/docs/previews/human_doll_v2_35deg_clean_unlit.png"
 const OUT_WALK_4X: String   = "/Users/herlambang/.gemini/antigravity/brain/6485c4c4-cd22-4bad-a2a3-940a0bf7738c/scratch/v2_2d_walk_strip_4x.png"
 const OUT_RUN_4X: String    = "/Users/herlambang/.gemini/antigravity/brain/6485c4c4-cd22-4bad-a2a3-940a0bf7738c/scratch/v2_2d_run_strip_4x.png"
 
-const CELL_W: int = 48
-const CELL_H: int = 48
+var CELL_W: int = 48
+var CELL_H: int = 48
 const SS: int = 3 # 3x3 supersampling (9 sub-piksel) agar tangan & kaki selalu tajam, solid, tidak blur/menipis saat bergerak!
+const CAM_PITCH_RAD: float = deg_to_rad(35.0)
+const CAM_SC: float = 1.14
+var CAM_FOOT_Y: float = 43.0
 
 const PAL_SKIN_HI: Color  = Color(252.0 / 255.0, 228.0 / 255.0, 188.0 / 255.0, 1.0)
 const PAL_SKIN_MID: Color = Color(246.0 / 255.0, 196.0 / 255.0, 152.0 / 255.0, 1.0)
@@ -44,6 +48,10 @@ var _faces_i: PackedInt32Array = PackedInt32Array()
 var _faces_part: PackedInt32Array = PackedInt32Array()
 
 func _init() -> void:
+	if OS.get_environment("ONLY_ACTIONS") == "1":
+		CELL_W = 80
+		CELL_H = 80
+		CAM_FOOT_Y = 59.0
 	print_rich("[b]bake_3d_to_2d_pixel_v2:[/b] Memuat mesh 3D organik V2...")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/rig_3d_v2"))
 	if not _load_mesh():
@@ -52,51 +60,92 @@ func _init() -> void:
 
 	var angles5: Array[float] = [0.0, PI * 0.25, PI * 0.5, PI * 0.75, PI]
 
-	# 1. Idle 4 frame x 8 arah
-	var idle_n: int = 4
-	var idle_8: Image = Image.create(CELL_W * idle_n, CELL_H * 8, false, Image.FORMAT_RGBA8)
-	var idle_f0_5: Array[Image] = []
-	for ai: int in range(5):
-		for fi: int in range(idle_n):
-			var phase_t: float = (float(fi) / float(idle_n)) * TAU
-			var im: Image = _render_frame(angles5[ai], phase_t, "idle")
-			if ai == 0 or ai == 4:
-				_enforce_lr_symmetry(im)
-			if fi == 0:
-				idle_f0_5.append(im)
-			idle_8.blit_rect(im, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(fi * CELL_W, ai * CELL_H))
-	_fill_mirrored_east_rows(idle_8, idle_n)
-	idle_8.save_png(ProjectSettings.globalize_path(OUT_IDLE_8DIR))
+	var only_actions: bool = (OS.get_environment("ONLY_ACTIONS") == "1")
+	if not only_actions:
+		# 1. Idle 4 frame x 8 arah
+		var idle_n: int = 4
+		var idle_8: Image = Image.create(CELL_W * idle_n, CELL_H * 8, false, Image.FORMAT_RGBA8)
+		var idle_f0_5: Array[Image] = []
+		for ai: int in range(5):
+			for fi: int in range(idle_n):
+				var phase_t: float = (float(fi) / float(idle_n)) * TAU
+				var im: Image = _render_frame(angles5[ai], phase_t, "idle")
+				if ai == 0 or ai == 4:
+					_enforce_lr_symmetry(im)
+				if fi == 0:
+					idle_f0_5.append(im)
+				idle_8.blit_rect(im, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(fi * CELL_W, ai * CELL_H))
+		_fill_mirrored_east_rows(idle_8, idle_n)
+		idle_8.save_png(ProjectSettings.globalize_path(_sheet_path("idle")))
 
-	# 2. Walk 8 frame x 8 arah
-	var walk_n: int = 8
-	var walk_8: Image = Image.create(CELL_W * walk_n, CELL_H * 8, false, Image.FORMAT_RGBA8)
-	for ai: int in range(5):
-		for fi: int in range(walk_n):
-			var phase_t: float = (float(fi) / float(walk_n)) * TAU
-			var im: Image = _render_frame(angles5[ai], phase_t, "walk")
-			walk_8.blit_rect(im, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(fi * CELL_W, ai * CELL_H))
-	_fill_mirrored_east_rows(walk_8, walk_n)
-	walk_8.save_png(ProjectSettings.globalize_path(OUT_WALK_8DIR))
+		# 2. Walk 8 frame x 8 arah
+		var walk_n: int = 8
+		var walk_8: Image = Image.create(CELL_W * walk_n, CELL_H * 8, false, Image.FORMAT_RGBA8)
+		for ai: int in range(5):
+			for fi: int in range(walk_n):
+				var phase_t: float = (float(fi) / float(walk_n)) * TAU
+				var im: Image = _render_frame(angles5[ai], phase_t, "walk")
+				walk_8.blit_rect(im, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(fi * CELL_W, ai * CELL_H))
+		_fill_mirrored_east_rows(walk_8, walk_n)
+		walk_8.save_png(ProjectSettings.globalize_path(_sheet_path("walk")))
 
-	# 3. Run 8 frame x 8 arah
-	var run_n: int = 8
-	var run_8: Image = Image.create(CELL_W * run_n, CELL_H * 8, false, Image.FORMAT_RGBA8)
-	for ai: int in range(5):
-		for fi: int in range(run_n):
-			var phase_t: float = (float(fi) / float(run_n)) * TAU
-			var im: Image = _render_frame(angles5[ai], phase_t, "run")
-			run_8.blit_rect(im, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(fi * CELL_W, ai * CELL_H))
-	_fill_mirrored_east_rows(run_8, run_n)
-	run_8.save_png(ProjectSettings.globalize_path(OUT_RUN_8DIR))
+		# 3. Run 8 frame x 8 arah
+		var run_n: int = 8
+		var run_8: Image = Image.create(CELL_W * run_n, CELL_H * 8, false, Image.FORMAT_RGBA8)
+		for ai: int in range(5):
+			for fi: int in range(run_n):
+				var phase_t: float = (float(fi) / float(run_n)) * TAU
+				var im: Image = _render_frame(angles5[ai], phase_t, "run")
+				run_8.blit_rect(im, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(fi * CELL_W, ai * CELL_H))
+		_fill_mirrored_east_rows(run_8, run_n)
+		run_8.save_png(ProjectSettings.globalize_path(_sheet_path("run")))
 
-	# 4. Preview audit offline
-	_save_vs_ref_preview(idle_f0_5)
-	_save_strip_preview(walk_8, walk_n, 5, OUT_WALK_4X)
-	_save_strip_preview(run_8, run_n, 5, OUT_RUN_4X)
-
-	print_rich("[b]SELESAI bake_3d_to_2d_pixel_v2:[/b] Idle(%df), Walk(%df), Run(%df)" % [idle_n, walk_n, run_n])
+		# 4. Preview audit offline + 8 frame GIF jalan 8-arah serentak (4x nearest)
+		if OS.get_environment("V2_BASE_OUT") == "":
+			_save_vs_ref_preview(idle_f0_5)
+			_save_strip_preview(walk_8, walk_n, 5, OUT_WALK_4X)
+			_save_strip_preview(run_8, run_n, 5, OUT_RUN_4X)
+			_save_walk_gif_frames(walk_8, walk_n)
+		print_rich("[b]SELESAI bake_3d_to_2d_pixel_v2:[/b] Idle(%df), Walk(%df), Run(%df)" % [idle_n, walk_n, run_n])
+	else:
+		# 5 Animasi Aksi & Tempur 8-arah penuh (tanpa mirror cacat pada attack!)
+		var angles8: Array[float] = [0.0, PI * 0.25, PI * 0.5, PI * 0.75, PI, -PI * 0.75, -PI * 0.5, -PI * 0.25]
+		var act_specs: Array = ActionMotion.bake_specs()
+		for sp_var: Variant in act_specs:
+			var sp: Array = sp_var as Array
+			var aname: String = str(sp[0])
+			var fn_cnt: int = int(sp[1])
+			var sheet: Image = Image.create(CELL_W * fn_cnt, CELL_H * 8, false, Image.FORMAT_RGBA8)
+			for ai: int in range(8):
+				for fi: int in range(fn_cnt):
+					var phase_t: float = (float(fi) / float(fn_cnt)) * TAU
+					var im: Image = _render_frame(angles8[ai], phase_t, aname)
+					sheet.blit_rect(im, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(fi * CELL_W, ai * CELL_H))
+			sheet.save_png(ProjectSettings.globalize_path(_sheet_path(aname)))
+			print_rich("  - Baked Base Action: [b]%s[/b] (%df x 8 dir)" % [aname, fn_cnt])
+		print_rich("[b]SELESAI bake_3d_to_2d_pixel_v2 (ACTIONS)[/b]")
 	quit(0)
+
+
+func _sheet_path(anim: String) -> String:
+	return out_base_dir + "human_doll_2d_v2_%s_8dir.png" % anim
+
+
+func _save_walk_gif_frames(walk_8: Image, walk_n: int) -> void:
+	var dir_path: String = "/tmp/v2_walk_gif"
+	DirAccess.make_dir_recursive_absolute(dir_path)
+	var sc: int = 4
+	# 8 arah disusun 4 kolom x 2 baris (S, SW, W, NW di atas; N, NE, E, SE di bawah)
+	for fi: int in range(walk_n):
+		var frame_im: Image = Image.create(CELL_W * 4, CELL_H * 2, false, Image.FORMAT_RGBA8)
+		frame_im.fill(Color("#1A1D29"))
+		for di: int in range(8):
+			var gx: int = di % 4
+			var gy: int = di / 4
+			var cell: Image = walk_8.get_region(Rect2i(fi * CELL_W, di * CELL_H, CELL_W, CELL_H))
+			frame_im.blend_rect(cell, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(gx * CELL_W, gy * CELL_H))
+		frame_im.resize(CELL_W * 4 * sc, CELL_H * 2 * sc, Image.INTERPOLATE_NEAREST)
+		frame_im.save_png("%s/walk_%02d.png" % [dir_path, fi + 1])
 
 
 func _load_mesh() -> bool:
@@ -141,78 +190,16 @@ func _load_mesh() -> bool:
 		_faces_i[i * 4 + 1] = int(fc[1])
 		_faces_i[i * 4 + 2] = int(fc[2])
 		_faces_i[i * 4 + 3] = int(fc[3])
-		_faces_part[i] = int(fc[7])
+		_faces_part[i] = BakeRig.hand_part(int(fc[7]), _faces_i.slice(i * 4, i * 4 + 4), _verts_pos, _verts_b0)
+	_verts_pos = BakeRig.enlarge_extremities(_verts_pos, _verts_b0)
 	print_rich("  - Loaded V2 mesh: [b]%d[/b] verts, [b]%d[/b] quads" % [nv, nf])
 	return true
 
 
 func _compute_skin_transforms(t: float, anim: String) -> Array[Transform3D]:
-	var bob_y: float = 0.0
-	var torso_pitch: float = 0.0
-	var torso_twist: float = 0.0
-	var head_pitch: float = 0.0
-	var arm_lx: float = 0.0; var arm_rx: float = 0.0
-	var arm_lz: float = 0.0; var arm_rz: float = 0.0
-	var elb_lx: float = -0.06; var elb_rx: float = -0.06
-	var leg_lx: float = 0.0; var leg_rx: float = 0.0
-	var knee_lx: float = 0.0; var knee_rx: float = 0.0
-
-	if anim == "idle":
-		var br: float = sin(t)
-		bob_y = br * 0.28
-		elb_lx = -0.06; elb_rx = -0.06
-	elif anim == "walk":
-		var s: float = sin(t)
-		var c: float = cos(t)
-		bob_y = absf(c) * 0.72 - 0.25
-		torso_pitch = 0.06
-		torso_twist = s * 0.08
-		head_pitch = -0.03
-		leg_lx = -s * 0.45
-		leg_rx =  s * 0.45
-		knee_lx = maxf(0.0,  c) * 0.50 + maxf(0.0, -s) * 0.08
-		knee_rx = maxf(0.0, -c) * 0.50 + maxf(0.0,  s) * 0.08
-		arm_lx =  s * 0.38
-		arm_rx = -s * 0.38
-		elb_lx = -0.14 - maxf(0.0, -s) * 0.22
-		elb_rx = -0.14 - maxf(0.0,  s) * 0.22
-	elif anim == "run":
-		var s: float = sin(t)
-		var c: float = cos(t)
-		bob_y = absf(c) * 1.35 - 0.55
-		torso_pitch = 0.18
-		torso_twist = s * 0.12
-		head_pitch = -0.10
-		leg_lx = -s * 0.72
-		leg_rx =  s * 0.72
-		knee_lx = maxf(0.0,  c) * 0.90 + maxf(0.0, -s) * 0.18
-		knee_rx = maxf(0.0, -c) * 0.90 + maxf(0.0,  s) * 0.18
-		arm_lx =  s * 0.62
-		arm_rx = -s * 0.62
-		arm_lz = -0.08
-		arm_rz =  0.08
-		elb_lx = -0.46 - maxf(0.0, -s) * 0.22
-		elb_rx = -0.46 - maxf(0.0,  s) * 0.22
-
-	var m_root: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.0, _bind_piv[0].y + bob_y, 0.0))
-	var w_tr: Array[Transform3D] = []
-	w_tr.resize(10)
-	w_tr[0] = m_root * Transform3D(Basis(Vector3.UP, torso_twist) * Basis(Vector3.RIGHT, torso_pitch), Vector3.ZERO)
-	w_tr[1] = w_tr[0] * Transform3D(Basis(Vector3.RIGHT, head_pitch), _bind_piv[1] - _bind_piv[0])
-	w_tr[2] = w_tr[0] * Transform3D(Basis(Vector3.FORWARD, arm_lz) * Basis(Vector3.RIGHT, arm_lx), _bind_piv[2] - _bind_piv[0])
-	w_tr[3] = w_tr[2] * Transform3D(Basis(Vector3.RIGHT, elb_lx), _bind_piv[3] - _bind_piv[2])
-	w_tr[4] = w_tr[0] * Transform3D(Basis(Vector3.FORWARD, arm_rz) * Basis(Vector3.RIGHT, arm_rx), _bind_piv[4] - _bind_piv[0])
-	w_tr[5] = w_tr[4] * Transform3D(Basis(Vector3.RIGHT, elb_rx), _bind_piv[5] - _bind_piv[4])
-	w_tr[6] = m_root * Transform3D(Basis(Vector3.RIGHT, leg_lx), _bind_piv[6] - _bind_piv[0])
-	w_tr[7] = w_tr[6] * Transform3D(Basis(Vector3.RIGHT, knee_lx), _bind_piv[7] - _bind_piv[6])
-	w_tr[8] = m_root * Transform3D(Basis(Vector3.RIGHT, leg_rx), _bind_piv[8] - _bind_piv[0])
-	w_tr[9] = w_tr[8] * Transform3D(Basis(Vector3.RIGHT, knee_rx), _bind_piv[9] - _bind_piv[8])
-
-	var s_tr: Array[Transform3D] = []
-	s_tr.resize(10)
-	for i: int in range(10):
-		s_tr[i] = w_tr[i] * Transform3D(Basis.IDENTITY, -_bind_piv[i])
-	return s_tr
+	if ActionMotion.is_pose(anim):
+		return ActionMotion.transforms(t, anim, _bind_piv, MESH_JSON_PATH)
+	return BakeRig.loco_transforms(t, anim, _bind_piv)
 
 
 func _compute_vertex_normals(cam_v: Array[Vector3]) -> Array[Vector3]:
@@ -248,6 +235,8 @@ func _render_frame(yaw: float, t: float, anim: String) -> Image:
 
 	var cy: float = cos(yaw)
 	var sy: float = sin(yaw)
+	var cp: float = cos(CAM_PITCH_RAD)
+	var sp_p: float = sin(CAM_PITCH_RAD)
 	for i: int in range(nv):
 		var p: Vector3 = _verts_pos[i]
 		var w0: float = _verts_w0[i]
@@ -257,19 +246,12 @@ func _render_frame(yaw: float, t: float, anim: String) -> Image:
 			sp = sp * w0 + (s_tr[_verts_b1[i]] * p) * w1
 		var rx: float = sp.x * cy - sp.z * sy
 		var rz: float = sp.x * sy + sp.z * cy
-		cam_v[i] = Vector3(rx, sp.y, rz)
+		# Kamera orthogonal miring ke bawah 35 derajat:
+		var py_cam: float = sp.y * cp - rz * sp_p
+		var pz_cam: float = sp.y * sp_p + rz * cp
+		cam_v[i] = Vector3(rx, py_cam, pz_cam)
 
-	var vnrms: Array[Vector3] = _compute_vertex_normals(cam_v)
-	# Pencahayaan 3-step toon selaras referensi:
-	# - S & N memakai cahaya atas-depan terpusat agar bayangan 100% simetris alami (highlight di dahi/dada/tulang kering!)
-	# - SW, W, NW memakai cahaya kiri-atas-depan lembut agar bayangan memahat sisi belakang secara natural tanpa terlalu gelap!
-	var is_sn: bool = (yaw < 0.15) or (yaw > PI - 0.15)
-	var light_dir: Vector3 = Vector3(0.0, 0.50, 0.86).normalized() if is_sn else Vector3(-0.22, 0.52, 0.82).normalized()
-	var v_ndl: PackedFloat32Array = PackedFloat32Array()
-	v_ndl.resize(nv)
-	for i: int in range(nv):
-		v_ndl[i] = clampf(vnrms[i].dot(light_dir), 0.0, 1.0)
-
+	# Abaikan 3D lighting (unlit flat-clean) agar model bersih, less shadow, & nol kesan blur!
 	var sw: int = CELL_W * SS
 	var sh: int = CELL_H * SS
 	var sz: int = sw * sh
@@ -285,8 +267,8 @@ func _render_frame(yaw: float, t: float, anim: String) -> Image:
 		pbuf[k] = -1
 
 	var cx_s: float = float(CELL_W) * 0.5 * float(SS)
-	var foot_y_s: float = 44.5 * float(SS)
-	var sc_s: float = 1.04 * float(SS)
+	var foot_y_s: float = CAM_FOOT_Y * float(SS)
+	var sc_s: float = CAM_SC * float(SS)
 
 	var nf: int = _faces_part.size()
 	for fi: int in range(nf):
@@ -307,9 +289,9 @@ func _render_frame(yaw: float, t: float, anim: String) -> Image:
 		var p2: Vector3 = Vector3(cx_s + v2.x * sc_s, foot_y_s - v2.y * sc_s, v2.z)
 		var p3: Vector3 = Vector3(cx_s + v3.x * sc_s, foot_y_s - v3.y * sc_s, v3.z)
 
-		_raster_toon_tri(p0, p1, p2, v_ndl[i0], v_ndl[i1], v_ndl[i2], part_id, sw, sh, zbuf, cbuf, pbuf)
+		_raster_toon_tri(p0, p1, p2, part_id, sw, sh, zbuf, cbuf, pbuf)
 		if i3 != i2:
-			_raster_toon_tri(p0, p2, p3, v_ndl[i0], v_ndl[i2], v_ndl[i3], part_id, sw, sh, zbuf, cbuf, pbuf)
+			_raster_toon_tri(p0, p2, p3, part_id, sw, sh, zbuf, cbuf, pbuf)
 
 	# Downsample 2x2 ke 48x48
 	var g_col: PackedInt32Array = PackedInt32Array()
@@ -346,9 +328,13 @@ func _render_frame(yaw: float, t: float, anim: String) -> Image:
 				g_part[gi] = -1
 				g_z[gi] = -1e9
 
-	# Bersihkan piksel duri 1px nyasar (misal di ubun-ubun atau tepi betis) sebelum mata & outline!
+	# Bersihkan piksel duri 1px nyasar (kecuali telinga part_id=6 & kaki py>=41) sebelum anatomi, mata & outline!
 	_prune_1px_spurs(g_col, g_part, g_z)
-	_stamp_consistent_eyes(g_col, g_part, s_tr[1], yaw)
+	_apply_anatomy_shading(g_col, g_part, s_tr, yaw)
+	if ActionMotion.uses_rotated_eyes(anim):
+		_stamp_rotated_eyes(g_col, g_part, s_tr[1], yaw)
+	else:
+		_stamp_consistent_eyes(g_col, g_part, s_tr[1], yaw)
 
 	var pal_table: Array[Color] = [
 		Color(0, 0, 0, 0),
@@ -365,12 +351,12 @@ func _render_frame(yaw: float, t: float, anim: String) -> Image:
 
 	var out_col: PackedInt32Array = g_col.duplicate()
 
-	# A. Internal 1px Depth / Part Creases
+	# A. Selective Internal 1px Lineart & Depth Creases (jiwa gaya pixel art referensi!)
 	for py: int in range(1, CELL_H - 1):
 		for px: int in range(1, CELL_W - 1):
 			var gi: int = py * CELL_W + px
 			var c_here: int = g_col[gi]
-			if c_here == 0 or c_here >= 6:
+			if c_here == 0 or c_here >= 5:
 				continue
 			var p_here: int = g_part[gi]
 			var z_here: float = g_z[gi]
@@ -383,21 +369,37 @@ func _render_frame(yaw: float, t: float, anim: String) -> Image:
 					continue
 				var p_nb: int = g_part[ni]
 				var z_nb: float = g_z[ni]
-				if p_nb != p_here:
-					if yaw <= PI * 0.55 and p_nb == 1 and p_here == 0 and nb.y == -1 and z_nb > z_here + 0.15:
+				if p_nb >= 7 and p_here < 7:
+					# Kepalan (7/8): garis pergelangan tipis di lengannya sendiri, garis tegas di bagian tubuh
+					# lain di belakangnya (garis ada di piksel belakang, jadi kepalan tidak mengecil).
+					if p_here == p_nb - BakeRig.HAND_PART_OFFSET:
+						is_crease = true
+					elif z_nb > z_here - 0.3:
 						is_strong_crease = true
-					elif (p_nb == 2 or p_nb == 3) and p_here == 0 and nb.y == 0 and py >= 24:
+				if p_nb != p_here:
+					# 1. Garis dagu memisahkan kepala (1) dari leher/torso (0)
+					if yaw <= PI * 0.60 and p_nb == 1 and p_here == 0 and nb.y == -1 and z_nb > z_here + 0.08:
+						is_strong_crease = true
+					# 2. Garis gelap tegas pemisah lengan (2/3) vs pinggang/torso (0) mulai dari ketiak (py >= 21) — hanya bila lengan sejajar/di depan!
+					elif (p_nb == 2 or p_nb == 3) and p_here == 0 and nb.y == 0 and py >= 21 and z_nb > z_here - 0.65:
+						is_strong_crease = true
+					# 3. Lengan melintas di depan torso/kaki pada SW/W/NW/Walk -> tepi dalam tegas
+					elif (p_nb == 2 or p_nb == 3) and (p_here == 0 or p_here == 4 or p_here == 5) and py >= 22 and z_nb > z_here + 0.75:
+						is_strong_crease = true
+					elif (p_here == 2 or p_here == 3) and p_nb == 0 and py >= 23 and z_nb > z_here + 0.85:
 						is_crease = true
-					elif (p_nb == 2 or p_nb == 3) and (p_here == 0 or p_here == 4 or p_here == 5) and py >= 23 and z_nb > z_here + 1.1:
-						is_crease = true
-					elif ((p_nb == 4 and p_here == 5) or (p_nb == 5 and p_here == 4)) and z_nb > z_here + 1.2:
-						is_crease = true
+					# 4. Telinga di SW/W/NW digambar kurva C halus lewat _apply_anatomy_shading (bukan 1 titik hitam kaku!)
+					elif p_here == 6 and p_nb == 1 and yaw >= 0.45 and yaw <= PI - 0.45 and nb.x == -1 and py >= 11 and py <= 13:
+						pass
+					# 5. Garis pemisah antar kaki kiri (4) & kanan (5) saat bersilangan atau berdekatan
+					elif ((p_nb == 4 and p_here == 5) or (p_nb == 5 and p_here == 4)) and z_nb > z_here + 0.75:
+						is_strong_crease = true
 			if is_strong_crease:
 				out_col[gi] = 5
 			elif is_crease:
 				out_col[gi] = 4
 
-	# B. Outer 1-Pixel Crisp Silhouette Outline
+	# B. Outer 1-Pixel Crisp Silhouette Outline (tanpa menimpa kelopak mata)
 	for py: int in range(CELL_H):
 		for px: int in range(CELL_W):
 			var gi: int = py * CELL_W + px
@@ -420,7 +422,7 @@ func _render_frame(yaw: float, t: float, anim: String) -> Image:
 	return im
 
 
-func _raster_toon_tri(p0: Vector3, p1: Vector3, p2: Vector3, l0: float, l1: float, l2: float, part_id: int, sw: int, sh: int, zbuf: PackedFloat32Array, cbuf: PackedInt32Array, pbuf: PackedInt32Array) -> void:
+func _raster_toon_tri(p0: Vector3, p1: Vector3, p2: Vector3, part_id: int, sw: int, sh: int, zbuf: PackedFloat32Array, cbuf: PackedInt32Array, pbuf: PackedInt32Array) -> void:
 	var min_x: int = clampi(int(floorf(minf(p0.x, minf(p1.x, p2.x)))), 0, sw - 1)
 	var max_x: int = clampi(int(ceilf(maxf(p0.x, maxf(p1.x, p2.x)))), 0, sw - 1)
 	var min_y: int = clampi(int(floorf(minf(p0.y, minf(p1.y, p2.y)))), 0, sh - 1)
@@ -441,13 +443,7 @@ func _raster_toon_tri(p0: Vector3, p1: Vector3, p2: Vector3, l0: float, l1: floa
 				var idx: int = y * sw + x
 				if z > zbuf[idx]:
 					zbuf[idx] = z
-					var ndl: float = l0 * w0 + l1 * w1 + l2 * w2
-					var pal_idx: int = 2
-					if ndl >= 0.78:
-						pal_idx = 1 # PAL_SKIN_HI (dahi, dada, tulang kering)
-					elif ndl < 0.36:
-						pal_idx = 3 # PAL_SKIN_SH (bayangan tepi lembut)
-					cbuf[idx] = pal_idx
+					cbuf[idx] = 2 # Unlit flat clean PAL_SKIN_MID (nol 3D lighting, nol shadow tepi!)
 					pbuf[idx] = part_id
 
 
@@ -459,8 +455,8 @@ func _prune_1px_spurs(g_col: PackedInt32Array, g_part: PackedInt32Array, g_z: Pa
 			var gi: int = py * CELL_W + px
 			if g_col[gi] == 0:
 				continue
-			# Jangan pangkas area telapak kaki (py >= 41) agar ujung jari kaki tetap tegas
-			if py >= 41:
+			# Jangan pangkas telinga (part_id=6), kepalan (7/8), atau area telapak kaki (py >= 41)
+			if g_part[gi] >= 6 or py >= 41:
 				continue
 			var n_cnt: int = 0
 			if g_col[gi - 1] > 0: n_cnt += 1
@@ -475,39 +471,126 @@ func _prune_1px_spurs(g_col: PackedInt32Array, g_part: PackedInt32Array, g_z: Pa
 		g_z[gi] = -1e9
 
 
-func _stamp_consistent_eyes(g_col: PackedInt32Array, g_part: PackedInt32Array, head_tr: Transform3D, yaw: float) -> void:
-	if yaw > PI * 0.55:
+## Pass Pixel-Art Anatomy Shading berbasis proyeksi tulang 3D (ikut bergerak mulus di Idle, Walk, & Run!).
+## Menggambar garis-garis lekukan tubuh otentik persis referensi:
+## selangka V-curve, otot dada, rusuk/pinggang, garis perut+pusar, V-panggul, belikat, tulang belakang, bokong bulat (), lutut, & kurva C telinga!
+func _apply_anatomy_shading(g_col: PackedInt32Array, g_part: PackedInt32Array, s_tr: Array[Transform3D], yaw: float) -> void:
+	var cy: float = cos(yaw)
+	var sy: float = sin(yaw)
+	var cp: float = cos(CAM_PITCH_RAD)
+	var sp_p: float = sin(CAM_PITCH_RAD)
+
+	# Helper proyeksi titik 3D dari tulang tertentu ke piksel 2D (48x48) pada kamera orthogonal 35 deg
+	var proj := func(bone_idx: int, local_p: Vector3) -> Vector2i:
+		var wp: Vector3 = s_tr[bone_idx] * local_p
+		var rx: float = wp.x * cy - wp.z * sy
+		var rz: float = wp.x * sy + wp.z * cy
+		var py_cam: float = wp.y * cp - rz * sp_p
+		return Vector2i(int(roundf(float(CELL_W) * 0.5 + rx * CAM_SC)), int(roundf(CAM_FOOT_Y - py_cam * CAM_SC)))
+
+	var set_if_part := func(pt: Vector2i, want_part: int, col_idx: int) -> void:
+		if pt.x < 1 or pt.x >= CELL_W - 1 or pt.y < 1 or pt.y >= CELL_H - 1:
+			return
+		var gi: int = pt.y * CELL_W + pt.x
+		if g_col[gi] > 0 and (want_part < 0 or g_part[gi] == want_part):
+			g_col[gi] = col_idx
+
+	# 0. Kurva telinga tipis pada profil W (agar telinga tetap terbaca bersih)
+	if yaw >= 1.15 and yaw <= 2.00:
+		var ear_p: Vector2i = proj.call(1, Vector3(5.0, 31.4, -0.82))
+		set_if_part.call(Vector2i(ear_p.x + 1, ear_p.y), -1, 3)
+
+	# 1. Aksen bayangan leher super tipis (1 baris saja tepat di bawah dagu, less shadow!)
+	if yaw < PI * 0.62:
+		var neck_p: Vector2i = proj.call(0, Vector3(0.0, 25.3, 1.5))
+		for dx: int in range(-1, 2):
+			set_if_part.call(Vector2i(neck_p.x + dx, neck_p.y), 0, 3)
+
+
+func _stamp_rotated_eyes(g_col: PackedInt32Array, g_part: PackedInt32Array, head_tr: Transform3D, yaw: float) -> void:
+	if head_tr.basis.y.y > 0.97:
+		_stamp_consistent_eyes(g_col, g_part, head_tr, yaw)
 		return
 	var cy: float = cos(yaw)
 	var sy: float = sin(yaw)
-	var h_ref: Vector3 = head_tr * Vector3(0.0, 31.8, 0.0)
-	var h_rx: float = h_ref.x * cy - h_ref.z * sy
-	var cx: int = int(roundf(float(CELL_W) * 0.5 + h_rx * 1.04))
-	var ey: int = int(roundf(44.5 - h_ref.y * 1.04))
+	var cp: float = cos(CAM_PITCH_RAD)
+	var sp: float = sin(CAM_PITCH_RAD)
+	var face: Vector3 = head_tr.basis * Vector3(0.0, 0.0, 1.0)
+	var visible_dot: float = face.y * sp + (face.x * sy + face.z * cy) * cp
+	if visible_dot < 0.3:
+		return
+	# Piksel wajah ikut sumbu kepala, bukan ditempel ulang di bawah kotak kepala.
+	for eye_x: float in [-2.0, 2.0]:
+		for dy: int in range(3):
+			for dx: int in range(2):
+				var v: Vector3 = head_tr * Vector3(eye_x + (float(dx) - 0.5) * 0.8, 32.2 - float(dy) * 0.85, 3.4)
+				var px: int = roundi(float(CELL_W) * 0.5 + (v.x * cy - v.z * sy) * CAM_SC)
+				var py: int = roundi(CAM_FOOT_Y - (v.y * cp - (v.x * sy + v.z * cy) * sp) * CAM_SC)
+				if px >= 0 and px < CELL_W and py >= 0 and py < CELL_H:
+					var gi: int = py * CELL_W + px
+					if g_col[gi] > 0 and g_part[gi] == 1:
+						g_col[gi] = 9 if dy == 0 else (8 if dx == 1 else 6)
 
+
+func _stamp_consistent_eyes(g_col: PackedInt32Array, g_part: PackedInt32Array, head_tr: Transform3D, yaw: float) -> void:
+	if absf(yaw) > PI * 0.58:
+		return
+	var cy: float = cos(yaw)
+	var sy: float = sin(yaw)
+	var cp: float = cos(CAM_PITCH_RAD)
+	var sp_p: float = sin(CAM_PITCH_RAD)
+	var h_ref: Vector3 = head_tr * Vector3(0.0, 31.15, 0.0)
+	var h_rx: float = h_ref.x * cy - h_ref.z * sy
+	var h_rz: float = h_ref.x * sy + h_ref.z * cy
+	var h_py: float = h_ref.y * cp - h_rz * sp_p
+	var cx: int = int(roundf(float(CELL_W) * 0.5 + h_rx * CAM_SC))
+
+	# Kunci posisi vertikal mata (ey) langsung ke bounding box piksel kepala aktual (part_id == 1)
+	# Pada sudut 35 deg, ubun-ubun lebih luas di atas mata sehingga mata diukur tepat dari dagu (head_bot_y - 3)!
+	var head_top_y: int = CELL_H
+	var head_bot_y: int = -1
+	for py: int in range(CELL_H):
+		for px: int in range(CELL_W):
+			var gi: int = py * CELL_W + px
+			if g_col[gi] > 0 and g_part[gi] == 1:
+				if py < head_top_y:
+					head_top_y = py
+				if py > head_bot_y:
+					head_bot_y = py
+	var ey: int = int(roundf(CAM_FOOT_Y - h_py * CAM_SC))
+	if head_top_y < CELL_H and head_bot_y >= head_top_y:
+		ey = head_bot_y - 3
+
+	# Mata 4-px tinggi (termasuk garis kelopak gelap col 5 di dy=-2!) persis karakter JRPG referensi:
+	# - S: jembatan hidung 2 px bersih di tengah (x=cx-1, cx), mata kiri (cx-3,cx-2) & kanan (cx+1,cx+2) 100% simetris!
+	# - SW: kedua mata menatap serong kiri natural dengan kelopak atas tegas
+	# - W: mata profil samping tajam 4 px dengan kelopak atas tegas
 	var stamps: Array = []
-	if yaw < 0.30:
+	if absf(yaw) < 0.30:
 		stamps = [
-			[-3, -1, 6], [-2, -1, 9],   [1, -1, 9], [2, -1, 6],
-			[-3,  0, 6], [-2,  0, 8],   [1,  0, 8], [2,  0, 6],
-			[-3,  1, 7], [-2,  1, 8],   [1,  1, 8], [2,  1, 7],
+			[-3, -2, 5], [-2, -2, 5],   [1, -2, 5], [2, -2, 5], # kelopak mata gelap atas
+			[-3, -1, 6], [-2, -1, 9],   [1, -1, 9], [2, -1, 6], # atas iris (biru tua dalam + sklera luar)
+			[-3,  0, 6], [-2,  0, 8],   [1,  0, 8], [2,  0, 6], # tengah iris (biru cerah)
+			[-3,  1, 7], [-2,  1, 8],   [1,  1, 8], [2,  1, 7], # bawah iris
 		]
-	elif yaw < 1.15:
+	elif absf(yaw) < 1.15:
 		stamps = [
+			[-4, -2, 5], [-3, -2, 5],   [-1, -2, 5], [0, -2, 5],
 			[-4, -1, 9], [-3, -1, 6],   [-1, -1, 9], [0, -1, 6],
 			[-4,  0, 8], [-3,  0, 6],   [-1,  0, 8], [0,  0, 6],
 			[-4,  1, 8], [-3,  1, 7],   [-1,  1, 8], [0,  1, 7],
 		]
 	else:
 		stamps = [
-			[-5, -1, 9], [-4, -1, 6],
-			[-5,  0, 8], [-4,  0, 6],
-			[-5,  1, 8], [-4,  1, 7],
+			[-4, -2, 5], [-3, -2, 5],
+			[-4, -1, 9], [-3, -1, 6],
+			[-4,  0, 8], [-3,  0, 6],
+			[-4,  1, 8], [-3,  1, 7],
 		]
 
 	for st_var: Variant in stamps:
 		var st: Array = st_var as Array
-		var px: int = cx + int(st[0])
+		var px: int = cx + (-int(st[0]) - 1 if yaw < 0.0 else int(st[0]))
 		var py: int = ey + int(st[1])
 		if px >= 1 and px < CELL_W - 1 and py >= 1 and py < CELL_H - 1:
 			var gi: int = py * CELL_W + px

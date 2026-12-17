@@ -1,0 +1,84 @@
+~ start
+if GameState.story_stage >= 18
+	Saudagar Prawira: Wajahmu tegang sekali selepas keluar dari Distrik Akademi. Sudah membaca gulungan tua di rak Rektor Seno, ya? Duduk dulu, kalau mau berdebat soal rantai kristal, paling tidak kita pakai kepala dingin.
+else
+	Saudagar Prawira: Sepatu penuh debu selatan, tangan kapalan. Kamu baru turun dari hutan atau jalur tambang, ya? Santai saja. Aku senang dengar cerita jalanan sebelum ditulis ulang sama orang Balai Dewan.
+- Kenapa Serikat memborong serpihan kristal?
+	Saudagar Prawira: Coba bilang ke tiga ratus penambang di Lembah Besi supaya berhenti menggali demi dongeng seribu tahun lalu. Kalau besok anak mereka tidak makan, siapa yang mau tanggung, Rektor Seno di Akademi, atau kamu?
+	Saudagar Prawira: Lagi pula, kuota pengiriman ke kapal Benua Timur lewat Duta Soraya itu bukan akal-akalanku sendiri. Bendahara Dananjaya di Istana ikut meneken angkanya demi besi tempa, garam awet, dan obat demam.
+	=> more
+- Apa hubungan Serikat dengan desa-desa luar?
+	Saudagar Prawira: Anak muda seperti Galih di Desa Lumina mengerti satu hal sederhana. Doa saja tidak bikin gerobak garam dan perkakas sampai ke kios. Juragan Mahesa di timur juga butuh sewa kafilah agar kandangnya tetap berdiri.
+	Saudagar Prawira: Memang Bu Prapti sering memaki harga beli kami. Wajar, semua pihak ingin untung. Tapi tanpa gudang Serikat dan Balai Lelang Bastian, hasil panen desa bakal busuk di tepi jalan.
+	=> more
+- Bagaimana aturan pungutan penjual di Pasar Raya?
+	Saudagar Prawira: Gudang penjagaan, timbangan resmi, dan lentera pasar tidak menyala dengan air hujan, kawan. Setiap barang yang kamu jual di Pasar Raya dikenai potongan pungutan Serikat sepuluh persen untuk menutup ongkos pengamanan niaga, kecuali sudah dilonggarkan lewat kesepakatan resmi Dewan.
+	Saudagar Prawira: Kalau kamu ingin bebas potongan seharian penuh, ambil saja komisi pasokan mendesak di papan warta kota. Siapa pun yang menuntaskan kiriman logistik darurat di sana berhak memegang Izin Bebas Pungutan di Pasar Raya selama satu hari penuh.
+	=> more
+- Orang Kota Bawah curiga pada gudangmu.
+	Saudagar Prawira: Aku dulu tumbuh sebagai anak kuli di Simpang Rantau, kawan. Aku tahu persis bunyi perut kosong. Tanyakan sendiri ke Guru Lestari siapa yang diam-diam mengirim karung gandum ke Dapur Umum.
+	Saudagar Prawira: Wakil Dewan Widya butuh pinjaman agar lentera kota tetap menyala, dan Kang Jati butuh pangan agar lorong bawah tidak meledak. Semua orang memaki timbanganku, tapi semua juga bergantung padanya.
+	=> more
+- Catatan Arsip menyebut kerukan kristal melemahkan segel benua. [if GameState.story_stage >= 18 /]
+	Saudagar Prawira: Aku tahu lorong tambang makin dingin dan beberapa kuli jatuh demam, aku tidak buta. Kalau kamu pikir aku senang melihat monster makin liar di jalan raya, kamu salah besar, setiap gerobak yang diserang itu kerugianku juga.
+	Saudagar Prawira: Masalahnya sederhana. Kalau aku menghentikan seluruh kiriman besok pagi, pesaing lain akan menggantikanku dalam sepekan, sementara tiga ratus keluarga penambang dan Dapur Umum Kota Bawah langsung kehabisan beras. Temukan pengganti nafkah mereka dulu, baru kita bicara soal menutup tambang.
+	=> more
+- Bagaimana reaksi Serikat Dagang terhadap langkah kita belakangan ini? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Terima kasih waktunya, Saudagar.
+	Saudagar Prawira: Kapan saja. Kalau kamu menemukan jalur barang baru atau kabar dari desa, serambiku selalu terbuka.
+	=> END
+
+~ more
+Saudagar Prawira: Ada urusan dagang atau kabar jalanan lain yang mau kamu bahas?
+- Bagaimana reaksi Serikat Dagang terhadap langkah kita belakangan ini? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Kenapa Serikat memborong serpihan kristal?
+	Saudagar Prawira: Coba bilang ke tiga ratus penambang di Lembah Besi supaya berhenti menggali demi dongeng seribu tahun lalu. Kalau besok anak mereka tidak makan, siapa yang mau tanggung, Rektor Seno di Akademi, atau kamu?
+	Saudagar Prawira: Lagi pula, kuota pengiriman ke kapal Benua Timur lewat Duta Soraya itu bukan akal-akalanku sendiri. Bendahara Dananjaya di Istana ikut meneken angkanya demi besi tempa, garam awet, dan obat demam.
+	=> more
+- Apa hubungan Serikat dengan desa-desa luar?
+	Saudagar Prawira: Anak muda seperti Galih di Desa Lumina mengerti satu hal sederhana. Doa saja tidak bikin gerobak garam dan perkakas sampai ke kios. Juragan Mahesa di timur juga butuh sewa kafilah agar kandangnya tetap berdiri.
+	Saudagar Prawira: Memang Bu Prapti sering memaki harga beli kami. Wajar, semua pihak ingin untung. Tapi tanpa gudang Serikat dan Balai Lelang Bastian, hasil panen desa bakal busuk di tepi jalan.
+	=> more
+- Bagaimana aturan pungutan penjual di Pasar Raya?
+	Saudagar Prawira: Gudang penjagaan, timbangan resmi, dan lentera pasar tidak menyala dengan air hujan, kawan. Setiap barang yang kamu jual di Pasar Raya dikenai potongan pungutan Serikat sepuluh persen untuk menutup ongkos pengamanan niaga, kecuali sudah dilonggarkan lewat kesepakatan resmi Dewan.
+	Saudagar Prawira: Kalau kamu ingin bebas potongan seharian penuh, ambil saja komisi pasokan mendesak di papan warta kota. Siapa pun yang menuntaskan kiriman logistik darurat di sana berhak memegang Izin Bebas Pungutan di Pasar Raya selama satu hari penuh.
+	=> more
+- Orang Kota Bawah curiga pada gudangmu.
+	Saudagar Prawira: Aku dulu tumbuh sebagai anak kuli di Simpang Rantau, kawan. Aku tahu persis bunyi perut kosong. Tanyakan sendiri ke Guru Lestari siapa yang diam-diam mengirim karung gandum ke Dapur Umum.
+	Saudagar Prawira: Wakil Dewan Widya butuh pinjaman agar lentera kota tetap menyala, dan Kang Jati butuh pangan agar lorong bawah tidak meledak. Semua orang memaki timbanganku, tapi semua juga bergantung padanya.
+	=> more
+- Catatan Arsip menyebut kerukan kristal melemahkan segel benua. [if GameState.story_stage >= 18 /]
+	Saudagar Prawira: Aku tahu lorong tambang makin dingin dan beberapa kuli jatuh demam, aku tidak buta. Kalau kamu pikir aku senang melihat monster makin liar di jalan raya, kamu salah besar, setiap gerobak yang diserang itu kerugianku juga.
+	Saudagar Prawira: Masalahnya sederhana. Kalau aku menghentikan seluruh kiriman besok pagi, pesaing lain akan menggantikanku dalam sepekan, sementara tiga ratus keluarga penambang dan Dapur Umum Kota Bawah langsung kehabisan beras. Temukan pengganti nafkah mereka dulu, baru kita bicara soal menutup tambang.
+	=> more
+- Terima kasih waktunya, Saudagar.
+	Saudagar Prawira: Kapan saja. Kalau kamu menemukan jalur barang baru atau kabar dari desa, serambiku selalu terbuka.
+	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Saudagar Prawira: Audit pajak dari Istana membuat bukuku dibolak-balik petugas selama tiga hari penuh dan stok gudang sempat tertahan. Baiklah, petani barat mendapat kelonggaran, tapi jangan kaget kalau antrean gerbang sekarang memakan waktu dua kali lipat.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Saudagar Prawira: Kuota kompromi bersama Wakil Dewan Widya adalah bukti bahwa perdagangan bisa menyelamatkan lebih banyak kepala daripada teriakan di jalan. Harga tepung tenang, kuli gudang tetap digaji, dan lumbung barat tidak jadi disita.
+elif GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Saudagar Prawira: Kamu memotong gudangku demi mengalirkan gandum langsung ke Kota Bawah, dan kini aku harus menutup kerugian kontrak dengan menaikkan pungutan lapak. Boleh saja kamu merasa berbuat baik buat Dapur Umum, tapi jangan lupa siapa yang selama ini menjaga modal pasar tetap berputar.
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Saudagar Prawira: Kontrak terbatas bersama Galih di Desa Lumina dan Juragan Mahesa di timur berjalan sesuai hitungan. Barang mengalir, kios desa hidup lagi, tanpa perlu membuang waktu berdebat soal nota izin di Balai Dewan.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Saudagar Prawira: Penyegelan jalur timur oleh Kapten Bratasena memutus beberapa makelar nakal yang memang sudah lama tidak kudengar laporannya. Ongkos angkut memang jadi sedikit lebih lambat, tapi Serikat Dagang tidak akan mati hanya karena satu jalan batu ditutup.
+elif GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Saudagar Prawira: Membuka jejak peti bertanda sampai meja Bendahara Dananjaya membuat sebagian anggota serikatku murka dan menyuruh preman pasar bikin ribut. Aku sudah menegur mereka agar menahan diri, karena perang terbuka di pasar hanya akan menghancurkan semua orang.
+if GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Saudagar Prawira: Sejak salinan manifes gudang timur dibuka ke meja Akademi dan Balai Dewan, posisi tawar Serikat di Pasar Raya terpaksa melonggar. Pungutan penjual yang tadinya sepuluh persen kini terpangkas menjadi lima persen; untung arus besi dan obat dari jalur timur masih berputar menutup selisihnya.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Saudagar Prawira: Wakil Dewan Widya paham betul cara menghitung risiko. Subsidi tepung dan gaji penjaga gerbang cair mulus, dan urusan satu peti di jalur cepat selesai tanpa membuat seluruh kota gaduh.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Saudagar Prawira: Kalau Kapten Bratasena memilih membongkar peti di depan umum tanpa menghormati nota Dewan, jangan salahkan Serikat jika kami membekukan pinjaman darurat sementara. Kepercayaan dagang itu jalan dua arah, petualang.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Saudagar Prawira: Ketua Baskara memilih menghidupi Balai Tapak Senja dari iuran koperasi lima desa. Cerdik juga untuk menjaga kemandirian, walau dari hitungan dagangku kas koperasi desa tidak akan pernah cukup buat membeli baja tempa borongan saat harga bijih naik di Pasar Raya.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Saudagar Prawira: Begitu Balai Tapak Senja meneken Piagam Garnisun, pesanan bijih besi, paku, dan zirah di bengkel Pasar Raya langsung melonjak. Aku tidak keberatan jalur utama dijaga rapat oleh Garnisun, cuma kusir-kusir kecil yang menyewa pengawal swasta di luar poros sekarang harus merogoh kocek lebih dalam.
+=> more

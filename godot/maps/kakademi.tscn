@@ -74,6 +74,8 @@
 [ext_resource type="Script" path="res://systems/world/city_curb_layer.gd" id="71_t1d5l"]
 [ext_resource type="PackedScene" path="res://systems/world/portal.tscn" id="72_p2860"]
 [ext_resource type="Script" path="res://systems/world/portal.gd" id="73_ldqlm"]
+[ext_resource type="Resource" path="res://data/dialogues/seno_greet.tres" id="74_seno_dlg"]
+[ext_resource type="Resource" path="res://data/dialogues/kinanti_greet.tres" id="75_kinanti_dlg"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_be0c0"]
 size = Vector2(9, 40)
@@ -94,16 +96,16 @@ size = Vector2(148, 70)
 size = Vector2(160, 210)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_7icq7"]
-size = Vector2(156, 70)
+size = Vector2(232, 74)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_81fge"]
-size = Vector2(168, 210)
+size = Vector2(256, 210)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_3euav"]
-size = Vector2(100, 56)
+size = Vector2(220, 66)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_652ep"]
-size = Vector2(112, 128)
+size = Vector2(244, 170)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_dp25d"]
 size = Vector2(106, 56)
@@ -136,10 +138,10 @@ size = Vector2(100, 62)
 size = Vector2(112, 112)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_03050"]
-size = Vector2(88, 52)
+size = Vector2(184, 62)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_stsh3"]
-size = Vector2(100, 132)
+size = Vector2(244, 170)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_u5dbh"]
 size = Vector2(146, 68)
@@ -765,9 +767,8 @@ collision_mask = 0
 script = ExtResource("6_purfr")
 
 [node name="Sprite2D" type="Sprite2D" parent="YSorted/AcadMainHall"]
-scale = Vector2(0.66, 0.66)
 texture = ExtResource("7_453i8")
-offset = Vector2(0, -288)
+offset = Vector2(0, -157.5)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadMainHall"]
 position = Vector2(0, -60)
@@ -778,7 +779,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadMainHall/FadeArea"]
-position = Vector2(0, -348)
+position = Vector2(0, -218)
 shape = SubResource("RectangleShape2D_bv0cu")
 
 [node name="AcadLibraryNW" type="StaticBody2D" parent="YSorted"]
@@ -787,9 +788,8 @@ collision_mask = 0
 script = ExtResource("6_purfr")
 
 [node name="Sprite2D" type="Sprite2D" parent="YSorted/AcadLibraryNW"]
-scale = Vector2(0.72, 0.72)
 texture = ExtResource("8_ws00x")
-offset = Vector2(0, -144)
+offset = Vector2(0, -108)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadLibraryNW"]
 position = Vector2(0, -35)
@@ -800,7 +800,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadLibraryNW/FadeArea"]
-position = Vector2(0, -179)
+position = Vector2(0, -143)
 shape = SubResource("RectangleShape2D_3oujd")
 
 [node name="AcadCanteenNE" type="StaticBody2D" parent="YSorted"]
@@ -809,12 +809,11 @@ collision_mask = 0
 script = ExtResource("6_purfr")
 
 [node name="Sprite2D" type="Sprite2D" parent="YSorted/AcadCanteenNE"]
-scale = Vector2(0.64, 0.64)
 texture = ExtResource("9_4jil6")
-offset = Vector2(0, -144)
+offset = Vector2(0, -139.5)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadCanteenNE"]
-position = Vector2(0, -35)
+position = Vector2(0, -37)
 shape = SubResource("RectangleShape2D_7icq7")
 
 [node name="FadeArea" type="Area2D" parent="YSorted/AcadCanteenNE"]
@@ -822,7 +821,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadCanteenNE/FadeArea"]
-position = Vector2(0, -179)
+position = Vector2(0, -174)
 shape = SubResource("RectangleShape2D_81fge")
 
 [node name="AcadClinicNW" type="StaticBody2D" parent="YSorted"]
@@ -831,12 +830,11 @@ collision_mask = 0
 script = ExtResource("6_purfr")
 
 [node name="Sprite2D" type="Sprite2D" parent="YSorted/AcadClinicNW"]
-scale = Vector2(0.78, 0.78)
 texture = ExtResource("10_62wh2")
-offset = Vector2(0, -96)
+offset = Vector2(0, -123.5)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadClinicNW"]
-position = Vector2(0, -28)
+position = Vector2(0, -33)
 shape = SubResource("RectangleShape2D_3euav")
 
 [node name="FadeArea" type="Area2D" parent="YSorted/AcadClinicNW"]
@@ -844,7 +842,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadClinicNW/FadeArea"]
-position = Vector2(0, -124)
+position = Vector2(0, -152)
 shape = SubResource("RectangleShape2D_652ep")
 
 [node name="AcadForgeNE" type="StaticBody2D" parent="YSorted"]
@@ -853,9 +851,8 @@ collision_mask = 0
 script = ExtResource("6_purfr")
 
 [node name="Sprite2D" type="Sprite2D" parent="YSorted/AcadForgeNE"]
-scale = Vector2(0.78, 0.78)
 texture = ExtResource("11_wvr37")
-offset = Vector2(0, -96)
+offset = Vector2(0, -84)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadForgeNE"]
 position = Vector2(0, -28)
@@ -866,7 +863,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadForgeNE/FadeArea"]
-position = Vector2(0, -124)
+position = Vector2(0, -112)
 shape = SubResource("RectangleShape2D_akaex")
 
 [node name="AcadDormW" type="StaticBody2D" parent="YSorted"]
@@ -875,9 +872,8 @@ collision_mask = 0
 script = ExtResource("6_purfr")
 
 [node name="Sprite2D" type="Sprite2D" parent="YSorted/AcadDormW"]
-scale = Vector2(0.88, 0.88)
 texture = ExtResource("12_fildc")
-offset = Vector2(0, -96)
+offset = Vector2(0, -110)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadDormW"]
 position = Vector2(0, -33)
@@ -888,7 +884,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadDormW/FadeArea"]
-position = Vector2(0, -129)
+position = Vector2(0, -143)
 shape = SubResource("RectangleShape2D_7lbtq")
 
 [node name="AcadDormE" type="StaticBody2D" parent="YSorted"]
@@ -897,9 +893,8 @@ collision_mask = 0
 script = ExtResource("6_purfr")
 
 [node name="Sprite2D" type="Sprite2D" parent="YSorted/AcadDormE"]
-scale = Vector2(0.88, 0.88)
 texture = ExtResource("12_fildc")
-offset = Vector2(0, -96)
+offset = Vector2(0, -110)
 flip_h = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadDormE"]
@@ -911,7 +906,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadDormE/FadeArea"]
-position = Vector2(0, -129)
+position = Vector2(0, -143)
 shape = SubResource("RectangleShape2D_2345y")
 
 [node name="AcadGreenhouseW" type="StaticBody2D" parent="YSorted"]
@@ -920,9 +915,8 @@ collision_mask = 0
 script = ExtResource("6_purfr")
 
 [node name="Sprite2D" type="Sprite2D" parent="YSorted/AcadGreenhouseW"]
-scale = Vector2(0.92, 0.92)
 texture = ExtResource("13_hysy2")
-offset = Vector2(0, -80.5)
+offset = Vector2(0, -94)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadGreenhouseW"]
 position = Vector2(0, -31)
@@ -933,7 +927,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadGreenhouseW/FadeArea"]
-position = Vector2(0, -111.5)
+position = Vector2(0, -125)
 shape = SubResource("RectangleShape2D_i36cn")
 
 [node name="AcadLabGlassE" type="StaticBody2D" parent="YSorted"]
@@ -942,9 +936,8 @@ collision_mask = 0
 script = ExtResource("6_purfr")
 
 [node name="Sprite2D" type="Sprite2D" parent="YSorted/AcadLabGlassE"]
-scale = Vector2(0.88, 0.88)
 texture = ExtResource("14_auc8s")
-offset = Vector2(0, -91)
+offset = Vector2(0, -94)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadLabGlassE"]
 position = Vector2(0, -31)
@@ -955,7 +948,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadLabGlassE/FadeArea"]
-position = Vector2(0, -122)
+position = Vector2(0, -125)
 shape = SubResource("RectangleShape2D_684o1")
 
 [node name="AcadStudyW" type="StaticBody2D" parent="YSorted"]
@@ -964,12 +957,11 @@ collision_mask = 0
 script = ExtResource("6_purfr")
 
 [node name="Sprite2D" type="Sprite2D" parent="YSorted/AcadStudyW"]
-scale = Vector2(0.72, 0.72)
 texture = ExtResource("10_62wh2")
-offset = Vector2(0, -96)
+offset = Vector2(0, -123.5)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadStudyW"]
-position = Vector2(0, -26)
+position = Vector2(16, -31)
 shape = SubResource("RectangleShape2D_03050")
 
 [node name="FadeArea" type="Area2D" parent="YSorted/AcadStudyW"]
@@ -977,7 +969,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadStudyW/FadeArea"]
-position = Vector2(0, -122)
+position = Vector2(0, -150)
 shape = SubResource("RectangleShape2D_stsh3")
 
 [node name="AcadLabSW" type="StaticBody2D" parent="YSorted"]
@@ -986,9 +978,8 @@ collision_mask = 0
 script = ExtResource("6_purfr")
 
 [node name="Sprite2D" type="Sprite2D" parent="YSorted/AcadLabSW"]
-scale = Vector2(0.8, 0.8)
 texture = ExtResource("15_2ypa5")
-offset = Vector2(0, -78)
+offset = Vector2(0, -114)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadLabSW"]
 position = Vector2(0, -34)
@@ -999,7 +990,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadLabSW/FadeArea"]
-position = Vector2(0, -112)
+position = Vector2(0, -148)
 shape = SubResource("RectangleShape2D_m4xps")
 
 [node name="AcadHallSW" type="StaticBody2D" parent="YSorted"]
@@ -1008,9 +999,8 @@ collision_mask = 0
 script = ExtResource("6_purfr")
 
 [node name="Sprite2D" type="Sprite2D" parent="YSorted/AcadHallSW"]
-scale = Vector2(0.72, 0.72)
 texture = ExtResource("8_ws00x")
-offset = Vector2(0, -144)
+offset = Vector2(0, -108)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadHallSW"]
 position = Vector2(0, -32)
@@ -1021,7 +1011,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/AcadHallSW/FadeArea"]
-position = Vector2(0, -176)
+position = Vector2(0, -140)
 shape = SubResource("RectangleShape2D_0txer")
 
 [node name="StudentCenter" type="Node2D" parent="YSorted"]
@@ -1083,7 +1073,7 @@ position = Vector2(401, -4)
 shape = SubResource("RectangleShape2D_eqsmr")
 
 [node name="Roof" type="Sprite2D" parent="YSorted/StudentCenter"]
-z_index = 2
+z_index = 7
 texture = ExtResource("20_x4gd1")
 centered = false
 
@@ -2333,7 +2323,7 @@ prop_kind = "bush_flower"
 position = Vector2(62, 96)
 collision_mask = 0
 script = ExtResource("45_8bxep")
-variant = "tall_dark"
+variant = "pine"
 show_understory = false
 
 [node name="AcadTree_1346_96" type="StaticBody2D" parent="YSorted" instance=ExtResource("44_qjt1d")]
@@ -2354,14 +2344,14 @@ show_understory = false
 position = Vector2(1282, 92)
 collision_mask = 0
 script = ExtResource("45_8bxep")
-variant = "tall_dark"
+variant = "pine"
 show_understory = false
 
 [node name="AcadTree_190_96" type="StaticBody2D" parent="YSorted" instance=ExtResource("44_qjt1d")]
 position = Vector2(190, 96)
 collision_mask = 0
 script = ExtResource("45_8bxep")
-variant = "tall_dark"
+variant = "pine"
 show_understory = false
 
 [node name="AcadTree_1218_96" type="StaticBody2D" parent="YSorted" instance=ExtResource("44_qjt1d")]
@@ -2375,14 +2365,14 @@ show_understory = false
 position = Vector2(254, 92)
 collision_mask = 0
 script = ExtResource("45_8bxep")
-variant = "tall_dark"
+variant = "pine"
 show_understory = false
 
 [node name="AcadTree_1154_92" type="StaticBody2D" parent="YSorted" instance=ExtResource("44_qjt1d")]
 position = Vector2(1154, 92)
 collision_mask = 0
 script = ExtResource("45_8bxep")
-variant = "tall_dark"
+variant = "pine"
 show_understory = false
 
 [node name="AcadTree_318_96" type="StaticBody2D" parent="YSorted" instance=ExtResource("44_qjt1d")]
@@ -2403,7 +2393,7 @@ show_understory = false
 position = Vector2(382, 92)
 collision_mask = 0
 script = ExtResource("45_8bxep")
-variant = "big_dark"
+variant = "pine"
 show_understory = false
 
 [node name="AcadTree_1026_92" type="StaticBody2D" parent="YSorted" instance=ExtResource("44_qjt1d")]
@@ -2424,21 +2414,21 @@ show_understory = false
 position = Vector2(962, 96)
 collision_mask = 0
 script = ExtResource("45_8bxep")
-variant = "tall_dark"
+variant = "pine"
 show_understory = false
 
 [node name="AcadTree_510_92" type="StaticBody2D" parent="YSorted" instance=ExtResource("44_qjt1d")]
 position = Vector2(510, 92)
 collision_mask = 0
 script = ExtResource("45_8bxep")
-variant = "tall_dark"
+variant = "pine"
 show_understory = false
 
 [node name="AcadTree_898_92" type="StaticBody2D" parent="YSorted" instance=ExtResource("44_qjt1d")]
 position = Vector2(898, 92)
 collision_mask = 0
 script = ExtResource("45_8bxep")
-variant = "big_dark"
+variant = "pine"
 show_understory = false
 
 [node name="AcadTree_56_152" type="StaticBody2D" parent="YSorted" instance=ExtResource("44_qjt1d")]
@@ -2480,7 +2470,7 @@ show_understory = false
 position = Vector2(1352, 276)
 collision_mask = 0
 script = ExtResource("45_8bxep")
-variant = "tall_dark"
+variant = "pine"
 show_understory = false
 
 [node name="AcadTree_56_338" type="StaticBody2D" parent="YSorted" instance=ExtResource("44_qjt1d")]
@@ -2607,13 +2597,6 @@ script = ExtResource("45_8bxep")
 variant = "tall_dark"
 young = true
 show_understory = false
-
-[node name="@StaticBody2D@2" type="StaticBody2D" parent="YSorted" instance=ExtResource("44_qjt1d")]
-position = Vector2(808, 542)
-collision_mask = 0
-script = ExtResource("45_8bxep")
-variant = "tall_dark"
-young = true
 
 [node name="AcadTree_1354_536" type="StaticBody2D" parent="YSorted" instance=ExtResource("44_qjt1d")]
 position = Vector2(1354, 536)
@@ -3112,9 +3095,28 @@ position = Vector2(756, 904)
 collision_layer = 8
 collision_mask = 129
 script = ExtResource("49_ms2se")
-npc_name_key = "npc_guard_name"
+npc_name_key = "npc_guard_gate_name"
 sprite_sheet = ExtResource("65_a7ag7")
 dialogue = ExtResource("66_taumu")
+
+[node name="RektorSeno" type="CharacterBody2D" parent="YSorted" instance=ExtResource("48_hl1gc")]
+position = Vector2(748, 456)
+collision_layer = 8
+collision_mask = 129
+script = ExtResource("49_ms2se")
+npc_name_key = "npc_seno_name"
+sprite_sheet = ExtResource("62_wufuo")
+dialogue = ExtResource("74_seno_dlg")
+
+[node name="Kinanti" type="CharacterBody2D" parent="YSorted" instance=ExtResource("48_hl1gc")]
+position = Vector2(748, 860)
+collision_layer = 8
+collision_mask = 129
+script = ExtResource("49_ms2se")
+npc_name_key = "npc_kinanti_name"
+sprite_sheet = ExtResource("55_vvukk")
+dialogue = ExtResource("75_kinanti_dlg")
+facing_dir = "left"
 
 [node name="AcadWallNH_0" type="StaticBody2D" parent="YSorted"]
 position = Vector2(56, 64)

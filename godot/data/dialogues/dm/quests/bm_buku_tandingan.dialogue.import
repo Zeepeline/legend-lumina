@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bjg0f4l72c4ad"
+path="res://.godot/imported/bm_buku_tandingan.dialogue-bbd1bce4656f71e13049e74ced79b8fd.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/quests/bm_buku_tandingan.dialogue"
+dest_files=["res://.godot/imported/bm_buku_tandingan.dialogue-bbd1bce4656f71e13049e74ced79b8fd.tres"]
+
+[params]
+
+defaults=true

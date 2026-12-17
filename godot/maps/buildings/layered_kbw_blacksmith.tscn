@@ -10,16 +10,16 @@
 size = Vector2(144, 44)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_rail_l"]
-size = Vector2(50, 8)
+size = Vector2(20, 10)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_rail_r"]
-size = Vector2(50, 8)
+size = Vector2(18, 8)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_side_l"]
-size = Vector2(6, 26)
+size = Vector2(28, 10)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_side_r"]
-size = Vector2(6, 26)
+size = Vector2(24, 6)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_roof_fade"]
 size = Vector2(156, 98)
@@ -31,8 +31,8 @@ polish_bounds = Rect2(6, 130, 156, 36)
 stairs_gap_x = Vector2(60, 108)
 porch_light_pos = Vector2(-28, -36)
 porch_light_scale = Vector2(1.05, 0.65)
-chimney_positions = PackedVector2Array(-51, -158)
-lantern_pos = Vector2(24, -44)
+chimney_positions = PackedVector2Array(-32, -163)
+lantern_pos = Vector2(41, -56)
 has_dirt_apron = false
 enable_window_glow = true
 
@@ -68,19 +68,19 @@ centered = false
 offset = Vector2(-84, -161)
 
 [node name="FrontRailLeftCol" type="CollisionShape2D" parent="FrontRailing"]
-position = Vector2(-53, -4)
+position = Vector2(-36, -6)
 shape = SubResource("RectangleShape2D_rail_l")
 
 [node name="FrontRailRightCol" type="CollisionShape2D" parent="FrontRailing"]
-position = Vector2(53, -4)
+position = Vector2(42, -4)
 shape = SubResource("RectangleShape2D_rail_r")
 
 [node name="SideRailLeftCol" type="CollisionShape2D" parent="FrontRailing"]
-position = Vector2(-75, -13)
+position = Vector2(-62, -6)
 shape = SubResource("RectangleShape2D_side_l")
 
 [node name="SideRailRightCol" type="CollisionShape2D" parent="FrontRailing"]
-position = Vector2(75, -13)
+position = Vector2(39, -11)
 shape = SubResource("RectangleShape2D_side_r")
 
 [node name="Roof" type="Sprite2D" parent="."]

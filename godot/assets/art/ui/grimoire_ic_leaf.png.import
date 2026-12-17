@@ -2,16 +2,12 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dd5scbx66w37e"
-path="res://.godot/imported/grimoire_ic_leaf.png-27db108d1ebe52f77748eebf230ce046.ctex"
-metadata={
-"vram_texture": false
-}
+uid="uid://bb6sb2iot3nv6"
+valid=false
 
 [deps]
 
 source_file="res://assets/art/ui/grimoire_ic_leaf.png"
-dest_files=["res://.godot/imported/grimoire_ic_leaf.png-27db108d1ebe52f77748eebf230ce046.ctex"]
 
 [params]
 

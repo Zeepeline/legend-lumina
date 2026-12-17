@@ -1,0 +1,76 @@
+~ start
+if GameState.story_stage >= 18
+	Wakil Dewan Widya: Aku dengar kamu baru keluar dari ruang arsip Rektor Seno. Kalau kamu membawa angka baru soal peti jalur timur, tutup pintunya dulu di kepalamu, dan bicaralah jujur di sini.
+else
+	Wakil Dewan Widya: Kalau kamu mau protes soal harga tepung, ambil nomor di meja juru tulis. Tapi kalau kamu bawa kabar dari selatan soal kenapa kafilah gandum telat tiga hari... nah, bicaralah di sini.
+- Bagaimana urusan kas dan pangan kota?
+	Wakil Dewan Widya: Tagihan kas dari Bendahara Dananjaya di Istana tidak pernah mau tahu panen desa sedang lesu. Sementara Bu Prapti di Desa Pertanian terus mengeluh lumbungnya diperas.
+	Wakil Dewan Widya: Gampang bilang aku lembek di depan Saudagar Prawira. Coba kamu bayar gaji tiga puluh penjaga gerbang pakai niat baik waktu kas kota tinggal receh.
+	=> more
+- Kudengar ada izin jalur cepat di gerbang...
+	Wakil Dewan Widya: Kapten Bratasena menatap surat cap kuninganku seperti melihat pengkhianatan. Aku paham kenapa dia marah, aku sendiri tidak suka menandatanganinya.
+	Wakil Dewan Widya: Tapi kalau kas Dewan gagal bayar bulan ini, Panglima Gandewa bakal turun mengambil alih kota dengan hukum militer. Aku hanya memilih luka yang masih bisa dijahit.
+	=> more
+- Bagaimana keadaan warga di distrik lain?
+	Wakil Dewan Widya: Kalau mau dengar keluhan asli tanpa saringan laporan juru tulis, aku sering mampir larut malam minum teh jahe di penginapan Bu Laras.
+	Wakil Dewan Widya: Kang Jati sibuk menahan amarah Kota Bawah, sementara Rektor Seno terus mengunci pintu arsipnya. Semua orang merasa paling benar, tapi tetap meja Dewan yang harus menutup selisih angkanya.
+	=> more
+- Isi Arsip Akademi menyebut peti kristal timur melemahkan segel tanah. [if GameState.story_stage >= 18 /]
+	Wakil Dewan Widya: ...Begitu rupanya. Rektor Seno selalu menyuruhku percaya tanpa pernah menunjukkan isi rak terdalamnya. Kalau benar izin jalur cepat itu dipakai meloloskan paku segel ke kapal timur, berarti nota utang yang kuteken jauh lebih mahal daripada koin perak.
+	Wakil Dewan Widya: Aku tidak bisa membatalkan pinjaman Serikat hanya bermodal bisik-bisik, besok pagi gaji gerbang bisa mandek. Bawa catatan lengkap Kinanti dan buku pos Kapten Bratasena; dengan bukti hitam di atas putih, barulah aku punya pegangan di depan Dewan dan Istana.
+	=> more
+- Bagaimana keadaan kas kota dan gerbang setelah keputusan kita? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Aku tidak mau mengganggu lebih lama.
+	Wakil Dewan Widya: Bagus, setidaknya ada satu orang hari ini yang menghargai waktu. Hati-hati di jalan, petualang.
+	=> END
+
+~ more
+Wakil Dewan Widya: Ada laporan lain yang perlu kucatat?
+- Bagaimana keadaan kas kota dan gerbang setelah keputusan kita? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Bagaimana urusan kas dan pangan kota?
+	Wakil Dewan Widya: Tagihan kas dari Bendahara Dananjaya di Istana tidak pernah mau tahu panen desa sedang lesu. Sementara Bu Prapti di Desa Pertanian terus mengeluh lumbungnya diperas.
+	Wakil Dewan Widya: Gampang bilang aku lembek di depan Saudagar Prawira. Coba kamu bayar gaji tiga puluh penjaga gerbang pakai niat baik waktu kas kota tinggal receh.
+	=> more
+- Kudengar ada izin jalur cepat di gerbang...
+	Wakil Dewan Widya: Kapten Bratasena menatap surat cap kuninganku seperti melihat pengkhianatan. Aku paham kenapa dia marah, aku sendiri tidak suka menandatanganinya.
+	Wakil Dewan Widya: Tapi kalau kas Dewan gagal bayar bulan ini, Panglima Gandewa bakal turun mengambil alih kota dengan hukum militer. Aku hanya memilih luka yang masih bisa dijahit.
+	=> more
+- Bagaimana keadaan warga di distrik lain?
+	Wakil Dewan Widya: Kalau mau dengar keluhan asli tanpa saringan laporan juru tulis, aku sering mampir larut malam minum teh jahe di penginapan Bu Laras.
+	Wakil Dewan Widya: Kang Jati sibuk menahan amarah Kota Bawah, sementara Rektor Seno terus mengunci pintu arsipnya. Semua orang merasa paling benar, tapi tetap meja Dewan yang harus menutup selisih angkanya.
+	=> more
+- Isi Arsip Akademi menyebut peti kristal timur melemahkan segel tanah. [if GameState.story_stage >= 18 /]
+	Wakil Dewan Widya: ...Begitu rupanya. Rektor Seno selalu menyuruhku percaya tanpa pernah menunjukkan isi rak terdalamnya. Kalau benar izin jalur cepat itu dipakai meloloskan paku segel ke kapal timur, berarti nota utang yang kuteken jauh lebih mahal daripada koin perak.
+	Wakil Dewan Widya: Aku tidak bisa membatalkan pinjaman Serikat hanya bermodal bisik-bisik, besok pagi gaji gerbang bisa mandek. Bawa catatan lengkap Kinanti dan buku pos Kapten Bratasena; dengan bukti hitam di atas putih, barulah aku punya pegangan di depan Dewan dan Istana.
+	=> more
+- Aku tidak mau mengganggu lebih lama.
+	Wakil Dewan Widya: Bagus, setidaknya ada satu orang hari ini yang menghargai waktu. Hati-hati di jalan, petualang.
+	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Wakil Dewan Widya: Audit pajak Istana atas Lumbung Barat membuat mejaku penuh berkas verifikasi ulang. Jujur saja, bagus jika beban Bu Prapti ditinjau adil, asal kas kota tidak dibiarkan menambal selisihnya sendirian.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Wakil Dewan Widya: Kuota kompromi gandum memang bukan jalan yang disukai semua pihak, tapi lihat hasilnya: harga tepung Pasar Lumina tenang dan gaji regu gerbang tidak tertunggak sepeser pun.
+elif GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Wakil Dewan Widya: Serikat Dagang membanjiri mejaku dengan nota protes karena gandum barat langsung mengalir ke Kota Bawah. Aku pusing menambal kas yang ditahan, tapi setidaknya laporan kelaparan dari lorong selatan turun tajam.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Wakil Dewan Widya: Gaji tiga puluh penjaga gerbang dan subsidi gandum bulan ini cair tepat waktu. Aku tahu satu peti bercap kuningan itu melintas tanpa dibongkar, dan tatapan Kapten Bratasena masih menusuk di kepalaku... tapi kota ini tidak roboh malam itu.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Wakil Dewan Widya: Pembongkaran peti bercap kuningan oleh Kapten Bratasena membuat Saudagar Prawira langsung membekukan pinjaman darurat kami. Malam-malam aku harus memeras pos belanja Dewan, namun aku akui, wibawa aturan gerbang kembali tegak di mata warga.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Wakil Dewan Widya: Publikasi terbuka buku data Kinanti dan Pangeran Cakra sempat bikin setengah pasar panik memborong garam dan minyak lampu. Juru tulisku lembur dua hari meredakan antrean, tapi kini tidak ada lagi yang bisa menuduh Dewan menyembunyikan fakta.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Wakil Dewan Widya: Protokol terkendali dari Rektor Seno dan Ratu Wali Nirmala membuat suasana distrik tetap tenang tanpa beli panik. Hanya saja, kalau suatu saat masalah paku segel meledak di depan umum, Dewan yang akan lebih dulu dimintai penjelasan.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Wakil Dewan Widya: Balai Dewan sudah mengesahkan pencatatan koperasi iuran lima desa bagi Balai Tapak Senja agar mereka tidak ditarik paksa ke bawah komando militer. Lega melihat laporan gangguan desa cepat tertangani, meski jujur saja aku khawatir dana bengkel mereka terlalu tipis untuk musim panjang.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Wakil Dewan Widya: Piagam Garnisun memang mengangkat beban sewa dan pasokan baja Balai Tapak Senja dari pundak kas kota, sehingga meja Dewan sedikit lega. Tapi sekarang surat keberatan dari kepala desa menumpuk lagi di sini karena panggilan monster kampung mereka harus mengantre di bawah jadwal pos perbatasan.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Wakil Dewan Widya: Pembagian panduan perawatan lentera Pendeta Elian ke perajin lima desa menurunkan tajam tumpukan surat keluhan kuota di meja Balai Dewan. Hanya saja, nota peringatan dari Uskup Vaelen dan Rektor Seno membuat kami tetap harus menambah anggaran pengawasan agar serpihan cadangan tidak bocor ke pemburu liar.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Wakil Dewan Widya: Penjagaan terpusat oleh Katedral dan Akademi menjaga lentera seluruh distrik Kota Lumina tetap stabil serta menekan laporan pencurian serpihan. Namun di sisi lain, setiap pekan juru tulisku menerima surat protes dari lima desa luar yang merasa ketergantungan pada jadwal kurir kuota kota kian memberatkan.
+=> more

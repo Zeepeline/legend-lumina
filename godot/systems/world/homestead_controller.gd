@@ -17,11 +17,23 @@ const NPC_SCENE_PATH: String = "res://systems/npc/npc.tscn"
 const REDRAW_STEP: float = 0.066
 const NOTES_OPTION_ID: String = "home_notes"
 const BOARD_SPEAKER: String = "Papan Rumah"
-const EMPTY_HOME_NOTE: String = "Belum ada perabot buatan tangan. Pak Besi, Bu Rina, dan Nimas siap membantu begitu bahan dan kayu tepi Hutan Lumina sudah terkumpul."
+const EMPTY_HOME_NOTE: String = "Belum ada perabot buatan tangan. Pak Besi, Bu Rina, dan Nimas siap membantu begitu kayu tepi Hutan Lumina serta bijih besi lokal terkumpul, ditemani wol domba Desa Ternak untuk Karpet Tenun, herba Desa Rempah untuk Tanaman Pot, dan kaca lentera perapian."
+const DECOR_COMMODITY_OVERVIEW: String = "Bahan Dekorasi Komoditas: Karpet Tenun memakai Wol Domba Desa Ternak, Tanaman Pot memakai Herba Desa Rempah, sedangkan Lentera Perapian berbingkai kaca lentera tebal dengan Kayu dan Bijih Besi lokal."
+const DECOR_COMMODITY_NOTES: Dictionary = {
+	&"cozy_rug": "Benang Wol Domba dari lapak Desa Ternak dipilin rapat agar karpet tenun tetap empuk meredam dinginnya lantai papan.",
+	&"potted_plant": "Pucuk Herba segar dari kebun berundak Desa Rempah tumbuh rimbun di pot tanah gembur ladang barat Pak Darto.",
+	&"hearth_lantern": "Kaca lentera tebalnya diikat rangka Kayu tepi Hutan Lumina dan tempaan Bijih Besi lokal Pak Besi agar nyala pelita tahan angin malam.",
+	&"trophy_rack": "Papan Kayu keras lokal dan kait tempaan Bijih Besi bengkel desa menyangga kristal serta senjata kenangan perjalanan.",
+}
+
+static var _ember_shimmer_mat: ShaderMaterial = null
+static var _study_shimmer_mat: ShaderMaterial = null
 
 var _time: float = 0.0
 var _redraw_accum: float = 0.0
+var _ember_lamp_sprite: Sprite2D = null
 var _study_crystal: Sprite2D = null
+var _glow_overlay: _HomesteadGlowOverlay = null
 var _has_kitchen: bool = false
 var _has_workshop: bool = false
 var _has_study: bool = false
@@ -31,6 +43,14 @@ var _has_rug: bool = false
 var _has_plant: bool = false
 var _has_hearth_lantern: bool = false
 var _has_trophy_rack: bool = false
+
+
+class _HomesteadGlowOverlay extends Node2D:
+	var owner_controller: HomesteadController = null
+
+	func _draw() -> void:
+		if owner_controller != null:
+			owner_controller._draw_glow_overlay(self)
 
 
 func _ready() -> void:
@@ -45,6 +65,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	HitStop.cancel()
 	if EventsBus.ref != null:
 		if EventsBus.ref.homestead_changed.is_connected(_rebuild_homestead):
 			EventsBus.ref.homestead_changed.disconnect(_rebuild_homestead)
@@ -52,9 +73,41 @@ func _exit_tree() -> void:
 			EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
 
 
-func _on_quality_changed(_high: bool) -> void:
+static func _get_ember_shimmer_material() -> ShaderMaterial:
+	if _ember_shimmer_mat == null:
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = SHIMMER_SHADER
+		mat.set_shader_parameter(&"shine_color", Color(1.0, 0.86, 0.44, 1.0))
+		mat.set_shader_parameter(&"shine_strength", 0.72)
+		mat.set_shader_parameter(&"cycle_seconds", 2.4)
+		mat.set_shader_parameter(&"band_width", 0.24)
+		mat.set_shader_parameter(&"pulse_strength", 0.20)
+		_ember_shimmer_mat = mat
+	return _ember_shimmer_mat
+
+
+static func _get_study_shimmer_material() -> ShaderMaterial:
+	if _study_shimmer_mat == null:
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = SHIMMER_SHADER
+		mat.set_shader_parameter(&"shine_color", Color(0.85, 0.99, 1.0, 1.0))
+		mat.set_shader_parameter(&"shine_strength", 0.78)
+		mat.set_shader_parameter(&"cycle_seconds", 2.6)
+		mat.set_shader_parameter(&"band_width", 0.22)
+		mat.set_shader_parameter(&"pulse_strength", 0.18)
+		_study_shimmer_mat = mat
+	return _study_shimmer_mat
+
+
+func _on_quality_changed(high: bool) -> void:
+	if _ember_lamp_sprite != null and is_instance_valid(_ember_lamp_sprite):
+		_ember_lamp_sprite.material = _get_ember_shimmer_material() if high else null
+	if _study_crystal != null and is_instance_valid(_study_crystal):
+		_study_crystal.material = _get_study_shimmer_material() if high else null
 	_update_process_state()
 	queue_redraw()
+	if _glow_overlay != null and is_instance_valid(_glow_overlay):
+		_glow_overlay.queue_redraw()
 
 
 func _update_process_state() -> void:
@@ -63,20 +116,24 @@ func _update_process_state() -> void:
 
 
 func _process(delta: float) -> void:
-	_time += delta
-	_redraw_accum += delta
-	if _redraw_accum < REDRAW_STEP:
+	if not is_finite(delta) or delta <= 0.0:
 		return
-	_redraw_accum = 0.0
+	_time = fmod(_time + delta, 3600.0)
+	var next_accum: float = _redraw_accum + delta
+	if next_accum < REDRAW_STEP:
+		_redraw_accum = next_accum
+		return
+	_redraw_accum = fmod(next_accum, REDRAW_STEP)
 	if _study_crystal != null and is_instance_valid(_study_crystal):
 		_study_crystal.position.y = 30.0 + roundf(sin(_time * 2.4) * 1.0)
 	if _has_kitchen or _has_workshop or _has_study or _has_gallery or _has_ember_lamp or _has_hearth_lantern:
-		queue_redraw()
+		if _glow_overlay != null and is_instance_valid(_glow_overlay):
+			_glow_overlay.queue_redraw()
 
 
 func _draw() -> void:
 	if _has_rug:
-		# Karpet Tenun Hangat pixel-perfect di tengah ruang rumah Arka
+		# Karpet Tenun Hangat pixel-perfect di tengah ruang rumah Arka (tetap shaded alami)
 		draw_rect(Rect2(130.0, 118.0, 60.0, 34.0), Color(0.32, 0.12, 0.10, 0.96))
 		draw_rect(Rect2(132.0, 120.0, 56.0, 30.0), Color(0.64, 0.22, 0.18, 0.96))
 		draw_rect(Rect2(135.0, 123.0, 50.0, 24.0), Color(0.86, 0.68, 0.34, 0.85), false, 1.0)
@@ -84,39 +141,60 @@ func _draw() -> void:
 		for fx: int in range(132, 189, 4):
 			draw_rect(Rect2(float(fx), 116.0, 2.0, 2.0), Color(0.92, 0.82, 0.56, 0.85))
 			draw_rect(Rect2(float(fx), 152.0, 2.0, 2.0), Color(0.92, 0.82, 0.56, 0.85))
+
+
+func _draw_glow_overlay(canvas: Node2D) -> void:
 	if _has_hearth_lantern:
 		var pulse_hl: float = 0.5 + 0.5 * sin(_time * 2.6)
-		ExplorationJuiceFx.draw_pixel_filled_ellipse(self, Vector2(216.0, 74.0), 14.0, 10.0, Color(1.0, 0.74, 0.32, 0.16 + pulse_hl * 0.08))
+		ExplorationJuiceFx.draw_pixel_filled_ellipse(canvas, Vector2(216.0, 74.0), 14.0, 10.0, Color(1.0, 0.74, 0.32, 0.16 + pulse_hl * 0.08))
 	if _has_kitchen:
 		# Kepulan uap hangat piksel 1-px dari perapian & hidangan meja
 		for i: int in 3:
 			var p: float = fmod(_time * 0.55 + float(i) * 0.33, 1.0)
 			var sx: float = roundf(36.0 + sin(p * TAU + float(i)) * 2.0)
 			var sy: float = roundf(36.0 - p * 8.0)
-			draw_rect(Rect2(sx, sy, 1.0, 1.0), Color(1.0, 0.96, 0.88, (1.0 - p) * 0.55))
+			canvas.draw_rect(Rect2(sx, sy, 1.0, 1.0), Color(1.0, 0.96, 0.88, (1.0 - p) * 0.55))
 	if _has_workshop:
 		var pulse_w: float = 0.5 + 0.5 * sin(_time * 3.2)
-		draw_rect(Rect2(21.0, 54.0, 2.0, 1.0), Color(1.0, 0.88, 0.44, 0.50 + pulse_w * 0.40))
+		canvas.draw_rect(Rect2(21.0, 54.0, 2.0, 1.0), Color(1.0, 0.88, 0.44, 0.50 + pulse_w * 0.40))
 	if _has_study:
 		var cy: float = _study_crystal.position.y if _study_crystal != null else 30.0
-		ExplorationJuiceFx.draw_pixel_filled_ellipse(self, Vector2(68.0, cy), 7.0, 7.0, Color(0.45, 0.92, 1.0, 0.18 + 0.08 * sin(_time * 2.8)))
+		ExplorationJuiceFx.draw_pixel_filled_ellipse(canvas, Vector2(68.0, cy), 7.0, 7.0, Color(0.45, 0.92, 1.0, 0.18 + 0.08 * sin(_time * 2.8)))
 	if _has_gallery:
 		var pulse_g: float = 0.5 + 0.5 * sin(_time * 2.4)
-		draw_rect(Rect2(83.0, 12.0, 8.0, 4.0), Color(1.0, 0.88, 0.52, 0.28 + pulse_g * 0.22))
+		canvas.draw_rect(Rect2(250.0, 22.0, 10.0, 4.0), Color(1.0, 0.88, 0.52, 0.28 + pulse_g * 0.22))
 	if _has_ember_lamp:
 		var pulse_e: float = 0.5 + 0.5 * sin(_time * 3.0)
-		ExplorationJuiceFx.draw_pixel_filled_ellipse(self, Vector2(62.0, 61.0), 8.0, 6.0, Color(1.0, 0.66, 0.22, 0.16 + pulse_e * 0.08))
+		ExplorationJuiceFx.draw_pixel_filled_ellipse(canvas, Vector2(62.0, 61.0), 8.0, 6.0, Color(1.0, 0.66, 0.22, 0.16 + pulse_e * 0.08))
 		for e_i: int in 2:
 			var ep: float = fmod(_time * 0.65 + float(e_i) * 0.5, 1.0)
 			var ex: float = roundf(62.0 + sin(ep * TAU + float(e_i)) * 1.5)
 			var ey: float = roundf(56.0 - ep * 6.0)
-			draw_rect(Rect2(ex, ey, 1.0, 1.0), Color(1.0, 0.84, 0.42, (1.0 - ep) * 0.72))
+			canvas.draw_rect(Rect2(ex, ey, 1.0, 1.0), Color(1.0, 0.84, 0.42, (1.0 - ep) * 0.72))
+
+
+func _spawn_glow_overlay() -> void:
+	var ov: _HomesteadGlowOverlay = _HomesteadGlowOverlay.new()
+	ov.name = "_HomesteadGlowOverlay"
+	ov.z_index = 2
+	ov.material = NightLightFx.unshaded_material()
+	ov.owner_controller = self
+	add_child(ov)
+	_glow_overlay = ov
 
 
 func _rebuild_homestead() -> void:
+	_ember_lamp_sprite = null
 	_study_crystal = null
+	_glow_overlay = null
+	var old_children: Array[Node] = []
 	for ch: Node in get_children():
+		old_children.append(ch)
+	for ch: Node in old_children:
+		remove_child(ch)
 		ch.queue_free()
+
+	_spawn_glow_overlay()
 
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
@@ -153,6 +231,8 @@ func _rebuild_homestead() -> void:
 		_spawn_decor_sprite("DecorTrophyRack", TROPHY_TEX, Vector2(182.0, 76.0))
 	_spawn_visiting_ally(gs)
 	queue_redraw()
+	if _glow_overlay != null and is_instance_valid(_glow_overlay):
+		_glow_overlay.queue_redraw()
 
 
 func _spawn_decor_sprite(node_name: String, tex: Texture2D, pos: Vector2) -> void:
@@ -190,6 +270,7 @@ func _on_open_home_build(_by: Node) -> void:
 	var sm: StoryManager = StoryManager.ref
 	if gs == null or sm == null or sm._busy:
 		return
+	HitStop.cancel()
 	var comfort_lv: int = gs.home_comfort_level()
 	var all_opts: Array[Dictionary] = []
 	for u: Dictionary in HomesteadDatabase.UPGRADES:
@@ -259,13 +340,57 @@ func _on_open_home_build(_by: Node) -> void:
 		_show_build_story(built_u, new_lv)
 	else:
 		var u_fail: Dictionary = HomesteadDatabase.get_upgrade(picked_id)
-		if EventsBus.ref != null:
-			EventsBus.ref.notification_requested.emit(
-				"Bahan/Emas kurang untuk %s (%s)." % [
-					HomesteadDatabase.display_name(u_fail),
-					HomesteadDatabase.format_cost(gs.inventory, u_fail),
-				]
-			)
+		var toast_fail: String = format_missing_upgrade_toast(gs.inventory, u_fail)
+		if EventsBus.ref != null and not toast_fail.is_empty():
+			EventsBus.ref.notification_requested.emit(toast_fail)
+		_open_board_dialogue(
+			StringName("home_missing_%s" % String(picked_id)),
+			build_missing_upgrade_lines(gs.inventory, u_fail)
+		)
+
+
+## Menyusun pesan toast ringkas beserta hingga 2 petunjuk asal bahan saat pembangunan perabot gagal.
+static func format_missing_upgrade_toast(inv: Dictionary, u: Dictionary) -> String:
+	if u.is_empty():
+		return ""
+	var base_msg: String = "Bahan/Emas kurang untuk %s (%s)." % [
+		HomesteadDatabase.display_name(u),
+		HomesteadDatabase.format_cost(inv, u),
+	]
+	var need: Dictionary = u.get("ingredients", {}) as Dictionary
+	var hint_txt: String = ItemDatabase.missing_ingredients_hint(inv, need, 2)
+	if hint_txt.is_empty():
+		return base_msg
+	return "%s %s" % [base_msg, hint_txt.replace("\n", " · ")]
+
+
+static func decor_commodity_note(uid: StringName) -> String:
+	return str(DECOR_COMMODITY_NOTES.get(uid, ""))
+
+
+## Menyusun baris dialog Papan Rumah berisi rincian biaya & petunjuk lokasi bahan yang masih kurang.
+static func build_missing_upgrade_lines(inv: Dictionary, u: Dictionary) -> PackedStringArray:
+	var lines: PackedStringArray = PackedStringArray()
+	if u.is_empty():
+		return lines
+	lines.append(
+		"Bahan/Emas kurang untuk %s (%s)." % [
+			HomesteadDatabase.display_name(u),
+			HomesteadDatabase.format_cost(inv, u),
+		]
+	)
+	var need: Dictionary = u.get("ingredients", {}) as Dictionary
+	var hint_txt: String = ItemDatabase.missing_ingredients_hint(inv, need, 2)
+	if not hint_txt.is_empty():
+		for h_line: String in hint_txt.split("\n", false):
+			var clean_line: String = h_line.strip_edges()
+			if not clean_line.is_empty():
+				lines.append(clean_line)
+	var uid: StringName = u.get("id", &"") as StringName
+	var decor_hint: String = decor_commodity_note(uid)
+	if not decor_hint.is_empty():
+		lines.append(decor_hint)
+	return lines
 
 
 ## Baris catatan rumah: suasana kenyamanan + catatan pengrajin setiap perabot yang sudah terpasang.
@@ -275,6 +400,7 @@ static func home_note_lines(built: Array[StringName], comfort_lv: int, opening: 
 		lines.append(opening)
 	lines.append("%s (Kenyamanan Lv.%d)" % [HomesteadDatabase.comfort_mood_text(comfort_lv), comfort_lv])
 	var noted: int = 0
+	var decor_built: int = 0
 	for u: Dictionary in HomesteadDatabase.UPGRADES:
 		var uid: StringName = u["id"] as StringName
 		if not built.has(uid):
@@ -282,10 +408,17 @@ static func home_note_lines(built: Array[StringName], comfort_lv: int, opening: 
 		var note: String = HomesteadDatabase.craftsman_note(u)
 		if note.is_empty():
 			continue
-		lines.append("%s: %s" % [HomesteadDatabase.display_name(u), note])
+		var extra_decor: String = decor_commodity_note(uid)
+		if not extra_decor.is_empty():
+			decor_built += 1
+			lines.append("%s: %s %s" % [HomesteadDatabase.display_name(u), note, extra_decor])
+		else:
+			lines.append("%s: %s" % [HomesteadDatabase.display_name(u), note])
 		noted += 1
 	if noted == 0:
 		lines.append(EMPTY_HOME_NOTE)
+	elif decor_built < DECOR_COMMODITY_NOTES.size():
+		lines.append(DECOR_COMMODITY_OVERVIEW)
 	return lines
 
 
@@ -295,6 +428,10 @@ static func build_story_lines(u: Dictionary, comfort_lv: int) -> PackedStringArr
 	var note: String = HomesteadDatabase.craftsman_note(u)
 	if not note.is_empty():
 		lines.append(note)
+	var uid: StringName = u.get("id", &"") as StringName
+	var extra_decor: String = decor_commodity_note(uid)
+	if not extra_decor.is_empty():
+		lines.append(extra_decor)
 	lines.append("%s (Kenyamanan Lv.%d)" % [HomesteadDatabase.comfort_mood_text(comfort_lv), comfort_lv])
 	return lines
 
@@ -317,6 +454,7 @@ func _open_board_dialogue(dlg_id: StringName, lines: PackedStringArray) -> void:
 	var sm: StoryManager = StoryManager.ref
 	if sm != null and sm.headless_fast_mode:
 		return
+	HitStop.cancel()
 	var dlg: DialogueData = DialogueData.new()
 	dlg.id = dlg_id
 	dlg.speaker_key = BOARD_SPEAKER
@@ -368,24 +506,29 @@ func _on_toggle_outfit(_by: Node) -> void:
 
 func _spawn_ember_lamp_spot() -> void:
 	if _has_ember_lamp:
+		var high_q: bool = GameStateStore.ref == null or GameStateStore.ref.visual_quality_high
 		var lamp: Sprite2D = Sprite2D.new()
 		lamp.name = "EmberJarLamp"
 		lamp.texture = EMBER_CORE_TEX
+		lamp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		lamp.position = Vector2(62.0, 61.0)
-		var mat: ShaderMaterial = ShaderMaterial.new()
-		mat.shader = SHIMMER_SHADER
-		mat.set_shader_parameter(&"shine_color", Color(1.0, 0.86, 0.44, 1.0))
-		mat.set_shader_parameter(&"shine_strength", 0.72)
-		mat.set_shader_parameter(&"cycle_seconds", 2.4)
-		mat.set_shader_parameter(&"band_width", 0.24)
-		mat.set_shader_parameter(&"pulse_strength", 0.20)
-		lamp.material = mat
+		lamp.material = _get_ember_shimmer_material() if high_q else null
+		_ember_lamp_sprite = lamp
 		add_child(lamp)
 
 	var ia: Interactable = Interactable.new()
 	ia.name = "HomeEmberLampSpot"
 	ia.position = Vector2(62.0, 68.0)
 	ia.prompt_key = "prompt_home_ember_lamp_lit" if _has_ember_lamp else "prompt_home_ember_lamp"
+	if not _has_ember_lamp:
+		var gs_cur: GameStateStore = GameStateStore.ref
+		var has_core: bool = gs_cur != null and InventoryLogic.count_item(gs_cur.inventory, &"ember_core") >= 1
+		var core_hint: String = ItemDatabase.source_hint_for(&"ember_core")
+		if not has_core and not core_hint.is_empty():
+			ia.dynamic_prompt = "[E] Rakit Lampu Bara (Cari %s: %s)" % [
+				ItemDatabase.display_name(&"ember_core"),
+				core_hint,
+			]
 	ia.collision_layer = 64
 	ia.collision_mask = 0
 	var cs: CollisionShape2D = CollisionShape2D.new()
@@ -412,8 +555,13 @@ func _on_interact_ember_lamp(_by: Node) -> void:
 			EventsBus.ref.notification_requested.emit(tr("msg_ember_lamp_warmth"))
 		return
 	if InventoryLogic.count_item(gs.inventory, &"ember_core") < 1:
+		var core_name: String = ItemDatabase.display_name(&"ember_core")
+		var core_hint: String = ItemDatabase.source_hint_for(&"ember_core")
+		var msg: String = "Butuh 1 %s untuk merakit Lampu Toples Bara." % core_name
+		if not core_hint.is_empty():
+			msg = "%s Cari %s: %s." % [msg, core_name, core_hint]
 		if EventsBus.ref != null:
-			EventsBus.ref.notification_requested.emit("Butuh 1 %s untuk merakit Lampu Toples Bara." % ItemDatabase.display_name(&"ember_core"))
+			EventsBus.ref.notification_requested.emit(msg)
 		return
 	if not InventoryLogic.remove_item(gs.inventory, &"ember_core", 1):
 		return
@@ -431,6 +579,7 @@ func _spawn_workshop_station() -> void:
 	var box_spr: Sprite2D = Sprite2D.new()
 	box_spr.name = "WorkshopToolbox"
 	box_spr.texture = BOX_TEX
+	box_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	box_spr.position = Vector2(22.0, 61.0)
 	add_child(box_spr)
 
@@ -446,6 +595,7 @@ func _spawn_workshop_station() -> void:
 	cs.shape = sh
 	ia.add_child(cs)
 	ia.interacted.connect(func(_by: Node) -> void:
+		HitStop.cancel()
 		if EventsBus.ref != null:
 			EventsBus.ref.forge_craft_requested.emit()
 	)
@@ -456,23 +606,19 @@ func _spawn_kitchen_decor() -> void:
 	var jar: Sprite2D = Sprite2D.new()
 	jar.name = "KitchenSpiceRack"
 	jar.texture = HONEY_TEX
+	jar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	jar.position = Vector2(44.0, 61.0)
 	add_child(jar)
 
 
 func _spawn_study_station() -> void:
+	var high_q: bool = GameStateStore.ref == null or GameStateStore.ref.visual_quality_high
 	_study_crystal = Sprite2D.new()
 	_study_crystal.name = "StudyFocusCrystal"
 	_study_crystal.texture = SHARD_TEX
+	_study_crystal.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_study_crystal.position = Vector2(68.0, 30.0)
-	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = SHIMMER_SHADER
-	mat.set_shader_parameter(&"shine_color", Color(0.85, 0.99, 1.0, 1.0))
-	mat.set_shader_parameter(&"shine_strength", 0.78)
-	mat.set_shader_parameter(&"cycle_seconds", 2.6)
-	mat.set_shader_parameter(&"band_width", 0.22)
-	mat.set_shader_parameter(&"pulse_strength", 0.18)
-	_study_crystal.material = mat
+	_study_crystal.material = _get_study_shimmer_material() if high_q else null
 	add_child(_study_crystal)
 
 	var ia: Interactable = Interactable.new()
@@ -487,6 +633,7 @@ func _spawn_study_station() -> void:
 	cs.shape = sh
 	ia.add_child(cs)
 	ia.interacted.connect(func(_by: Node) -> void:
+		HitStop.cancel()
 		if EventsBus.ref != null:
 			EventsBus.ref.arcane_study_requested.emit()
 	)
@@ -494,29 +641,50 @@ func _spawn_study_station() -> void:
 
 
 func _spawn_gallery_ladder() -> void:
+	# Tangga loteng asli sudah tergambar pada home_bg.png (pojok kanan atas, x~247..262, y~24..62).
+	# Sprite lama prop_loft_ladder.png (tata letak lama di x=81 menimpa jendela kiri) tetap ada sebagai node
+	# kompatibilitas tes tetapi disembunyikan agar tidak menggandakan tangga.
 	var lad: Sprite2D = Sprite2D.new()
 	lad.name = "HomeLoftLadder"
 	lad.texture = LOFT_LADDER_TEX
+	lad.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	lad.centered = false
 	lad.position = Vector2(81.0, 10.0)
 	lad.z_index = -1
+	lad.visible = false
 	add_child(lad)
 
+	# Portal di kaki tangga (menempel dinding utara y=62, tepat di atas spawn from_gallery (254,72):
+	# jarak aman 2 px agar kembali dari loteng tidak langsung memicu portal lagi).
 	var p: Portal = Portal.new()
 	p.name = "ToGallery"
-	p.position = Vector2(87.0, 42.0)
+	p.position = Vector2(254.0, 60.0)
 	p.collision_layer = 0
 	p.collision_mask = 2
 	p.target_map = "res://maps/interiors/home_gallery.tscn"
 	p.target_spawn_id = &"default"
 	var cs: CollisionShape2D = CollisionShape2D.new()
 	var sh: RectangleShape2D = RectangleShape2D.new()
-	sh.size = Vector2(10.0, 6.0)
+	sh.size = Vector2(14.0, 8.0)
 	cs.shape = sh
 	p.add_child(cs)
 	var fx: DoorThresholdFx = DoorThresholdFx.new()
 	p.add_child(fx)
 	add_child(p)
+
+
+static func _canonical_ally_outfit_key(aid_str: String) -> String:
+	if aid_str.is_empty():
+		return ""
+	if not aid_str.contains("_") and aid_str[0] == aid_str[0].to_upper():
+		return aid_str
+	var parts: PackedStringArray = aid_str.split("_", false)
+	var out: String = ""
+	for part: String in parts:
+		if part.is_empty():
+			continue
+		out += part[0].to_upper() + part.substr(1)
+	return out
 
 
 func _spawn_visiting_ally(gs: GameStateStore) -> void:
@@ -531,6 +699,7 @@ func _spawn_visiting_ally(gs: GameStateStore) -> void:
 		return
 	var aid_str: String = String(ally["id"])
 	guest.name = "HomeAllyVisitor"
+	guest.v2_outfit_key_override = _canonical_ally_outfit_key(aid_str)
 	guest.position = Vector2(84.0, 76.0)
 	guest.facing_dir = "left"
 	guest.is_tavern_guest = true
@@ -557,9 +726,11 @@ func _spawn_visiting_ally(gs: GameStateStore) -> void:
 
 
 static func compute_care_pack_window(world_day: int, world_hour: float, play_time_sec: float) -> int:
+	var safe_hour: float = world_hour if is_finite(world_hour) else 0.0
+	var safe_play_sec: float = play_time_sec if is_finite(play_time_sec) else 0.0
 	var day_idx: int = maxi(1, world_day)
-	var block_idx: int = clampi(int(floorf(fposmod(world_hour, 24.0) / 8.0)), 0, 2)
-	var rt_slot: int = int(floorf(maxf(0.0, play_time_sec) / 300.0))
+	var block_idx: int = clampi(int(floorf(fposmod(safe_hour, 24.0) / 8.0)), 0, 2)
+	var rt_slot: int = int(floorf(maxf(0.0, safe_play_sec) / 300.0))
 	return (day_idx * 3 + block_idx) * 10000 + rt_slot
 
 

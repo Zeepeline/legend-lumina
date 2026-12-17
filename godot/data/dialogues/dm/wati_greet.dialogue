@@ -1,23 +1,69 @@
 ~ start
-Wati: Aduh, hampir saja kena gigit! Bunga pemakan di padang makin liar saja.
-- Padang ini berbahaya?
-	Wati: Banyak bunga pemakan dan bandit pengintai berkeliaran di padang.
+if GameState.story_stage >= 18
+	Wati: Eh, kamu baru pulang dari Kota Lumina, ya? Sejak kabar dari Akademi dan soal jalur kristal ramai dibahas para kusir kafilah, aku sampai hafal jadwal patroli Balai Pemburu yang lewat Padang Angin!
+elif GameState.story_stage >= 17
+	Wati: Kamu mau ikut arus kafilah ke utara menuju Kota Lumina? Jalur menuju Jalan Raya Lama belakangan ramai sekali sama gerobak gandum yang buru-buru sebelum cukai gerbang naik lagi.
+elif GameState.story_stage >= 14
+	Wati: Syukurlah kamu lewat sini! Baru tadi pagi rumpun bunga pemakan di pinggir rumput sana mendadak tenang lagi, tapi tetap saja aku malas jalan sendirian dekat semak timur.
+elif GameState.story_stage >= 12
+	Wati: Aduh, nyaris saja ujung rokku kena gigit! Sejak tanah arah Gua Batu bergetar kemarin, bunga pemakan di Padang Angin ini jadi jauh lebih beringas.
+else
+	Wati: Aduh, hampir saja kena gigit! Rumpun bunga pemakan di Padang Angin makin liar saja minggu ini.
+- Memangnya Padang Angin seberbahaya itu?
+	if GameState.story_stage >= 18
+		Wati: Bunga pemakan di semak timur masih suka muncul, cuma sekarang lebih sering menjauh gara-gara Lintang dari Balai Pemburu rajin melacak jejak di dekat papan petunjuk.
+		Wati: Oh iya, ingat pemuda rapi bernama Cakra yang pernah tanya harga tepung ke Pak Joko sambil mengaku juru ukur jalan? Kata kusir dari Kota Lumina, orang itu ternyata dekat sekali dengan urusan Istana dan Kota Bawah. Pantas bahasanya sopan luar biasa!
+	elif GameState.story_stage >= 17
+		Wati: Selain bunga pemakan, beberapa hari ini banyak gerobak gandum dari Desa Pertanian dan kincir Pak Joko melaju tergesa menuju Jalan Raya Lama. Katanya makelar kota dan petugas cukai lagi ketat-ketatnya menghitung karung.
+		Wati: Kalau kamu lewat dekat semak timur, jangan sampai salah langkah ke jalan tikus berbatu yang suka dilewati gerobak malam, ya.
+	elif GameState.story_stage >= 14
+		Wati: Selain bunga pemakan, kadang ada bandit pengintai di jalur timur. Anehnya pekan kemarin aku berpapasan sama pemuda rapi bernama Cakra yang mengaku juru ukur jalan.
+		Wati: Sopan sekali bahasanya waktu tanya harga tepung ke Pak Joko, sampai aku curiga dia bukan orang jalanan biasa.
+	else
+		Wati: Banyak bunga pemakan bersembunyi di semak tinggi, terus di sisi timur kadang ada bandit pengintai mengawasi kafilah yang lewat.
+		Wati: Kalau Darma bilang petaku bikin nyasar, jangan percaya bulat-bulat! Aku cuma lupa menandai satu rumpun bunga berduri di sudut kanan, kok.
 	=> more
-- Di mana beli obat?
-	Wati: Pedagang Bayu bawa persediaan obat. Kalau tidak ada dia, aku sudah tumbang sejak minggu lalu.
+- Di mana bisa beli obat kalau kena racun di padang?
+	Wati: Langsung lari ke tenda Pedagang Bayu di pos Padang Angin. Persediaan salep dan ramuannya selalu lengkap. Kalau tidak ada dia, aku pasti sudah tumbang sejak minggu lalu.
 	=> more
-- Hati-hati, Wati.
-	Wati: Kamu juga! Jangan terlalu dekat rumpun bunga pemakan itu.
+- Bagaimana kabar obat, herba, dan padang setelah keputusan terakhir? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Hati-hati di sini, Wati.
+	Wati: Kamu juga! Jangan berdiri terlalu dekat rumpun bunga pemakan yang daunnya bergoyang tanpa angin.
 	=> END
 
 ~ more
-Wati: Ada lagi? Awas, jalan timur dijaga bandit pengintai!
-- Padang ini berbahaya?
-	Wati: Banyak bunga pemakan dan bandit pengintai berkeliaran di padang.
+Wati: Ada lagi? Awas, jangan meleng kalau berjalan ke arah jalan timur!
+- Memangnya Padang Angin seberbahaya itu?
+	if GameState.story_stage >= 18
+		Wati: Bunga pemakan di semak timur masih suka muncul, cuma sekarang lebih sering menjauh gara-gara Lintang dari Balai Pemburu rajin melacak jejak di dekat papan petunjuk.
+		Wati: Oh iya, ingat pemuda rapi bernama Cakra yang pernah tanya harga tepung ke Pak Joko sambil mengaku juru ukur jalan? Kata kusir dari Kota Lumina, orang itu ternyata dekat sekali dengan urusan Istana dan Kota Bawah. Pantas bahasanya sopan luar biasa!
+	elif GameState.story_stage >= 17
+		Wati: Selain bunga pemakan, beberapa hari ini banyak gerobak gandum dari Desa Pertanian dan kincir Pak Joko melaju tergesa menuju Jalan Raya Lama. Katanya makelar kota dan petugas cukai lagi ketat-ketatnya menghitung karung.
+		Wati: Kalau kamu lewat dekat semak timur, jangan sampai salah langkah ke jalan tikus berbatu yang suka dilewati gerobak malam, ya.
+	elif GameState.story_stage >= 14
+		Wati: Selain bunga pemakan, kadang ada bandit pengintai di jalur timur. Anehnya pekan kemarin aku berpapasan sama pemuda rapi bernama Cakra yang mengaku juru ukur jalan.
+		Wati: Sopan sekali bahasanya waktu tanya harga tepung ke Pak Joko, sampai aku curiga dia bukan orang jalanan biasa.
+	else
+		Wati: Banyak bunga pemakan bersembunyi di semak tinggi, terus di sisi timur kadang ada bandit pengintai mengawasi kafilah yang lewat.
+		Wati: Kalau Darma bilang petaku bikin nyasar, jangan percaya bulat-bulat! Aku cuma lupa menandai satu rumpun bunga berduri di sudut kanan, kok.
 	=> more
-- Di mana beli obat?
-	Wati: Pedagang Bayu bawa persediaan obat. Kalau tidak ada dia, aku sudah tumbang sejak minggu lalu.
+- Di mana bisa beli obat kalau kena racun di padang?
+	Wati: Langsung lari ke tenda Pedagang Bayu di pos Padang Angin. Persediaan salep dan ramuannya selalu lengkap. Kalau tidak ada dia, aku pasti sudah tumbang sejak minggu lalu.
 	=> more
-- Hati-hati, Wati.
-	Wati: Kamu juga! Jangan terlalu dekat rumpun bunga pemakan itu.
+- Bagaimana kabar obat, herba, dan padang setelah keputusan terakhir? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Hati-hati di sini, Wati.
+	Wati: Kamu juga! Jangan berdiri terlalu dekat rumpun bunga pemakan yang daunnya bergoyang tanpa angin.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Wati: Herba dari lereng Nimas mulai kembali segar, dan racikanku lebih manjur. Botol kaca memang menipis, tapi guci tanah pun bisa jadi wadah.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Wati: Obat dari kapal timur sudah tiba di Desa Pesisir, jadi stok penawar racun padang agak lega. Aku tetap menyimpan cadangan sendiri.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Wati: Catatan terbuka Akademi membuatku paham gejala gelisah monster di padang. Aku bisa memberi tahu para pengelana kapan sebaiknya menunggu.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Wati: Pasukan ransum dan prajurit melintas Padang Angin menuju Benteng Sendaru di tenggara, dan racun bangkai yang mereka tinggalkan makin sering kuobati. Banyak yang butuh penawar.
+=> more

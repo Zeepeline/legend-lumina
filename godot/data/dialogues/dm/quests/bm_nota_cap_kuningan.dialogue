@@ -1,0 +1,106 @@
+~ start
+if GameState.get_flag("bm_nota_done", false)
+	=> nota_epilogue
+elif GameState.get_flag("nota_branch_choice", "") == "opsi_a"
+	=> nota_resolve_a
+elif GameState.get_flag("nota_branch_choice", "") == "opsi_b"
+	=> nota_resolve_b
+elif GameState.get_flag("bm_nota_ready_for_verdict", false)
+	=> nota_verdict
+elif GameState.get_flag("bm_nota_started", false)
+	=> nota_hub
+else
+	=> nota_intro
+
+~ nota_intro
+Wakil Dewan Widya: Kalau kamu mau protes soal harga tepung, ambil nomor di meja juru tulis, {{GameState.player_name}}. Tapi kalau kamu membawa amplop bersegel kuningan yang jatuh dari kurir malam di jembatan gerbang, ikut aku masuk ke ruang catatan sebentar.
+Wakil Dewan Widya: Jangan salah paham, amplop itu memang memakai cap kuningan Balai Dewan milikku. Isinya perpanjangan nota utang lunak dari Saudagar Prawira agar kas kota tidak berhenti membayar gaji tiga puluh penjaga gerbang dan subsidi gandum pekan ini.
+Wakil Dewan Widya: Aku tahu kamu sudah melihat baris kecil di balik halaman terakhirnya. Sebelum kamu berlari ke pos gerbang atau menyebarkan salinannya ke pasar, bersediakah kamu mendengar kedua sisi secara utuh di Balai Dewan dan Gerbang Seribu Lentera?
+- Aku akan dengar pembelaanmu dan cocokkan peti dengan buku jaga Bratasena.
+	do GameState.set_flag("bm_nota_started", true)
+	Wakil Dewan Widya: Terima kasih karena tidak memutus perkara hanya dari satu lembar kertas. Temui aku lagi di sini bila kamu siap mendengar hitungan kas kota, lalu bandingkan sendiri nomor peti itu di pos Kapten Bratasena.
+	=> END
+- Aku masih perlu membereskan urusan lain di kota sebelum ikut campur soal nota ini.
+	Wakil Dewan Widya: Simpan amplop itu rapat di tasmu. Kalau jatuh ke tangan calo pasar sebelum senja, seluruh Distrik Permukiman bakal berebut tepung sebelum matahari terbit.
+	=> END
+
+~ nota_hub
+Wakil Dewan Widya: Bagaimana perkembangan pemeriksaanmu atas nota bersegel kuningan ini, {{GameState.player_name}}?
+- Jelaskan kenapa kamu menandatangani klausul jalur cepat tanpa bongkar itu. [if not GameState.get_flag("bm_nota_clue_widya", false) /]
+	=> nota_clue_widya
+- Aku ingin cocokkan nomor peti jalur cepat dengan buku jaga Kapten Bratasena. [if not GameState.get_flag("bm_nota_clue_bratasena", false) /]
+	=> nota_clue_bratasena
+- Aku ingin mendengar langsung hitungan Saudagar Prawira di Pasar Raya. [if not GameState.get_flag("bm_nota_clue_prawira", false) /]
+	=> nota_clue_prawira
+- Aku sudah mendengar penjelasan Balai Dewan dan buku pos Gerbang Kota. [if GameState.get_flag("bm_nota_clue_widya", false) and GameState.get_flag("bm_nota_clue_bratasena", false) /]
+	do GameState.set_flag("bm_nota_ready_for_verdict", true)
+	=> nota_verdict
+- Aku akan memeriksa sisanya dulu.
+	Wakil Dewan Widya: Waktu kita tidak panjang. Kurir Serikat sudah menanyakan tanda terima perpanjangan nota dari meja juru tulis sejak tadi pagi.
+	=> END
+
+~ nota_clue_widya
+Wakil Dewan Widya: Lihat kolom merah di buku kas ini, {{GameState.player_name}}. Panen selatan terganggu dua musim berturut, sementara Bendahara Dananjaya di Ibu Kota tetap menagih setoran pajak kerajaan tanpa potongan satu keping pun.
+Wakil Dewan Widya: Bulan lalu kas kota nyaris kosong. Aku tidak bisa membayar gaji tiga puluh penjaga gerbang milik Kapten Bratasena cuma pakai niat baik, apalagi membiarkan subsidi gandum kota berhenti mendadak.
+Wakil Dewan Widya: Kalau Kota Lumina dinyatakan gagal bayar, Panglima Gandewa punya alasan sah untuk mengambil alih balai kota dengan hukum militer. Pinjaman lunak dari Saudagar Prawira adalah satu-satunya jalan menahan barak dan dapur warga tetap berdiri, meski harganya satu klausul jalur cepat tanpa bongkar bagi peti khusus Serikat.
+do GameState.set_flag("bm_nota_clue_widya", true)
+if GameState.get_flag("bm_nota_clue_bratasena", false)
+	do GameState.set_flag("bm_nota_ready_for_verdict", true)
+=> END
+
+~ nota_clue_bratasena
+Kapten Bratasena: Jadi benar kecurigaanku selama tiga pekan terakhir, {{GameState.player_name}}. Lihat halaman buku jaga Gerbang Seribu Lentera ini: empat kali sudah gerobak berbendera Serikat melintas lewat jalur cepat tanpa satu pun peti boleh dibuka oleh prajuritku.
+Kapten Bratasena: Aku dan Widya sudah bekerja bareng bertahun-tahun. Aku tahu diam-diam dia pasang badan di depan Dewan supaya anggaran barak dan upah anak buahku tidak dipotong saat kas menipis.
+Kapten Bratasena: Tapi tugas penjaga gerbang bukan cuma mengangguk melihat cap kuningan! Dua malam lalu prajuritku mencium hawa dingin tajam dan mendengar desis aneh dari sela papan salah satu peti itu. Kalau malam ini satu kiriman besar kristal gelap lolos lagi tanpa diperiksa, kita semua yang akan menanggung celakanya.
+do GameState.set_flag("bm_nota_clue_bratasena", true)
+if GameState.get_flag("bm_nota_clue_widya", false)
+	do GameState.set_flag("bm_nota_ready_for_verdict", true)
+=> END
+
+~ nota_clue_prawira
+Saudagar Prawira: Tenang saja, {{GameState.player_name}}, aku tidak pernah memaksa Wakil Dewan Widya meneken apa pun dengan ujung pedang. Dia butuh perak cepat untuk gaji gerbang dan tepung kota, dan aku butuh gerobak dagangku tidak membusuk dua hari di antrean gerbang.
+Saudagar Prawira: Setiap pinjaman lunak pasti punya jaminan timbal balik. Kalau nota perpanjangan itu dibatalkan gara-gara orang gerbang membongkar peti Serikat di depan umum, dewan dagangku tentu wajib membekukan pinjaman darurat sampai keadaan tenang kembali.
+Saudagar Prawira: Aku tidak mengancam, aku cuma menghitung risiko dagang. Tanya sendiri pada tukang roti di Pasar Raya berapa harga gandum besok pagi bila kas subsidi Balai Dewan mendadak kering.
+do GameState.set_flag("bm_nota_clue_prawira", true)
+=> END
+
+~ nota_verdict
+Wakil Dewan Widya: Lonceng sore sudah berbunyi di menara gerbang, {{GameState.player_name}}. Kurir Serikat menunggu di ujung tangga Balai Dewan, sementara Kapten Bratasena menyiagakan pemeriksaan malam di Gerbang Seribu Lentera. Ke tangan siapa nota perpanjangan ini kamu serahkan?
+- Kembalikan nota itu diam-diam ke Widya agar gaji dan subsidi gandum tetap cair.
+	do GameState.set_flag("nota_branch_choice", "opsi_a")
+	Wakil Dewan Widya: Kamu memilih menjaga kota tetap bernapas tenang hari ini. Ambil napas panjang, karena aku sendiri tahu harga yang harus kubayar di hadapan hati nuraniku malam ini.
+	=> nota_resolve_a
+- Serahkan salinan klausul jalur cepat ke Bratasena untuk membongkar peti gelap.
+	do GameState.set_flag("nota_branch_choice", "opsi_b")
+	Kapten Bratasena: Pilihan yang tidak mudah, tapi gerbang kota tidak boleh dijual demi menutup lubang buku kas. Siapkan diri, karena begitu peti ini kubuka, badai dari Pasar Raya akan langsung menyapu Balai Dewan.
+	=> nota_resolve_b
+- Beri aku waktu sebentar untuk menimbang kembali nota ini sebelum senja turun.
+	Wakil Dewan Widya: Jangan terlalu lama. Begitu pergantian jaga malam dimulai, gerobak khusus Serikat akan segera merapat ke jembatan gerbang.
+	=> END
+
+~ nota_resolve_a
+Wakil Dewan Widya: Amplop bersegel kuningan sudah kembali ke laci besi dan perpanjangan pinjaman lunak cair sebelum matahari terbenam. Pagi ini gaji tiga puluh penjaga gerbang dibayarkan utuh dan jatah subsidi gandum pasar tetap berjalan tenang.
+Kapten Bratasena: Semalam satu gerobak besar bersegel Serikat melintas lewat jalur cepat dengan surat resmi dari Balai Dewan. Anak buahku tidak bisa menahan satu peti pun, meski udara di sekitar gerbang mendadak sedingin es selama beberapa menit.
+Wakil Dewan Widya: Aku berutang budi padamu karena menghindarkan kota dari kekacauan anggaran dan hukum militer, {{GameState.player_name}}. Tapi aku tidak akan lupa bahwa satu kiriman besar kristal baru saja lolos di bawah tanda tanganku sendiri.
+do GameState.set_flag("bm_nota_outcome", "widya_diam_kas_aman")
+do GameState.set_flag("bm_nota_widya_diam", true)
+do GameState.set_flag("bm_nota_crystal_slipped", true)
+do GameState.set_flag("bm_nota_done", true)
+=> END
+
+~ nota_resolve_b
+Kapten Bratasena: Salinan klausulmu cukup jadi dasar hukum buatku menghentikan gerobak Serikat tepat di bawah lengkung Gerbang Seribu Lentera. Di balik tumpukan kain linen, kami menemukan peti kristal gelap tanpa surat izin tambang resmi dan langsung menyegelnya!
+Saudagar Prawira: Sesuai perjanjian pinjaman darurat, Serikat terpaksa membekukan pencairan dana lunak ke Balai Dewan sampai sengketa penyitaan gerbang ini selesai. Kuharap kamu siap melihat lonjakan harga gandum di kios pasar pekan ini.
+Wakil Dewan Widya: Aku kecewa karena kamu membuka masalah ini sebelum aku sempat menyiapkan dana cadangan, {{GameState.player_name}}. Namun melihat isi peti yang disita Bratasena, mungkin memang aku terlalu lama memejamkan mata demi menjaga ketenangan kas kota.
+do GameState.set_flag("bm_nota_outcome", "bratasena_buka_peti_gelap")
+do GameState.set_flag("bm_nota_bratasena_buka", true)
+do GameState.set_flag("bm_nota_serikat_loan_frozen", true)
+do GameState.set_flag("bm_nota_done", true)
+=> END
+
+~ nota_epilogue
+if GameState.get_flag("bm_nota_outcome", "") == "widya_diam_kas_aman"
+	Wakil Dewan Widya: Gaji barak gerbang dan subsidi gandum tetap lancar tanpa gejolak, meski bayangan satu kiriman kristal yang lolos malam itu masih menghantuiku setiap kali aku mampir minum teh jahe di penginapan Bu Laras.
+else
+	Kapten Bratasena: Peti kristal gelap dari jalur cepat Serikat sudah diamankan di gudang bukti garnisun. Harga pangan memang sempat melonjak karena Serikat membekukan pinjaman darurat, tapi kini tak ada lagi gerobak yang berani melintas tanpa pemeriksaan di Gerbang Kota.
+=> END

@@ -42,6 +42,7 @@ const WEAPON_REST: Dictionary = {"south": PI - 0.4, "south_west": PI + 0.4, "wes
 @export var speed: float = 120.0
 ## Lari: tahan tombol "roll" (Shift/K/X, tombol B di controller). Ketuk tetap untuk berguling nanti saat dipasang di game.
 @export var run_multiplier: float = 1.6
+@export var charge_vfx_type: int = 1
 ## Jumlah pukulan combo: jab → straight → uppercut.
 const COMBO_STEPS: int = 3
 ## Setelah pukulan selesai, pemain masih punya waktu sebentar untuk lanjut ke pukulan berikutnya.
@@ -445,21 +446,25 @@ func play_charge_spin() -> void:
 	SlashVfx.spawn_charge_spin(_fx_parent(), global_position + Vector2(0.0, -4.0), _display, _weapon_type_for(weapon), StringName(weapon))
 
 
-## Tampilkan/perbesar cincin angin tanah + garis konvergensi STREAK + kilau + saat charge penuh.
+## Tampilkan aura tahan sesuai tipe yang dipilih di rig.
 func update_charge_hold(hold_ratio: float) -> void:
 	if hold_ratio <= 0.01:
 		if _charge_ring != null and is_instance_valid(_charge_ring):
 			_charge_ring.visible = false
 		if _charge_aura != null and is_instance_valid(_charge_aura):
-			_charge_aura.hold_ratio = 0.0
-			_charge_aura.visible = false
+			_charge_aura.clear_aura()
 		return
 	if _charge_aura == null or not is_instance_valid(_charge_aura):
-		_charge_aura = SlashVfx.create_charge_aura()
+		_charge_aura = SlashVfx.create_charge_aura(charge_vfx_type)
 		add_child(_charge_aura)
+		_charge_aura.attach_to_actor(self, _display, Vector2.ZERO)
+	_charge_aura.set_charge_type(charge_vfx_type)
 	_charge_aura.set_weapon_style(weapon)
 	_charge_aura.hold_ratio = hold_ratio
-	_charge_aura.visible = true
+	if charge_vfx_type == 2:
+		if is_instance_valid(_charge_ring):
+			_charge_ring.hide()
+		return
 	if _ground_wind_frames.is_empty():
 		return
 	if _charge_ring == null or not is_instance_valid(_charge_ring):

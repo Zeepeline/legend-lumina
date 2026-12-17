@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bbf5k4jk45hm3"
+path="res://.godot/imported/bm_balai_tapak_senja.dialogue-f423a1ad67518af5d60410a0de514948.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/quests/bm_balai_tapak_senja.dialogue"
+dest_files=["res://.godot/imported/bm_balai_tapak_senja.dialogue-f423a1ad67518af5d60410a0de514948.tres"]
+
+[params]
+
+defaults=true

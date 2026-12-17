@@ -1,0 +1,80 @@
+~ start
+if GameState.story_stage >= 18
+	Nimas: Kinanti baru saja mengirim kurir dari Akademi Cahaya membawa salinan tabel Arsip, {{GameState.player_name}}. Jadi dugaan kami benar, redupnya lumut lumen di kebun ini satu tarikan napas dengan paku segel kuno di bawah benua.
+elif GameState.story_stage >= 17
+	Nimas: Kamu hendak berangkat ke Kota Lumina? Tolong sampaikan pada Kinanti dan Rektor Seno di Akademi bahwa tabung lumutku kembali meredup setengah tingkat sejak pekan lalu.
+elif GameState.story_stage >= 14
+	Nimas: Pelan sedikit langkahmu di dekat rak pengering kiri. Angin dari Rawa Senja akhirnya tidak lagi membawa racun, tapi lihat tabung kaca di sabukku ini, lumut lumen di dalamnya masih saja meredup tiap malam.
+elif GameState.story_stage >= 12
+	Nimas: Hati-hati, jangan kesenggol rak kiri, itu daun saga terakhir dari lereng utara. Sejak tambang Gua Batu sering digali dan kabut rawa turun, kebun berundakku ikut terasa dingin.
+else
+	Nimas: Pelan sedikit langkahnya, ya. Rak kiri itu daun saga terakhir dari lereng utara. Seminggu ini pengumpul dari kota datang membawa karung besar, asal babat sampai ke akarnya.
+- Ada yang aneh dengan lumut dan tanaman di kebun rempah?
+	Nimas: Lihat ujung kebun berundak sebelah sana. Sejak serbuk kristal di tanah makin tipis, bunga lentera malas mekar saat senja, dan lumut lumen di tabung kacaku makin lambat berpendar.
+	if GameState.story_stage >= 18
+		Nimas: Kinanti mencocokkan catatan warna lumutku dengan gulungan Arsip Akademi. Akar di bawah tanah mulai kehabisan daya karena galian kristal liar terus dikeruk tanpa jeda. Sekarang bukan cuma tanaman obat yang layu, hasil ladang di desa-desa tetangga pun ikut menyusut sementara pajak tetap mencekik.
+	elif GameState.story_stage >= 14
+		Nimas: Aku baru saja mengirim catatan warna lumut bulan ini ke Kinanti di Akademi Cahaya, dan mencocokkan tanggalnya dengan jalur Pemburu Raka. Polanya persis sama dengan jadwal gerobak kristal yang keluar dari tambang timur.
+	else
+		Nimas: Mereka kira lumut lumen itu rumput liar yang besok pagi tumbuh lagi. Kalau lereng hutan ini mati, warga Desa Lumina dan desa sekitar yang demam mau diobati pakai apa, koin perak?
+	=> more
+- Siapa saja yang memborong rempah dari sini?
+	Nimas: Makelar Saudagar Prawira memborong buat barak Panglima Gandewa dan kapal dagang Duta Soraya di timur. Semua minta cepat, tidak peduli akar besok masih hidup atau tidak.
+	if GameState.story_stage >= 17
+		Nimas: Sekarang aku mengunci gudang bibit dari makelar Serikat dan hanya melepas obat buat warga desa, Bu Sari, serta Perakit Lingga di Balai. Kalau tanah dan paku cahaya ini dibiarkan kering, koin dari kapal timur tak akan bisa membeli satu lembar daun obat pun.
+	elif GameState.story_stage >= 12
+		Nimas: Aku tetap menyisihkan sari murni buat pasokan Bu Sari di Desa Lumina dan warga sekitar. Jujur saja, dulu aku pernah menjual sampel lumut berubah warna ke peneliti Akademi demi beli botol kaca, dan sekarang aku menyesal karena jalur Hutan Dalam malah makin ramai pengumpul liar.
+	else
+		Nimas: Orang Akademi Cahaya di kota juga pernah datang meminta sampel lumut yang berubah warna. Katanya demi ilmu, padahal setelah itu makin banyak pengumpul liar nekat masuk Hutan Dalam.
+	=> more
+- Bagaimana keadaan lumut lumen dan kebun setelah langkah kita? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Aku pamit dulu, Nimas.
+	Nimas: Hati-hati kalau melintas ke arah hutan atau tambang. Kalau menemukan tanah berurat ungu yang dingin saat disentuh, jangan dipetik sembarangan, kabari aku.
+	=> END
+
+~ more
+Nimas: Ada lagi yang ingin kamu lihat di kebun berundak ini?
+- Bagaimana keadaan lumut lumen dan kebun setelah langkah kita? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Ada yang aneh dengan lumut dan tanaman di kebun rempah?
+	Nimas: Lihat ujung kebun berundak sebelah sana. Sejak serbuk kristal di tanah makin tipis, bunga lentera malas mekar saat senja, dan lumut lumen di tabung kacaku makin lambat berpendar.
+	if GameState.story_stage >= 18
+		Nimas: Kinanti mencocokkan catatan warna lumutku dengan gulungan Arsip Akademi. Akar di bawah tanah mulai kehabisan daya karena galian kristal liar terus dikeruk tanpa jeda. Sekarang bukan cuma tanaman obat yang layu, hasil ladang di desa-desa tetangga pun ikut menyusut sementara pajak tetap mencekik.
+	elif GameState.story_stage >= 14
+		Nimas: Aku baru saja mengirim catatan warna lumut bulan ini ke Kinanti di Akademi Cahaya, dan mencocokkan tanggalnya dengan jalur Pemburu Raka. Polanya persis sama dengan jadwal gerobak kristal yang keluar dari tambang timur.
+	else
+		Nimas: Mereka kira lumut lumen itu rumput liar yang besok pagi tumbuh lagi. Kalau lereng hutan ini mati, warga Desa Lumina dan desa sekitar yang demam mau diobati pakai apa, koin perak?
+	=> more
+- Siapa saja yang memborong rempah dari sini?
+	Nimas: Makelar Saudagar Prawira memborong buat barak Panglima Gandewa dan kapal dagang Duta Soraya di timur. Semua minta cepat, tidak peduli akar besok masih hidup atau tidak.
+	if GameState.story_stage >= 17
+		Nimas: Sekarang aku mengunci gudang bibit dari makelar Serikat dan hanya melepas obat buat warga desa, Bu Sari, serta Perakit Lingga di Balai. Kalau tanah dan paku cahaya ini dibiarkan kering, koin dari kapal timur tak akan bisa membeli satu lembar daun obat pun.
+	elif GameState.story_stage >= 12
+		Nimas: Aku tetap menyisihkan sari murni buat pasokan Bu Sari di Desa Lumina dan warga sekitar. Jujur saja, dulu aku pernah menjual sampel lumut berubah warna ke peneliti Akademi demi beli botol kaca, dan sekarang aku menyesal karena jalur Hutan Dalam malah makin ramai pengumpul liar.
+	else
+		Nimas: Orang Akademi Cahaya di kota juga pernah datang meminta sampel lumut yang berubah warna. Katanya demi ilmu, padahal setelah itu makin banyak pengumpul liar nekat masuk Hutan Dalam.
+	=> more
+- Aku pamit dulu, Nimas.
+	Nimas: Hati-hati kalau melintas ke arah hutan atau tambang. Kalau menemukan tanah berurat ungu yang dingin saat disentuh, jangan dipetik sembarangan, kabari aku.
+	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Nimas: Lihat sendiri tabung kaca di sabukku sekarang, pendar biru lumut lumen di kebun berundak mulai terang lagi sejak panen liar dihentikan dan palang dermaga selatan ditutup. Memang makelar memutus kiriman botol kaca, jadi kami pakai guci tanah liat dulu, tapi akar lereng ini selamat.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Nimas: Pasokan botol kaca dan obat untuk Perawat Kenanga tetap mengalir berkat kesepakatan manifes terbuka, meski pemulihan lumut lumen di lereng sini berjalan jauh lebih lambat. Aku mengatur jadwal petik bergilir supaya buruh yang sakit tetap tertolong tanpa mencabut tunas muda.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Nimas: Begitu salinan buku data Kinanti dan Pangeran Cakra beredar terbuka, akhirnya warga desa tetangga mengerti bahwa layunya bunga lentera bukan cuma nasib sial musim hujan. Sekarang makin banyak warga ikut menjaga pinggir hutan dari pemanen gelap.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Nimas: Pasar kota memang tetap tenang di bawah protokol tertutup Rektor Seno, dan setidaknya tidak ada gerombolan panik yang menyerbu kebunku untuk memborong herba. Hanya saja aku kasihan pada Kinanti yang masih harus bekerja diam-diam di luar ruang arsip.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Nimas: Aku menitipkan dua guci minyak getah dan salep luka buat bengkel Perakit Lingga sebagai bagian dari koperasi lima desa. Dana Balai Tapak Senja memang terbatas, tapi tiap kali satwa gelisah mendekati kebun berundakku, regu Balai tidak pernah menunda datang.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Nimas: Syukurlah para pemburu Balai kini mendapat baja utuh dan upah layak dari Piagam Garnisun agar luka mereka tidak bertambah parah di jalan. Hanya saja, laporan kami soal gangguan di lereng Desa Rempah kini harus menunggu giliran setelah pos perbatasan selesai dijaga.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Nimas: Panduan perawatan lentera dari Pendeta Elian dan catatan tanda retakan Pertapa Sura sangat membantu kebun berundakku. Kami sekarang bisa menyetel pelita pengering daun sendiri tanpa menunggu kurir kota, sambil berjaga agar tak ada pemburu liar mengincar serpihan cadangan di desa.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Nimas: Pemusatan stok serpihan di Katedral dan Akademi memang mengurangi penjarah liar di sekitar lereng dan jalur kuil. Namun karena perawatan pelita diikat jadwal kuota kota, Desa Rempah jadi harus lebih lama menunggu tiap kali lampu batas kebun mulai meredup.
+=> more

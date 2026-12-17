@@ -169,7 +169,7 @@ static func window_glow_for(tex: Texture2D) -> Texture2D:
 	var img: Image = _window_source_image(tex)
 	if img == null:
 		return null
-	var res: Texture2D = _window_texture_from_mask(img.get_width(), img.get_height(), _compute_window_mask(img.get_data(), img.get_width(), img.get_height()))
+	var res: Texture2D = _window_texture_from_mask(img.get_width(), img.get_height(), _compute_window_mask(img.get_data(), img.get_width(), img.get_height(), _is_layered_body_key(key)))
 	if not key.is_empty():
 		_window_cache[key] = res
 	return res
@@ -200,8 +200,9 @@ static func request_window_glow(tex: Texture2D, on_ready: Callable) -> void:
 	var w: int = img.get_width()
 	var h: int = img.get_height()
 	var src: PackedByteArray = img.get_data()
+	var body_only: bool = _is_layered_body_key(key)
 	WorkerThreadPool.add_task(func() -> void:
-		var mask: PackedByteArray = _compute_window_mask(src, w, h)
+		var mask: PackedByteArray = _compute_window_mask(src, w, h, body_only)
 		_finish_window_glow.call_deferred(key, w, h, mask))
 
 
@@ -224,6 +225,11 @@ static func _window_key(tex: Texture2D) -> String:
 	return tex.resource_path
 
 
+static func _is_layered_body_key(key: String) -> bool:
+	var lk: String = key.to_lower()
+	return lk.contains("/layered/") and lk.ends_with("_body.png")
+
+
 static func _window_source_image(tex: Texture2D) -> Image:
 	var img: Image = tex.get_image()
 	if img == null:
@@ -243,7 +249,7 @@ static func _window_texture_from_mask(w: int, h: int, out_bytes: PackedByteArray
 
 
 ## Pure pixel scan (thread-safe): returns RGBA8 glow bytes, or empty when no window pane is found.
-static func _compute_window_mask(src_bytes: PackedByteArray, w: int, h: int) -> PackedByteArray:
+static func _compute_window_mask(src_bytes: PackedByteArray, w: int, h: int, body_only: bool = false) -> PackedByteArray:
 	var total_px: int = w * h
 	var cand: PackedByteArray = PackedByteArray()
 	cand.resize(total_px)
@@ -281,14 +287,22 @@ static func _compute_window_mask(src_bytes: PackedByteArray, w: int, h: int) -> 
 				break
 	var min_allowed_y: int = int(float(h) * 0.44)
 	var max_allowed_y: int = int(float(h) * 0.93)
-	if eff_bot >= eff_top and eff_bot < h - 16:
+	var min_allowed_x: int = int(float(w) * 0.14)
+	var max_allowed_x: int = int(float(w) * 0.86)
+	if body_only and eff_bot >= eff_top:
+		var eff_h_body: int = eff_bot - eff_top + 1
+		min_allowed_y = maxi(0, eff_top + int(float(eff_h_body) * 0.06))
+		max_allowed_y = mini(h, eff_bot - 4)
+		min_allowed_x = int(float(w) * 0.08)
+		max_allowed_x = int(float(w) * 0.92)
+	elif eff_bot >= eff_top and eff_bot < h - 16:
 		var eff_h: int = eff_bot - eff_top + 1
 		min_allowed_y = maxi(0, eff_top + int(float(eff_h) * 0.34))
 		max_allowed_y = mini(h, eff_bot - 4)
-	var min_allowed_x: int = int(float(w) * 0.14)
-	var max_allowed_x: int = int(float(w) * 0.86)
 	var found: bool = false
 	var queue: PackedInt32Array = PackedInt32Array()
+	var wide_slats: Array[PackedInt32Array] = []
+	var normal_pane_count: int = 0
 
 	for sy: int in range(min_allowed_y, max_allowed_y):
 		var row_base: int = sy * w
@@ -305,9 +319,18 @@ static func _compute_window_mask(src_bytes: PackedByteArray, w: int, h: int) -> 
 			var max_x: int = sx
 			var min_y: int = sy
 			var max_y: int = sy
+			var comp_max_b: int = 0
+			var comp_max_br: int = 0
 			while head_i < queue.size():
 				var cur_idx: int = queue[head_i]
 				head_i += 1
+				var cbi: int = cur_idx << 2
+				var cr: int = src_bytes[cbi]
+				var cb: int = src_bytes[cbi + 2]
+				if cb > comp_max_b:
+					comp_max_b = cb
+				if cb - cr > comp_max_br:
+					comp_max_br = cb - cr
 				var cx: int = cur_idx % w
 				var cy: int = cur_idx / w
 				if cx < min_x:
@@ -347,9 +370,28 @@ static func _compute_window_mask(src_bytes: PackedByteArray, w: int, h: int) -> 
 			var bh: int = max_y - min_y + 1
 			if area < 5 or area > 180 or bw < 2 or bw > 22 or bh < 3 or bh > 28:
 				continue
-			if float(bw) / float(bh) > 3.2 or float(bh) / float(bw) > 4.5:
+			var w_ratio: float = float(bw) / float(bh)
+			var h_ratio: float = float(bh) / float(bw)
+			if h_ratio > 4.5:
+				continue
+			if w_ratio > 3.2:
+				# Kisi kaca horizontal lebar (mis. 10x3 / 11x3 pada rumah kampung) hanya lolos bila
+				# berupa kaca biru cerah (bukan engsel besi kusam) dan berpasangan dengan panel jendela lain.
+				if body_only and w_ratio <= 3.8 and comp_max_b >= 140 and comp_max_br >= 55:
+					wide_slats.append(queue.duplicate())
 				continue
 			for pidx: int in queue:
+				var obi: int = pidx << 2
+				out_bytes[obi] = 255
+				out_bytes[obi + 1] = 224
+				out_bytes[obi + 2] = 112
+				out_bytes[obi + 3] = 235
+			normal_pane_count += 1
+			found = true
+
+	if normal_pane_count > 0 or wide_slats.size() >= 2:
+		for slat: PackedInt32Array in wide_slats:
+			for pidx: int in slat:
 				var obi: int = pidx << 2
 				out_bytes[obi] = 255
 				out_bytes[obi + 1] = 224

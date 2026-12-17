@@ -1,25 +1,49 @@
 ~ start
-Juru Tulis Dewan: Maaf, tintaku belum kering... Ah, selamat datang di Balai Dewan Kota Lumina.
-- Apa kerja Dewan?
-	Juru Tulis Dewan: Di aula ini lima perwakilan distrik meninjau pajak karavan dan ketertiban kota.
+if GameState.story_stage >= 18
+	Juru Tulis Dewan: Maaf, tintaku belum kering... baru saja ada asisten Akademi berkacamata pembesar dan anak muda yang mengaku juru ukur jalan menanyakan salinan buku cukai gerbang. Hari ini semua orang mengejar angka!
+else
+	Juru Tulis Dewan: Maaf, tintaku belum kering... Ah, selamat datang di Balai Dewan Kota Lumina.
+- Apa saja yang diurus di Balai Dewan ini?
+	Juru Tulis Dewan: Di aula ini lima perwakilan distrik meninjau pajak karavan, perawatan seribu lentera, dan ketertiban kota di bawah pengawasan Wakil Dewan Widya.
+	Juru Tulis Dewan: Tumpukan di kiri itu surat protes timbangan gandum dari Bu Prapti di Desa Pertanian dan keluhan air teluk dari Nahkoda Pandu. Di kanan itu tagihan kas bulanan dari Bendahara Dananjaya. Kami hampir tidak pernah melihat meja ini kosong.
 	=> more
-- Ada yang aneh akhir-akhir ini?
-	Juru Tulis Dewan: Meja arsip di sampingku mencatat pajak Serikat Dagang Simpang Rantau.
-	Juru Tulis Dewan: Selisih muatan dari jalur timur makin aneh. Tapi kamu tidak dengar itu dariku, ya.
+- Ada angka yang aneh di catatan pajak belakangan ini?
+	Juru Tulis Dewan: Meja arsip di sampingku mencatat pajak Serikat Dagang Simpang Rantau dan gerobak yang masuk lewat jalur timur.
+	Juru Tulis Dewan: Selisih muatan peti dari koridor Juragan Mahesa makin janggal sejak nota izin jalur cepat bercap kuningan diterbitkan. Tapi kamu tidak dengar itu dariku, ya, jariku masih butuh pekerjaan.
 	=> more
-- Aku pamit.
-	Juru Tulis Dewan: Silakan. Jangan injak gulungan di lantai, itu laporan minggu lalu.
+- Bagaimana tumpukan berkas di mejamu setelah keputusan belakangan ini? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Aku pamit dulu.
+	Juru Tulis Dewan: Silakan. Jangan injak gulungan di lantai, itu salinan laporan keluhan Kota Bawah minggu lalu.
 	=> END
 
 ~ more
 Juru Tulis Dewan: Ada lagi yang perlu dicatat?
-- Apa kerja Dewan?
-	Juru Tulis Dewan: Di aula ini lima perwakilan distrik meninjau pajak karavan dan ketertiban kota.
+- Bagaimana tumpukan berkas di mejamu setelah keputusan belakangan ini? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Apa saja yang diurus di Balai Dewan ini?
+	Juru Tulis Dewan: Di aula ini lima perwakilan distrik meninjau pajak karavan, perawatan seribu lentera, dan ketertiban kota di bawah pengawasan Wakil Dewan Widya.
+	Juru Tulis Dewan: Tumpukan di kiri itu surat protes timbangan gandum dari Bu Prapti di Desa Pertanian dan keluhan air teluk dari Nahkoda Pandu. Di kanan itu tagihan kas bulanan dari Bendahara Dananjaya. Kami hampir tidak pernah melihat meja ini kosong.
 	=> more
-- Ada yang aneh akhir-akhir ini?
-	Juru Tulis Dewan: Meja arsip di sampingku mencatat pajak Serikat Dagang Simpang Rantau.
-	Juru Tulis Dewan: Selisih muatan dari jalur timur makin aneh. Tapi kamu tidak dengar itu dariku, ya.
+- Ada angka yang aneh di catatan pajak belakangan ini?
+	Juru Tulis Dewan: Meja arsip di sampingku mencatat pajak Serikat Dagang Simpang Rantau dan gerobak yang masuk lewat jalur timur.
+	Juru Tulis Dewan: Selisih muatan peti dari koridor Juragan Mahesa makin janggal sejak nota izin jalur cepat bercap kuningan diterbitkan. Tapi kamu tidak dengar itu dariku, ya, jariku masih butuh pekerjaan.
 	=> more
-- Aku pamit.
-	Juru Tulis Dewan: Silakan. Jangan injak gulungan di lantai, itu laporan minggu lalu.
+- Aku pamit dulu.
+	Juru Tulis Dewan: Silakan. Jangan injak gulungan di lantai, itu salinan laporan keluhan Kota Bawah minggu lalu.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Juru Tulis Dewan: Mejaku penuh lembaran verifikasi ulang sejak Istana meninjau pajak Lumbung Barat. Tiga hari pertama gudang pasar sempat tersendat dan kurir Bendahara Dananjaya datang marah-marah, tapi melihat kolom setoran Bu Prapti akhirnya dihitung ulang dengan timbangan wajar membuat lemburku terasa ada gunanya.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Juru Tulis Dewan: Berkas kuota kompromi gandum dari Dewan dan Serikat sudah resmi dicap di laci kiri. Enaknya, neraca subsidi tepung kota langsung tenang dan antrean keluhan Pasar Raya berhenti; tidak enaknya, surat keberatan dari petani barat masih terus masuk tiap pekan karena potongan mereka belum benar-benar ringan.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Juru Tulis Dewan: Daftar gaji tiga puluh penjaga gerbang dan pembayaran tepung bulan ini lolos tanpa tunggakan, dan Wakil Dewan Widya sampai tertidur di kursi kerjanya setelah menutup buku kas. Tapi kolom muatan untuk satu gerobak bersegel kuningan itu tetap kosong tanpa lampiran periksa; aku cuma mencatat sesuai perintah, walau semua di aula tahu ada yang lolos malam itu.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Juru Tulis Dewan: Begitu Kapten Bratasena membongkar peti gelap di gerbang, kurir Saudagar Prawira langsung mengantar surat pembekuan pinjaman darurat ke mejaku sebelum matahari naik. Aku dan Wakil Dewan Widya lembur dua malam memangkas pos belanja upacara dan perbaikan taman demi menutup kas, tapi jujur saja, untuk pertama kalinya buku cukai di mejaku terasa bersih.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Juru Tulis Dewan: Surat edaran wajib militer sukarela dan formulir audit barak dari Pangeran Cakra menggantikan tumpukan daftar paksa lama di rak belakang. Urusan administrasi transisi dengan Balai Pemburu memang bikin jariku pegal menyalin ulang, tetapi setidaknya aku tidak lagi harus menandatangani surat panggilan paksa untuk pemuda Kota Bawah.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Juru Tulis Dewan: Setiap pagi ada saja nota permintaan ransum, pelat baja, dan kuda beban bercap Panglima Gandewa untuk Benteng Sendaru yang harus kumasukkan ke buku pengeluaran. Kas pertahanan memang bergerak cepat mengisi perbatasan, tapi tumpukan surat keluhan dari lima desa di sisi kiri mejaku ikut naik setinggi bahu.
+=> more

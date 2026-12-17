@@ -1,0 +1,76 @@
+~ start
+if GameState.story_stage >= 18
+	Pangeran Cakra: Eh, pas banget kamu datang! Kinanti baru mengirim pesan soal tiga gulungan yang kamu buka di Arsip Akademi. Sini, sebelum pengawal datang, mari kita sandingkan temuanmu dengan buku petaku!
+else
+	Pangeran Cakra: Eh, tunggu, kamu yang datang dari jalur selatan, kan? Maaf, tadi aku hampir memperkenalkan diri sebagai tukang ukur jalan lagi; kebiasaan kalau sedang menyelinap keluar gerbang.
+- Kenapa Pangeran sering turun sendiri ke lapangan?
+	Pangeran Cakra: Laporan yang naik ke Istana selalu terdengar terlalu bersih. Aku harus melihat sendiri lumbung Bu Prapti, kebun Nimas, kandang Juragan Mahesa, dan dermaga Nahkoda Pandu.
+	Pangeran Cakra: Di Kota Lumina, aku banyak belajar dari obrolan jujur Kang Jati di Kota Bawah dan catatan lentera milik Kinanti. Kapten Bratasena pura-pura tidak mengenaliku tiap aku lewat gerbang, dan Ksatria Wira di tangga sana kadang sengaja memalingkan wajah tiga detik. Itu sudah cukup membantu.
+	=> more
+- Apa yang Pangeran selidiki soal pajak dan kristal?
+	Pangeran Cakra: Ada karung gandum dan peti kristal yang angkanya tidak pernah klop antara buku Bendahara Dananjaya, gudang Saudagar Prawira, dan catatan Wakil Dewan Widya.
+	Pangeran Cakra: Enak ya jadi petualang, lihat satu orang kesusahan, tinggal turun tangan lalu selesai. Aku juga ingin begitu. Tapi kalau kututup jalur dagang hari ini tanpa pengganti makan buat separuh Kota Bawah, besok bukan cuma satu rumah yang kelaparan.
+	=> more
+- Bagaimana pandangan Pangeran soal Bibi Nirmala dan Benua Timur?
+	Pangeran Cakra: Bibi Nirmala tahu jauh lebih banyak tentang masa lalu benua dan Pohon Induk di Desa Lumina daripada yang beliau ceritakan padaku. Suatu hari aku ingin menemui Tetua Bram langsung untuk mendengar sisi ceritanya.
+	Pangeran Cakra: Apalagi setelah mendengar kabar dari Duta Soraya bahwa pelabuhan di Benua Timur mulai meredup. Kalau Istana hanya terus menunda dan menutup mata, krisis itu tidak akan menunggu sampai aku siap naik takhta.
+	=> more
+- Tentang nama Selene dan jaring kristal timur di Arsip Akademi... [if GameState.story_stage >= 18 /]
+	Pangeran Cakra: Jadi nama Selene yang kutemukan di catatan mendiang ayahku memang Penjaga Cahaya terakhir yang mengunci segel enam belas tahun silam... dan Kepingan Lencana Kuningan di sakumu cocok dengan katalognya?
+	Pangeran Cakra: Ini mengubah segalanya. Sekarang aku tidak sekadar menebak mengapa Bibi Nirmala mengunci arsip dan mengapa Bendahara Dananjaya nekat membuat kuota bayangan. Jalan keluar ini tidak mungkin kutemukan sendiri dari ruang peta, jadi anggap saja kita rekan lapangan setara mulai sekarang.
+	=> more
+- Bagaimana perkembangan langkah kita di Dewan, Akademi, dan Sendaru? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Hati-hati di jalan, Pangeran.
+	Pangeran Cakra: Panggil saja Cakra kalau kita berpapasan di luar tembok, ya. Lain kali kita bandingkan peta; aku yakin jalan pintasmu lebih jujur daripada peta istana.
+	=> END
+
+~ more
+Pangeran Cakra: Mau bahas apa lagi sebelum aku berangkat keluar gerbang?
+- Bagaimana perkembangan langkah kita di Dewan, Akademi, dan Sendaru? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Kenapa Pangeran sering turun sendiri ke lapangan?
+	Pangeran Cakra: Laporan yang naik ke Istana selalu terdengar terlalu bersih. Aku harus melihat sendiri lumbung Bu Prapti, kebun Nimas, kandang Juragan Mahesa, dan dermaga Nahkoda Pandu.
+	Pangeran Cakra: Di Kota Lumina, aku banyak belajar dari obrolan jujur Kang Jati di Kota Bawah dan catatan lentera milik Kinanti. Kapten Bratasena pura-pura tidak mengenaliku tiap aku lewat gerbang, dan Ksatria Wira di tangga sana kadang sengaja memalingkan wajah tiga detik. Itu sudah cukup membantu.
+	=> more
+- Apa yang Pangeran selidiki soal pajak dan kristal?
+	Pangeran Cakra: Ada karung gandum dan peti kristal yang angkanya tidak pernah klop antara buku Bendahara Dananjaya, gudang Saudagar Prawira, dan catatan Wakil Dewan Widya.
+	Pangeran Cakra: Enak ya jadi petualang, lihat satu orang kesusahan, tinggal turun tangan lalu selesai. Aku juga ingin begitu. Tapi kalau kututup jalur dagang hari ini tanpa pengganti makan buat separuh Kota Bawah, besok bukan cuma satu rumah yang kelaparan.
+	=> more
+- Bagaimana pandangan Pangeran soal Bibi Nirmala dan Benua Timur?
+	Pangeran Cakra: Bibi Nirmala tahu jauh lebih banyak tentang masa lalu benua dan Pohon Induk di Desa Lumina daripada yang beliau ceritakan padaku. Suatu hari aku ingin menemui Tetua Bram langsung untuk mendengar sisi ceritanya.
+	Pangeran Cakra: Apalagi setelah mendengar kabar dari Duta Soraya bahwa pelabuhan di Benua Timur mulai meredup. Kalau Istana hanya terus menunda dan menutup mata, krisis itu tidak akan menunggu sampai aku siap naik takhta.
+	=> more
+- Tentang nama Selene dan jaring kristal timur di Arsip Akademi... [if GameState.story_stage >= 18 /]
+	Pangeran Cakra: Jadi nama Selene yang kutemukan di catatan mendiang ayahku memang Penjaga Cahaya terakhir yang mengunci segel enam belas tahun silam... dan Kepingan Lencana Kuningan di sakumu cocok dengan katalognya?
+	Pangeran Cakra: Ini mengubah segalanya. Sekarang aku tidak sekadar menebak mengapa Bibi Nirmala mengunci arsip dan mengapa Bendahara Dananjaya nekat membuat kuota bayangan. Jalan keluar ini tidak mungkin kutemukan sendiri dari ruang peta, jadi anggap saja kita rekan lapangan setara mulai sekarang.
+	=> more
+- Hati-hati di jalan, Pangeran.
+	Pangeran Cakra: Panggil saja Cakra kalau kita berpapasan di luar tembok, ya. Lain kali kita bandingkan peta; aku yakin jalan pintasmu lebih jujur daripada peta istana.
+	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Pangeran Cakra: Audit pajak Lumbung Barat yang akhirnya ditandatangani Bibi Nirmala membuktikan satu hal: bukti lapangan jauh lebih tajam daripada seribu pidato di ruang sidang. Memang pasar kota sempat tersendat tiga hari, tapi benih petani tidak jadi dikorbankan.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Pangeran Cakra: Kuota kompromi Dewan dan Serikat memang meredam gejolak harga tepung seketika. Hanya saja aku tetap mencatat di buku petaku bahwa petani desa masih menanggung potongan yang berat.
+elif GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Pangeran Cakra: Jalur pangan langsung Bu Prapti ke Kota Bawah memang bikin Bendahara Dananjaya dan Serikat naik pitam, tapi jujur saja, melihat tungku Guru Lestari kembali penuh bikin aku lebih tenang daripada seribu laporan neraca rapi.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Pangeran Cakra: Membuka buku data tandingan bersama Kinanti memang sempat memicu kepanikan singkat di pasar, dan Bibi Nirmala langsung menegurku di ruang rapat. Namun sekarang peneliti kota, warga bawah, dan utusan Benua Timur akhirnya bicara memakai fakta yang sama.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Pangeran Cakra: Protokol terkendali Rektor Seno dan Bibi Nirmala menjaga ketertiban pasar tetap mulus tanpa kepanikan. Aku menghormati pertimbangan mereka, tapi aku tetap diam-diam mengirim salinan hasil pantauan ke Kinanti agar warga Kota Bawah tidak dibiarkan buta arah.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Pangeran Cakra: Reformasi wajib militer sukarela dan audit barak tidak akan pernah lolos tanpa bahan lapangan yang kamu bawa. Kesiapan barak Benteng Sendaru memang sedikit menipis di masa transisi, jadi aku dan Ksatria Wira sedang merapikan kerja sama sukarela bersama Balai Pemburu.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Pangeran Cakra: Barisan Panglima Gandewa memang membuat Benteng Sendaru berdiri kokoh menghadapi ancaman luar. Aku paham kenapa langkah cepat itu dipilih, walau hatiku berat melihat beban ransum di pundak lima desa belum juga ringan.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Pangeran Cakra: Melihat lima desa dan para kusir patungan membangun koperasi demi menjaga kemandirian Balai Tapak Senja itu pelajaran berharga buat ruang sidang Istana. Aku mencatat di buku petaku bahwa kita perlu mencari jalan sah agar bengkel rakyat seperti milik Lingga tetap kebagian bijih besi tanpa dicekik monopoli.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Pangeran Cakra: Piagam Garnisun memang mengakhiri krisis gaji dan baja di Balai Tapak Senja, dan aku mengerti mengapa Tantri serta sebagian pemula melegakannya. Hanya saja, pagi ini sudah masuk dua surat dari desa pinggiran yang merasa panggilan monster mereka tertunda oleh jadwal perbatasan; aku harus membicarakan keseimbangannya dengan Kapten Bratasena.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Pangeran Cakra: Melihat perajin lima desa merawat lentera mereka sendiri memakai panduan terbuka Pendeta Elian, Pertapa Sura, dan Penjaga Nila membuktikan warga desa tidak pernah kurang akal bila diberi ilmu yang jujur. Aku sudah berpesan pada Ksatria Wira agar ikut memantau celah pemburu liar supaya kekhawatiran Uskup Vaelen dan Rektor Seno tidak menjadi bencana.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Pangeran Cakra: Penjagaan terpusat Uskup Vaelen dan Rektor Seno memang membuat lentera Kota Lumina stabil dan menghentikan penjarah serpihan di sekitar Danau Cermin. Namun di buku petaku tercatat jelas: bila jadwal kurir kuota ke lima desa luar tidak dipercepat, rasa aman kota ini dibayar oleh ketergantungan desa pinggiran.
+=> more

@@ -33,8 +33,103 @@ const COL_MODAL_FOCUS_GOLD: Color = Color(1.0, 0.90, 0.52, 1.0)
 const COL_BAR_WARM: Color = Color(0.024, 0.004, 0.02, 1.0)
 const NAME_MAX_LEN: int = 16
 
-## Pembicara yang punya outfit V2 sendiri (nama node di outfits.json), dipakai bila orangnya tidak ada di peta.
-const CUTSCENE_SPEAKER_NPCS: Dictionary = {"Tetua Bram": "TetuaBram", "Bu Rina": "BuRina"}
+## Pembicara cutscene yang punya outfit V2 kanonik (nama kunci di outfits.json["npcs"]).
+const CUTSCENE_SPEAKER_NPCS: Dictionary = {
+	# Desa Lumina & sekitarnya
+	"Tetua Bram": "TetuaBram",
+	"Bu Rina": "BuRina",
+	"Lina": "Lina",
+	"Mila": "Mila",
+	"Pak Darto": "PakDarto",
+	"Bu Sari": "BuSari",
+	"Pak Besi": "PakBesi",
+	"Bu Wulan": "BuWulan",
+	"Pak Karta": "PakKarta",
+	"Pak Tarma": "PakTarma",
+	"Mbak Ayu": "MbakAyu",
+	"Sekar": "Sekar",
+	"Bu Lastri": "BuLastri",
+	"Kakek Wiryo": "KakekWiryo",
+	"Musafir Kelana": "MusafirKelana",
+	"Penjaga Desa": "Penjaga",
+	"Penduduk Penebang": "PendudukPenebang",
+	"Penduduk Desa": "PendudukPenebang",
+	# Wilayah liar & desa pesisir/pertanian
+	"Pemburu Raka": "PemburuRaka",
+	"Sambo": "Sambo",
+	"Pertapa Sura": "PertapaSura",
+	"Nenek Ratih": "NenekRatih",
+	"Penjaga Nila": "PenjagaNila",
+	"Pendeta Elian": "PendetaElian",
+	"Pak Joko": "PakJoko",
+	"Wati": "Wati",
+	"Darma": "Darma",
+	"Pedagang Bayu": "PedagangBayu",
+	"Pak Gun": "PakGun",
+	"Pak Teguh": "PakTeguh",
+	"Kusir Kafilah": "KusirKafilah",
+	"Nelayan Tua": "NelayanTua",
+	"Penjemur Ikan": "PenjemurIkan",
+	"Pembetul Jala": "PembetulJala",
+	"Galih": "Galih",
+	"Bu Prapti": "BuPrapti",
+	"Nimas": "Nimas",
+	"Juragan Mahesa": "JuraganMahesa",
+	"Nahkoda Pandu": "NahkodaPandu",
+	# Kota Lumina (Gerbang, Pasar, Permukiman, Akademi, Kota Bawah)
+	"Kapten Bratasena": "KaptenBratasena",
+	"Prajurit Anggara": "PrajuritAnggara",
+	"Pemanah Guntur": "PemanahRaka",
+	"Pemanah Raka": "PemanahRaka",
+	"Pak Sardi": "PakSardi",
+	"Perekrut Bayaran": "PerekrutBayaran",
+	"Budi Kurir": "BudiKurir",
+	"Pandai Besi Kota": "PandaiBesiKota",
+	"npc_city_merchant": "PedagangKota",
+	"Pedagang Kota": "PedagangKota",
+	"pedagang_kota": "PedagangKota",
+	"Juru Lelang Bastian": "JuruLelangBastian",
+	"Petugas Dewan": "PetugasDewan",
+	"Juru Tulis Dewan": "JuruTulisDewan",
+	"Wakil Dewan Widya": "WakilDewanWidya",
+	"Saudagar Prawira": "SaudagarPrawira",
+	"Rektor Seno": "RektorSeno",
+	"Kang Jati": "KangJati",
+	"Kinanti": "Kinanti",
+	"Guru Tua Akademi": "GuruTuaAkademi",
+	"Guru Lestari": "GuruLestari",
+	"Arsiparis Akademi": "Arsiparis",
+	"Arsiparis": "Arsiparis",
+	"Pengawas Gelanggang": "PengawasGelanggang",
+	"Pedagang Malam": "PedagangMalam",
+	"Bu Laras": "BuLaras",
+	"Uskup Vaelen": "PendetaKatedral",
+	"Pendeta Katedral": "PendetaKatedral",
+	"Perawat Kenanga": "PerawatSari",
+	"Perawat Sari": "PerawatSari",
+	"Sersan Logistik Bima": "SersanBima",
+	"Sersan Bima": "SersanBima",
+	# Istana, Balai Pemburu & tokoh kerajaan
+	"Ratu Wali Nirmala": "RatuWaliNirmala",
+	"Ratu Nirmala": "RatuWaliNirmala",
+	"Panglima Gandewa": "PanglimaGandewa",
+	"Panglima Agung Gandewa": "PanglimaGandewa",
+	"Bendahara Dananjaya": "BendaharaDananjaya",
+	"Bendahara Utama Dananjaya": "BendaharaDananjaya",
+	"Pangeran Cakra": "PangeranCakra",
+	"Duta Soraya": "DutaSoraya",
+	"Ketua Baskara": "KetuaBaskara",
+	"Juru Kontrak Tantri": "JuruKontrakTantri",
+	"Perakit Lingga": "PerakitLingga",
+	"Pemburu Dirga": "PemburuDirga",
+	"Dirga \"Bilah Abu\"": "PemburuDirga",
+	"Pengintai Lintang": "PengintaiLintang",
+	"Lintang": "PengintaiLintang",
+	"Pemburu Yuda": "PemburuYuda",
+	"Yuda": "PemburuYuda",
+	"Ksatria Damar": "KsatriaDamar",
+	"Ksatria Wira": "KsatriaWira",
+}
 
 const CUTSCENE_SPEAKER_SKINS: Dictionary = {
 	"Tetua Bram": "elder_bram_v7",
@@ -44,15 +139,15 @@ const CUTSCENE_SPEAKER_SKINS: Dictionary = {
 	"Penjaga Nila": "frost_warden_v7",
 	"Pendeta Elian": "priest_light_v7",
 	"Arsiparis Akademi": "archivist_v7",
-	"Kapten Bratasena": "brute_knight_v7",
+	"Kapten Bratasena": "knight_v7_2",
 	"Guru Tua Akademi": "mage_v7",
 	"Guru Lestari": "healer_sage_v7",
 	"Lina": "villager_petite_v7",
 	"Sambo": "pengelana_v7",
 	"Pak Besi": "smith_heavy_v7",
 	"Pak Darto": "farmer_v7",
-	"Bu Sari": "merchant_f_v7",
-	"Bu Rina": "merchant_f_v7",
+	"Bu Sari": "village_matron_v7",
+	"Bu Rina": "village_matron_v7",
 	"Nenek Ratih": "outlander_f_v7",
 	"Mila": "villager_petite_v7",
 	"Penduduk Desa": "farmer_v7",
@@ -121,6 +216,7 @@ var _name_overlay: Control = null
 var _name_root: Control = null
 var _name_modal: PanelContainer = null
 var _name_portrait_atlas: AtlasTexture = null
+var _name_portrait_rect: TextureRect = null
 var _name_count_lbl: Label = null
 var _name_input: LineEdit = null
 var _name_default_btn: Button = null
@@ -466,10 +562,16 @@ func start_prolog() -> void:
 		SaveService.ref.save_slot(SaveService.ref.active_slot)
 	var pl_wake: Node2D = SceneService.ref.get_current_player()
 	if pl_wake != null and is_instance_valid(pl_wake):
-		await show_speech_bubble(pl_wake, "…dingin. Ada kepingan kuningan kusam nyangkut di sakuku... Nanti saja. Ambil ranting itu dulu.", 4.2)
+		await show_speech_bubble(pl_wake, "...dingin. Ada kepingan kuningan kusam nyangkut di sakuku... Nanti saja. Ambil ranting itu dulu.", 4.2)
 	_busy = false
 	if not headless_fast_mode:
 		call_deferred(&"_run_prolog_move_step")
+
+
+static func _action_hint() -> String:
+	if GameStateStore.ref != null and GameStateStore.ref.is_touch_enabled():
+		return "Tombol Aksi"
+	return "[E]"
 
 
 func _current_region_id() -> StringName:
@@ -1477,7 +1579,7 @@ func _resume_ch1a_hunt() -> void:
 		_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_HUNT_SPAWN_POS), "Buru Gerombolan Jamur", "Kalahkan gerombolan Jamur Air di selatan desa (%d tersisa)" % h_left)
 	else:
 		_spawn_ch1a_day3_clue()
-		_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_PATROL_SPOTS[0]), "Periksa Jejak Asing", "Periksa jejak sepatu bot & obor hitam di selatan desa [E]")
+		_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_PATROL_SPOTS[0]), "Periksa Jejak Asing", "Periksa jejak sepatu bot & obor hitam di selatan desa (%s)" % _action_hint())
 
 
 func _spawn_forest_logging_camp() -> void:
@@ -1617,10 +1719,12 @@ func _spawn_ch1a_mila() -> void:
 
 	var used_rig: bool = false
 	var meta_path: String = "res://assets/rig/villager_petite_v7/anim_meta.json"
-	if FileAccess.file_exists(meta_path):
+	if V2ItemCatalog.has_npc_outfit("Mila") or FileAccess.file_exists(meta_path):
 		var pkr: PixelKitRig = PIXEL_KIT_RIG_SCENE.instantiate() as PixelKitRig
 		if pkr != null:
 			pkr.skin = "villager_petite_v7"
+			pkr.use_v2_visual = true
+			pkr.v2_outfit_key = "Mila"
 			pkr.position = Vector2(0.0, Player.PIXEL_KIT_FEET_Y)
 			mila.add_child(pkr)
 			pkr.face_vec(Vector2.DOWN)
@@ -1719,7 +1823,7 @@ func _on_mila_interacted(_actor: Node) -> void:
 		if EventsBus.ref != null:
 			EventsBus.ref.player_stats_changed.emit()
 			EventsBus.ref.quest_updated.emit()
-			EventsBus.ref.notification_requested.emit("Roti Hangat diterima! Hampiri lentera di depan gubukmu [E] untuk istirahat Malam Hari 1.")
+			EventsBus.ref.notification_requested.emit("Roti Hangat diterima! Hampiri lentera di depan gubukmu (%s) untuk istirahat Malam Hari 1." % _action_hint())
 		_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_REST_POS), "Istirahat Malam Hari 1", "Hampiri lentera di depan gubukmu untuk tidur malam pertama")
 		_busy = false
 		return
@@ -1757,7 +1861,7 @@ func _on_mila_interacted(_actor: Node) -> void:
 		if EventsBus.ref != null:
 			EventsBus.ref.player_stats_changed.emit()
 			EventsBus.ref.quest_updated.emit()
-			EventsBus.ref.notification_requested.emit("Malam Hari 2 tiba! Kamu bebas keliling desa dulu, lalu istirahat di gubukmu [E].")
+			EventsBus.ref.notification_requested.emit("Malam Hari 2 tiba! Kamu bebas keliling desa dulu, lalu istirahat di gubukmu (%s)." % _action_hint())
 		_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_REST_POS), "Istirahat Malam Hari 2", "Hampiri lentera depan gubukmu saat siap tidur malam kedua")
 		_busy = false
 		return
@@ -1937,10 +2041,10 @@ func _play_ch1a_day2_guard_briefing() -> void:
 	_clear_house_highlight()
 	await end_cutscene()
 
-	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_PATROL_DUMMY_POS), "Latihan Dasar", "Hampiri Boneka Latihan & tekan [E] untuk uji ayunan")
+	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_PATROL_DUMMY_POS), "Latihan Dasar", "Hampiri Boneka Latihan & tekan %s untuk uji ayunan" % _action_hint())
 	if EventsBus.ref != null:
 		EventsBus.ref.quest_updated.emit()
-		EventsBus.ref.notification_requested.emit("Hari ke-2: Uji ayunan & kuda-kuda di Boneka Latihan [E]!")
+		EventsBus.ref.notification_requested.emit("Hari ke-2: Uji ayunan & kuda-kuda di Boneka Latihan (%s)!" % _action_hint())
 	_busy = false
 
 
@@ -2379,9 +2483,9 @@ func _on_ch1a_day3_hunt_cleared() -> void:
 		"...Tunggu. Apa itu di balik semak dekat gerbang?",
 	], gs.player_name)
 	_spawn_ch1a_day3_clue()
-	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_PATROL_SPOTS[0]), "Periksa Jejak Asing", "Periksa jejak sepatu bot & obor hitam [E]")
+	_point_waypoint_to_world(region_to_parent_pos(&"village", VILLAGE_PATROL_SPOTS[0]), "Periksa Jejak Asing", "Periksa jejak sepatu bot & obor hitam (%s)" % _action_hint())
 	if EventsBus.ref != null:
-		EventsBus.ref.notification_requested.emit("Berburu selesai! Periksa benda mencurigakan di pinggir selatan gerbang [E].")
+		EventsBus.ref.notification_requested.emit("Berburu selesai! Periksa benda mencurigakan di pinggir selatan gerbang (%s)." % _action_hint())
 	_busy = false
 
 
@@ -3213,7 +3317,7 @@ func _play_ch2_morgath_aftermath() -> void:
 
 
 # ==============================================================================
-# BAB 3 (STAGE 14 -> 15): PUNCAK BEKU — KRYOS & RELIEF OBOR KUNO
+# BAB 3 (STAGE 14 -> 15): PUNCAK BEKU - KRYOS & RELIEF OBOR KUNO
 # ==============================================================================
 
 func _play_ch3_nila_intro() -> void:
@@ -3492,13 +3596,19 @@ func _resolve_cutscene_portrait(speaker: String) -> Dictionary:
 	if speaker.is_empty():
 		return {"sheet": null, "rect": Rect2()}
 	var gs: GameStateStore = GameStateStore.ref
-	if gs != null and speaker == gs.player_name:
+	if gs != null and (speaker == gs.player_name or speaker == "Arka"):
 		var mc_skin: String = gs.get_player_rig_skin()
+		var v2_player: Texture2D = V2Portrait.for_player(gs.visible_appearance(), mc_skin == "hero_arka_v7")
+		if v2_player != null:
+			return {"sheet": v2_player, "rect": Rect2(Vector2.ZERO, v2_player.get_size())}
 		return {
 			"sheet": GameStateStore.get_hero_sheet_for_skin(mc_skin),
 			"rect": PixelKitRig.get_skin_portrait_rect(mc_skin),
 		}
 	if speaker == "Mila":
+		var v2_mila: Texture2D = V2Portrait.for_npc("Mila")
+		if v2_mila != null:
+			return {"sheet": v2_mila, "rect": Rect2(Vector2.ZERO, v2_mila.get_size())}
 		var mila_rig_path: String = "res://assets/rig/villager_petite_v7/sheet.png"
 		if ResourceLoader.exists(mila_rig_path):
 			return {
@@ -3506,25 +3616,30 @@ func _resolve_cutscene_portrait(speaker: String) -> Dictionary:
 				"rect": PixelKitRig.get_skin_portrait_rect("villager_petite_v7"),
 			}
 		return {"sheet": TEX_MILA_SHEET, "rect": Rect2()}
+	if CUTSCENE_SPEAKER_NPCS.has(speaker):
+		var npc_key: String = str(CUTSCENE_SPEAKER_NPCS[speaker])
+		var v2_tex: Texture2D = V2Portrait.for_npc(npc_key)
+		if v2_tex != null:
+			return {"sheet": v2_tex, "rect": Rect2(Vector2.ZERO, v2_tex.get_size())}
 	if is_inside_tree():
 		for node: Node in get_tree().get_nodes_in_group(&"npcs"):
 			if not (node is NpcActor):
 				continue
 			var npc: NpcActor = node as NpcActor
-			var own_speaker: Variant = CUTSCENE_SPEAKER_NPCS.find_key(String(npc.name))
-			if own_speaker != null and str(own_speaker) != speaker:
-				continue # Bu Rina berlabel "Penduduk Desa" juga; jangan pinjamkan wajahnya ke penebang.
-			var disp: String = tr(npc.npc_name_key) if not npc.npc_name_key.is_empty() else String(npc.name)
-			if disp == speaker or String(npc.name) == speaker:
+			var npc_node_name: String = String(npc.name)
+			if CUTSCENE_SPEAKER_NPCS.find_key(npc_node_name) != null and npc_node_name != speaker:
+				continue # Jangan pinjamkan wajah NPC bernama ke pembicara generik berlabel sama.
+			var disp: String = tr(npc.npc_name_key) if not npc.npc_name_key.is_empty() else npc_node_name
+			if disp == speaker or npc_node_name == speaker:
 				return {
 					"sheet": npc.call("_get_portrait_sheet") as Texture2D,
 					"rect": npc.call("_get_portrait_rect") as Rect2,
 				}
-	var v2_tex: Texture2D = V2Portrait.for_npc(str(CUTSCENE_SPEAKER_NPCS.get(speaker, "")))
-	if v2_tex != null:
-		return {"sheet": v2_tex, "rect": Rect2(Vector2.ZERO, v2_tex.get_size())}
 	var skin_id: String = str(CUTSCENE_SPEAKER_SKINS.get(speaker, ""))
 	if not skin_id.is_empty():
+		var v2_skin_tex: Texture2D = V2Portrait.for_skin(skin_id)
+		if v2_skin_tex != null:
+			return {"sheet": v2_skin_tex, "rect": Rect2(Vector2.ZERO, v2_skin_tex.get_size())}
 		var sheet_path: String = "res://assets/rig/%s/sheet.png" % skin_id
 		if ResourceLoader.exists(sheet_path):
 			return {
@@ -3748,6 +3863,9 @@ func begin_cutscene() -> void:
 		var pl_pre: Player = SceneService.ref.get_current_player() as Player
 		if pl_pre != null and is_instance_valid(pl_pre):
 			pl_pre.clear_camera_impulse(true)
+			var pcam: Camera2D = pl_pre.get_node_or_null("Camera2D") as Camera2D
+			if pcam != null:
+				pcam.offset = Vector2.ZERO
 	if headless_fast_mode:
 		return
 	var hud: Control = get_tree().root.find_child("HUD", true, false) as Control
@@ -4621,18 +4739,27 @@ func _apply_button_focus_style(btn: Button) -> void:
 
 
 func _refresh_name_portrait() -> void:
-	if _name_portrait_atlas == null:
+	if _name_portrait_rect == null:
 		return
+	_name_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var gs: GameStateStore = GameStateStore.ref
+	var mc_skin: String = gs.get_player_rig_skin() if gs != null else MC_PIXEL_SKIN
+	var look: CharacterAppearance = gs.visible_appearance() if gs != null else GameStateStore.default_appearance_for(GameStateStore.DEFAULT_HERO_PRESET)
+	var v2_tex: Texture2D = V2Portrait.for_player(look, mc_skin == MC_PIXEL_SKIN) if look != null else null
+	if v2_tex != null:
+		_name_portrait_rect.texture = v2_tex
+		return
+	if _name_portrait_atlas == null:
+		_name_portrait_atlas = AtlasTexture.new()
 	if gs != null and gs.hero_preset_id != GameStateStore.DEFAULT_HERO_PRESET:
-		var mc_skin: String = gs.get_player_rig_skin()
 		var tex: Texture2D = GameStateStore.get_hero_sheet_for_skin(mc_skin)
 		_name_portrait_atlas.atlas = tex if tex != null else UI_HERO_MC2
 		_name_portrait_atlas.region = PixelKitRig.get_skin_portrait_rect(mc_skin)
-		return
-	var use_slave: bool = gs != null and gs.skin_id == &"mc2_slave"
-	_name_portrait_atlas.atlas = UI_HERO_SLAVE if use_slave else UI_HERO_MC2
-	_name_portrait_atlas.region = PixelKitRig.get_skin_portrait_rect(MC_PIXEL_SKIN)
+	else:
+		var use_slave: bool = gs != null and gs.skin_id == &"mc2_slave"
+		_name_portrait_atlas.atlas = UI_HERO_SLAVE if use_slave else UI_HERO_MC2
+		_name_portrait_atlas.region = PixelKitRig.get_skin_portrait_rect(MC_PIXEL_SKIN)
+	_name_portrait_rect.texture = _name_portrait_atlas
 
 
 func _update_name_counter(raw_text: String) -> void:
@@ -4835,6 +4962,7 @@ func prompt_player_name() -> String:
 	var initial: String = GameStateStore.ref.player_name if GameStateStore.ref != null else "Arka"
 	prepare_name_modal(initial)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	HitStop.cancel()
 	get_tree().paused = true
 	_name_input.grab_focus()
 	_name_input.select_all()
@@ -4865,6 +4993,7 @@ func prompt_story_choice(title_text: String, options: Array[Dictionary]) -> Stri
 
 	prepare_choice_modal(title_text, options)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	HitStop.cancel()
 	get_tree().paused = true
 	if not _choice_buttons.is_empty() and is_instance_valid(_choice_buttons[0]):
 		_choice_buttons[0].grab_focus()
@@ -4939,18 +5068,15 @@ func _build_name_modal() -> void:
 	p_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	id_row.add_child(p_frame)
 
-	_name_portrait_atlas = AtlasTexture.new()
-	_name_portrait_atlas.atlas = UI_HERO_SLAVE
-	_name_portrait_atlas.region = PixelKitRig.get_skin_portrait_rect(MC_PIXEL_SKIN)
-
 	var p_tex: TextureRect = TextureRect.new()
 	p_tex.name = "Portrait"
 	p_tex.custom_minimum_size = Vector2(24.0, 24.0)
 	p_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	p_tex.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	p_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	p_tex.texture = _name_portrait_atlas
 	p_frame.add_child(p_tex)
+	_name_portrait_rect = p_tex
+	_refresh_name_portrait()
 
 	var info_col: VBoxContainer = VBoxContainer.new()
 	info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -17,6 +17,7 @@ func _init() -> void:
 	custom_minimum_size = Vector2(0.0, 5.0)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func _draw() -> void:
@@ -27,10 +28,8 @@ func _draw() -> void:
 	var x: float = 3.0
 	var idx: int = 0
 	while x <= w - 3.0:
-		var jitter: float = sin(float(idx * 17 + dot_seed * 7)) * 0.15
 		var alpha_mod: float = 0.68 + 0.27 * absf(cos(float(idx * 13 + dot_seed)))
-		var rad: float = 0.41 + 0.08 * absf(sin(float(idx * 19 + dot_seed)))
 		var col: Color = Color(dot_color.r, dot_color.g, dot_color.b, dot_color.a * alpha_mod)
-		draw_circle(Vector2(x, cy + jitter), rad, col)
+		draw_rect(Rect2(roundf(x), floorf(cy), 1.0, 1.0), col)
 		x += 2.15 + 0.12 * sin(float(idx * 23 + dot_seed))
 		idx += 1

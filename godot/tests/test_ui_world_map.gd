@@ -63,21 +63,21 @@ func _run_all() -> void:
 
 func _test_pure_helpers(gs: GameStateStore) -> void:
 	var c_null: Vector2i = WorldMapMenu.count_visited_regions(null)
-	_assert(c_null.x == 0 and c_null.y == 14, "count_visited_regions(null) == (0, 14)")
+	_assert(c_null.x == 0 and c_null.y == 18, "count_visited_regions(null) == (0, 18)")
 
 	gs.reset()
 	gs.visited_maps.clear()
 	var c_zero: Vector2i = WorldMapMenu.count_visited_regions(gs)
-	_assert(c_zero == Vector2i(0, 14), "count_visited_regions kosong == (0, 14)")
+	_assert(c_zero == Vector2i(0, 18), "count_visited_regions kosong == (0, 18)")
 
 	_visit(gs, &"village")
 	var c_one: Vector2i = WorldMapMenu.count_visited_regions(gs)
-	_assert(c_one == Vector2i(1, 14), "count_visited_regions 1 wilayah == (1, 14)")
+	_assert(c_one == Vector2i(1, 18), "count_visited_regions 1 wilayah == (1, 18)")
 
 	for rid: StringName in [&"lake", &"forest", &"river"]:
 		_visit(gs, rid)
 	var c_four: Vector2i = WorldMapMenu.count_visited_regions(gs)
-	_assert(c_four == Vector2i(4, 14), "count_visited_regions 4 wilayah == (4, 14)")
+	_assert(c_four == Vector2i(4, 18), "count_visited_regions 4 wilayah == (4, 18)")
 
 	_assert(WorldMapMenu.format_explore_summary(4, 14, true) == "Wilayah 4/14 · Seret", "format_explore_summary mode sentuh sesuai")
 	_assert(WorldMapMenu.format_explore_summary(4, 14, false) == "Wilayah 4/14 · Seret/Zoom", "format_explore_summary mode PC sesuai")
@@ -130,7 +130,7 @@ func _test_world_map_runtime(gs: GameStateStore) -> void:
 	var screen_rect: Rect2 = Rect2(Vector2.ZERO, Vector2(480.0, 270.0))
 	_assert(screen_rect.encloses(wm.title_plate.get_rect()), "TitlePlate berada di dalam layar 480x270 (%s)" % str(wm.title_plate.get_rect()))
 	_assert(screen_rect.encloses(wm.close_btn.get_rect()), "CloseBtn berada di dalam layar 480x270 (%s)" % str(wm.close_btn.get_rect()))
-	_assert(wm.explore_label.text.contains("Wilayah 4/14"), "ExploreLabel menampilkan jumlah wilayah dikunjungi (%s)" % wm.explore_label.text)
+	_assert(wm.explore_label.text.contains("Wilayah 4/18"), "ExploreLabel menampilkan jumlah wilayah dikunjungi (%s)" % wm.explore_label.text)
 
 	# 4. Footer 2-baris tanpa kliping & tag misi tetap kompatibel
 	_assert(wm.info_label.autowrap_mode != TextServer.AUTOWRAP_OFF and wm.info_label.max_lines_visible >= 2 and not wm.info_label.clip_text, "InfoLabel memakai pembungkus 2 baris tanpa clip_text")

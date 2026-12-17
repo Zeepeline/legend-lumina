@@ -152,10 +152,8 @@ tile_set = ExtResource("1_vjuq8")
 [node name="YSorted" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="RiverWindmill" type="StaticBody2D" parent="YSorted" instance=ExtResource("3_26nm7")]
+[node name="RiverWindmill" parent="YSorted" instance=ExtResource("3_26nm7")]
 position = Vector2(1820, 266)
-collision_mask = 0
-script = ExtResource("4_smi0d")
 
 [node name="RiverBenchWest" type="StaticBody2D" parent="YSorted"]
 position = Vector2(690, 395)
@@ -217,10 +215,8 @@ collision_mask = 0
 script = ExtResource("10_r2dm6")
 prop_kind = "rock_river"
 
-[node name="RiverOldWell" type="StaticBody2D" parent="YSorted" instance=ExtResource("11_p02ta")]
+[node name="RiverOldWell" parent="YSorted" instance=ExtResource("11_p02ta")]
 position = Vector2(1250, 335)
-collision_mask = 0
-script = ExtResource("4_smi0d")
 
 [node name="RiverLampMid" type="StaticBody2D" parent="YSorted"]
 position = Vector2(1292, 348)
@@ -755,7 +751,7 @@ variant = "river_tall"
 position = Vector2(776.9443, 211.7157)
 collision_mask = 0
 script = ExtResource("27_j0dtx")
-variant = "river_big"
+variant = "willow"
 
 [node name="NatTree_22" type="StaticBody2D" parent="YSorted" instance=ExtResource("26_pdexq")]
 position = Vector2(1360.0277, 193.02328)
@@ -767,7 +763,7 @@ variant = "river_tall"
 position = Vector2(1294.5054, 215.25615)
 collision_mask = 0
 script = ExtResource("27_j0dtx")
-variant = "river_big"
+variant = "willow"
 young = true
 
 [node name="NatTree_24" type="StaticBody2D" parent="YSorted" instance=ExtResource("26_pdexq")]
@@ -872,7 +868,7 @@ variant = "river_big"
 position = Vector2(1659.7291, 342.16858)
 collision_mask = 0
 script = ExtResource("27_j0dtx")
-variant = "river_big"
+variant = "willow"
 
 [node name="NatTree_41" type="StaticBody2D" parent="YSorted" instance=ExtResource("26_pdexq")]
 position = Vector2(1700.9594, 356.94775)
@@ -896,7 +892,7 @@ variant = "river_big"
 position = Vector2(259.9827, 469.9283)
 collision_mask = 0
 script = ExtResource("27_j0dtx")
-variant = "river_big"
+variant = "willow"
 
 [node name="NatTree_45" type="StaticBody2D" parent="YSorted" instance=ExtResource("26_pdexq")]
 position = Vector2(340.54202, 458.9209)
@@ -921,7 +917,7 @@ young = true
 position = Vector2(2266.6885, 447.5918)
 collision_mask = 0
 script = ExtResource("27_j0dtx")
-variant = "river_big"
+variant = "willow"
 
 [node name="NatTree_49" type="StaticBody2D" parent="YSorted" instance=ExtResource("26_pdexq")]
 position = Vector2(2525.6853, 441.1103)
@@ -939,7 +935,7 @@ variant = "river_tall"
 position = Vector2(446.68732, 722.0509)
 collision_mask = 0
 script = ExtResource("27_j0dtx")
-variant = "river_big"
+variant = "willow"
 young = true
 
 [node name="NatTree_56" type="StaticBody2D" parent="YSorted" instance=ExtResource("26_pdexq")]
@@ -989,7 +985,7 @@ variant = "river_big"
 position = Vector2(787.49426, 796.9243)
 collision_mask = 0
 script = ExtResource("27_j0dtx")
-variant = "river_big"
+variant = "willow"
 
 [node name="NatTree_66" type="StaticBody2D" parent="YSorted" instance=ExtResource("26_pdexq")]
 position = Vector2(1484.7183, 850.65155)
@@ -1007,7 +1003,7 @@ variant = "river_tall"
 position = Vector2(1447.6873, 815.7524)
 collision_mask = 0
 script = ExtResource("27_j0dtx")
-variant = "river_tall"
+variant = "willow"
 
 [node name="NatTree_69" type="StaticBody2D" parent="YSorted" instance=ExtResource("26_pdexq")]
 position = Vector2(1849.7297, 837.33344)

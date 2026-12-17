@@ -9,6 +9,7 @@ var _swing_start: float = 0.0
 var _uses_combat_tracks: bool = false
 var _chain_len: int = 1
 var _lunge_mult: float = 1.0
+var _combo_time_scale: float = 1.0
 const Mesin = preload("res://systems/combat/mesin_kombo.gd")
 var _mesin: Mesin
 ## Satu jendela benturan per masukan, termasuk saat berganti atlas.
@@ -34,13 +35,18 @@ func enter(_msg: Dictionary) -> void:
 		return
 	var chain: Array[StringName] = p.combo_chain_ids()
 	_chain_len = chain.size()
-	p.chain_index = int(_msg.slot) if _msg.has("slot") else p.next_chain_index()
+	if _chain_len <= 0:
+		finished.emit(&"Idle", {})
+		return
+	var raw_slot: int = int(_msg.slot) if _msg.has("slot") else p.next_chain_index()
+	p.chain_index = clampi(raw_slot, 0, _chain_len - 1)
 	p.chain_move_id = chain[p.chain_index]
 	_weapon_combo = p.uses_weapon_combo()
-	p.chain_weapon_id = GameStateStore.ref.equipped_weapon_id
+	p.chain_weapon_id = GameStateStore.ref.equipped_weapon_id if GameStateStore.ref != null else &""
 	var move: Dictionary = ComboDatabase.get_move(p.chain_move_id)
 	p.combo_step = 5 if p.chain_index == ComboDatabase.FINISHER_SLOT else p.chain_index + 1
-	_lunge_mult = float(move.get("lunge_mult", 1.0))
+	var raw_lunge_mult: float = float(move.get("lunge_mult", 1.0))
+	_lunge_mult = raw_lunge_mult if is_finite(raw_lunge_mult) else 1.0
 	var stage: int = clampi(p.combo_step, 1, 3)
 	p.consume_buffered_action()
 	p.attack_buffered = false
@@ -54,8 +60,12 @@ func enter(_msg: Dictionary) -> void:
 	_is_bow = (not equipped_empty) and wpn.weapon_type == "bow"
 	_is_staff = (not equipped_empty) and wpn.weapon_type == "staff"
 	var is_ranged: bool = _is_bow or _is_staff
-	if EventsBus.ref != null and not is_ranged:
-		EventsBus.ref.combo_progress.emit(p.chain_index, _chain_len)
+	var is_greatsword: bool = _is_greatsword(p)
+	if EventsBus.ref != null:
+		if is_ranged:
+			EventsBus.ref.combo_progress.emit(clampi(p.combo_step - 1, 0, 2), 3)
+		else:
+			EventsBus.ref.combo_progress.emit(p.chain_index, _chain_len)
 	if p.melee_hitbox != null:
 		p.melee_hitbox.weapon_type = "unarmed" if equipped_empty else wpn.weapon_type
 		p.melee_hitbox.weapon_id = &"" if equipped_empty else wpn.id
@@ -81,18 +91,23 @@ func enter(_msg: Dictionary) -> void:
 		_duration = 0.38 if is_finisher else 0.27
 		_hit_start = 0.090 if is_finisher else 0.068
 		_hit_end = 0.23 if is_finisher else 0.17
+	elif is_greatsword:
+		_duration = 0.46 if is_finisher else 0.33
+		_hit_start = 0.130 if is_finisher else 0.095
+		_hit_end = 0.28 if is_finisher else 0.20
 	else:
 		_duration = 0.40 if is_finisher else 0.28
 		_hit_start = 0.110 if is_finisher else 0.080
 		_hit_end = 0.24 if is_finisher else 0.17
 	_swing_start = _hit_start
+	_combo_time_scale = 1.10 if is_greatsword else 1.0
 	if _weapon_combo:
 		is_finisher = stage == 3
-		_duration = ComboProfile.time_before(wpn.weapon_type, stage, 8)
-		_swing_start = ComboProfile.time_before(wpn.weapon_type, stage, 3)
-		_hit_start = ComboProfile.time_before(wpn.weapon_type, stage, 4)
-		_hit_end = ComboProfile.time_before(wpn.weapon_type, stage, 5)
-		_chain_at = ComboProfile.time_before(wpn.weapon_type, stage, 6)
+		_duration = ComboProfile.time_before(wpn.weapon_type, stage, 8) * _combo_time_scale
+		_swing_start = ComboProfile.time_before(wpn.weapon_type, stage, 3) * _combo_time_scale
+		_hit_start = ComboProfile.time_before(wpn.weapon_type, stage, 4) * _combo_time_scale
+		_hit_end = ComboProfile.time_before(wpn.weapon_type, stage, 5) * _combo_time_scale
+		_chain_at = ComboProfile.time_before(wpn.weapon_type, stage, 6) * _combo_time_scale
 
 	var dir_in: Vector2 = p.get_move_input()
 	if dir_in.length_squared() > 0.01:
@@ -117,6 +132,8 @@ func enter(_msg: Dictionary) -> void:
 			_lunge_spd = 175.0 if is_finisher else 138.0
 		elif wpn.weapon_type == "axe":
 			_lunge_spd = 180.0 if is_finisher else 95.0
+		elif is_greatsword:
+			_lunge_spd = 182.0 if is_finisher else 102.0
 		_lunge_spd *= _lunge_mult
 		# Tahan langkah selama fase ancang-ancang (_elapsed < _hit_start), lalu melesat maju tepat saat tebasan meledak!
 		p.velocity = p.facing * (_lunge_spd * 0.18)
@@ -137,7 +154,9 @@ func _enter_v3(p: Player, sambung: bool) -> void:
 	_struck = false
 	_prev_floor = Vector2.ZERO
 	if visual.original_v31:
-		p.set_combo_lift(_mesin.posisi(p.facing).z)
+		var safe_f0: Vector2 = p.facing if (p.facing.is_finite() and p.facing.length_squared() > 0.0001) else Vector2.DOWN
+		var init_pos: Vector3 = _mesin.posisi(safe_f0)
+		p.set_combo_lift(init_pos.z if is_finite(init_pos.z) else 0.0)
 	visual.seek_jurus(_mesin.bingkai(), _mesin.akar_atlas())
 	p.velocity = Vector2.ZERO
 
@@ -185,7 +204,10 @@ func _advance_jurus(p: Player, delta: float) -> void:
 			SlashVfx.spawn_aoe_ring(p.get_parent(), p.position, _mesin.radius, color)
 		var is_heavy_slam_finisher: bool = p.chain_move_id in [&"ragam_palu_4", &"ragam_kapak_4", &"ragam_tombak_4"]
 		var is_hammer_heavy_step: bool = (p.current_weapon().weapon_type == "hammer" or p.chain_move_id == &"ragam_palu_3") and p.combo_step >= 3
-		var is_heavy_hit: bool = _mesin.radius > 0.0 or p.combo_step >= 4 or is_heavy_slam_finisher or is_hammer_heavy_step
+		var is_greatsword_heavy_step: bool = _is_greatsword(p) and (p.combo_step >= 2 or _mesin.pamungkas)
+		if is_greatsword_heavy_step and p.melee_hitbox != null:
+			p.melee_hitbox.is_heavy_hit = true
+		var is_heavy_hit: bool = _mesin.radius > 0.0 or p.combo_step >= 4 or is_heavy_slam_finisher or is_hammer_heavy_step or is_greatsword_heavy_step
 		var elem_id: StringName = p.melee_hitbox.element_id if p.melee_hitbox != null else &""
 		var ground_pos: Vector2 = p.global_position + p.facing.normalized() * 8.0 if is_heavy_slam_finisher else _area_center
 		EnvImpactVfx.spawn_ground_reaction(p.get_parent(), ground_pos, p.facing, is_heavy_hit, elem_id)
@@ -196,19 +218,30 @@ func _advance_jurus(p: Player, delta: float) -> void:
 			p.shake_camera(4.4, 0.18)
 		elif p.chain_move_id == &"ragam_tombak_4":
 			p.shake_camera(3.8, 0.16)
+		elif is_greatsword_heavy_step and (p.combo_step >= 3 or _mesin.pamungkas):
+			p.shake_camera(3.6 if _mesin.pamungkas else 2.6, 0.15 if _mesin.pamungkas else 0.10)
 	elif _hitbox_on and _mesin.lewat_kena():
 		_hitbox_on = false
 		p.deactivate_melee_hitbox()
 
 
 func _move_jurus(p: Player, delta: float) -> void:
-	var pos: Vector3 = _mesin.posisi(p.facing.normalized(), p.attack_buffered)
-	var floor_pos := Vector2(pos.x, pos.y)
-	p.velocity = (floor_pos - _prev_floor) / maxf(delta, 0.0001)
+	if not is_finite(delta):
+		return
+	var safe_facing: Vector2 = p.facing.normalized() if (p.facing.is_finite() and p.facing.length_squared() > 0.0001) else Vector2.DOWN
+	var pos: Vector3 = _mesin.posisi(safe_facing, p.attack_buffered)
+	if not pos.is_finite():
+		p.velocity = Vector2.ZERO
+		return
+	var floor_pos: Vector2 = Vector2(pos.x, pos.y)
+	if not _prev_floor.is_finite():
+		_prev_floor = floor_pos
+	var next_vel: Vector2 = (floor_pos - _prev_floor) / maxf(delta, 0.0001)
+	p.velocity = next_vel if next_vel.is_finite() else Vector2.ZERO
 	_prev_floor = floor_pos
 	p.move_and_slide()
 	p.velocity = Vector2.ZERO
-	p.set_combo_lift(pos.z)
+	p.set_combo_lift(pos.z if is_finite(pos.z) else 0.0)
 
 
 func exit() -> void:
@@ -224,7 +257,8 @@ func exit() -> void:
 		_v3 = false
 	if p.combat_anim != null and p.combat_anim.is_playing():
 		p.combat_anim.stop()
-	p.deactivate_melee_hitbox()
+	if p.melee_hitbox != null:
+		p.deactivate_melee_hitbox()
 	if _weapon_combo and p.get_pixel_rig() != null:
 		p.get_pixel_rig().get_v2_visual().call("stop_weapon_combo")
 	p.combo_window = 0.55
@@ -234,6 +268,8 @@ func exit() -> void:
 
 
 func physics_update(delta: float) -> void:
+	if not is_finite(delta):
+		return
 	var p: Player = actor as Player
 	_elapsed += delta
 
@@ -252,7 +288,7 @@ func physics_update(delta: float) -> void:
 			p.attack_buffered = true
 
 	if _weapon_combo:
-		p.get_pixel_rig().get_v2_visual().call("seek_weapon_combo", _elapsed)
+		p.get_pixel_rig().get_v2_visual().call("seek_weapon_combo", _elapsed / maxf(0.01, _combo_time_scale))
 	if not _uses_combat_tracks:
 		if _is_bow:
 			if _elapsed >= _hit_start and not _hitbox_on:
@@ -273,18 +309,22 @@ func physics_update(delta: float) -> void:
 				_hitbox_on = true
 				var had_counter_boost_std: bool = p.counter_ready_timer > 0.0
 				p.activate_melee_hitbox(p.combo_step)
+				var is_greatsword_heavy_std: bool = _is_greatsword(p) and (p.combo_step >= 2 or p.chain_index == ComboDatabase.FINISHER_SLOT)
+				if is_greatsword_heavy_std and p.melee_hitbox != null:
+					p.melee_hitbox.is_heavy_hit = true
 				_trigger_melee_swing_camera_kick(p, had_counter_boost_std, false)
-				if p.current_weapon().weapon_type == "hammer":
-					var hammer_elem: StringName = p.melee_hitbox.element_id if p.melee_hitbox != null else &""
-					var hammer_ground: Vector2 = p.global_position + p.facing.normalized() * 14.0
-					EnvImpactVfx.spawn_ground_reaction(p.get_parent(), hammer_ground, p.facing, p.combo_step >= 3, hammer_elem)
+				if p.current_weapon().weapon_type == "hammer" or is_greatsword_heavy_std:
+					var impact_elem: StringName = p.melee_hitbox.element_id if p.melee_hitbox != null else &""
+					var impact_ground: Vector2 = p.global_position + p.facing.normalized() * 14.0
+					EnvImpactVfx.spawn_ground_reaction(p.get_parent(), impact_ground, p.facing, is_greatsword_heavy_std or p.combo_step >= 3, impact_elem)
 			elif _elapsed > _hit_end and _hitbox_on:
 				_hitbox_on = false
 				p.deactivate_melee_hitbox()
 
 	if not _lunged and _elapsed >= _swing_start:
 		_lunged = true
-		p.velocity = p.facing * _lunge_spd
+		var lunge_dir: Vector2 = p.facing if p.facing.is_finite() else Vector2.DOWN
+		p.velocity = lunge_dir * (_lunge_spd if is_finite(_lunge_spd) else 0.0)
 
 	if _elapsed > _swing_start + 0.075:
 		p.velocity = p.velocity.move_toward(Vector2.ZERO, 650.0 * delta)
@@ -298,17 +338,28 @@ func physics_update(delta: float) -> void:
 	_finish_if_done(p)
 
 
+func _is_greatsword(p: Player) -> bool:
+	if p == null or GameStateStore.ref == null or GameStateStore.ref.equipped_weapon_id == &"":
+		return false
+	var wpn: WeaponData = p.current_weapon()
+	var w_id: StringName = wpn.id if wpn != null else GameStateStore.ref.equipped_weapon_id
+	return (
+		w_id in [&"knight_greatsword", &"royal_greatsword"]
+		or String(w_id).contains("greatsword")
+		or (wpn != null and wpn.weapon_type == "greatsword")
+	)
+
+
 func _trigger_melee_swing_camera_kick(p: Player, had_counter_boost: bool, is_area_finisher: bool = false) -> void:
 	if _is_bow or _is_staff or not p.has_method(&"punch_camera"):
 		return
 	var wpn: WeaponData = p.current_weapon()
 	var equipped_empty: bool = GameStateStore.ref != null and GameStateStore.ref.equipped_weapon_id == &""
 	var wtype: String = "unarmed" if equipped_empty else wpn.weapon_type
-	var wid: StringName = &"" if equipped_empty else wpn.id
 	var move_str: String = String(p.chain_move_id)
 	var is_hammer: bool = wtype == "hammer" or move_str.begins_with("ragam_palu")
 	var is_axe: bool = wtype == "axe" or move_str.begins_with("ragam_kapak")
-	var is_greatsword: bool = (not equipped_empty) and (wid == &"knight_greatsword" or wid == &"royal_greatsword" or wtype == "greatsword")
+	var is_greatsword: bool = _is_greatsword(p)
 	var is_finisher_step: bool = p.combo_step >= 3 or is_area_finisher
 	if not (is_finisher_step or is_hammer or is_axe or is_greatsword or had_counter_boost):
 		return

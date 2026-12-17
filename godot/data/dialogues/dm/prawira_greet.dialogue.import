@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dpiqwr085so3e"
+path="res://.godot/imported/prawira_greet.dialogue-a34f056788b56314fde834da40faf271.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/prawira_greet.dialogue"
+dest_files=["res://.godot/imported/prawira_greet.dialogue-a34f056788b56314fde834da40faf271.tres"]
+
+[params]
+
+defaults=true

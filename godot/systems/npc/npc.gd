@@ -1,9 +1,10 @@
 class_name NpcActor
 extends CharacterBody2D
 
-const RIG_SCENE: PackedScene = preload("res://systems/player/player_rig.tscn")
 const PIXEL_KIT_RIG_SCENE: PackedScene = preload("res://systems/player/pixel_kit_rig.tscn")
 const NPC_CLOTH_SHADER: Shader = preload("res://systems/npc/npc_cloth_tint.gdshader")
+const ROLE_BADGE_TEX: Texture2D = preload("res://assets/art/ui/world_npc_badges.png")
+const NpcIdleDb = preload("res://core/npc_idle_database.gd")
 const PIXEL_KIT_FEET_Y: float = -28.0
 const PIXEL_KIT_SIT_Y: float = -24.0
 const PIXEL_KIT_EMOTE_OFFSET: Vector2 = Vector2(0.0, -56.0)
@@ -180,6 +181,7 @@ const PIXEL_KIT_SKIN_OVERRIDES: Dictionary = {
 
 @export var npc_name_key: String = ""
 @export var rig_skin: String = ""
+@export var v2_outfit_key_override: String = ""
 @export var sprite_sheet: Texture2D
 @export var dialogue: DialogueData
 @export var facing_dir: String = "down"
@@ -191,7 +193,11 @@ const PIXEL_KIT_SKIN_OVERRIDES: Dictionary = {
 @export var teach_cost: int = 0
 @export var is_tavern_guest: bool = false
 @export var tavern_pose: String = "idle"
+@export var carry_prop_override: StringName = &""
 var tavern_director_managed: bool = false
+## Perilaku khusus yang boleh mengambil alih gerak (mis. DartoFenceDriver, NpcErrand).
+## Objek wajib punya tick_override(npc, delta) -> bool; false = jadwal/kebutuhan biasa berjalan.
+var behavior_override: RefCounted = null
 var _tavern_walk_active: bool = false
 var _tavern_walk_target: Vector2 = Vector2.ZERO
 var _tavern_walk_arrive_facing: String = "down"
@@ -240,9 +246,10 @@ var _work_fx: NpcWorkActionFx = null
 var _pending_social_reply: String = ""
 var _pending_social_emote: StringName = &""
 var _pending_social_shift: float = 0.0
-var _role_badge: Label = null
+var _role_badge: Sprite2D = null
 var _ambient_timer: float = 0.0
 var _pending_offer_quest_id: StringName = &""
+var _pending_service_action: StringName = &""
 var _perception_timer: float = 0.25
 var _guard_stance_timer: float = 0.0
 var _fear_reaction_timer: float = 0.0
@@ -250,6 +257,7 @@ var _danger_pos: Vector2 = Vector2.ZERO
 var _has_danger: bool = false
 var _is_raining: bool = false
 var _was_raining: bool = false
+var _was_visible: bool = true
 var _commuter_active: bool = false
 var _commuter_waypoints: Array[Vector2] = []
 var _commuter_wp_idx: int = 0
@@ -284,6 +292,12 @@ const ASTAR_PROBE_V: Vector2 = Vector2(14.0, 24.0)
 ## Titik jalur dianggap terlewati dalam radius ini (kecil = tidak memotong tikungan ke tepi properti).
 const ASTAR_WAYPOINT_REACH: float = 6.0
 const ASTAR_BODY_OFFSET: Vector2 = Vector2(0.0, -3.0)
+## Perjalanan sejauh ini (px) atau lebih → NPC memilih menyusuri jalan (ubin GroundTerrain jalan/paving):
+## sel bukan-jalan diberi bobot ASTAR_OFFROAD_WEIGHT sehingga A* lebih suka memutar lewat jalan.
+const ASTAR_ROAD_TRIP_MIN: float = 192.0
+const ASTAR_OFFROAD_WEIGHT: float = 2.5
+## Terrain set 0 GroundTerrain: 1 Jalan Tanah, 4 Paving Kota, 8 Alt Jalan, 9 Batu Pijakan, 12/13 Paving.
+const ROAD_TERRAINS: Array[int] = [1, 4, 8, 9, 12, 13]
 ## Tanpa kemajuan ke titik jalur selama ini (dtk) → hitung ulang jalur; setelah NO_PROGRESS_MAX_FAILS kali → berhenti di situ.
 const NO_PROGRESS_TIME: float = 1.2
 const NO_PROGRESS_MAX_FAILS: int = 3
@@ -299,6 +313,14 @@ const RIG_CULL_MARGIN: float = 160.0
 const RIG_CULL_INTERVAL: float = 0.25
 ## Animasi NPC dimajukan & digambar 30× per detik (pemain tetap 60): separuh kerja AnimationPlayer + SubViewport.
 const RIG_ANIM_STEP: float = 1.0 / 30.0
+## Zona penghindaran lembut HorseCart (badan/kanvas atap ±36×±22 px, jarak dekat <= 38 px).
+const CART_SCAN_RADIUS_SQ: float = 180.0 * 180.0
+const CART_BODY_HALF_LEN: float = 36.0
+const CART_BODY_HALF_WID: float = 22.0
+const CART_PUSH_HALF_WID: float = 20.5
+const CART_BODY_NEAR_DIST: float = 38.0
+const CART_HULL_SAFE_DIST: float = 22.0
+const CART_OUTER_MARGIN: float = 8.0
 
 # Snapshot posisi karakter bersama (dibangun sekali per frame physics oleh NPC pertama yang butuh).
 static var _crowd_frame: int = -1
@@ -307,13 +329,20 @@ static var _crowd_ids: PackedInt64Array = PackedInt64Array()
 static var _crowd_radius: PackedFloat32Array = PackedFloat32Array()
 static var _crowd_moving: PackedByteArray = PackedByteArray()
 static var _crowd_grid: Dictionary = {}
+static var _crowd_carts: Array[HorseCart] = []
 # Cache sel padat A* bersama: Vector2i sel dunia → bool.
 static var _astar_solid: Dictionary = {}
 static var _astar_solid_stamp: int = 0
+# Cache sel jalan A* bersama (Vector2i sel dunia → bool), dikosongkan bersama _astar_solid.
+static var _astar_road: Dictionary = {}
 static var _astar_budget_frame: int = -1
 static var _astar_budget_used: int = 0
 
 var _astar_retry: float = 0.0
+## Mati = A* mengabaikan jalan (dipakai tes pembanding).
+var prefer_roads: bool = true
+var _ground_terrain: TileMapLayer = null
+var _ground_searched: bool = false
 var _schedule_timer: float = 0.0
 var _rig_cull_timer: float = 0.0
 var _progress_goal: Vector2 = Vector2(INF, INF)
@@ -323,6 +352,7 @@ var _progress_fails: int = 0
 var _progress_final: Vector2 = Vector2(INF, INF)
 var _gave_up_target: Vector2 = Vector2(INF, INF)
 var _crowd_slow: float = 1.0
+var _avoiding_cart: bool = false
 var _room_nudges: int = 0
 var _rig_anim: AnimationPlayer = null
 var _rig_viewport: SubViewport = null
@@ -359,10 +389,10 @@ const WALK_RAMP_TIME: float = 0.3
 const WORK_GESTURE_POSES: Array[String] = ["work_sell", "sell", "wave", "point", "talk_gesture", "clap", "cheer", "bow",
 	"salute", "laugh", "nod", "give", "receive", "handshake", "argue", "hug", "dance", "stretch", "yawn", "cough", "sneeze",
 	"cry", "eat", "drink", "wake"]
-const WORK_HOLD_POSES: Array[String] = ["read", "write", "lean", "pray", "kneel", "sleep", "fish", "sit"]
+const WORK_HOLD_POSES: Array[String] = ["read", "write", "lean", "pray", "kneel", "sleep", "fish", "sit", "mend_net"]
 ## Pose kerja yang boleh "mondar-mandir" kecil di sekitar pos kerjanya.
 ## Catatan: "forge" dikecualikan agar pandai besi selalu tetap berada tepat di samping landasan tempa.
-const WORK_SHUFFLE_POSES: Array[String] = ["sell", "wave", "sweep", "talk_gesture", "point", "carry", "lift_crate", "cook", "repair"]
+const WORK_SHUFFLE_POSES: Array[String] = ["sell", "wave", "sweep", "talk_gesture", "point", "carry", "carry_sack", "carry_basket", "carry_pack", "lift_crate", "cook", "repair"]
 const WORK_SHUFFLE_OFFSETS: Array[Vector2] = [Vector2(-20, 0), Vector2(20, 0), Vector2(-14, 10), Vector2(14, 10), Vector2(0, 14)]
 ## Istirahat di sela jam kerja (jam game): tiap 0,85–1,65 jam kerja, istirahat 0,55–1,0 jam → sistem kehidupan memilih aktivitas.
 const WORK_BREAK_EVERY: Vector2 = Vector2(0.85, 1.65)
@@ -392,84 +422,246 @@ var _life_saved_mask: int = 1
 var _life_fade: Tween = null
 var _emote: Sprite2D = null
 var _emote_timer: float = 0.0
+var _emote_tween: Tween = null
 var _walk_ramp: float = 0.0
 var _work_played: bool = false
 var _glance_dir: String = ""
+var _glance_base_dir: String = ""
 var _glance_timer: float = 3.0
 var _shuffle_timer: float = 8.0
 var _on_break: bool = false
 var _break_left: float = 0.0
 var _work_break_in: float = 30.0
 
+# ---- Mesin Siklus Idle Kepribadian Unik Otonom (NpcIdleDb) ----
+const IDLE_GREET_RADIUS: float = 46.0
+const IDLE_GREET_COOLDOWN: float = 28.0
+
+var _idle_profile: Dictionary = {}
+var _idle_profile_loaded: bool = false
+var _idle_active_clip: String = ""
+var _idle_active_is_loop: bool = false
+var _idle_active_timer: float = 0.0
+var _idle_next_timer: float = 0.0
+var _idle_last_clip: String = ""
+var _idle_greet_cooldown: float = 0.0
+var _idle_active_tool: String = ""
+var _idle_applied_clip: String = ""
+var _idle_applied_facing: String = ""
+
+## Urutan 18 flag cabang Okta-Quest (BM1-BM3 + Nota + Buku + Sendaru + Balai + Kuil) untuk balon ucapan ambient warga.
+const HEXA_BARK_FLAG_ORDER: Array[String] = [
+	"bm1_pajak_ditinjau_istana",
+	"bm1_kuota_kompromi_aktif",
+	"bm1_jalur_pangan_terbuka",
+	"bm2_kontrak_galih_aktif",
+	"bm2_jalur_tikus_disegel",
+	"bm2_peti_bertanda_dilacak",
+	"bm3_ekologi_pulih_keras",
+	"bm3_manifes_timur_terbuka",
+	"bm_nota_widya_diam",
+	"bm_nota_bratasena_buka",
+	"bm_buku_publikasi_terbuka",
+	"bm_buku_protokol_terkendali",
+	"bm_sendaru_reformasi_cakra",
+	"bm_sendaru_pasokan_gandewa",
+	"bm_balai_mandiri_koperasi",
+	"bm_balai_piagam_garnisun",
+	"bm_kuil_rawat_warga",
+	"bm_kuil_jaga_katedral",
+]
+
+## Balon ucapan singkat per flag & profesi (kunci "_default" untuk profesi lain). Membumi, tanpa pemujaan pahlawan.
+const HEXA_BRANCH_BARKS: Dictionary = {
+	"bm1_pajak_ditinjau_istana": {
+		"_default": "Timbangan gandum diperiksa Istana, antrean agak lama tapi adil.",
+		"guard": "Karung gandum kini dicatat satu per satu di gerbang.",
+		"merchant": "Pajak lumbung diaudit, takaran harus jujur sekarang.",
+		"scholar": "Catatan timbangan Istana lumayan rapi untuk dipelajari.",
+	},
+	"bm1_kuota_kompromi_aktif": {
+		"_default": "Kuota gandum disepakati, orang tidak berebut tepung di pasar.",
+		"guard": "Antrean roti lebih tenang sejak kuota disepakati.",
+		"merchant": "Kuota bergilir bikin stok tepung lebih bisa ditebak.",
+		"scholar": "Kompromi kuota Dewan dan Serikat patut dicatat sebagai contoh.",
+	},
+	"bm1_jalur_pangan_terbuka": {
+		"_default": "Gandum langsung ke Kota Bawah, dapur umum kini lebih penuh.",
+		"guard": "Gerobak gandum ke lorong bawah lewat tanpa gaduh.",
+		"merchant": "Stok tepung pasar atas menipis, jalur bawah lebih ramai.",
+		"scholar": "Jalur pangan terbuka itu menolong dapur umum Guru Lestari.",
+	},
+	"bm2_kontrak_galih_aktif": {
+		"_default": "Garam awet dan perkakas kembali ada berkat kontrak Galih.",
+		"guard": "Pengumpul luar harus lapor dulu sebelum masuk tepi hutan.",
+		"merchant": "Kontrak terbatas Galih bikin garam dan paku lancar lagi.",
+		"scholar": "Kontrak Galih menarik, asal hutan tepi tetap dijaga.",
+	},
+	"bm2_jalur_tikus_disegel": {
+		"_default": "Jalan tikus timur ditutup, malam jadi lebih sunyi.",
+		"guard": "Gerobak tak berbendera hampir tak terlihat sejak jalan tikus disegel.",
+		"merchant": "Kafilah resmi kini lewat jalan besar, ongkos agak naik.",
+		"scholar": "Penyegelan jalur timur mengubah peta dagang, patut dicatat.",
+	},
+	"bm2_peti_bertanda_dilacak": {
+		"_default": "Katanya peti bertanda dilacak sampai ruang perbendaharaan.",
+		"guard": "Cap lilin di peti kini diperiksa dua kali.",
+		"merchant": "Makelar besar mulai hati-hati sejak peti bertanda terbongkar.",
+		"scholar": "Jejak peti bertanda cocok dengan catatan neraca kita.",
+	},
+	"bm3_ekologi_pulih_keras": {
+		"_default": "Lumut lumen dan teluk mulai pulih, semoga bertahan lama.",
+		"guard": "Dermaga selatan ditutup, teluk jernih lagi pagi ini.",
+		"merchant": "Botol kaca makin langka sejak pengapalan kristal dihentikan.",
+		"scholar": "Pendar lumut lumen lebih stabil sejak panen liar dihentikan.",
+	},
+	"bm3_manifes_timur_terbuka": {
+		"_default": "Kayu perahu dan obat dari timur akhirnya sampai di dermaga.",
+		"guard": "Manifes kapal timur kini diperiksa terbuka di pelabuhan.",
+		"merchant": "Dagang garam dan kayu dengan timur ramai lagi.",
+		"scholar": "Catatan Benua Timur bantu kita membaca redup kristal.",
+	},
+	"bm_nota_widya_diam": {
+		"_default": "Gaji jaga dan subsidi gandum cair tenang bulan ini.",
+		"guard": "Gaji pos gerbang tepat waktu, tapi satu peti lolos katanya.",
+		"merchant": "Harga tepung aman, meski orang bisik soal cap kuningan.",
+		"scholar": "Kas kota selamat lewat jalan senyap, harganya masih dipertanyakan.",
+	},
+	"bm_nota_bratasena_buka": {
+		"_default": "Peti gelap dibongkar di gerbang, harga gandum agak naik.",
+		"guard": "Peti Serikat kini dibongkar di depan kita semua.",
+		"merchant": "Pinjaman Serikat dibekukan, harga pangan naik sementara.",
+		"scholar": "Pembongkaran klausul jalur cepat itu langkah berani Bratasena.",
+	},
+	"bm_buku_publikasi_terbuka": {
+		"_default": "Data lentera dibuka untuk umum, semua orang jadi bicara.",
+		"guard": "Warga ramai di alun-alun sejak data lentera diumumkan.",
+		"merchant": "Pasar sempat resah, kini mulai terbiasa dengan kabar terbuka.",
+		"scholar": "Akhirnya catatan kurva lentera boleh dibaca siapa saja.",
+	},
+	"bm_buku_protokol_terkendali": {
+		"_default": "Pasar tenang, tapi orang bawah masih menebak soal lentera.",
+		"guard": "Kota tertib berkat protokol riset yang dijaga rapat.",
+		"merchant": "Stok obat stabil, tak ada yang menimbun panik.",
+		"scholar": "Riset gabungan berjalan senyap di ruang baca atas.",
+	},
+	"bm_sendaru_reformasi_cakra": {
+		"_default": "Surat tarik paksa dicabut, keluarga desa tidur lebih tenang.",
+		"guard": "Pos kita kekurangan orang, tapi sukarelawan mulai datang.",
+		"merchant": "Anggaran barak dibuka, bocor makelar mulai terlihat.",
+		"scholar": "Reformasi wajib militer itu butuh waktu untuk terasa hasilnya.",
+	},
+	"bm_sendaru_pasokan_gandewa": {
+		"_default": "Ransum dan baja berangkat ke Sendaru, jatah desa menipis.",
+		"guard": "Benteng Sendaru kokoh, tapi cukai desa makin berat.",
+		"merchant": "Besi dan paku langka, semua diborong untuk barak utara.",
+		"scholar": "Pasokan cepat ke Sendaru menekan lumbung lima desa.",
+	},
+	"bm_balai_mandiri_koperasi": {
+		"_default": "Balai Pemburu pilih koperasi desa, panggilan kampung tetap utama.",
+		"guard": "Balai tetap mandiri; kita jaga kabar lapangan tanpa satu komando.",
+		"merchant": "Iuran koperasi kafilah lancar, tapi bengkel Balai irit baja.",
+		"scholar": "Kemandirian Balai Tapak Senja menjaga survei desa tetap cepat.",
+	},
+	"bm_balai_piagam_garnisun": {
+		"_default": "Balai teken Piagam Garnisun; baja aman, tapi desa kecil mengantre.",
+		"guard": "Regu Balai kini sebaris dengan kita jaga pos perbatasan.",
+		"merchant": "Pesanan baja Balai ramai lagi, ongkos kawal desa kecil naik.",
+		"scholar": "Piagam Garnisun rapikan jalur utara, tapi laporan desa selatan telat.",
+	},
+	"bm_kuil_rawat_warga": {
+		"_default": "Panduan lentera Pendeta Elian bikin desa mandiri merawat pelita sendiri.",
+		"guard": "Kita perketat jaga agar serpihan desa tak bocor ke pemburu liar.",
+		"merchant": "Perajin desa kini bisa servis lentera sendiri, tak lagi tunggu kuota kota.",
+		"scholar": "Catatan lentera lima desa kian rinci, meski Katedral cemas soal pengawasan.",
+	},
+	"bm_kuil_jaga_katedral": {
+		"_default": "Katedral dan Akademi pusatkan stok serpihan; kota terang, desa menunggu kuota.",
+		"guard": "Penjarah serpihan menjauh sejak ruang simpan Katedral dikunci rapat.",
+		"merchant": "Lentera pasar stabil terus, tapi kusir desa mengeluh kuota serpihan lambat.",
+		"scholar": "Kalibrasi terpusat Katedral rapi, walau ketergantungan desa luar makin terasa.",
+	},
+}
+
 const PROFESSION_GREETINGS: Dictionary = {
 	&"farmer": [
 		"Tanah hari ini subur.",
-		"Bibitnya mulai tumbuh.",
-		"Panen sebentar lagi!",
-		"Jangan lupa siram kebun.",
+		"Bibitnya mulai tumbuh. Semoga tak ditagih sebelum panen.",
+		"Panen sebentar lagi. Lumbung harus dijaga baik-baik.",
+		"Cangkul tumpul bikin pinggang cepat pegal.",
+	],
+	&"fisher": [
+		"Airnya tenang. Pertanda bagus.",
+		"Kakap teluk paling suka tempat teduh.",
+		"Angin laut begini bikin cepat lapar.",
+		"Jala yang rapi, hasilnya ikut rapi.",
+		"Tangkapan pagi ini cuma setengah keranjang.",
 	],
 	&"lumberjack": [
 		"Kayu bakar desa harus selalu cukup.",
-		"Kapak tajam bikin belahan kayu makin rapi!",
+		"Kapak tajam bikin belahan kayu makin rapi.",
 		"Aroma getah pinus pagi ini segar sekali.",
-		"Hati-hati serpihan kayu saat aku membelah ya.",
+		"Hati-hati serpihan kayu waktu aku membelah, ya.",
 	],
 	&"blacksmith": [
 		"Bara api harus tetap menyala.",
 		"Besi bagus butuh tempaan kuat.",
 		"Pedangmu butuh diasah?",
 		"Dentingan palu tak pernah bohong.",
+		"Arang makin mahal. Bara kecil pun harus dihemat.",
 	],
 	&"merchant": [
 		"Mari mampir, barang baru datang!",
 		"Ramuan segar tersedia di warung.",
-		"Rezeki hari ini lumayan ramai.",
 		"Cari bekal untuk perjalanan?",
+		"Kiriman telat lagi. Rak belakang kosong.",
+		"Harga dari pemasok naik, maaf kalau aku ikut naik sedikit.",
 	],
 	&"guard": [
 		"Tetap waspada di sekitar gerbang.",
-		"Situasi terpantau aman.",
+		"Situasi terpantau aman, untuk sekarang.",
 		"Jangan lengah saat patroli.",
-		"Lapor jika ada monster mendekat.",
+		"Lapor kalau ada monster mendekat.",
+		"Pos jaga kurang orang. Kami bergantian tidur.",
 	],
 	&"elder": [
-		"Jagalah kedamaian Lumina.",
 		"Angin membawa kabar dari hutan.",
 		"Anak muda harus tetap tekun.",
-		"Semoga cahaya membimbingmu.",
+		"Jangan buru-buru. Jalan jauh ditempuh selangkah-selangkah.",
+		"Pulanglah sebelum gelap. Hutan selatan tak ramah di malam hari.",
 	],
 	&"scholar": [
-		"Pengetahuan adalah cahaya sejati.",
 		"Gulungan kuno menyimpan banyak petunjuk.",
 		"Jangan berhenti berlatih dan belajar.",
-		"Disiplin pikiran melahirkan jurus terkuat.",
+		"Catat dulu, simpulkan belakangan.",
+		"Angka di catatan ini janggal. Harus kuhitung ulang.",
 	],
 	&"innkeeper": [
 		"Silakan beristirahat, kamarnya selalu hangat.",
 		"Tidur nyenyak akan memulihkan tenagamu.",
 		"Perjalanan jauh? Minumlah teh hangat dulu.",
-		"Penginapan selalu terbuka untuk para petualang.",
+		"Sup hari ini lebih encer. Gandum lagi mahal, maaf ya.",
 	],
 	&"courier": [
 		"Surat dan paket harus sampai tepat waktu!",
-		"Jalur antar kota hari ini cukup lancar.",
+		"Jalur antarkota hari ini cukup lancar.",
 		"Kaki tak boleh lelah sebelum kiriman tiba.",
 		"Ada kabar baru dari gerbang kota?",
 	],
 	&"villager": [
 		"Halo!",
-		"Cuaca cerah ya.",
-		"Semangat!",
+		"Cuaca cerah, ya.",
 		"Apa kabar?",
 		"Hati-hati di jalan.",
 		"Lumayan ramai hari ini.",
+		"Sudah makan? Jangan jalan dengan perut kosong.",
 	],
 }
 
 const TIME_GREETINGS: Dictionary = {
 	&"morning": [
 		"Selamat pagi! Udara masih segar.",
-		"Matahari baru terbit, mari mulai hari!",
+		"Embunnya belum kering. Hati-hati licin.",
 	],
 	&"noon": [
 		"Matahari tepat di atas kepala.",
@@ -477,7 +669,7 @@ const TIME_GREETINGS: Dictionary = {
 	],
 	&"afternoon": [
 		"Senja mulai turun di Lumina.",
-		"Sore yang tenang untuk membereskan pekerjaan.",
+		"Sore begini enaknya membereskan pekerjaan.",
 	],
 	&"night": [
 		"Malam semakin larut, berhati-hatilah.",
@@ -485,15 +677,46 @@ const TIME_GREETINGS: Dictionary = {
 	],
 }
 
+const TRADE_COMMODITY_SPOKEN: Dictionary = {
+	&"wheat_sack": "gandum",
+	&"herb": "rempah herba",
+	&"wool_fleece": "wol domba",
+	&"sea_salt": "garam pesisir",
+	&"wood": "kayu gelondong",
+	&"fish": "ikan segar",
+	&"honey": "madu hutan",
+	&"ore": "bijih besi",
+	&"nails": "paku tempa",
+	&"pelt": "kulit buruan",
+	&"grilled_fish": "ikan asap",
+	&"carrot": "wortel segar",
+	&"cabbage": "kubis ladang",
+	&"fine_sand": "pasir kuarsa",
+}
+
+const TRADE_REGION_ALIASES: Dictionary = {
+	&"new-west": &"desa_pertanian",
+	&"new_west": &"desa_pertanian",
+	&"new-central": &"desa_rempah",
+	&"new_central": &"desa_rempah",
+	&"new-east": &"desa_ternak",
+	&"new_east": &"desa_ternak",
+	&"new-south": &"desa_pesisir",
+	&"new_south": &"desa_pesisir",
+	&"capital": &"ibu_kota",
+}
+
 
 func _ready() -> void:
 	_rng.randomize()
 	add_to_group(&"npcs")
 	_hour_offset = _rng.randf_range(-0.4, 0.4)
-	_walk_speed = _rng.randf_range(30.0, 38.0)
+	if not _commuter_active:
+		_walk_speed = _rng.randf_range(30.0, 38.0)
 	_break_timer = _rng.randf_range(4.0, 8.0)
 	_social_cooldown = _rng.randf_range(4.0, 14.0)
 	_murmur_cooldown = _rng.randf_range(8.0, 20.0)
+	_idle_next_timer = _rng.randf_range(1.2, 5.5)
 	_home_pos = global_position
 	_home_local = position
 	_map_origin = global_position - position
@@ -543,12 +766,87 @@ func _ready() -> void:
 				global_position = init_target
 				_last_pos = global_position
 	elif wander_radius <= 0.0 and not is_tavern_guest:
-		set_physics_process(false)
+		if _pixel_rig == null or not _pixel_rig.use_v2_visual:
+			set_physics_process(false)
+	if String(name) == "PakDarto" and _has_schedule:
+		var fence_root: Node2D = _find_map_root()
+		if fence_root != null and fence_root.scene_file_path.get_file().get_basename() == "village":
+			behavior_override = DartoFenceDriver.new(self, fence_root)
+	_was_visible = visible
 	_sync_umbrella(true)
 	_sync_work_fx()
 
 
+## Berhenti sebentar untuk serah-terima / ditanya warga lain (menghadap lawan bicara, pose singkat).
+func hold_for_exchange(other: Node2D, seconds: float, pose: String = "nod") -> void:
+	if _life_state != LifeState.NONE and _life_state != LifeState.INSIDE:
+		_life_stop()
+	if other != null:
+		_face_vector(other.global_position - global_position, false)
+	velocity = Vector2.ZERO
+	_social_pose = pose
+	_social_pause = maxf(_social_pause, seconds)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and is_node_ready():
+		if visible != _was_visible:
+			_on_visibility_changed()
+
+
+func _on_visibility_changed() -> void:
+	_was_visible = visible
+	if not visible:
+		velocity = Vector2.ZERO
+		_walk_ramp = 0.0
+		_work_active = false
+		_social_pause = 0.0
+		_tavern_pose_timer = 0.0
+		_tavern_pose_override = ""
+		_has_danger = false
+		_fear_reaction_timer = 0.0
+		_avoiding_cart = false
+		_ambient_timer = 0.0
+		_pending_social_reply = ""
+		_pending_social_emote = &""
+		_pending_social_shift = 0.0
+		if _chat_bubble != null and is_instance_valid(_chat_bubble):
+			_chat_bubble.hide_bubble()
+		_emote_timer = 0.0
+		if _emote != null and is_instance_valid(_emote):
+			_emote.visible = false
+		if name_label != null:
+			name_label.visible = false
+		if _role_badge != null:
+			_role_badge.visible = false
+		_reset_personality_idle()
+		_play_idle(facing_dir)
+		_sync_work_fx()
+		_sync_umbrella(false)
+		_update_rig_culling()
+		return
+	if _commuter_active:
+		modulate.a = 1.0
+	_reset_personality_idle()
+	_reset_goal_tracking()
+	_update_rig_culling()
+	_play_idle(facing_dir)
+	_sync_work_fx()
+	_sync_umbrella(false)
+	_update_role_badge()
+
+
 func _process(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	if visible != _was_visible:
+		_on_visibility_changed()
+	if not visible:
+		if _chat_bubble != null and is_instance_valid(_chat_bubble) and (_chat_bubble.visible or _chat_bubble.is_showing()):
+			_chat_bubble.hide_bubble()
+		if _emote != null and is_instance_valid(_emote) and _emote.visible:
+			_emote.visible = false
+		return
 	if _is_dialogue_or_cutscene_active():
 		if _chat_bubble != null and is_instance_valid(_chat_bubble):
 			_chat_bubble.hide_bubble()
@@ -570,7 +868,7 @@ func _process(delta: float) -> void:
 func _tick_rig_animation(delta: float) -> void:
 	if _rig_anim == null or _rig.process_mode == PROCESS_MODE_DISABLED:
 		return
-	_rig_anim_accum += delta
+	_rig_anim_accum = fmod(_rig_anim_accum + delta, 3600.0)
 	if _rig_anim_accum < RIG_ANIM_STEP:
 		return
 	var step: float = _rig_anim_accum
@@ -600,6 +898,8 @@ func _update_rig_culling() -> void:
 
 
 func _on_near_body_entered(body: Node) -> void:
+	if not visible:
+		return
 	if body.is_in_group(&"player"):
 		if not npc_name_key.is_empty():
 			name_label.visible = true
@@ -608,10 +908,17 @@ func _on_near_body_entered(body: Node) -> void:
 		if not _is_talking and velocity.length_squared() < 4.0 and body is Node2D:
 			_face_vector((body as Node2D).global_position - global_position, false)
 			if _try_greet_nearby_player():
-				var profession: StringName = _get_profession_id()
-				# Sapaan tenang: kebanyakan cukup mengangguk; melambai sesekali saja.
-				_social_pose = "salute" if profession == &"guard" else ("bow" if profession == &"elder" else ("wave" if _rng.randf() < 0.25 else "nod"))
+				var greet_from_prof: String = str(_ensure_idle_profile().get("greet_clip", "")) if (_pixel_rig != null and _pixel_rig.use_v2_visual) else ""
+				if not greet_from_prof.is_empty() and NpcIdleDb.is_valid_daily_clip(greet_from_prof):
+					_social_pose = greet_from_prof
+					_idle_greet_cooldown = maxf(_idle_greet_cooldown, IDLE_GREET_COOLDOWN)
+				else:
+					var profession: StringName = _get_profession_id()
+					# Sapaan tenang: kebanyakan cukup mengangguk; melambai sesekali saja.
+					_social_pose = "salute" if profession == &"guard" else ("bow" if profession == &"elder" else ("wave" if _rng.randf() < 0.25 else "nod"))
 				_social_pause = 1.25
+		elif _commuter_active and not _is_talking:
+			_try_greet_nearby_player()
 
 
 func _try_greet_nearby_player() -> bool:
@@ -622,6 +929,20 @@ func _try_greet_nearby_player() -> bool:
 		_player_greet_cooldown = _rng.randf_range(24.0, 38.0)
 		_show_ambient_text(low_hp_msg)
 		return true
+	if not _is_raining and _is_trade_chatter_speaker():
+		var prof_g: StringName = _get_profession_id()
+		var greet_trade_chance: float = 0.65 if (_commuter_active or prof_g in [&"merchant", &"courier"]) else 0.30
+		if _rng.randf() < greet_trade_chance:
+			var live_trade: String = get_live_trade_chatter_line(_ambient_region())
+			if not live_trade.is_empty():
+				_player_greet_cooldown = _rng.randf_range(24.0, 38.0)
+				var greet_emote: StringName = &""
+				if live_trade.contains("tertahan") or live_trade.contains("terhadang") or live_trade.contains("tersendat") or live_trade.contains("kritis"):
+					greet_emote = &"alert"
+				elif live_trade.contains("Hari Pasar") or live_trade.contains("baru tiba") or live_trade.contains("baru merapat"):
+					greet_emote = &"star"
+				_show_ambient_text(live_trade, greet_emote)
+				return true
 	var pool: Array[String] = _get_ambient_pool()
 	if pool.is_empty():
 		return false
@@ -642,6 +963,29 @@ func _on_near_body_exited(body: Node) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	if visible != _was_visible:
+		_on_visibility_changed()
+	if not visible:
+		_ambient_timer = 0.0
+		_emote_timer = 0.0
+		if _chat_bubble != null and is_instance_valid(_chat_bubble) and (_chat_bubble.visible or _chat_bubble.is_showing()):
+			_chat_bubble.hide_bubble()
+		if _emote != null and is_instance_valid(_emote) and _emote.visible:
+			_emote.visible = false
+		if _social_cooldown > 0.0:
+			_social_cooldown = maxf(0.0, _social_cooldown - delta)
+		if _player_greet_cooldown > 0.0:
+			_player_greet_cooldown = maxf(0.0, _player_greet_cooldown - delta)
+		if _idle_greet_cooldown > 0.0:
+			_idle_greet_cooldown = maxf(0.0, _idle_greet_cooldown - delta)
+		velocity = Vector2.ZERO
+		if _has_schedule and _life != null and _life_state == LifeState.INSIDE:
+			_was_raining = _is_raining
+			_is_raining = WeatherOverlay.ref != null and WeatherOverlay.ref.weather_mode == &"rain"
+			_process_schedule(delta)
+		return
 	if _ambient_timer > 0.0:
 		_ambient_timer -= delta
 		if _ambient_timer <= 0.0 and _chat_bubble != null:
@@ -650,6 +994,8 @@ func _physics_process(delta: float) -> void:
 		_social_cooldown = maxf(0.0, _social_cooldown - delta)
 	if _player_greet_cooldown > 0.0:
 		_player_greet_cooldown = maxf(0.0, _player_greet_cooldown - delta)
+	if _idle_greet_cooldown > 0.0:
+		_idle_greet_cooldown = maxf(0.0, _idle_greet_cooldown - delta)
 	if _emote_timer > 0.0:
 		_emote_timer -= delta
 		if _emote_timer <= 0.0 and _emote != null:
@@ -658,10 +1004,16 @@ func _physics_process(delta: float) -> void:
 	if _perception_timer <= 0.0:
 		_perception_timer = 0.5
 		_update_perception()
+		_update_earned_familiarity()
 	if _is_talking:
 		velocity = Vector2.ZERO
+		_reset_personality_idle()
+		if _pixel_rig != null and _pixel_rig.use_v2_visual:
+			_pixel_rig.face_vec(_dir_to_vec(facing_dir))
+			_pixel_rig_apply_pose("sit" if _is_sitting_now() else "talk")
 		return
 	if _has_danger:
+		_reset_personality_idle()
 		if _life_state == LifeState.INSIDE:
 			# Aman di dalam rumah: tetap bersembunyi.
 			velocity = Vector2.ZERO
@@ -671,6 +1023,7 @@ func _physics_process(delta: float) -> void:
 		_react_to_danger(delta)
 		return
 	if _tavern_walk_active:
+		_reset_personality_idle()
 		var tw_diff: Vector2 = _tavern_walk_target - position
 		if tw_diff.length() > 2.5:
 			var tw_dir: Vector2 = tw_diff.normalized()
@@ -685,22 +1038,36 @@ func _physics_process(delta: float) -> void:
 		_play_idle(facing_dir)
 		return
 	if _tavern_pose_timer > 0.0:
+		_reset_personality_idle()
 		_tavern_pose_timer -= delta
 		velocity = Vector2.ZERO
-		_play_pose_or_idle(_tavern_pose_override if not _tavern_pose_override.is_empty() else tavern_pose, facing_dir)
+		# Tamu yang duduk tetap duduk; gestur adegan (makan/minum/melambai) tak punya versi duduk.
+		var t_pose: String = tavern_pose if tavern_pose in ["sit", "sit_idle"] or _tavern_pose_override.is_empty() else _tavern_pose_override
+		_play_pose_or_idle(t_pose, facing_dir)
 		if _tavern_pose_timer <= 0.0:
 			_tavern_pose_override = ""
 			if not is_tavern_guest:
 				_play_idle(facing_dir)
 		return
+	if _try_sidestep_horse_cart():
+		return
 	if _social_pause > 0.0:
+		_reset_personality_idle()
 		_social_pause -= delta
 		velocity = Vector2.ZERO
-		_play_pose_or_idle("sit" if _life_seated else _social_pose, facing_dir)
+		_play_pose_or_idle("sit" if _is_sitting_now() else _social_pose, facing_dir)
+		return
+	if behavior_override != null and bool(behavior_override.call(&"tick_override", self, delta)):
+		_reset_personality_idle()
 		return
 	if is_tavern_guest:
 		velocity = Vector2.ZERO
-		_play_pose_or_idle(tavern_pose, facing_dir)
+		if tavern_pose == "idle":
+			if not _tick_personality_idle(delta):
+				_play_pose_or_idle(tavern_pose, facing_dir)
+		else:
+			_reset_personality_idle()
+			_play_pose_or_idle(tavern_pose, facing_dir)
 		if not tavern_director_managed:
 			_try_social_chatter(delta)
 			_try_ambient_murmur(delta)
@@ -720,10 +1087,13 @@ func _physics_process(delta: float) -> void:
 			_face_vector(home_dir, true)
 		else:
 			velocity = Vector2.ZERO
-			_play_idle(facing_dir)
+			if not _tick_personality_idle(delta):
+				_play_idle(facing_dir)
 		return
 	if wander_radius <= 0.0:
 		velocity = Vector2.ZERO
+		if not _tick_personality_idle(delta):
+			_play_idle(facing_dir)
 		return
 	_move_timer -= delta
 	if _move_timer <= 0.0:
@@ -743,10 +1113,13 @@ func _physics_process(delta: float) -> void:
 		_face_vector(dir, true)
 	else:
 		velocity = Vector2.ZERO
-		_play_idle(facing_dir)
+		if not _tick_personality_idle(delta):
+			_play_idle(facing_dir)
 
 
 func get_current_activity() -> String:
+	if behavior_override != null and bool(behavior_override.call(&"is_active")):
+		return str(behavior_override.call(&"activity_text"))
 	if _commuter_active:
 		return _commuter_activity
 	if _life_state != LifeState.NONE:
@@ -765,9 +1138,11 @@ func get_current_activity() -> String:
 func _is_sitting_now() -> bool:
 	if _life_state != LifeState.NONE:
 		return _life_seated
+	if is_tavern_guest and not _tavern_walk_active and tavern_pose in ["sit", "sit_idle"]:
+		return true
 	if not _has_schedule or _is_raining or _has_danger:
 		return false
-	if str(_cur_slot.get("pose", "")) != "sit":
+	if not str(_cur_slot.get("pose", "")) in ["sit", "mend_net"]:
 		return false
 	var target: Vector2 = _map_origin + (_cur_slot.get("pos", _home_local) as Vector2) + _target_jitter
 	return global_position.distance_to(target) <= 8.0
@@ -779,8 +1154,14 @@ func _refresh_schedule() -> void:
 	var next_slot: Dictionary = NpcScheduleDatabase.get_slot_for_hour(String(name), hour, dow)
 	if next_slot.is_empty():
 		return
-	if str(next_slot.get("activity", "")) != str(_cur_slot.get("activity", "")):
+	var slot_changed: bool = (
+		str(next_slot.get("activity", "")) != str(_cur_slot.get("activity", ""))
+		or (next_slot.get("pos", _home_local) as Vector2) != (_cur_slot.get("pos", _home_local) as Vector2)
+	)
+	if slot_changed:
 		_cur_slot = next_slot
+		_on_break = false
+		_break_left = 0.0
 		_patrol_idx = 0
 		var next_pose: String = str(next_slot.get("pose", "idle"))
 		var is_field_work: bool = next_pose in ["farm", "water", "chop_wood"]
@@ -792,7 +1173,7 @@ func _refresh_schedule() -> void:
 		_room_nudges = 0
 		_work_timer = _rng.randf_range(0.15, 0.45) if is_field_work else _rng.randf_range(0.4, 1.8)
 		_work_active = false
-		_target_jitter = Vector2(_rng.randf_range(-6.0, 6.0), _rng.randf_range(-6.0, 6.0)) if (next_pose != "sit" and not is_field_work) else Vector2.ZERO
+		_target_jitter = Vector2(_rng.randf_range(-6.0, 6.0), _rng.randf_range(-6.0, 6.0)) if (not next_pose in ["sit", "mend_net", "fish"] and not is_field_work) else Vector2.ZERO
 	if _life != null and _life_state != LifeState.NONE:
 		var expected_mode: String = _life_mode_for(hour)
 		if expected_mode != _life_mode and not (_on_break and expected_mode == "" and _life_mode == "free"):
@@ -828,10 +1209,12 @@ func _process_schedule(delta: float) -> void:
 			if not wp_facings.is_empty():
 				wp_facing = str(wp_facings[wp_idx % wp_facings.size()])
 			if pose == "patrol":
-				_play_idle(facing_dir)
+				if not _tick_personality_idle(delta):
+					_play_idle(facing_dir)
 			else:
-				facing_dir = wp_facing
-				_play_schedule_pose(pose, wp_facing, delta)
+				if _idle_active_clip.is_empty():
+					facing_dir = wp_facing
+				_play_schedule_pose(pose, facing_dir, delta)
 			_patrol_wait -= delta
 			if _patrol_wait <= 0.0:
 				_patrol_idx = (_patrol_idx + 1) % wps.size()
@@ -845,7 +1228,7 @@ func _process_schedule(delta: float) -> void:
 						facing_dir = "left" if _rng.randf() < 0.5 else "right"
 					else:
 						_patrol_wait = _rng.randf_range(1.5, 3.0)
-				elif pose in ["farm", "water", "chop_wood"]:
+				elif pose in ["farm", "water", "chop_wood", "hang_fish"]:
 					# Bertahan cukup lama di tiap petak / balok kayu agar beberapa ayunan kerja terlihat jelas
 					_patrol_wait = _rng.randf_range(5.8, 8.8)
 					_work_active = false
@@ -858,18 +1241,20 @@ func _process_schedule(delta: float) -> void:
 		return
 
 	velocity = Vector2.ZERO
-	if pose != "sit" and _try_make_room():
+	if not pose in ["sit", "mend_net"] and _try_make_room():
 		return
 	if _try_work_shuffle(pose, delta):
 		return
 	var slot_facing: String = str(_cur_slot.get("facing", facing_dir))
-	facing_dir = slot_facing
-	_play_schedule_pose(pose, slot_facing, delta)
+	if _idle_active_clip.is_empty():
+		facing_dir = slot_facing
+	_play_schedule_pose(pose, facing_dir, delta)
 
 
 func _play_schedule_pose(pose: String, slot_facing: String, delta: float) -> void:
 	match pose:
 		"sit":
+			_reset_personality_idle()
 			_play_pose_or_idle("sit", slot_facing)
 		"farm":
 			_run_timed_work("work_farm", slot_facing, delta, Color8(135, 185, 95), Vector2(-6, -4))
@@ -881,10 +1266,11 @@ func _play_schedule_pose(pose: String, slot_facing: String, delta: float) -> voi
 			_run_timed_work("work_sell", slot_facing, delta, Color.TRANSPARENT, Vector2.ZERO)
 		"chop_wood":
 			_run_timed_work("chop_wood", slot_facing, delta, Color8(212, 155, 99), Vector2(0, -8))
-		"wave", "nod", "point", "carry", "sweep", "talk_gesture", "read", "write", "eat", "drink", "give", "receive", "handshake", "lean", "stretch", "yawn", "clap", "cheer", "kneel", "pray", "fish", "cook", "pound_herbs", "lift_crate", "repair", "brush_horse", "bow", "salute", "laugh", "cry", "cough", "sneeze", "sleep", "wake", "argue", "hug", "dance":
+		"wave", "nod", "point", "carry", "carry_sack", "carry_basket", "carry_pack", "sweep", "talk_gesture", "read", "write", "eat", "drink", "give", "receive", "handshake", "lean", "stretch", "yawn", "clap", "cheer", "kneel", "pray", "fish", "cook", "pound_herbs", "lift_crate", "repair", "brush_horse", "hang_fish", "mend_net", "bow", "salute", "laugh", "cry", "cough", "sneeze", "sleep", "wake", "argue", "hug", "dance":
 			_run_timed_work(pose, slot_facing, delta, Color.TRANSPARENT, Vector2.ZERO)
 		_:
-			_play_idle(slot_facing)
+			if not _tick_personality_idle(delta):
+				_play_idle(slot_facing)
 	_tick_academy_study_feedback(delta, pose)
 
 
@@ -895,6 +1281,7 @@ func _walk_to(target: Vector2, delta: float) -> bool:
 		velocity = Vector2.ZERO
 		_walk_ramp = 0.0
 		return true
+	_reset_personality_idle()
 	# Tidak ada lagi berhenti-menoleh acak di tengah jalan (terlihat seperti robot macet); mulai jalan dengan percepatan singkat.
 	_walk_ramp = minf(1.0, _walk_ramp + delta / WALK_RAMP_TIME)
 	var move_goal: Vector2 = _next_astar_waypoint(target)
@@ -904,12 +1291,15 @@ func _walk_to(target: Vector2, delta: float) -> bool:
 	dir = _steer_around_characters(dir)
 	velocity = dir * _walk_speed * _crowd_slow * lerpf(0.35, 1.0, _walk_ramp)
 	move_and_slide()
-	_track_progress(target, move_goal, delta)
-	if global_position.distance_to(_last_pos) < 8.0 * delta:
-		_stuck_timer += delta
-		if _stuck_timer > 1.4:
-			_steer_sign = -_steer_sign
-			_astar_target = Vector2(INF, INF)
+	if not _avoiding_cart:
+		_track_progress(target, move_goal, delta)
+		if global_position.distance_to(_last_pos) < 8.0 * delta:
+			_stuck_timer += delta
+			if _stuck_timer > 1.4:
+				_steer_sign = -_steer_sign
+				_astar_target = Vector2(INF, INF)
+		else:
+			_stuck_timer = 0.0
 	else:
 		_stuck_timer = 0.0
 	_last_pos = global_position
@@ -1002,7 +1392,7 @@ func _track_progress(final_target: Vector2, goal: Vector2, delta: float) -> void
 		_progress_best = d
 		_progress_timer = 0.0
 		return
-	_progress_timer += delta
+	_progress_timer = fmod(_progress_timer + delta, 3600.0)
 	if _progress_timer < NO_PROGRESS_TIME:
 		return
 	_progress_timer = 0.0
@@ -1026,6 +1416,8 @@ func _steer_around_characters(desired_dir: Vector2) -> Vector2:
 	_crowd_slow = 1.0
 	# Hanya tetangga di 3×3 sel grid kerumunan (snapshot sekali per frame) — bukan semua NPC di dunia.
 	_ensure_crowd_snapshot(tree)
+	var cart_avoid_dir: Vector2 = _compute_cart_avoidance(forward)
+	var base_forward: Vector2 = cart_avoid_dir if cart_avoid_dir != Vector2.ZERO else forward
 	var my_id: int = get_instance_id()
 	var my_pos: Vector2 = global_position
 	var center: Vector2i = _crowd_cell_of(my_pos)
@@ -1039,12 +1431,17 @@ func _steer_around_characters(desired_dir: Vector2) -> Vector2:
 				if other_id == my_id:
 					continue
 				var other_pos: Vector2 = _crowd_pos[idx]
-				steering += _character_avoidance(forward, other_pos, other_id, _crowd_radius[idx])
+				steering += _character_avoidance(base_forward, other_pos, other_id, _crowd_radius[idx])
 				# Ada orang tepat di depan & dekat → perlambat (antre), jangan menembus.
 				var to_o: Vector2 = other_pos - my_pos
 				var od: float = to_o.length()
-				if od > 0.01 and od < 18.0 and forward.dot(to_o / od) > 0.7:
+				if od > 0.01 and od < 18.0 and base_forward.dot(to_o / od) > 0.7:
 					_crowd_slow = minf(_crowd_slow, clampf((od - 8.0) / 10.0, 0.3, 1.0))
+	if cart_avoid_dir != Vector2.ZERO:
+		var cart_res: Vector2 = cart_avoid_dir + steering * 0.45
+		if cart_res.dot(cart_avoid_dir) < 0.55:
+			cart_res += cart_avoid_dir * (0.55 - cart_res.dot(cart_avoid_dir))
+		return cart_res.normalized()
 	if steering.length_squared() < 0.0001:
 		return forward
 	var result: Vector2 = forward + steering * CROWD_STEER_WEIGHT
@@ -1052,6 +1449,108 @@ func _steer_around_characters(desired_dir: Vector2) -> Vector2:
 	if result.dot(forward) < 0.35:
 		result += forward * (0.35 - result.dot(forward))
 	return result.normalized()
+
+
+func _pick_cart_sidestep_dir(my_pos: Vector2, cart_right: Vector2, lat_offset: float) -> Vector2:
+	var side_sign: float = 1.0 if lat_offset >= 0.0 else -1.0
+	if absf(lat_offset) < 2.5:
+		side_sign = 1.0 if (get_instance_id() & 1) == 0 else -1.0
+	var primary: Vector2 = cart_right * side_sign
+	if not _point_free(my_pos + primary * 14.0) and _point_free(my_pos - primary * 14.0):
+		return -primary
+	return primary
+
+
+func _compute_cart_avoidance(forward: Vector2) -> Vector2:
+	_avoiding_cart = false
+	if _crowd_carts.is_empty():
+		return Vector2.ZERO
+	var my_pos: Vector2 = global_position
+	for hc: HorseCart in _crowd_carts:
+		if not is_instance_valid(hc) or not hc.visible:
+			continue
+		if my_pos.distance_squared_to(hc.global_position) > CART_SCAN_RADIUS_SQ:
+			continue
+		var cart_fwd: Vector2 = hc.get_facing_vector()
+		var cart_right: Vector2 = Vector2(-cart_fwd.y, cart_fwd.x)
+		var body_c: Vector2 = hc.get_cart_body_center_global()
+		var rel_body: Vector2 = my_pos - body_c
+		var body_along: float = rel_body.dot(cart_fwd)
+		var body_lat: float = rel_body.dot(cart_right)
+		var body_dist: float = rel_body.length()
+		var hull_dist: float = my_pos.distance_to(hc.closest_hull_point_global(my_pos))
+		var in_core: bool = (absf(body_along) <= CART_BODY_HALF_LEN and absf(body_lat) < CART_BODY_HALF_WID) or hull_dist < CART_HULL_SAFE_DIST
+		var in_outer: bool = (
+			(absf(body_along) <= CART_BODY_HALF_LEN + CART_OUTER_MARGIN and absf(body_lat) < CART_BODY_HALF_WID + CART_OUTER_MARGIN)
+			or body_dist <= CART_BODY_NEAR_DIST
+			or hull_dist < CART_HULL_SAFE_DIST + CART_OUTER_MARGIN
+		)
+		if not in_core and not in_outer:
+			continue
+		var side_dir: Vector2 = _pick_cart_sidestep_dir(my_pos, cart_right, body_lat)
+		if in_core:
+			_avoiding_cart = true
+			var tangent: Vector2 = forward - side_dir * minf(0.0, forward.dot(side_dir))
+			return (side_dir * 1.45 + tangent * 0.35).normalized()
+		var inward_dot: float = forward.dot(side_dir)
+		if inward_dot < -0.10:
+			_avoiding_cart = true
+			var slide: Vector2 = forward - side_dir * inward_dot
+			if slide.length_squared() < 0.05:
+				if hc.is_active_traffic():
+					_crowd_slow = minf(_crowd_slow, 0.35)
+					return (-cart_fwd * 0.60 + side_dir * 0.80).normalized()
+				var around_fwd: Vector2 = -cart_fwd if body_along < 0.0 else cart_fwd
+				return (around_fwd * 0.85 + side_dir * 0.55).normalized()
+			return (slide.normalized() * 0.85 + side_dir * 0.40).normalized()
+	return Vector2.ZERO
+
+
+func _try_sidestep_horse_cart() -> bool:
+	if not visible or _is_talking or is_tavern_guest or _life_state == LifeState.INSIDE or _is_sitting_now():
+		return false
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return false
+	_ensure_crowd_snapshot(tree)
+	if _crowd_carts.is_empty():
+		return false
+	var my_pos: Vector2 = global_position
+	for hc: HorseCart in _crowd_carts:
+		if not is_instance_valid(hc) or not hc.visible:
+			continue
+		if my_pos.distance_squared_to(hc.global_position) > CART_SCAN_RADIUS_SQ:
+			continue
+		var cart_fwd: Vector2 = hc.get_facing_vector()
+		var cart_right: Vector2 = Vector2(-cart_fwd.y, cart_fwd.x)
+		var body_c: Vector2 = hc.get_cart_body_center_global()
+		var rel_body: Vector2 = my_pos - body_c
+		var body_along: float = rel_body.dot(cart_fwd)
+		var body_lat: float = rel_body.dot(cart_right)
+		var hull_dist: float = my_pos.distance_to(hc.closest_hull_point_global(my_pos))
+		var in_push_box: bool = (absf(body_along) <= CART_BODY_HALF_LEN and absf(body_lat) < CART_PUSH_HALF_WID) or hull_dist < CART_PUSH_HALF_WID
+		var rel_horse: Vector2 = my_pos - hc.global_position
+		var horse_fwd: float = rel_horse.dot(cart_fwd)
+		var horse_lat: float = rel_horse.dot(cart_right)
+		var blocking_front_idle: bool = (
+			hc.is_active_traffic()
+			and (velocity.length_squared() < 4.0 or _social_pause > 0.0)
+			and horse_fwd >= -8.0
+			and horse_fwd <= 54.0
+			and absf(horse_lat) < 25.0
+		)
+		if in_push_box or blocking_front_idle:
+			_reset_personality_idle()
+			_social_pause = 0.0
+			_avoiding_cart = true
+			var ref_lat: float = horse_lat if (blocking_front_idle and not in_push_box) else body_lat
+			var side_dir: Vector2 = _pick_cart_sidestep_dir(my_pos, cart_right, ref_lat)
+			velocity = side_dir * maxf(_walk_speed, 30.0)
+			move_and_slide()
+			_last_pos = global_position
+			_face_vector(side_dir, true)
+			return true
+	return false
 
 
 static func _crowd_cell_of(p: Vector2) -> Vector2i:
@@ -1079,6 +1578,12 @@ static func _ensure_crowd_snapshot(tree: SceneTree) -> void:
 			continue
 		var player_body: CharacterBody2D = player_2d as CharacterBody2D
 		_crowd_add(player_2d.global_position, player_2d.get_instance_id(), PLAYER_PERSONAL_SPACE, player_body != null and player_body.velocity.length_squared() > 1.0)
+	_crowd_carts.clear()
+	for cart_node: Node in tree.get_nodes_in_group(&"horse_carts"):
+		var hc: HorseCart = cart_node as HorseCart
+		if hc == null or not hc.visible or not hc.is_inside_tree():
+			continue
+		_crowd_carts.append(hc)
 
 
 static func _crowd_add(p: Vector2, id: int, radius: float, moving: bool = false) -> void:
@@ -1176,16 +1681,18 @@ func _pick_social_banter_pair(peer: NpcActor) -> Dictionary:
 	if is_inn_night:
 		pairs = [
 			{"ask": "Lelah seharian kerja, akhirnya santai!", "ask_emote": &"tea", "reply": "Aroma teh hangatnya pas sekali!", "reply_emote": &"laugh"},
-			{"ask": "Kabar dari Pasar Lumina ramai lagi.", "ask_emote": &"wave", "reply": "Besok pagi aku mau mampir belanja.", "reply_emote": &"star"},
-			{"ask": "Kudengar Kristal Lumina berpendar lagi...", "ask_emote": &"star", "reply": "Semoga benua kita selalu damai.", "reply_emote": &"heart"},
-			{"ask": "Hujan atau cerah, penginapan ini selalu hangat.", "ask_emote": &"music", "reply": "Setuju! Mari bersulang teh hangat!", "reply_emote": &"tea"},
+			{"ask": "Kudengar harga gandum di kota naik lagi.", "ask_emote": &"wave", "reply": "Pantas porsi supnya makin kecil.", "reply_emote": &"tea"},
+			{"ask": "Lentera di jalan kok cepat redup, ya?", "ask_emote": &"star", "reply": "Minyaknya sama, nyalanya beda. Entahlah.", "reply_emote": &"idea"},
+			{"ask": "Hujan atau cerah, tempat ini selalu hangat.", "ask_emote": &"music", "reply": "Setuju. Satu teh lagi, ah.", "reply_emote": &"tea"},
+			{"ask": "Kafilah selatan katanya tertahan lagi.", "ask_emote": &"alert", "reply": "Jalan Raya Lama makin rawan monster.", "reply_emote": &"alert"},
 		]
 	elif _is_raining:
 		pairs = [
 			{"ask": "Hujannya awet sekali hari ini!", "ask_emote": &"rain", "reply": "Untung payungku sudah siap.", "reply_emote": &"rain"},
-			{"ask": "Hati-hati jalanan jadi licin ya!", "ask_emote": &"rain", "reply": "Enaknya nanti minum teh hangat.", "reply_emote": &"tea"},
-			{"ask": "Berteduh sebentar dulu di sini yuk!", "ask_emote": &"rain", "reply": "Iya, adem sekali aroma tanah basahnya.", "reply_emote": &"laugh"},
-			{"ask": "Lampu-lampu jalan jadi kelihatan hangat ya!", "ask_emote": &"star", "reply": "Benar, suasana hujan bikin betah.", "reply_emote": &"heart"},
+			{"ask": "Hati-hati, jalanan jadi licin!", "ask_emote": &"rain", "reply": "Enaknya nanti minum teh hangat.", "reply_emote": &"tea"},
+			{"ask": "Berteduh sebentar dulu di sini, yuk!", "ask_emote": &"rain", "reply": "Iya, aroma tanah basahnya enak.", "reply_emote": &"laugh"},
+			{"ask": "Atap gudang bocor lagi, nih.", "ask_emote": &"rain", "reply": "Nanti kubantu tambal kalau reda.", "reply_emote": &"heart"},
+			{"ask": "Untung hujan, sumur jadi penuh.", "ask_emote": &"rain", "reply": "Asal jangan banjir lagi saja.", "reply_emote": &"laugh"},
 		]
 	else:
 		var prof_a: StringName = _get_profession_id()
@@ -1193,7 +1700,8 @@ func _pick_social_banter_pair(peer: NpcActor) -> Dictionary:
 		if prof_a == &"guard" or prof_b == &"guard":
 			pairs = [
 				{"ask": "Gerbang hari ini aman terkendali.", "ask_emote": &"star", "reply": "Terima kasih sudah berjaga!", "reply_emote": &"wave"},
-				{"ask": "Ada laporan mencurigakan di luar?", "ask_emote": &"wave", "reply": "Sejauh ini tenang dan lancar.", "reply_emote": &"laugh"},
+				{"ask": "Ada laporan mencurigakan di luar?", "ask_emote": &"wave", "reply": "Sejauh ini tenang. Semoga tetap begitu.", "reply_emote": &"laugh"},
+				{"ask": "Giliran ronda malam ini siapa?", "ask_emote": &"alert", "reply": "Aku. Bawakan teh, ya.", "reply_emote": &"tea"},
 			]
 		elif prof_a == &"scholar" and prof_b == &"scholar":
 			pairs = [
@@ -1207,12 +1715,25 @@ func _pick_social_banter_pair(peer: NpcActor) -> Dictionary:
 			pairs = [
 				{"ask": "Kabar baik hari ini?", "ask_emote": &"wave", "reply": "Lumayan! Cuaca mendukung sekali.", "reply_emote": &"laugh"},
 				{"ask": "Mau ke alun-alun nanti sore?", "ask_emote": &"wave", "reply": "Boleh, sekalian duduk santai.", "reply_emote": &"tea"},
-				{"ask": "Hasil panen dan pancing minggu ini bagus.", "ask_emote": &"star", "reply": "Syukurlah, warga semua senang!", "reply_emote": &"heart"},
+				{"ask": "Hasil panen dan pancing minggu ini lumayan.", "ask_emote": &"star", "reply": "Syukurlah. Asal tak ditagih separuh.", "reply_emote": &"heart"},
 			]
+			pairs.append_array(NpcWorldSim.thread_banter_pairs(_ambient_region(), gs.story_stage if gs != null else 0))
+			if _is_trade_chatter_speaker() or peer._is_trade_chatter_speaker():
+				var live_trade: String = get_live_trade_chatter_line(_ambient_region())
+				if not live_trade.is_empty():
+					var is_alert_trade: bool = live_trade.contains("tertahan") or live_trade.contains("terhadang") or live_trade.contains("tersendat") or live_trade.contains("kritis")
+					var reply_txt: String = "Semoga pengawal jalur segera membukanya." if is_alert_trade else "Pantas lapak dan gerbang ramai membicarakannya."
+					pairs.append({
+						"ask": live_trade,
+						"ask_emote": &"alert" if is_alert_trade else &"star",
+						"reply": reply_txt,
+						"reply_emote": &"wave" if is_alert_trade else &"smile",
+					})
 		if _count_defeated_bosses() >= 1:
-			pairs.append({"ask": "Lihat Arka, makin tangguh saja!", "ask_emote": &"star", "reply": "Iya, bikin hati warga tenang!", "reply_emote": &"heart"})
+			var hero: String = gs.player_name if gs != null and not gs.player_name.is_empty() else "Arka"
+			pairs.append({"ask": "Tadi %s bantu angkat karung di gerbang." % hero, "ask_emote": &"star", "reply": "Anak itu tak banyak omong, tapi rajin.", "reply_emote": &"smile"})
 		if gs != null and gs.is_market_day():
-			pairs.append({"ask": "Hari Pasar selalu paling ramai ya!", "ask_emote": &"star", "reply": "Ayo mampir cek lapak dan lelang!", "reply_emote": &"laugh"})
+			pairs.append({"ask": "Hari Pasar selalu paling ramai, ya!", "ask_emote": &"star", "reply": "Ramai, tapi harga gandum tetap mencekik.", "reply_emote": &"laugh"})
 		elif gs != null and not gs.is_academy_study_day() and (prof_a == &"scholar" or prof_b == &"scholar"):
 			pairs.append({"ask": "Akhir pekan kampus akhirnya tiba!", "ask_emote": &"tea", "reply": "Waktunya santai di kafe dan Kolam Bintang.", "reply_emote": &"laugh"})
 	return pairs[_rng.randi_range(0, pairs.size() - 1)]
@@ -1225,6 +1746,19 @@ func _try_ambient_murmur(delta: float) -> void:
 	if _murmur_cooldown > 0.0:
 		return
 	_murmur_cooldown = _rng.randf_range(16.0, 28.0)
+	if not _is_raining and _is_trade_chatter_speaker():
+		var prof_m: StringName = _get_profession_id()
+		var trade_chance: float = 0.45 if prof_m in [&"merchant", &"courier"] else 0.30
+		if _rng.randf() < trade_chance:
+			var trade_murmur: String = get_live_trade_chatter_line(_ambient_region())
+			if not trade_murmur.is_empty():
+				var trade_emote: StringName = &""
+				if trade_murmur.contains("tertahan") or trade_murmur.contains("terhadang") or trade_murmur.contains("tersendat") or trade_murmur.contains("kritis"):
+					trade_emote = &"alert"
+				elif trade_murmur.contains("Hari Pasar") or trade_murmur.contains("baru tiba") or trade_murmur.contains("baru merapat"):
+					trade_emote = &"star"
+				_show_ambient_text(trade_murmur, trade_emote)
+				return
 	var pool: Array[String] = _get_ambient_pool()
 	if not pool.is_empty():
 		if _is_raining and _rng.randf() < 0.15:
@@ -1244,15 +1778,17 @@ func _get_profession_id() -> StringName:
 		return &"scholar"
 	if n.contains("BuRina") or n.contains("BuLaras") or npc_name_key == "npc_inn_name" or npc_name_key == "npc_laras":
 		return &"innkeeper"
-	if n.contains("BudiKurir") or npc_name_key == "npc_courier":
+	if n.contains("BudiKurir") or n.contains("Kurir") or n.contains("Pengelana") or n.contains("Musafir") or npc_name_key == "npc_courier":
 		return &"courier"
 	if n.contains("PakDarto") or n.contains("BuLastri") or npc_name_key == "npc_farmer_name" or npc_name_key == "npc_lastri_name":
 		return &"farmer"
+	if n in ["NelayanTua", "PenjemurIkan", "PembetulJala"]:
+		return &"fisher"
 	if n.contains("PakTarma") or n.contains("TukangKayu") or n == "Sambo" or npc_name_key == "npc_lumberjack_name":
 		return &"lumberjack"
 	if n.contains("PakBesi") or n.contains("PandaiBesi") or npc_name_key == "npc_smith_name" or npc_name_key == "npc_blacksmith_name" or npc_name_key == "npc_city_smith" or shop_id == &"blacksmith" or shop_id == &"city_smith":
 		return &"blacksmith"
-	if n.contains("BuSari") or npc_name_key == "npc_merchant_name" or shop_id != &"":
+	if n.contains("BuSari") or n.contains("Pedagang") or npc_name_key == "npc_merchant_name" or shop_id != &"":
 		return &"merchant"
 	if n.contains("TetuaBram") or npc_name_key == "npc_elder_name":
 		return &"elder"
@@ -1296,7 +1832,310 @@ func _get_low_hp_greeting() -> String:
 		return "Mampir ke penginapan kalau butuh istirahat!"
 	if prof == &"merchant":
 		return "Butuh ramuan penyembuh? Mampir ke warung!"
+	if prof == &"guard":
+		return "Duduk dulu di pos. Ada air dan perban."
+	if prof == &"elder":
+		return "Lukamu harus diobati dulu, Nak. Jangan memaksakan diri."
 	return "Lukamu tampak parah, istirahatlah!"
+
+
+## Wilayah tempat NPC ini berada (interior dipetakan ke wilayah induk) untuk memilih rumor yang pas.
+func _ambient_region() -> StringName:
+	if not _life_map_id.is_empty():
+		return NpcWorldSim.resolve_region(StringName(_life_map_id))
+	var root: Node2D = _find_map_root() if is_inside_tree() else null
+	if root != null:
+		var map_base: String = root.scene_file_path.get_file().get_basename()
+		if not map_base.is_empty() and map_base != "benua_full":
+			return NpcWorldSim.resolve_region(StringName(map_base))
+	var pos_reg: StringName = WorldLayout.region_at(global_position)
+	if pos_reg != &"":
+		return NpcWorldSim.resolve_region(pos_reg)
+	var gs: GameStateStore = GameStateStore.ref
+	if gs != null:
+		var cur_id: StringName = WorldLayout.id_from_path(gs.current_map)
+		if cur_id != &"" and cur_id != &"benua_full":
+			return NpcWorldSim.resolve_region(cur_id)
+	return &""
+
+
+## Pengakuan warga yang membumi seiring makin banyak bahaya besar yang dilalui bersama (tanpa pemujaan pahlawan).
+func _get_reputation_lines(prof: StringName, boss_count: int) -> Array[String]:
+	var out: Array[String] = []
+	if boss_count >= 2:
+		match prof:
+			&"blacksmith":
+				out.append("Bilahmu penuh gores, tapi tak retak. Kamu merawatnya dengan baik.")
+			&"guard":
+				out.append("Terima kasih sudah membantu di jalur berbahaya. Pos kami jadi lebih ringan.")
+			&"elder", &"scholar":
+				out.append("Kamu tekun mencari jawaban. Jarang ada yang mau bertanya sejauh itu.")
+			&"innkeeper":
+				out.append("Kamar ujung sudah kusiapkan. Kamu kelihatan butuh tidur panjang.")
+			&"merchant":
+				out.append("Ramuan buat perjalananmu sudah kusisihkan di rak depan.")
+			&"farmer":
+				out.append("Kalau lewat ladang, mampir. Ada ubi rebus buatmu.")
+			&"fisher":
+				out.append("Kamu yang bantu warga di hulu itu, kan? Duduk, ikan bakarnya cukup.")
+			&"lumberjack":
+				out.append("Tanganmu sudah kapalan, ya. Kerja keras memang begitu.")
+			&"courier":
+				out.append("Kabar soal bantuanmu sampai juga ke kota. Pelan-pelan, tapi sampai.")
+			_:
+				out.append("Kamu yang sering bantu warga itu, kan? Mampir kalau lewat.")
+	if boss_count >= 4:
+		match prof:
+			&"elder", &"scholar":
+				out.append("Jangan pikul semuanya sendirian. Banyak orang ikut menanggung.")
+			&"guard":
+				out.append("Kalau jalurmu berbahaya lagi, bilang saja. Kami bisa kirim orang.")
+			&"blacksmith":
+				out.append("Bawa bilahmu ke sini kapan pun. Bilah yang dipakai kerja keras pantas dirawat.")
+			_:
+				out.append("Kata orang, kamu tak pernah bergerak sendirian. Itu yang bikin warga percaya.")
+	return out
+
+
+## Menyusun maksimal 2 balon ucapan ambient singkat dari 14 flag cabang Hexa-Quest yang aktif, sesuai profesi.
+## Kosong saat 0 flag aktif sehingga kolam ucapan baseline 100% identik.
+func _get_hexa_branch_barks(gs: GameStateStore, prof: StringName) -> Array[String]:
+	var out: Array[String] = []
+	if gs == null or gs.flags.is_empty():
+		return out
+	var lines: Array[String] = []
+	for flag_key: String in HEXA_BARK_FLAG_ORDER:
+		if not bool(gs.flags.get(flag_key, false)):
+			continue
+		var by_prof: Dictionary = HEXA_BRANCH_BARKS.get(flag_key, {}) as Dictionary
+		var line: String = str(by_prof.get(String(prof), by_prof.get("_default", "")))
+		if not line.is_empty():
+			lines.append(line)
+	if lines.is_empty():
+		return out
+	var start: int = posmod(maxi(1, gs.world_day) - 1 + absi(String(name).hash() % 7), lines.size())
+	out.append(lines[start])
+	if lines.size() > 1:
+		out.append(lines[(start + 1) % lines.size()])
+	return out
+
+
+static func _spoken_commodity_name(item_id: StringName) -> String:
+	if TRADE_COMMODITY_SPOKEN.has(item_id):
+		return str(TRADE_COMMODITY_SPOKEN[item_id])
+	return ItemDatabase.display_name(item_id).to_lower()
+
+
+static func _canonical_trade_region(region_id: StringName) -> StringName:
+	if region_id == &"":
+		return &""
+	if TRADE_REGION_ALIASES.has(region_id):
+		return TRADE_REGION_ALIASES[region_id] as StringName
+	var resolved: StringName = NpcWorldSim.resolve_region(region_id)
+	if TRADE_REGION_ALIASES.has(resolved):
+		return TRADE_REGION_ALIASES[resolved] as StringName
+	return resolved
+
+
+static func _trade_corridor_regions(reg: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if reg == &"":
+		return out
+	out.append(reg)
+	match reg:
+		&"kpermukiman":
+			out.append(&"kpasar")
+			out.append(&"kgate")
+		&"kakademi":
+			out.append(&"kpasar")
+		&"kbawah":
+			out.append(&"kpasar")
+		&"meadow":
+			out.append(&"road")
+			out.append(&"village")
+		&"forest":
+			out.append(&"village")
+			out.append(&"river")
+	return out
+
+
+static func _spoken_fleet_corridor(fleet_id: StringName) -> String:
+	match fleet_id:
+		&"kafilah_poros_barat":
+			return "jalur barat"
+		&"kafilah_lumbung_barat":
+			return "jalur lumbung barat"
+		&"kafilah_kebun_rempah":
+			return "jalur tengah"
+		&"kafilah_timur_mahesa":
+			return "jalur timur"
+		&"kafilah_kerajaan":
+			return "jalan raya timur"
+		&"tongkang_sungai_senja":
+			return "alur Sungai Senja"
+		&"perahu_teluk_pesisir":
+			return "perairan pesisir"
+		_:
+			return "jalur niaga"
+
+
+func _is_trade_chatter_speaker() -> bool:
+	if _commuter_active:
+		return true
+	var prof: StringName = _get_profession_id()
+	if prof in [&"elder", &"scholar"]:
+		return false
+	var key_name: String = String(name)
+	if key_name in [
+		"PendetaElian",
+		"PendetaKatedral",
+		"Arsiparis",
+		"PertapaSura",
+		"PenjagaNila",
+		"Lina",
+		"PengawasGelanggang",
+		"MasterArena",
+	]:
+		return false
+	return true
+
+
+func _collect_live_trade_chatter_lines(region_id: StringName, urgent_only: bool = false) -> Array[String]:
+	var crisis_lines: Array[String] = []
+	var event_lines: Array[String] = []
+	var ambient_lines: Array[String] = []
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return crisis_lines
+	var raw_reg: StringName = region_id if region_id != &"" else _ambient_region()
+	var reg: StringName = _canonical_trade_region(raw_reg)
+	if reg == &"" or (gs.story_stage == 7 and reg == &"village"):
+		return crisis_lines
+	if gs.transport_sim == null or gs.economy_sim == null:
+		gs._ensure_world_sims()
+	var tsim: WorldTransportSim = gs.transport_sim
+	var esim: WorldEconomySim = gs.economy_sim
+	var corridor: Array[StringName] = _trade_corridor_regions(reg)
+	var prof: StringName = _get_profession_id()
+	var market_day: bool = gs.is_market_day()
+
+	if tsim != null:
+		var fleet_states: Array[Dictionary] = tsim.get_all_fleet_states()
+		for st: Dictionary in fleet_states:
+			var orig: StringName = _canonical_trade_region(st.get("origin", &"") as StringName)
+			var dst: StringName = _canonical_trade_region(st.get("dest", &"") as StringName)
+			var stops_arr: Array = st.get("stops", []) as Array
+			var touches_corridor: bool = corridor.has(orig) or corridor.has(dst)
+			if not touches_corridor:
+				for sp_v: Variant in stops_arr:
+					var sp_reg: StringName = _canonical_trade_region(StringName(str(sp_v)))
+					if corridor.has(sp_reg):
+						touches_corridor = true
+						break
+			if not touches_corridor:
+				continue
+
+			var fid: StringName = st.get("id", &"") as StringName
+			var mode: StringName = st.get("mode", &"cart") as StringName
+			var status: StringName = st.get("status", &"en_route") as StringName
+			var going_fwd: bool = bool(st.get("going_forward", true))
+			var wait_h: float = float(st.get("wait_hours", 0.0))
+			var progress: float = float(st.get("progress", 0.5))
+			var cargo_arr: Array = st.get("cargo_items", []) as Array
+			var lead_item: StringName = StringName(str(cargo_arr[0])) if not cargo_arr.is_empty() else &"wheat_sack"
+			var cargo_name: String = _spoken_commodity_name(lead_item)
+			var corridor_lbl: String = _spoken_fleet_corridor(fid)
+			var veh_lead: String = "Perahu" if mode == &"boat" else "Kafilah"
+			var veh_alt: String = "Tongkang" if fid == &"tongkang_sungai_senja" else ("Perahu" if mode == &"boat" else "Gerobak")
+
+			if status == &"disrupted":
+				crisis_lines.append("%s %s tertahan di %s!" % [veh_lead, cargo_name, corridor_lbl])
+				if prof == &"merchant":
+					crisis_lines.append("Kiriman %s belum masuk, %s terhadang di %s!" % [cargo_name, veh_alt.to_lower(), corridor_lbl])
+				elif prof == &"guard":
+					crisis_lines.append("Ada hambatan di %s, %s %s belum lolos." % [corridor_lbl, veh_alt.to_lower(), cargo_name])
+				else:
+					crisis_lines.append("Kabarnya kiriman %s tersendat di %s!" % [cargo_name, corridor_lbl])
+			elif wait_h > 0.0 or status == &"unloading":
+				var at_reg: StringName = orig if going_fwd else dst
+				if at_reg == reg:
+					if mode == &"boat":
+						event_lines.append("%s %s baru merapat di dermaga!" % [veh_alt, cargo_name])
+					else:
+						event_lines.append("Gerobak %s baru tiba di gerbang!" % cargo_name)
+						event_lines.append("Kuli sedang membongkar muatan %s yang baru tiba!" % cargo_name)
+				else:
+					var at_lbl: String = ContinentGeography.canonical_region_name(String(at_reg))
+					ambient_lines.append("%s %s sedang bongkar muat di %s." % [veh_alt, cargo_name, at_lbl])
+			elif status == &"delayed_rain":
+				if mode == &"boat":
+					ambient_lines.append("Hujan menahan laju %s %s di %s." % [veh_alt.to_lower(), cargo_name, corridor_lbl])
+				else:
+					ambient_lines.append("Jalan basah bikin gerobak %s dari %s melambat." % [cargo_name, corridor_lbl])
+			elif status == &"en_route":
+				var target_reg: StringName = dst if going_fwd else orig
+				var leg_prog: float = progress if going_fwd else (1.0 - progress)
+				if target_reg == reg and leg_prog >= 0.78:
+					if mode == &"boat":
+						event_lines.append("%s %s sudah tampak mendekati dermaga!" % [veh_alt, cargo_name])
+					else:
+						event_lines.append("Gerobak %s sudah dekat dari gerbang!" % cargo_name)
+				elif target_reg == reg:
+					ambient_lines.append("%s %s sedang bergerak menuju kemari." % [veh_alt, cargo_name])
+				else:
+					var dst_lbl: String = ContinentGeography.canonical_region_name(String(target_reg))
+					ambient_lines.append("%s %s sedang melintas di %s menuju %s." % [veh_alt, cargo_name, corridor_lbl, dst_lbl])
+
+	if esim != null:
+		for item_id: StringName in WorldEconomySim.TRADE_COMMODITIES:
+			var lvl: int = esim.get_supply_level(reg, item_id, gs.flags)
+			var item_lbl: String = _spoken_commodity_name(item_id)
+			if lvl <= -2:
+				crisis_lines.append("Pasar sedang mencari %s hari ini!" % item_lbl)
+				if prof == &"merchant":
+					crisis_lines.append("Stok %s kritis, pasokan baru pasti langsung diborong!" % item_lbl)
+				elif prof == &"innkeeper":
+					crisis_lines.append("Persediaan %s di dapur menipis sekali hari ini." % item_lbl)
+				else:
+					crisis_lines.append("Banyak warga mencari %s, stoknya sedang mendesak!" % item_lbl)
+			elif lvl == -1:
+				if market_day:
+					event_lines.append("Hari Pasar ramai, %s paling dicari pembeli hari ini!" % item_lbl)
+				else:
+					ambient_lines.append("Pasokan %s di lapak agak kurang hari ini." % item_lbl)
+			elif lvl >= 1:
+				if market_day:
+					event_lines.append("Hari Pasar! Stok %s melimpah dengan harga bersahabat!" % item_lbl)
+				elif lvl >= 2:
+					ambient_lines.append("Hasil %s setempat sedang melimpah pekan ini." % item_lbl)
+
+	if market_day:
+		event_lines.append("Hari Pasar tiba, keluar-masuk gerobak niaga makin ramai!")
+
+	if urgent_only:
+		if not crisis_lines.is_empty():
+			return crisis_lines
+		return event_lines
+	if not crisis_lines.is_empty():
+		return crisis_lines
+	if not event_lines.is_empty():
+		return event_lines
+	if ambient_lines.is_empty() and tsim != null:
+		var summary_ln: String = tsim.get_summary_line_for_region(reg)
+		if not summary_ln.is_empty():
+			ambient_lines.append(summary_ln)
+	return ambient_lines
+
+
+## Menghasilkan 1 kalimat gumaman pendek Bahasa Indonesia yang reaktif terhadap status live
+## armada kafilah/perahu (`transport_sim`) dan pasokan komoditas wilayah (`economy_sim`),
+## murni untuk ambient speech bubble tanpa menimpa dialog cerita/misi `DialogueData`.
+func get_live_trade_chatter_line(region_id: StringName = &"") -> String:
+	var candidates: Array[String] = _collect_live_trade_chatter_lines(region_id, false)
+	if candidates.is_empty():
+		return ""
+	var pick_idx: int = _rng.randi_range(0, candidates.size() - 1)
+	return candidates[pick_idx]
 
 
 func _get_ambient_pool() -> Array[String]:
@@ -1306,6 +2145,16 @@ func _get_ambient_pool() -> Array[String]:
 	for item: Variant in raw:
 		pool.append(str(item))
 	var gs: GameStateStore = GameStateStore.ref
+	var region: StringName = _ambient_region()
+	var layer: StringName = NpcWorldSim.region_layer(region)
+	# Malam serbuan (Bab 1B): warga Desa Lumina hanya sempat berseru panik, bukan basa-basi.
+	if gs != null and gs.story_stage == 7 and region == &"village":
+		var raid: Array[String] = ["Masuk rumah! Palang pintunya!", "Jangan dekati lumbung, ada orang asing di sana!"]
+		if prof == &"guard":
+			raid.append("Tahan sisi timur! Jangan biarkan mereka ke lumbung!")
+		else:
+			raid.append("Anak-anak, ke rumah Tetua! Cepat!")
+		return raid
 	if gs != null:
 		var period: StringName = _get_time_period(gs.world_hour)
 		var time_raw: Array = TIME_GREETINGS.get(period, []) as Array
@@ -1318,7 +2167,7 @@ func _get_ambient_pool() -> Array[String]:
 			pool.append("Kabarnya bandit mendirikan markas di dalam hutan.")
 		elif gs.story_stage in [1, 2]:
 			pool.append("Semoga Teguh dan pemburu baik-baik saja di hutan.")
-		elif gs.story_stage >= 3:
+		elif gs.story_stage >= 15:
 			pool.append("Perjalanan ke Kota Lumina penuh tantangan.")
 		if bool(gs.flags.get("boss_slaver_captain", false)) or bool(gs.flags.get("boss_goblin_king", false)) or bool(gs.flags.get("boss_gking", false)):
 			pool.append("Hutan jauh lebih aman setelah Kapten Bandit tumbang!")
@@ -1336,32 +2185,46 @@ func _get_ambient_pool() -> Array[String]:
 				pool.append("Hutan jauh lebih tenang sejak pimpinan mereka tumbang.")
 		elif npc_name_key == "npc_teguh_name" and gs.story_stage == 0:
 			pool.append("Arus Sungai Senja mulai tenang, tapi tetap waspada.")
+		# Rumor wilayah & riak 3 Benang Merah (harga gandum, gerobak Serikat, lumut & kristal meredup).
+		pool.append_array(NpcWorldSim.region_rumors(region, gs.story_stage, gs.flags))
+		pool.append_array(_get_hexa_branch_barks(gs, prof))
+		if _is_trade_chatter_speaker():
+			var trade_lines: Array[String] = _collect_live_trade_chatter_lines(region, false)
+			if not trade_lines.is_empty():
+				var t_start: int = posmod(maxi(1, gs.world_day) + absi(String(name).hash() % 11), trade_lines.size())
+				pool.append(trade_lines[t_start])
+				if trade_lines.size() > 1:
+					pool.append(trade_lines[(t_start + 1) % trade_lines.size()])
+		if is_commuter():
+			pool.append_array(NpcWorldSim.commuter_barks(StringName(name), gs.story_stage, gs.flags, gs.is_market_day(), _is_raining))
 		var low_hp_msg: String = _get_low_hp_greeting()
 		if not low_hp_msg.is_empty():
 			pool.append(low_hp_msg)
-		var boss_count: int = _count_defeated_bosses()
-		if boss_count >= 2:
-			if prof == &"blacksmith":
-				pool.append("Senjatamu telah teruji melawan para penguasa bayangan!")
-			elif prof == &"guard":
-				pool.append("Hormat kami untuk sang pahlawan Lumina!")
-			elif prof == &"elder" or prof == &"scholar":
-				pool.append("Kebijaksanaan dan keteguhanmu menerangi benua ini.")
-			else:
-				pool.append("Namamu kini dikenal sebagai pelindung Lumina!")
-		if boss_count >= 4:
-			if prof == &"elder" or prof == &"scholar":
-				pool.append("Namamu akan dikenang sepanjang sejarah Lumina!")
-			else:
-				pool.append("Seluruh benua bersyukur atas jasamu, Legenda Lumina!")
+		pool.append_array(_get_reputation_lines(prof, _count_defeated_bosses()))
 	if _is_raining:
 		pool.append("Hujan deras, ayo berteduh!")
 		if _is_under_open_shelter():
 			pool.append("Enak berteduh di sini sambil menunggu hujan reda.")
 		elif _umbrella != null and _umbrella.visible:
 			pool.append("Untung bawa payung, jalanan mulai tergenang.")
+		match layer:
+			&"desa":
+				pool.append("Semoga hujan ini tak merusak bibit yang baru ditanam.")
+			&"kota":
+				pool.append("Selokan Kota Bawah pasti meluap lagi.")
+			&"liar":
+				pool.append("Jalan setapak jadi lumpur. Monster suka keluar kalau begini.")
+		if prof == &"guard":
+			pool.append("Hujan begini, penyusup gampang lolos. Mata harus awas.")
 	if gs != null and gs.is_market_day():
 		pool.append("Selamat Hari Pasar! Ramai sekali suasana hari ini.")
+		match layer:
+			&"kota":
+				pool.append("Hari Pasar ramai, tapi lapak tepung paling cepat habis.")
+			&"desa":
+				pool.append("Hari Pasar, gerobak ke kota berangkat subuh tadi.")
+		if prof == &"merchant":
+			pool.append("Hari Pasar! Harga pas, takaran jujur.")
 	return pool
 
 
@@ -1495,7 +2358,11 @@ func _recompute_astar(target: Vector2) -> void:
 		var now_ms: int = Time.get_ticks_msec()
 		if now_ms - _astar_solid_stamp > ASTAR_SOLID_CACHE_MS:
 			_astar_solid.clear()
+			_astar_road.clear()
 			_astar_solid_stamp = now_ms
+		var ground: TileMapLayer = null
+		if prefer_roads and global_position.distance_to(target) >= ASTAR_ROAD_TRIP_MIN:
+			ground = _find_ground_terrain()
 		var probe_h: RectangleShape2D = RectangleShape2D.new()
 		probe_h.size = ASTAR_PROBE_H
 		var probe_v: RectangleShape2D = RectangleShape2D.new()
@@ -1519,6 +2386,8 @@ func _recompute_astar(target: Vector2) -> void:
 					solid = bool(cached)
 				if solid:
 					grid.set_point_solid(Vector2i(x, y), true)
+				elif ground != null and not _is_road_cell(ground, world_cell):
+					grid.set_point_weight_scale(Vector2i(x, y), ASTAR_OFFROAD_WEIGHT)
 
 	var s_cell: Vector2i = Vector2i(
 		clampi(int((global_position.x - min_p.x) / ASTAR_CELL), 0, cols - 1),
@@ -1554,6 +2423,34 @@ func _recompute_astar(target: Vector2) -> void:
 			_astar_path = PackedVector2Array()
 	if _astar_path.size() > 1:
 		_astar_idx = 1
+
+
+## GroundTerrain peta tempat NPC berada (dicari sekali, naik dari induk ke induk).
+func _find_ground_terrain() -> TileMapLayer:
+	if _ground_terrain != null and is_instance_valid(_ground_terrain):
+		return _ground_terrain
+	if _ground_searched:
+		return null
+	_ground_searched = true
+	var n: Node = get_parent()
+	while n != null:
+		var layer: TileMapLayer = n.get_node_or_null(^"GroundTerrain") as TileMapLayer
+		if layer != null:
+			_ground_terrain = layer
+			return layer
+		n = n.get_parent()
+	return null
+
+
+static func _is_road_cell(ground: TileMapLayer, world_cell: Vector2i) -> bool:
+	var cached: Variant = _astar_road.get(world_cell)
+	if cached != null:
+		return bool(cached)
+	var center: Vector2 = (Vector2(world_cell) + Vector2(0.5, 0.5)) * ASTAR_CELL
+	var td: TileData = ground.get_cell_tile_data(ground.local_to_map(ground.to_local(center)))
+	var road: bool = td != null and td.terrain_set == 0 and ROAD_TERRAINS.has(td.terrain)
+	_astar_road[world_cell] = road
+	return road
 
 
 ## Sel kosong terdekat ke [param target] dalam 2 cincin di sekitar [param cell] (tetap [param cell] bila tak ada).
@@ -1636,8 +2533,52 @@ func _should_block_sleep_or_energy() -> bool:
 	return not is_tavern_guest and not gs.is_indoor and gs.world_hour >= 6.0 and gs.world_hour < 21.0
 
 
+var _fisher_made_room: bool = false
+
+
+## Perubahan perilaku kecil dari hubungan sehari-hari (tanpa bar reputasi):
+## - Bu Rina: keesokan paginya melambai memanggil Arka tanpa diminta bila Arka sudah dibantu/membantu.
+## - Nelayan Tua (Desa Pesisir): kunjungan pertama nyaris tak memperhatikan; kunjungan berikutnya diam-diam bergeser memberi ruang di dermaga.
+func _update_earned_familiarity() -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	if not visible or gs == null or _is_talking or _is_dialogue_or_cutscene_active():
+		return
+	var pl: Node2D = get_tree().get_first_node_in_group(&"player") as Node2D if get_tree() != null else null
+	if pl == null or not is_instance_valid(pl):
+		return
+	var dist: float = global_position.distance_to(pl.global_position)
+
+	# 1. Bu Rina: keesokan paginya melambai hangat memanggil Arka tanpa diminta
+	if npc_name_key == "npc_inn_name" and dist < 125.0:
+		var visited_day: int = int(gs.flags.get("inn_helped_day", gs.flags.get("inn_visited_day", -1)))
+		var helped_crate: bool = bool(gs.flags.get("inn_helped_crate", false))
+		var already_waved_day: int = int(gs.flags.get("inn_morning_waved_day", -1))
+		if visited_day >= 0 and gs.world_day > visited_day and already_waved_day != gs.world_day and gs.world_hour >= 5.5 and gs.world_hour <= 13.0:
+			gs.flags["inn_morning_waved_day"] = gs.world_day
+			_face_vector(pl.global_position - global_position, false)
+			var wave_msg: String = "Pagi, Arka! Duduk sini, teh hangat baru matang." if helped_crate else "Pagi, Nak! Mampir dulu kalau mau teh hangat."
+			_show_ambient_text(wave_msg, &"tea")
+			return
+
+	# 2. Nelayan Tua di dermaga Desa Pesisir: acuh di kunjungan pertama, lalu diam-diam bergeser memberi ruang di kunjungan berikutnya
+	if npc_name_key == "npc_fisher_old_name" and dist < 96.0:
+		var met_fisher: bool = bool(gs.flags.get("pesisir_fisher_met", false))
+		if not met_fisher:
+			gs.flags["pesisir_fisher_met"] = true
+			gs.flags["pesisir_fisher_day"] = gs.world_day
+			_show_ambient_text("Pasang baru naik... jangan terlalu dekat ujung tali.", &"")
+			return
+		var met_day: int = int(gs.flags.get("pesisir_fisher_day", 0))
+		var earned_nod: bool = gs.world_day > met_day or int(gs.flags.get("fish_caught_total", 0)) > 0
+		if earned_nod and not _fisher_made_room:
+			_fisher_made_room = true
+			var room_tw: Tween = create_tween()
+			room_tw.tween_property(self, "position", position + Vector2(0.0, -18.0), 0.75)
+			_show_ambient_text("Sini, sebelah kiri airnya lagi tenang. Boleh ikut lempar kail.", &"")
+
+
 func _show_ambient_text(txt: String, emote: StringName = &"", shift_x: float = 0.0, shift_y: float = 0.0) -> void:
-	if DisplayServer.get_name() == "headless" or _is_dialogue_or_cutscene_active():
+	if not visible or DisplayServer.get_name() == "headless" or _is_dialogue_or_cutscene_active():
 		return
 	if _chat_bubble == null:
 		_chat_bubble = NpcChatBubble.new()
@@ -1654,12 +2595,14 @@ func _show_ambient_text(txt: String, emote: StringName = &"", shift_x: float = 0
 
 
 func show_compact_emote(emote: StringName, duration: float = 2.1, shift_x: float = 0.0, shift_y: float = 0.0) -> void:
-	if emote == &"" or _is_dialogue_or_cutscene_active():
+	if not visible or emote == &"" or _is_dialogue_or_cutscene_active():
 		return
 	if _chat_bubble == null:
 		_chat_bubble = NpcChatBubble.new()
 		add_child(_chat_bubble)
-	_chat_bubble.position = Vector2(0.0, _compute_ambient_label_y() + 14.0)
+	var has_badge: bool = _role_badge != null and _role_badge.visible
+	var y_off: float = -2.0 if has_badge else 14.0
+	_chat_bubble.position = Vector2(0.0, _compute_ambient_label_y() + y_off)
 	_chat_bubble.show_emote_only(emote, duration, shift_x, shift_y)
 	_ambient_timer = duration
 
@@ -1759,16 +2702,32 @@ func _is_under_open_shelter() -> bool:
 	return _life_state == LifeState.DOING and bool(_life_spot.get("shelter", false)) and not _life_spot.has("door")
 
 
-func configure_commuter(display_name: String, skin: String, speed: float, lines: PackedStringArray) -> void:
+func configure_commuter(
+	display_name: String,
+	skin: String,
+	speed: float,
+	lines: PackedStringArray,
+	carry_prop: StringName = &""
+) -> void:
 	_commuter_active = true
 	rig_skin = skin
 	_walk_speed = maxf(24.0, speed)
 	npc_name_key = display_name
-	var dlg: DialogueData = DialogueData.new()
-	dlg.id = StringName("commuter_" + String(name).to_lower())
-	dlg.speaker_key = display_name
-	dlg.line_keys = lines
-	dialogue = dlg
+	var wanted_carry: StringName = carry_prop if carry_prop != &"" else carry_prop_override
+	NpcWorldSim.apply_commuter_actor_props(self, {"carry_prop": wanted_carry})
+	if not lines.is_empty() or dialogue == null:
+		var dlg: DialogueData = DialogueData.new()
+		dlg.id = StringName("commuter_" + String(name).to_lower())
+		dlg.speaker_key = display_name
+		dlg.line_keys = lines
+		dialogue = dlg
+	if is_node_ready():
+		if name_label != null and not npc_name_key.is_empty():
+			name_label.text = tr(npc_name_key)
+		if not rig_skin.is_empty() and _pixel_rig == null:
+			_setup_rig(rig_skin)
+		_refresh_npc_prompt()
+		_sync_work_fx()
 	set_physics_process(true)
 
 
@@ -1785,11 +2744,15 @@ func set_commuter_route(waypoints: Array[Vector2], activity: String) -> void:
 
 
 func _process_commuter(delta: float) -> void:
+	if not visible:
+		velocity = Vector2.ZERO
+		return
 	_try_social_chatter(delta)
 	_try_ambient_murmur(delta)
 	if _commuter_waypoints.is_empty() or _commuter_wp_idx >= _commuter_waypoints.size():
 		velocity = Vector2.ZERO
-		_play_idle(facing_dir)
+		if not _tick_personality_idle(delta):
+			_play_idle(facing_dir)
 		return
 	var target: Vector2 = _commuter_waypoints[_commuter_wp_idx]
 	if global_position.distance_to(target) <= 8.0 or _arrival_override(target):
@@ -1964,6 +2927,22 @@ func _refresh_npc_prompt() -> void:
 	interactable.dynamic_prompt = ("%s · %s" % [prefix, who]) if not who.is_empty() else prefix
 
 
+func _role_badge_frame_for(badge_txt: String) -> int:
+	match badge_txt:
+		"!":
+			return 0 # Cerita Utama (! Emas)
+		"?":
+			return 1 # Siap Serahkan Misi (? Zamrud)
+		"i":
+			return 2 # Misi Sampingan (! Biru Langit)
+		"$":
+			return 3 # Toko (Koin Emas)
+		"*":
+			return 4 # Guru Jurus (Bintang Sian)
+		_:
+			return 5 # Tempa / Jasa
+
+
 func _update_role_badge() -> void:
 	_refresh_npc_prompt()
 	if DisplayServer.get_name() == "headless":
@@ -1974,37 +2953,73 @@ func _update_role_badge() -> void:
 			_role_badge.visible = false
 		return
 	if _role_badge == null:
-		_role_badge = Label.new()
-		var badge_y: float = -(_pixel_rig.get_visual_height() + 18.0) if _pixel_rig != null else -64.0
-		_role_badge.position = Vector2(-8.0, minf(-62.0, badge_y))
-		_role_badge.custom_minimum_size = Vector2(16.0, 13.0)
-		_role_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_role_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_role_badge = Sprite2D.new()
+		_role_badge.name = "RoleBadgeSprite"
+		_role_badge.texture = ROLE_BADGE_TEX
+		_role_badge.hframes = 6
+		_role_badge.centered = true
+		_role_badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_role_badge.z_index = 40 # selalu di atas gerobak dagang & pagar kayu!
-		_role_badge.add_theme_font_size_override(&"font_size", 10)
-		_role_badge.add_theme_color_override(&"font_shadow_color", Color(0.05, 0.03, 0.02, 0.98))
-		_role_badge.add_theme_constant_override(&"shadow_offset_x", 1)
-		_role_badge.add_theme_constant_override(&"shadow_offset_y", 1)
-		var pill_sb: StyleBoxFlat = StyleBoxFlat.new()
-		pill_sb.bg_color = Color(0.11, 0.08, 0.09, 0.88)
-		pill_sb.border_color = Color(0.84, 0.68, 0.36, 0.85)
-		pill_sb.set_border_width_all(1)
-		pill_sb.set_corner_radius_all(3)
-		_role_badge.add_theme_stylebox_override(&"normal", pill_sb)
+		var badge_y: float = -(_pixel_rig.get_visual_height() + 14.0) if _pixel_rig != null else -58.0
+		_role_badge.position = Vector2(0.0, minf(-56.0, badge_y)).round()
 		add_child(_role_badge)
-	_role_badge.add_theme_color_override(&"font_color", _get_role_badge_color(badge_txt))
-	_role_badge.text = "!" if badge_txt == "i" else badge_txt
+	_role_badge.frame = _role_badge_frame_for(badge_txt)
 	_role_badge.visible = true
 	if _chat_bubble != null and _chat_bubble.visible:
 		_chat_bubble.position = Vector2(0.0, _compute_ambient_label_y() + 14.0)
 
 
+func _resolved_carry_prop_override() -> StringName:
+	if carry_prop_override != &"":
+		return carry_prop_override
+	if has_meta("carry_prop_kind"):
+		return StringName(str(get_meta("carry_prop_kind", "")))
+	return &""
+
+
+func _resolve_carry_prop_for_npc() -> StringName:
+	var ov: StringName = _resolved_carry_prop_override()
+	if ov != &"":
+		return ov
+	var n: String = String(name)
+	match n:
+		"PakDarto", "PakKarta", "PakJoko", "BuLastri":
+			return &"grain_sack"
+		"PedagangSayurPasar", "WargaGerbang", "PenjemurIkan", "PerawatKota", "WargaBawah2":
+			return &"goods_basket"
+		"BudiKurir", "KurirPasar", "KusirKafilah":
+			return &"peddler_pack"
+	if n.contains("Kurir") or n.contains("Pengelana") or n.contains("Musafir"):
+		return &"peddler_pack"
+	if n.contains("PedagangSayur") or n.contains("Penjemur"):
+		return &"goods_basket"
+	return &"crate"
+
+
+func _is_commuter_night_resting() -> bool:
+	if not _commuter_active:
+		return false
+	if velocity.length_squared() > 4.0:
+		return false
+	if not _commuter_waypoints.is_empty() and _commuter_wp_idx < _commuter_waypoints.size():
+		var final_wp: Vector2 = _commuter_waypoints[_commuter_waypoints.size() - 1]
+		if global_position.distance_to(final_wp) > 10.0:
+			return false
+	var hour: float = GameStateStore.ref.world_hour if GameStateStore.ref != null else 9.0
+	return NpcWorldSim.is_commuter_night_rest_hour(hour)
+
+
 func _active_work_tool_kind() -> StringName:
 	if not visible or _has_danger or _life_state == LifeState.INSIDE:
+		return &""
+	if _is_commuter_night_resting():
+		return &""
+	if is_tavern_guest and not _tavern_walk_active and tavern_pose == "sleep":
 		return &""
 	var is_outdoor_rain: bool = _is_raining and (GameStateStore.ref == null or not GameStateStore.ref.is_indoor)
 	if is_outdoor_rain:
 		return &""
+	var carry_ov: StringName = _resolved_carry_prop_override()
 	# Integrasi Witchbrook life-system: murid/cendekiawan yang sedang membaca atau menulis di bangku/meja
 	if _life_state == LifeState.DOING:
 		match _life_pose:
@@ -2013,17 +3028,23 @@ func _active_work_tool_kind() -> StringName:
 			"write":
 				return &"quill_scroll"
 			_:
-				return &""
+				return carry_ov if (not _is_sitting_now() and _life_pose != "sleep") else &""
+	if _life_state == LifeState.GOING:
+		return carry_ov if not _is_sitting_now() else &""
 	if _life_state != LifeState.NONE:
 		return &""
 	if not _has_schedule or _cur_slot.is_empty():
-		return &""
+		return carry_ov if not _is_sitting_now() else &""
 	var pose: String = str(_cur_slot.get("pose", ""))
+	if pose == "sleep":
+		return &""
 	# Membaca & menulis tetap valid baik saat berdiri maupun saat duduk di kursi/bangku
 	if pose == "read":
 		return &"book"
 	if pose == "write":
 		return &"quill_scroll"
+	if pose == "mend_net":
+		return &"fish_net" if _is_sitting_now() else &""
 	if _is_sitting_now():
 		return &""
 	match pose:
@@ -2045,12 +3066,20 @@ func _active_work_tool_kind() -> StringName:
 			return &"mortar_pestle"
 		"cook":
 			return &"ladle"
-		"carry", "lift_crate":
+		"carry_sack":
+			return &"grain_sack"
+		"carry_basket":
+			return &"goods_basket"
+		"carry_pack":
+			return &"peddler_pack"
+		"carry":
+			return _resolve_carry_prop_for_npc()
+		"lift_crate":
 			return &"crate"
 		"brush_horse":
 			return &"brush"
 		_:
-			return &""
+			return carry_ov
 
 
 func _sync_work_fx() -> void:
@@ -2063,26 +3092,72 @@ func _sync_work_fx() -> void:
 	if _work_fx == null:
 		return
 	var is_moving: bool = velocity.length_squared() > 4.0
-	var is_hold_work: bool = kind == &"fishing_rod" or kind == &"book" or kind == &"quill_scroll"
-	var is_carry_tool: bool = kind == &"crate"
+	var is_hold_work: bool = kind == &"fishing_rod" or kind == &"fish_net" or kind == &"book" or kind == &"quill_scroll"
+	var is_carry_tool: bool = kind in [&"crate", &"grain_sack", &"goods_basket", &"peddler_pack"]
 	var working_now: bool = false
 	if kind != &"" and not _is_talking and _social_pause <= 0.0:
 		if is_carry_tool:
-			# Pengangkut peti tetap memeluk peti saat berjalan maupun berdiri di pos
+			# Pengangkut peti/ransel/keranjang/karung tetap membawa prop saat berjalan maupun berdiri di pos aktif
 			working_now = true
 		elif is_hold_work:
 			# Pose tahan (memancing/membaca/menulis) aktif penuh saat berhenti di pos
 			working_now = not is_moving
 		else:
 			working_now = _work_active and not is_moving
-	var rig_f: int = _pixel_rig.current_frame if _pixel_rig != null else -1
-	var rig_chop: bool = _pixel_rig != null and _pixel_rig.current_action == "chop"
+	var rig_f: int = _pixel_rig.get_v2_current_frame() if _pixel_rig != null else -1
+	var is_v2: bool = _pixel_rig != null and _pixel_rig.use_v2_visual
+	var in_cutscene: bool = StoryManager.ref != null and StoryManager.ref.is_in_cutscene()
 	var body_h: float = _pixel_rig.get_visual_height() if _pixel_rig != null else 39.0
-	_work_fx.set_work_state(kind, facing_dir, working_now, is_moving, rig_f, rig_chop, body_h)
+	if _pixel_rig != null and not in_cutscene:
+		if working_now:
+			if kind == &"hoe":
+				_pixel_rig.v2_tool_weapon = ""
+				_pixel_rig.v2_work_tool = "hoe"
+			elif kind == &"axe" and is_v2 and _pixel_rig.has_action("farm_hoe"):
+				_pixel_rig.v2_tool_weapon = "wood_axe"
+				_pixel_rig.v2_work_tool = "hoe"
+			elif kind == &"broom":
+				_pixel_rig.v2_tool_weapon = ""
+				_pixel_rig.v2_work_tool = "broom"
+			elif kind == &"forge_hammer" or kind == &"mallet":
+				_pixel_rig.v2_tool_weapon = ""
+				_pixel_rig.v2_work_tool = "hammer"
+			elif kind in [&"ladle", &"mortar_pestle", &"watering_can", &"fishing_rod"]:
+				_pixel_rig.v2_tool_weapon = ""
+				_pixel_rig.v2_work_tool = "none"
+			else:
+				_pixel_rig.v2_tool_weapon = ""
+				_pixel_rig.v2_work_tool = ""
+		elif _idle_active_clip.is_empty() and _pixel_rig.current_action not in ["hammer", "farm_hoe", "sweep", "use_item"]:
+			_pixel_rig.v2_tool_weapon = ""
+			_pixel_rig.v2_work_tool = ""
+	var v2_vis: ModularCharacterV2 = _pixel_rig.get_v2_visual() if is_v2 else null
+	var v2_anim: String = v2_vis.current_anim if v2_vis != null else ""
+	var rig_chop: bool = _pixel_rig != null and (_pixel_rig.current_action in ["chop", "hammer", "farm_hoe"] or v2_anim in ["hammer", "farm_hoe", "attack"])
+	var suppress_hand_tool: bool = false
+	if is_v2 and v2_vis != null:
+		if working_now:
+			if kind in [&"forge_hammer", &"mallet", &"hoe", &"broom"]:
+				suppress_hand_tool = true
+			elif kind == &"axe" and (_pixel_rig.v2_tool_weapon == "wood_axe" or v2_vis.weapon_style == "wood_axe"):
+				suppress_hand_tool = true
+		else:
+			if kind in [&"forge_hammer", &"mallet"] and v2_vis.weapon_style == "iron_hammer":
+				suppress_hand_tool = true
+			elif kind == &"axe" and v2_vis.weapon_style == "wood_axe":
+				suppress_hand_tool = true
+	var norm_facing: String = NpcWorkActionFx.normalize_facing_dir(facing_dir)
+	var fx_facing: String = norm_facing
+	if not is_moving and not _is_talking and _social_pause <= 0.0 and not _glance_dir.is_empty() and _glance_base_dir == norm_facing:
+		fx_facing = NpcWorkActionFx.normalize_facing_dir(_glance_dir)
+	_work_fx.set_v2_rig_mode(is_v2, v2_anim)
+	_work_fx.set_suppress_hand_tool_draw(suppress_hand_tool)
+	_work_fx.set_work_state(kind, fx_facing, working_now, is_moving, rig_f, rig_chop, body_h)
 
 
 func _run_timed_work(anim_pose: String, dir_str: String, delta: float, fx_color: Color, fx_offset: Vector2) -> void:
 	if anim_pose in WORK_HOLD_POSES:
+		_reset_personality_idle()
 		_play_pose_or_idle(anim_pose, dir_str)
 		return
 	var is_heavy_tool: bool = anim_pose == "work_farm" or anim_pose == "chop_wood"
@@ -2121,14 +3196,27 @@ func _run_timed_work(anim_pose: String, dir_str: String, delta: float, fx_color:
 		if _work_active and fx_color.a > 0.0 and not has_custom_fx:
 			_spawn_activity_fx(fx_color, fx_offset)
 	if _work_active:
+		_reset_personality_idle()
 		if _rig != null:
 			# Satu gerakan per jendela kerja: animasi pendek tidak diulang terlalu cepat.
 			if not _work_played:
 				if _pixel_rig != null and is_swing_tool:
 					_pixel_rig.face_vec(_dir_to_vec(dir_str))
 					_pixel_rig.position.y = PIXEL_KIT_FEET_Y
-					_pixel_rig.playback_speed = 0.78 if is_heavy_tool else 0.88
-					_pixel_rig.restart("chop")
+					if anim_pose == "work_forge" or anim_pose == "repair":
+						_pixel_rig_apply_pose(anim_pose)
+						_pixel_rig.restart("hammer" if _pixel_rig.has_action("hammer") else "chop")
+					elif anim_pose == "work_farm":
+						_pixel_rig_apply_pose(anim_pose)
+						_pixel_rig.restart("farm_hoe" if _pixel_rig.has_action("farm_hoe") else "chop")
+					elif anim_pose == "chop_wood" and _pixel_rig.use_v2_visual and _pixel_rig.has_action("farm_hoe"):
+						_pixel_rig_apply_pose(anim_pose)
+						_pixel_rig.restart("farm_hoe")
+					else:
+						_pixel_rig.v2_tool_weapon = ""
+						_pixel_rig.v2_work_tool = ""
+						_pixel_rig.playback_speed = 0.78 if is_heavy_tool else 0.88
+						_pixel_rig.restart("chop")
 				else:
 					_play_pose_or_idle(anim_pose, dir_str)
 				_work_played = true
@@ -2143,24 +3231,29 @@ func _run_timed_work(anim_pose: String, dir_str: String, delta: float, fx_color:
 			# Saat jeda singkat antar-ayunan/siraman/kerajinan, tetap menghadap sasaran kerja agar tidak gelisah menoleh
 			_play_idle(dir_str)
 		else:
-			_play_idle(_idle_glance(dir_str, delta))
+			if not _tick_personality_idle(delta):
+				_play_idle(_idle_glance(dir_str, delta))
 
 
 ## Diam yang hidup: sesekali menoleh ke samping 1–2 dtk lalu kembali ke arah semula.
 func _idle_glance(base_dir: String, delta: float) -> String:
+	var norm_base: String = NpcWorkActionFx.normalize_facing_dir(base_dir)
+	if _glance_base_dir != norm_base:
+		_glance_base_dir = norm_base
+		_glance_dir = ""
 	_glance_timer -= delta
 	if _glance_timer <= 0.0:
 		if _glance_dir.is_empty():
 			var options: Array[String] = []
 			for d: String in ["left", "right", "down"]:
-				if d != base_dir:
+				if d != norm_base:
 					options.append(d)
 			_glance_dir = options[_rng.randi_range(0, options.size() - 1)]
 			_glance_timer = _rng.randf_range(1.0, 2.0)
 		else:
 			_glance_dir = ""
 			_glance_timer = _rng.randf_range(4.0, 9.0)
-	return base_dir if _glance_dir.is_empty() else _glance_dir
+	return norm_base if _glance_dir.is_empty() else _glance_dir
 
 
 ## Kecepatan putar animasi jalan untuk kecepatan gerak tertentu (1 = kecepatan rancangan rig).
@@ -2342,6 +3435,11 @@ func _slice_row_cols(
 
 
 func _face_vector(vec: Vector2, walking: bool) -> void:
+	if walking:
+		_reset_personality_idle()
+	# Jala terhampar di pangkuan, jadi badannya tidak ikut berputar.
+	if not walking and str(_cur_slot.get("pose", "")) == "mend_net" and _is_sitting_now():
+		vec = Vector2.DOWN
 	if absf(vec.x) >= absf(vec.y):
 		facing_dir = "left" if vec.x < 0.0 else "right"
 	else:
@@ -2369,7 +3467,7 @@ func _face_vector(vec: Vector2, walking: bool) -> void:
 
 
 func _resolve_pixel_kit_skin() -> String:
-	var nm: String = String(name)
+	var nm: String = _resolved_v2_outfit_key()
 	if EXCLUSIVE_STORY_SKINS.has(nm):
 		return str(EXCLUSIVE_STORY_SKINS[nm])
 	if PIXEL_KIT_SKIN_OVERRIDES.has(nm):
@@ -2383,7 +3481,7 @@ func _resolve_pixel_kit_skin() -> String:
 			break
 		p_node = p_node.get_parent()
 	var is_village_zone: bool = map_hint in ["village", "inn", "linahome", "elderhome", "home"]
-	var is_city_zone: bool = map_hint in ["kgate", "kpasar", "kpermukiman", "kakademi", "kbawah", "kinn"]
+	var is_city_zone: bool = map_hint in ["kgate", "kpasar", "kpermukiman", "kakademi", "kbawah", "kinn", "garnisun_hall", "balai_dewan", "clinic_kitchen"]
 	var prof: StringName = _get_profession_id()
 	if is_village_zone:
 		if prof == &"guard":
@@ -2406,98 +3504,395 @@ func _resolve_pixel_kit_skin() -> String:
 	return "pengelana_v7"
 
 
+func _pixel_rig_play_safe(clip: String) -> void:
+	if _pixel_rig == null:
+		return
+	_pixel_rig.play(clip if _pixel_rig.has_action(clip) else "idle")
+
+
+func _pixel_kit_sit_build_offset() -> float:
+	if _pixel_rig == null:
+		return 0.0
+	match _pixel_rig.get_build_id():
+		"heavy":
+			return -2.0
+		"hulking":
+			return -3.0
+		_:
+			return 0.0
+
+
 func _pixel_rig_apply_pose(pose_name: String) -> void:
 	if _pixel_rig == null:
 		return
-	var seated: bool = pose_name == "sit" or _is_sitting_now()
+	var seated: bool = pose_name == "sit" or pose_name == "sit_idle" or _is_sitting_now()
 	if seated:
 		var rig_y: float = PIXEL_KIT_SIT_Y
 		if _life_seated and _pixel_rig.has_action("sit"):
 			var seat: SeatInteractable = _life_seat_node(_life_spot)
 			if seat != null and not is_zero_approx(seat.seat_cushion_y):
 				rig_y = seat.seat_cushion_y - (_pixel_rig.get_sit_seat_y() - float(_pixel_rig.get_cell_size()) * 0.5)
+		rig_y += _pixel_kit_sit_build_offset()
 		_pixel_rig.position.y = rig_y
+		_pixel_rig.v2_tool_weapon = ""
+		_pixel_rig.v2_work_tool = "none" if pose_name == "fish" else ""
 		_pixel_rig.playback_speed = 1.0
-		_pixel_rig.play("sit" if _pixel_rig.has_action("sit") else "idle")
+		if _pixel_rig.use_v2_visual and _pixel_rig.has_action("sit_idle"):
+			_pixel_rig.play("sit_idle")
+		else:
+			_pixel_rig.play("sit" if _pixel_rig.has_action("sit") else "idle")
 		return
 	_pixel_rig.position.y = PIXEL_KIT_FEET_Y
+	if pose_name != "chop_wood":
+		_pixel_rig.v2_tool_weapon = ""
 	match pose_name:
 		"walk":
+			_pixel_rig.v2_work_tool = ""
 			_pixel_rig.playback_speed = walk_anim_scale(maxf(velocity.length(), _walk_speed))
 			_pixel_rig.play("walk")
 		"run":
+			_pixel_rig.v2_work_tool = ""
 			_pixel_rig.playback_speed = 1.0
 			_pixel_rig.play("run")
-		"chop_wood", "work_forge", "forge", "work_farm", "farm", "repair":
-			_pixel_rig.playback_speed = 0.78 if (pose_name == "chop_wood" or pose_name == "work_farm" or pose_name == "farm") else 0.88
+		"idle":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig.play("idle")
+		"talk", "talk_gesture", "work_sell", "sell":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("talk")
+		"look_around", "lean":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("look_around")
+		"think", "read", "write":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("think")
+		"fish":
+			_pixel_rig.v2_work_tool = "none"
+			_pixel_rig.playback_speed = 1.0
+			if _pixel_rig.use_v2_visual:
+				_pixel_rig_play_safe("sit_idle" if _is_sitting_now() else "idle")
+			else:
+				_pixel_rig_play_safe("think")
+		"pray", "kneel":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("pray")
+		"stretch", "yawn", "wake":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("stretch")
+		"scratch_head", "cough", "sneeze":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("scratch_head")
+		"tap_foot":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("tap_foot")
+		"nod":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("nod")
+		"wave", "salute":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("wave")
+		"bow":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("bow")
+		"point":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("point")
+		"shrug":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("shrug")
+		"laugh":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("laugh")
+		"cheer":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("cheer")
+		"clap":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("clap")
+		"sad", "fear", "shelter":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("sad")
+		"cry":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("cry" if _pixel_rig.has_action("cry") else "sad")
+		"angry_stomp", "argue":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("angry_stomp")
+		"dance":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("dance")
+		"hammer", "work_forge", "forge", "repair":
+			var has_hammer: bool = _pixel_rig.has_action("hammer")
+			_pixel_rig.v2_work_tool = "hammer" if has_hammer else ""
+			_pixel_rig.playback_speed = 0.88
+			_pixel_rig.play("hammer" if has_hammer else "chop")
+		"farm_hoe", "work_farm", "farm":
+			var has_hoe: bool = _pixel_rig.has_action("farm_hoe")
+			_pixel_rig.v2_work_tool = "hoe" if has_hoe else ""
+			_pixel_rig.playback_speed = 0.78
+			_pixel_rig.play("farm_hoe" if has_hoe else "chop")
+		"sweep":
+			var has_sweep: bool = _pixel_rig.has_action("sweep")
+			_pixel_rig.v2_work_tool = "broom" if has_sweep else ""
+			_pixel_rig.playback_speed = 0.9
+			_pixel_rig_play_safe("sweep")
+		"use_item", "eat", "drink":
+			var has_use: bool = _pixel_rig.has_action("use_item")
+			_pixel_rig.v2_work_tool = "potion" if has_use else ""
+			_pixel_rig.playback_speed = 0.9
+			_pixel_rig_play_safe("use_item")
+		"cook", "pound_herbs":
+			_pixel_rig.v2_work_tool = "none"
+			_pixel_rig.playback_speed = 0.75
+			_pixel_rig_play_safe("interact")
+		"chop_wood":
+			if _pixel_rig.use_v2_visual and _pixel_rig.has_action("farm_hoe"):
+				_pixel_rig.v2_tool_weapon = "wood_axe"
+				_pixel_rig.v2_work_tool = "hoe"
+				_pixel_rig.playback_speed = 0.78
+				_pixel_rig.play("farm_hoe")
+			else:
+				_pixel_rig.v2_tool_weapon = ""
+				_pixel_rig.v2_work_tool = ""
+				_pixel_rig.playback_speed = 0.78
+				_pixel_rig.play("chop")
+		"chop":
+			_pixel_rig.v2_tool_weapon = ""
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
 			_pixel_rig.play("chop")
 		"work_water", "water":
-			_pixel_rig.hold_frame("chop", 9)
-		"jab", "cross", "uppercut", "kick", "chop":
+			if _pixel_rig.use_v2_visual:
+				_pixel_rig.v2_work_tool = "none"
+				_pixel_rig.playback_speed = 0.55
+				_pixel_rig_play_safe("interact")
+			else:
+				_pixel_rig.v2_work_tool = ""
+				_pixel_rig.hold_frame("chop", 9)
+		"hang_fish":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 0.6
+			_pixel_rig.restart("interact")
+		"interact", "pickup", "give", "receive", "handshake", "hug", "carry", "carry_sack", "carry_basket", "carry_pack", "lift_crate", "brush_horse":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("interact")
+		"push":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("push")
+		"sleep":
+			_pixel_rig.v2_work_tool = ""
+			_pixel_rig.playback_speed = 1.0
+			_pixel_rig_play_safe("sleep")
+		"jab", "cross", "uppercut", "kick":
+			_pixel_rig.v2_work_tool = ""
 			_pixel_rig.playback_speed = 1.0
 			_pixel_rig.play(pose_name)
 		_:
+			_pixel_rig.v2_work_tool = ""
 			_pixel_rig.playback_speed = 1.0
-			_pixel_rig.play("idle")
+			if not pose_name.is_empty() and NpcIdleDb.is_valid_daily_clip(pose_name) and _pixel_rig.has_action(pose_name):
+				_pixel_rig.play(pose_name)
+			else:
+				_pixel_rig.play("idle")
+
+
+func _resolved_v2_outfit_key() -> String:
+	return v2_outfit_key_override if not v2_outfit_key_override.is_empty() else String(name)
+
+
+func _ensure_idle_profile() -> Dictionary:
+	if not _idle_profile_loaded:
+		_idle_profile_loaded = true
+		_idle_profile = NpcIdleDb.profile_for_npc(_resolved_v2_outfit_key(), npc_name_key, _get_profession_id())
+	return _idle_profile
+
+
+func _reset_personality_idle() -> void:
+	var had_clip: bool = not _idle_active_clip.is_empty()
+	_idle_active_clip = ""
+	_idle_active_is_loop = false
+	_idle_active_timer = 0.0
+	_idle_active_tool = ""
+	_idle_applied_clip = ""
+	_idle_applied_facing = ""
+	if _idle_next_timer < 1.2:
+		_idle_next_timer = _rng.randf_range(1.6, 4.5)
+	if had_clip and _pixel_rig != null:
+		_pixel_rig.v2_work_tool = ""
+
+
+func _is_v2_personality_eligible() -> bool:
+	if _pixel_rig == null or not _pixel_rig.use_v2_visual:
+		return false
+	if not visible or _is_talking or _has_danger or _life_state == LifeState.INSIDE or _is_sitting_now():
+		return false
+	if _pixel_rig.process_mode == PROCESS_MODE_DISABLED:
+		return false
+	if StoryManager.ref != null and StoryManager.ref.is_in_cutscene():
+		return false
+	return true
+
+
+func _try_trigger_personality_greet(profile: Dictionary) -> bool:
+	var greet_clip: String = str(profile.get("greet_clip", ""))
+	if greet_clip.is_empty() or not NpcIdleDb.is_valid_daily_clip(greet_clip):
+		return false
+	if not _pixel_rig.has_action(greet_clip):
+		return false
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return false
+	var player_node: Node2D = tree.get_first_node_in_group(&"player") as Node2D
+	if player_node == null or not is_instance_valid(player_node):
+		return false
+	if global_position.distance_squared_to(player_node.global_position) >= IDLE_GREET_RADIUS * IDLE_GREET_RADIUS:
+		return false
+	var to_player: Vector2 = player_node.global_position - global_position
+	if absf(to_player.x) >= absf(to_player.y):
+		facing_dir = "left" if to_player.x < 0.0 else "right"
+	else:
+		facing_dir = "up" if to_player.y < 0.0 else "down"
+	_pixel_rig.face_vec(to_player if to_player.length_squared() >= 0.01 else _dir_to_vec(facing_dir))
+	_idle_greet_cooldown = IDLE_GREET_COOLDOWN
+	_idle_active_clip = greet_clip
+	_idle_active_is_loop = greet_clip in ["clap", "talk", "look_around", "think", "tap_foot", "sad", "cry", "dance", "hammer", "farm_hoe", "sweep", "push", "pray", "sit_idle"]
+	_idle_active_timer = 1.8 if _idle_active_is_loop else 2.4
+	_idle_active_tool = ""
+	_idle_last_clip = greet_clip
+	_pixel_rig_apply_pose(greet_clip)
+	if not _idle_active_is_loop:
+		_pixel_rig.restart(greet_clip)
+	_idle_applied_clip = greet_clip
+	_idle_applied_facing = facing_dir
+	return true
+
+
+func _tick_personality_idle(delta: float) -> bool:
+	if not _is_v2_personality_eligible():
+		if not _idle_active_clip.is_empty():
+			_reset_personality_idle()
+		return false
+	if velocity.length_squared() > 1.0:
+		_reset_personality_idle()
+		return false
+	var profile: Dictionary = _ensure_idle_profile()
+	if profile.is_empty():
+		return false
+	if _idle_greet_cooldown <= 0.0 and _try_trigger_personality_greet(profile):
+		return true
+	if not _idle_active_clip.is_empty():
+		_idle_active_timer -= delta
+		var oneshot_done: bool = (not _idle_active_is_loop) and _pixel_rig.has_method(&"is_v2_action_finished") and bool(_pixel_rig.call(&"is_v2_action_finished"))
+		if oneshot_done or _idle_active_timer <= 0.0:
+			_idle_active_clip = ""
+			_idle_active_is_loop = false
+			_idle_active_timer = 0.0
+			_idle_active_tool = ""
+			_idle_applied_clip = ""
+			_idle_applied_facing = ""
+			var raw_interval: Variant = profile.get("interval", Vector2(3.5, 7.5))
+			var interval_v: Vector2 = raw_interval as Vector2 if raw_interval is Vector2 else Vector2(3.5, 7.5)
+			var min_gap: float = maxf(1.2, minf(interval_v.x, interval_v.y))
+			var max_gap: float = maxf(min_gap + 0.5, maxf(interval_v.x, interval_v.y))
+			_idle_next_timer = _rng.randf_range(min_gap, max_gap)
+			_pixel_rig.v2_work_tool = ""
+			_play_idle(facing_dir)
+			return true
+		if _idle_applied_facing != facing_dir:
+			_pixel_rig.face_vec(_dir_to_vec(facing_dir))
+			_idle_applied_facing = facing_dir
+		if _idle_applied_clip != _idle_active_clip or _pixel_rig.current_action != _idle_active_clip:
+			_pixel_rig_apply_pose(_idle_active_clip)
+			if not _idle_active_tool.is_empty():
+				_pixel_rig.v2_work_tool = _idle_active_tool
+			_idle_applied_clip = _idle_active_clip
+		elif not _idle_active_tool.is_empty() and _pixel_rig.v2_work_tool != _idle_active_tool:
+			_pixel_rig.v2_work_tool = _idle_active_tool
+		return true
+	_idle_next_timer -= delta
+	if _idle_next_timer > 0.0:
+		return false
+	var pick: Dictionary = NpcIdleDb.pick_next_idle_clip(profile, _rng, _life_hour(), _idle_last_clip)
+	var clip: String = str(pick.get("clip", ""))
+	var dur: float = clampf(float(pick.get("duration", 2.4)), 0.8, 12.0)
+	var is_loop: bool = bool(pick.get("is_loop", false))
+	var work_tool: String = str(pick.get("work_tool", ""))
+	if clip.is_empty() or clip == "idle" or not NpcIdleDb.is_valid_daily_clip(clip) or not _pixel_rig.has_action(clip):
+		_idle_next_timer = maxf(1.8, dur)
+		return false
+	_idle_active_clip = clip
+	_idle_active_is_loop = is_loop
+	_idle_active_timer = dur if is_loop else maxf(dur, 2.4)
+	_idle_active_tool = work_tool
+	_idle_last_clip = clip
+	_pixel_rig.face_vec(_dir_to_vec(facing_dir))
+	_pixel_rig_apply_pose(clip)
+	if not work_tool.is_empty():
+		_pixel_rig.v2_work_tool = work_tool
+	if not is_loop:
+		_pixel_rig.restart(clip)
+	_idle_applied_clip = clip
+	_idle_applied_facing = facing_dir
+	return true
 
 
 func _setup_rig(skin_name: String) -> void:
 	var meta_path: String = "res://assets/rig/%s/anim_meta.json" % skin_name
-	if FileAccess.file_exists(meta_path):
-		var pkr: PixelKitRig = PIXEL_KIT_RIG_SCENE.instantiate() as PixelKitRig
-		if pkr != null:
-			pkr.skin = skin_name
-			pkr.position = Vector2(0.0, PIXEL_KIT_FEET_Y)
-			add_child(pkr)
-			_pixel_rig = pkr
-			_rig = pkr
-			sprite.visible = false
-			_apply_unique_cloth_tint(pkr)
-			var vh: float = pkr.get_visual_height()
-			if name_label != null:
-				name_label.offset_top = -(vh + 12.0)
-				name_label.offset_bottom = -vh
-			var shadow: Node2D = get_node_or_null(^"Shadow") as Node2D
-			if shadow != null:
-				match pkr.get_build_id():
-					"hulking":
-						shadow.scale = Vector2(1.52, 1.24)
-					"heavy":
-						shadow.scale = Vector2(1.44, 1.20)
-					"stout":
-						shadow.scale = Vector2(1.24, 1.15)
-					"petite":
-						shadow.scale = Vector2(0.84, 0.90)
-					"tall_slim":
-						shadow.scale = Vector2(0.95, 0.98)
-					_:
-						shadow.scale = Vector2.ONE
-			return
-	_rig = RIG_SCENE.instantiate() as Node2D
-	if _rig == null:
+	var resolved_skin: String = skin_name if FileAccess.file_exists(meta_path) else "pengelana_v7"
+	var pkr: PixelKitRig = PIXEL_KIT_RIG_SCENE.instantiate() as PixelKitRig
+	if pkr == null:
 		return
-	_rig.set("controlled", false)
-	_rig.set("skin", skin_name)
-	if _is_guard():
-		_rig.set("weapon", "sword")
-	var col: CollisionShape2D = _rig.get_node_or_null(^"CollisionShape2D") as CollisionShape2D
-	if col != null:
-		col.disabled = true
-	add_child(_rig)
+	pkr.skin = resolved_skin
+	pkr.use_v2_visual = true
+	pkr.v2_outfit_key = _resolved_v2_outfit_key()
+	pkr.position = Vector2(0.0, PIXEL_KIT_FEET_Y)
+	add_child(pkr)
+	_pixel_rig = pkr
+	_rig = pkr
 	sprite.visible = false
-	_rig_anim = _rig.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
-	_rig_viewport = _rig.get_node_or_null(^"PixelViewport") as SubViewport
-	if _rig_anim != null:
-		_rig_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	if _rig_viewport != null:
-		# Gambar sekali sekarang; selanjutnya hanya saat _tick_rig_animation meminta (UPDATE_ONCE → kembali DISABLED).
-		_rig_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	# Fase acak supaya NPC tidak semuanya menggambar di frame yang sama.
-	_rig_anim_accum = _rng.randf_range(0.0, RIG_ANIM_STEP)
+	_apply_unique_cloth_tint(pkr)
+	var vh: float = pkr.get_visual_height()
+	if name_label != null:
+		name_label.offset_top = -(vh + 12.0)
+		name_label.offset_bottom = -vh
+	var shadow: Node2D = get_node_or_null(^"Shadow") as Node2D
+	if shadow != null:
+		match pkr.get_build_id():
+			"hulking": shadow.scale = Vector2(1.52, 1.24)
+			"heavy": shadow.scale = Vector2(1.44, 1.20)
+			"stout": shadow.scale = Vector2(1.24, 1.15)
+			"athletic": shadow.scale = Vector2(1.04, 1.0)
+			"slim": shadow.scale = Vector2(0.90, 0.94)
+			"child": shadow.scale = Vector2(0.80, 0.85)
+			"petite": shadow.scale = Vector2(0.84, 0.90)
+			"tall_slim": shadow.scale = Vector2(0.95, 0.98)
+			_: shadow.scale = Vector2.ONE
 
 
 func _dir_to_vec(dir_str: String) -> Vector2:
-	match dir_str:
+	match NpcWorkActionFx.normalize_facing_dir(dir_str):
 		"up":
 			return Vector2.UP
 		"left":
@@ -2528,9 +3923,15 @@ func _play_idle(dir_str: String) -> void:
 
 
 func _play_talk(dir_str: String) -> void:
+	_reset_personality_idle()
 	if _pixel_rig != null:
 		_pixel_rig.face_vec(_dir_to_vec(dir_str))
-		_pixel_rig_apply_pose("sit" if _is_sitting_now() else "idle")
+		if _is_sitting_now():
+			_pixel_rig_apply_pose("sit")
+		elif _pixel_rig.use_v2_visual and _pixel_rig.has_action("talk"):
+			_pixel_rig_apply_pose("talk")
+		else:
+			_pixel_rig_apply_pose("idle")
 		return
 	if _rig != null:
 		_rig.call("face", _dir_to_vec(dir_str))
@@ -2542,6 +3943,7 @@ func _play_talk(dir_str: String) -> void:
 
 
 func _play_walk(dir_str: String) -> void:
+	_reset_personality_idle()
 	if _pixel_rig != null:
 		_pixel_rig.face_vec(_dir_to_vec(dir_str))
 		_pixel_rig_apply_pose("walk")
@@ -2560,6 +3962,8 @@ func _play_walk(dir_str: String) -> void:
 
 
 func _on_interacted(by: Node) -> void:
+	if not visible:
+		return
 	if GameStateStore.ref != null and not npc_name_key.is_empty():
 		GameStateStore.ref.flags["met_" + npc_name_key] = true
 		if name_label != null:
@@ -2573,6 +3977,8 @@ func _on_interacted(by: Node) -> void:
 	if by is Node2D:
 		var player_node: Node2D = by as Node2D
 		_face_vector(player_node.global_position - global_position, false)
+	if behavior_override is DartoFenceDriver and (behavior_override as DartoFenceDriver).try_accept_player_nails():
+		return
 	if StoryManager.ref != null:
 		DialogueBox.pending_activity = get_current_activity()
 		DialogueBox.pending_sheet = _get_portrait_sheet()
@@ -2587,19 +3993,20 @@ func _on_interacted(by: Node) -> void:
 	if _try_handle_side_quest_beat():
 		return
 	if npc_name_key == "npc_kafilah_name" and CaravanModal.ref != null and EventsBus.ref != null:
-		var origin_rid: StringName = WorldLayout.id_from_path(GameStateStore.ref.current_map) if GameStateStore.ref != null else &"road"
-		EventsBus.ref.caravan_requested.emit(origin_rid, tr(npc_name_key))
+		if not _try_defer_service_for_dialogue(&"caravan"):
+			_dispatch_service_action(&"caravan")
+			return
+	if _pending_service_action == &"" and _try_handle_quest_giver_interaction():
 		return
-	if _try_handle_quest_giver_interaction():
-		return
-	if shop_id == &"arena_master" and QuestOfferModal.ref != null and EventsBus.ref != null:
-		EventsBus.ref.arena_board_requested.emit()
-		return
-	if shop_id != &"":
-		var title: String = shop_title_key if not shop_title_key.is_empty() else npc_name_key
-		EventsBus.ref.shop_requested.emit(shop_id, title, shop_item_ids)
-		return
-	if teach_skill_id != &"" and not GameStateStore.ref.learned_skills.has(teach_skill_id):
+	if _pending_service_action == &"" and shop_id == &"arena_master" and QuestOfferModal.ref != null and EventsBus.ref != null:
+		if not _try_defer_service_for_dialogue(&"arena"):
+			_dispatch_service_action(&"arena")
+			return
+	if _pending_service_action == &"" and shop_id != &"":
+		if not _try_defer_service_for_dialogue(&"shop"):
+			_dispatch_service_action(&"shop")
+			return
+	if _pending_service_action == &"" and teach_skill_id != &"" and not GameStateStore.ref.learned_skills.has(teach_skill_id):
 		if teach_cost > 0 and GameStateStore.ref.gold < teach_cost:
 			EventsBus.ref.notification_requested.emit(tr("msg_not_enough_gold") % teach_cost)
 		elif GameStateStore.ref.learn_skill(teach_skill_id, teach_cost):
@@ -2614,8 +4021,10 @@ func _on_interacted(by: Node) -> void:
 		var act_label: String = get_current_activity()
 		var dlg_to_emit: DialogueData = dialogue
 		var gs: GameStateStore = GameStateStore.ref
-		if gs != null:
-			var story_ov: Dictionary = StoryDatabase.get_npc_story_override(npc_name_key, gs.story_stage, gs.flags, gs.player_name)
+		if gs != null and not _is_city_guard_npc(gs):
+			var story_ov: Dictionary = StoryDatabase.get_npc_story_override(
+				npc_name_key, gs.story_stage, gs.flags, gs.player_name, gs.current_map
+			)
 			if not story_ov.is_empty():
 				var ov_dlg: DialogueData = DialogueData.new()
 				ov_dlg.id = StringName("story_%s_%d" % [npc_name_key, gs.story_stage])
@@ -2624,6 +4033,13 @@ func _on_interacted(by: Node) -> void:
 				for sl: Variant in story_ov.get("lines", []) as Array:
 					ov_lines.append(str(sl))
 				ov_dlg.line_keys = ov_lines
+				# Fix KRITIS #2: Pada beat Bab 3-5 (carry_dm=true / stage >= 15), pertahankan
+				# skrip Dialogue Manager (.dialogue) agar pilihan bercabang NPC tidak pernah
+				# dibungkam, sementara reaksi StoryDatabase tampil sebagai tail setelah DM selesai.
+				if dialogue.uses_dialogue_manager() and (
+					bool(story_ov.get("carry_dm", false)) or gs.story_stage >= 15
+				):
+					_carry_dialogue_manager_lines(ov_dlg, ov_lines)
 				dlg_to_emit = ov_dlg
 		if gs != null and dlg_to_emit == dialogue:
 			var sq_react: PackedStringArray = _get_side_quest_reaction_lines(gs)
@@ -2632,6 +4048,7 @@ func _on_interacted(by: Node) -> void:
 				react_dlg.id = StringName("sq_react_%s" % npc_name_key)
 				react_dlg.speaker_key = dialogue.speaker_key
 				react_dlg.line_keys = sq_react
+				_carry_dialogue_manager_lines(react_dlg, sq_react)
 				dlg_to_emit = react_dlg
 		if gs != null and dlg_to_emit == dialogue:
 			var prog_note: String = _get_active_quest_progress_line(gs)
@@ -2688,6 +4105,8 @@ func _on_interacted(by: Node) -> void:
 
 
 func _apply_unique_cloth_tint(pkr: PixelKitRig) -> void:
+	if pkr.use_v2_visual:
+		return
 	var key_id: String = String(name)
 	if CANONICAL_SKIN_OWNERS.has(key_id) or EXCLUSIVE_STORY_SKINS.has(key_id):
 		return
@@ -2710,7 +4129,7 @@ func _apply_unique_cloth_tint(pkr: PixelKitRig) -> void:
 
 func _has_unique_mc_portrait() -> bool:
 	# Tokoh unik pemegang skin 1-ke-1 memakai potret asli dari skin eksklusifnya agar 100% serasi dengan wujud di peta
-	if EXCLUSIVE_STORY_SKINS.has(String(name)):
+	if EXCLUSIVE_STORY_SKINS.has(_resolved_v2_outfit_key()):
 		return false
 	if sprite_sheet == null:
 		return false
@@ -2718,13 +4137,31 @@ func _has_unique_mc_portrait() -> bool:
 	return rp.contains("npc_mc_") and int(sprite_sheet.get_size().x) == 512 and int(sprite_sheet.get_size().y) == 224
 
 
+func _get_v2_portrait_tex() -> Texture2D:
+	var key: String = _resolved_v2_outfit_key()
+	var v2_tex: Texture2D = V2Portrait.for_npc(key)
+	if v2_tex != null:
+		return v2_tex
+	if _pixel_rig != null and _pixel_rig.use_v2_visual and not _pixel_rig.skin.is_empty():
+		var skin_tex: Texture2D = V2Portrait.for_skin(_pixel_rig.skin, key)
+		if skin_tex != null:
+			return skin_tex
+	return null
+
+
 func _get_portrait_rect() -> Rect2:
+	var v2_tex: Texture2D = _get_v2_portrait_tex()
+	if v2_tex != null:
+		return Rect2(Vector2.ZERO, v2_tex.get_size())
 	if _has_unique_mc_portrait():
 		return Rect2()
 	return _pixel_rig.get_portrait_rect() if _pixel_rig != null else Rect2()
 
 
 func _get_portrait_sheet() -> Texture2D:
+	var v2_tex: Texture2D = _get_v2_portrait_tex()
+	if v2_tex != null:
+		return v2_tex
 	if _has_unique_mc_portrait():
 		return sprite_sheet
 	if _pixel_rig != null:
@@ -2761,7 +4198,7 @@ func _try_handle_side_quest_beat() -> bool:
 			gs.grant_rewards(15, 0)
 			gs.set_flag(&"supply_delivered_lestari", true)
 			_emit_quest_dialogue(&"sq_beat_lestari_supply", PackedStringArray([
-				"Ya ampun—karung gandum dari Desa Kincir! Persediaan Dapur Umum Kota Bawah nyaris habis sejak kafilah Padang Angin tertahan di Jalan Raya Lama.",
+				"Ya ampun, karung gandum dari Desa Kincir! Persediaan Dapur Umum Kota Bawah nyaris habis sejak kafilah Padang Angin tertahan di Jalan Raya Lama.",
 				"Terima kasih banyak sudah menyelamatkan dan mengantarkannya sendiri! Warga pekerja di sini akhirnya bisa makan hangat malam ini.",
 				"Sampaikan salam terima kasihku kepada Wati dan warga Desa Kincir ya!",
 			]))
@@ -2786,7 +4223,7 @@ func _try_handle_side_quest_beat() -> bool:
 			gs.set_flag(&"clue_smuggle_dewan", true)
 			_emit_quest_dialogue(&"sq_beat_dewan_smuggle", PackedStringArray([
 				"Faktur Lembah Besi menuju Simpang Rantau hingga Teluk Karang, tanpa segel pajak Dewan... ini pelanggaran berat oleh jaringan Serikat Dagang!",
-				"Dewan Kota resmi mencatat berkas ini. Sejak lama kami curiga mengapa pasokan pangan dan pajak karavan timur kian timpang—ternyata mereka menyelundupkan serpihan kristal.",
+				"Dewan Kota resmi mencatat berkas ini. Sejak lama kami curiga mengapa pasokan pangan dan pajak karavan timur kian timpang. Ternyata ada yang menyelundupkan serpihan kristal.",
 				"Kabarlah kembali ke Juru Lelang Bastian. Begitu jalur menuju Lembah Besi & Simpang Rantau dibuka, surat mandat Dewan akan menyertai penyelidikanmu!",
 			]))
 			return true
@@ -2809,7 +4246,7 @@ func _get_side_quest_reaction_lines(gs: GameStateStore) -> PackedStringArray:
 		"npc_wati_name":
 			if gs.claimed_quests.has(&"sq_dapur_bawah"):
 				return PackedStringArray([
-					"Kabar dari Kota Bawah bilang Dapur Umum Guru Lestari kembali mengepul hangat berkat kiriman gandum yang kau antar!",
+					"Kabar dari Kota Bawah bilang Dapur Umum Guru Lestari kembali mengepul hangat berkat kiriman gandum yang kamu antar!",
 				])
 			if gs.claimed_quests.has(&"sq_batas_ladang"):
 				return PackedStringArray([
@@ -2902,11 +4339,85 @@ func _try_handle_quest_giver_interaction() -> bool:
 ## Keeps the base greeting's Dialogue Manager script on an appended variant; the appended
 ## line is shown after the DM conversation ends (line_keys stays the plain fallback).
 func _carry_dialogue_manager(variant: DialogueData, appended_key: String) -> void:
+	_carry_dialogue_manager_lines(variant, PackedStringArray([appended_key]))
+
+
+## Mempertahankan skrip Dialogue Manager pada varian dialog dengan daftar baris ekor (tail_keys).
+func _carry_dialogue_manager_lines(variant: DialogueData, extra_lines: PackedStringArray) -> void:
 	if dialogue == null or not dialogue.uses_dialogue_manager():
 		return
 	variant.dm_resource = dialogue.dm_resource
 	variant.dm_title = dialogue.dm_title
-	variant.tail_keys = PackedStringArray([appended_key])
+	variant.tail_keys = extra_lines
+
+
+## Fix KRITIS #1: Deteksi 7 Penjaga Kota Lumina (kgate/kpasar/kakademi/kpermukiman/kbawah/ibu_kota)
+## yang masih berbagi npc_name_key = "npc_guard_name" agar tidak tertimpa dialog Penjaga Desa.
+func _is_city_guard_npc(gs: GameStateStore) -> bool:
+	if npc_name_key != "npc_guard_name":
+		return false
+	if dialogue != null:
+		if dialogue.id == &"guard_gate_greet":
+			return true
+		if dialogue.resource_path.contains("guard_gate_greet"):
+			return true
+		if dialogue.dm_resource != null and dialogue.dm_resource.resource_path.contains("guard_gate_greet"):
+			return true
+	if gs != null and StoryDatabase.is_city_guard_map(gs.current_map):
+		return true
+	return false
+
+
+## Fix TINGGI #3: Pita milestone cerita untuk dialog sapaan NPC layanan (Toko/Tempa/Kafilah/Lelang/Arena/Katedral).
+## Pertama kali menyapa di tiap pita babak baru, .dialogue diputar dulu lalu otomatis membuka layanan;
+## interaksi ulang pada pita yang sama langsung membuka layanan tanpa memperlambat belanja.
+static func service_dialogue_band(stage: int) -> int:
+	if stage <= 7:
+		return 0
+	if stage <= 10:
+		return 1
+	if stage <= 13:
+		return 2
+	if stage <= 15:
+		return 3
+	if stage == 16:
+		return 4
+	if stage == 17:
+		return 5
+	return 6
+
+
+func _try_defer_service_for_dialogue(action: StringName) -> bool:
+	var gs: GameStateStore = GameStateStore.ref
+	if dialogue == null or gs == null or EventsBus.ref == null:
+		return false
+	var dlg_key: String = String(dialogue.id) if dialogue.id != &"" else npc_name_key
+	if dlg_key.is_empty():
+		return false
+	var flag_key: String = "svc_dlg_%s" % dlg_key
+	var cur_band: int = service_dialogue_band(gs.story_stage)
+	if int(gs.flags.get(flag_key, -1)) == cur_band:
+		return false
+	gs.flags[flag_key] = cur_band
+	_pending_service_action = action
+	return true
+
+
+func _dispatch_service_action(action: StringName) -> void:
+	if EventsBus.ref == null:
+		return
+	match action:
+		&"caravan":
+			if CaravanModal.ref != null:
+				var origin_rid: StringName = WorldLayout.id_from_path(GameStateStore.ref.current_map) if GameStateStore.ref != null else &"road"
+				EventsBus.ref.caravan_requested.emit(origin_rid, tr(npc_name_key))
+		&"arena":
+			if QuestOfferModal.ref != null:
+				EventsBus.ref.arena_board_requested.emit()
+		&"shop":
+			if shop_id != &"":
+				var title: String = shop_title_key if not shop_title_key.is_empty() else npc_name_key
+				EventsBus.ref.shop_requested.emit(shop_id, title, shop_item_ids)
 
 
 func _emit_quest_dialogue(dlg_id: StringName, lines: PackedStringArray) -> void:
@@ -2942,7 +4453,12 @@ func _get_active_quest_progress_line(gs: GameStateStore) -> String:
 func _on_dialogue_finished(_id: StringName) -> void:
 	if _is_talking:
 		_is_talking = false
-		if _has_schedule and not _cur_slot.is_empty():
+		_reset_personality_idle()
+		if _life_seated:
+			var seat_facings: Array = _life_spot.get("facing", []) as Array
+			if not seat_facings.is_empty():
+				facing_dir = str(seat_facings[clampi(_life_slot, 0, seat_facings.size() - 1)])
+		elif _has_schedule and not _cur_slot.is_empty():
 			facing_dir = str(_cur_slot.get("facing", facing_dir))
 		if sprite != null:
 			sprite.speed_scale = 1.0
@@ -2952,6 +4468,10 @@ func _on_dialogue_finished(_id: StringName) -> void:
 			_pending_offer_quest_id = &""
 			if EventsBus.ref != null:
 				EventsBus.ref.quest_offer_requested.emit(offer_id, tr(npc_name_key))
+		elif _pending_service_action != &"":
+			var svc_act: StringName = _pending_service_action
+			_pending_service_action = &""
+			_dispatch_service_action(svc_act)
 	_update_role_badge()
 
 
@@ -3001,6 +4521,9 @@ func _exit_tree() -> void:
 			EventsBus.ref.player_stats_changed.disconnect(_update_role_badge)
 		if EventsBus.ref.quest_updated.is_connected(_update_role_badge):
 			EventsBus.ref.quest_updated.disconnect(_update_role_badge)
+	if _emote_tween != null and _emote_tween.is_valid():
+		_emote_tween.kill()
+	_emote_tween = null
 	if _life != null and not _life_spot.is_empty():
 		_life_set_seat_flag(false)
 		NpcLife.release(_life_map_key, _life_spot, get_instance_id())
@@ -3101,7 +4624,8 @@ func _process_life(delta: float) -> bool:
 			if _life_linger > 0.0:
 				_life_linger -= delta
 				velocity = Vector2.ZERO
-				_play_idle(facing_dir)
+				if not _tick_personality_idle(delta):
+					_play_idle(facing_dir)
 				_try_social_chatter(delta)
 				return true
 			if _life_retry > 0.0:
@@ -3121,7 +4645,8 @@ func _process_life(delta: float) -> bool:
 		LifeState.INSIDE:
 			velocity = Vector2.ZERO
 			_life.satisfy(_life_spot.get("needs", {}) as Dictionary, delta / GAME_HOUR_SECONDS, false)
-			_life_timer -= delta
+			if _life_timer > 0.0:
+				_life_timer = maxf(0.0, _life_timer - delta)
 			if _life_mode == "free" and _life_timer <= 0.0:
 				_life_finish()
 			return true
@@ -3235,6 +4760,7 @@ func _life_arrive(instant: bool) -> void:
 	if not facings.is_empty():
 		facing_dir = str(facings[clampi(_life_slot, 0, facings.size() - 1)])
 	if kind == "bench":
+		_reset_personality_idle()
 		var seats: Array = _life_spot["seats"] as Array
 		collision_layer = 0
 		collision_mask = 0
@@ -3253,12 +4779,17 @@ func _life_process_doing(delta: float) -> void:
 	var company: bool = NpcLife.occupants(_life_map_key, _life_spot, get_instance_id()) > 0
 	_life.satisfy(_life_spot.get("needs", {}) as Dictionary, delta / GAME_HOUR_SECONDS, company)
 	if _life_seated:
+		_reset_personality_idle()
 		_play_pose_or_idle("sit", facing_dir)
 	else:
 		_try_social_chatter(delta)
 		var companion: NpcActor = _nearest_spot_companion(72.0) if company else null
-		if companion != null:
-			_face_vector(companion.global_position - global_position, false)
+		if companion != null and _idle_active_clip.is_empty():
+			var to_comp: Vector2 = companion.global_position - global_position
+			if absf(to_comp.x) >= absf(to_comp.y):
+				facing_dir = "left" if to_comp.x < 0.0 else "right"
+			else:
+				facing_dir = "up" if to_comp.y < 0.0 else "down"
 		_life_pose_timer -= delta
 		if _life_pose_timer <= 0.0:
 			# Bila ada teman di spot yang sama, lebih sering bercakap-cakap/tertawa; sendiri = tenang & menoleh sesekali.
@@ -3279,8 +4810,10 @@ func _life_process_doing(delta: float) -> void:
 		if _life_pose == "idle":
 			var facings: Array = _life_spot.get("facing", []) as Array
 			var base_dir: String = facing_dir if companion != null else (str(facings[clampi(_life_slot, 0, facings.size() - 1)]) if not facings.is_empty() else facing_dir)
-			_play_idle(_idle_glance(base_dir, delta))
+			if not _tick_personality_idle(delta):
+				_play_idle(_idle_glance(base_dir, delta))
 		else:
+			_reset_personality_idle()
 			_play_pose_or_idle(_life_pose, facing_dir)
 	if company:
 		_life_chat_timer -= delta
@@ -3294,7 +4827,7 @@ func _life_process_doing(delta: float) -> void:
 	_tick_academy_study_feedback(delta, _life_pose)
 	var rain_commuting: bool = _life_mode == "rain" and _rain_behavior(_life_hour()) == &"umbrella_commuter"
 	if _life_mode == "free" or rain_commuting:
-		_life_timer -= delta
+		_life_timer = maxf(0.0, _life_timer - delta)
 		if _life_timer <= 0.0:
 			_life_finish()
 
@@ -3323,6 +4856,9 @@ func _nearest_spot_companion(max_dist: float) -> NpcActor:
 
 ## Masuk pintu: memudar lalu disembunyikan (tidak bisa disentuh/diajak bicara sampai keluar lagi).
 func _life_enter(instant: bool) -> void:
+	if _umbrella != null:
+		_umbrella.set_open(false)
+	_reset_personality_idle()
 	_life_state = LifeState.INSIDE
 	facing_dir = "up"
 	_play_idle(facing_dir)
@@ -3401,7 +4937,7 @@ func _life_set_seat_flag(on: bool) -> void:
 
 
 func _show_emote(kind: String) -> void:
-	if _is_dialogue_or_cutscene_active():
+	if not visible or _is_dialogue_or_cutscene_active():
 		return
 	if kind == "energy" and _should_block_sleep_or_energy():
 		return
@@ -3424,7 +4960,12 @@ func _show_emote(kind: String) -> void:
 	_emote.position = Vector2(0.0, ey)
 	_emote.visible = true
 	_emote_timer = EMOTE_TIME
+	if _emote_tween != null and _emote_tween.is_valid():
+		_emote_tween.kill()
+	_emote_tween = null
 	if is_inside_tree() and DisplayServer.get_name() != "headless":
 		_emote.scale = Vector2(0.4, 0.4)
-		var tw: Tween = create_tween()
-		tw.tween_property(_emote, ^"scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_emote_tween = create_tween()
+		_emote_tween.tween_property(_emote, ^"scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		_emote.scale = Vector2.ONE

@@ -2,14 +2,14 @@
 
 [ext_resource type="Script" path="res://ui/touch_controls.gd" id="1_tc"]
 [ext_resource type="Script" path="res://ui/joystick_drawer.gd" id="2_draw"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/btn_round.png" id="3_r"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/btn_round_p.png" id="4_rp"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/btn_round_big.png" id="5_rb"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/btn_round_big_p.png" id="6_rbp"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/ic_sword_big.png" id="7_sw"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ivory_touch_round.png" id="3_r"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ivory_touch_round.png" id="4_rp"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ivory_touch_attack.png" id="5_rb"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ivory_touch_attack.png" id="6_rbp"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_touch_atk_sword.png" id="7_sw"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_roll.png" id="8_roll"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_talk.png" id="9_talk"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/ic_item_potion.png" id="10_pot"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/ivory_hud/ic_touch_heal_16.png" id="10_pot"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/ic_fire.png" id="11_fire"]
 
 [sub_resource type="StyleBoxTexture" id="sb_r"]
@@ -54,20 +54,20 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -134.0
-offset_top = -100.0
-offset_right = -6.0
-offset_bottom = -6.0
+offset_left = -156.0
+offset_top = -118.0
+offset_right = -12.0
+offset_bottom = -12.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
 
 [node name="AttackButton" type="Button" parent="ActionPad"]
 layout_mode = 0
-offset_left = 88.0
-offset_top = 54.0
-offset_right = 128.0
-offset_bottom = 94.0
+offset_left = 104.0
+offset_top = 66.0
+offset_right = 144.0
+offset_bottom = 106.0
 focus_mode = 0
 theme_override_styles/normal = SubResource("sb_rb")
 theme_override_styles/hover = SubResource("sb_rb")
@@ -80,10 +80,10 @@ icon_alignment = 1
 
 [node name="RollButton" type="Button" parent="ActionPad"]
 layout_mode = 0
-offset_left = 56.0
-offset_top = 64.0
-offset_right = 86.0
-offset_bottom = 94.0
+offset_left = 66.0
+offset_top = 74.0
+offset_right = 96.0
+offset_bottom = 104.0
 focus_mode = 0
 theme_override_styles/normal = SubResource("sb_r")
 theme_override_styles/hover = SubResource("sb_r")
@@ -96,10 +96,10 @@ icon_alignment = 1
 
 [node name="SkillButton" type="Button" parent="ActionPad"]
 layout_mode = 0
-offset_left = 62.0
-offset_top = 28.0
-offset_right = 92.0
-offset_bottom = 58.0
+offset_left = 70.0
+offset_top = 34.0
+offset_right = 100.0
+offset_bottom = 64.0
 focus_mode = 0
 theme_override_styles/normal = SubResource("sb_r")
 theme_override_styles/hover = SubResource("sb_r")
@@ -136,10 +136,10 @@ vertical_alignment = 1
 
 [node name="HealButton" type="Button" parent="ActionPad"]
 layout_mode = 0
-offset_left = 94.0
-offset_top = 16.0
-offset_right = 124.0
-offset_bottom = 46.0
+offset_left = 108.0
+offset_top = 22.0
+offset_right = 138.0
+offset_bottom = 52.0
 focus_mode = 0
 theme_override_styles/normal = SubResource("sb_r")
 theme_override_styles/hover = SubResource("sb_r")
@@ -178,18 +178,18 @@ vertical_alignment = 1
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = 8.0
-offset_top = 34.0
-offset_right = 46.0
-offset_bottom = 72.0
+offset_left = 12.0
+offset_top = 40.0
+offset_right = 50.0
+offset_bottom = 78.0
 mouse_filter = 2
 
 [node name="InteractButton" type="Button" parent="ActionPad"]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 38.0
-offset_right = 42.0
-offset_bottom = 68.0
+offset_left = 16.0
+offset_top = 44.0
+offset_right = 46.0
+offset_bottom = 74.0
 focus_mode = 0
 theme_override_styles/normal = SubResource("sb_r")
 theme_override_styles/hover = SubResource("sb_r")
@@ -204,10 +204,10 @@ icon_alignment = 1
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = -4.0
-offset_top = 71.0
-offset_right = 54.0
-offset_bottom = 87.0
+offset_left = -2.0
+offset_top = 78.0
+offset_right = 64.0
+offset_bottom = 94.0
 mouse_filter = 2
 theme_type_variation = &"PlankPanel"
 
@@ -215,6 +215,7 @@ theme_type_variation = &"PlankPanel"
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"LightLabel"
+theme_override_font_sizes/font_size = 8
 text = "Bicara"
 horizontal_alignment = 1
 vertical_alignment = 1

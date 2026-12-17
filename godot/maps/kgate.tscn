@@ -8,7 +8,6 @@
 [ext_resource type="PackedScene" path="res://maps/buildings/citywall_r.tscn" id="6_jxgwu"]
 [ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_citywall_tower.png" id="7_4tsju"]
 [ext_resource type="Texture2D" path="res://assets/art/buildings/sp_b_citywall_v.png" id="8_pg27u"]
-[ext_resource type="Texture2D" path="res://assets/art/nature/tree_pine.png" id="9_lxlta"]
 [ext_resource type="PackedScene" path="res://maps/buildings/wide_townhouse.tscn" id="10_8bs74"]
 [ext_resource type="PackedScene" path="res://maps/buildings/garden_shed.tscn" id="11_mkfrj"]
 [ext_resource type="PackedScene" path="res://maps/buildings/modular_house.tscn" id="12_qlwjo"]
@@ -95,6 +94,15 @@
 [ext_resource type="Script" path="res://systems/world/city_curb_layer.gd" id="93_npgcv"]
 [ext_resource type="PackedScene" path="res://systems/world/portal.tscn" id="94_41fm7"]
 [ext_resource type="Script" path="res://systems/world/portal.gd" id="95_88e08"]
+[ext_resource type="Resource" path="res://data/dialogues/guild_baskara_greet.tres" id="96_guild_baskara_dlg"]
+[ext_resource type="Resource" path="res://data/dialogues/guild_tantri_greet.tres" id="97_guild_tantri_dlg"]
+[ext_resource type="Resource" path="res://data/dialogues/guild_lingga_greet.tres" id="98_guild_lingga_dlg"]
+[ext_resource type="Resource" path="res://data/dialogues/dirga_greet.tres" id="99_dirga_dlg"]
+[ext_resource type="Resource" path="res://data/dialogues/yuda_greet.tres" id="100_yuda_dlg"]
+[ext_resource type="Resource" path="res://data/dialogues/guild_damar_greet.tres" id="101_guild_damar_dlg"]
+[ext_resource type="Resource" path="res://data/dialogues/anggara_greet.tres" id="102_anggara_dlg"]
+[ext_resource type="Resource" path="res://data/dialogues/raka_archer_greet.tres" id="103_raka_archer_dlg"]
+[ext_resource type="Resource" path="res://data/dialogues/sardi_greet.tres" id="104_sardi_dlg"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_h7uwj"]
 size = Vector2(64, 30)
@@ -143,30 +151,6 @@ size = Vector2(36, 116)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_a2ggn"]
 size = Vector2(36, 116)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_8cs1m"]
-size = Vector2(20, 12)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ixk8g"]
-size = Vector2(20, 12)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_bi8xj"]
-size = Vector2(20, 12)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_78fm3"]
-size = Vector2(20, 12)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_xekkg"]
-size = Vector2(20, 12)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_qjo8t"]
-size = Vector2(20, 12)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_3gnmf"]
-size = Vector2(20, 12)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_i1gel"]
-size = Vector2(20, 12)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_knw5b"]
 size = Vector2(36, 10)
@@ -458,10 +442,8 @@ tile_set = ExtResource("1_6080c")
 [node name="YSorted" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="Gatehouse" type="StaticBody2D" parent="YSorted" instance=ExtResource("3_t1v7w")]
+[node name="Gatehouse" parent="YSorted" instance=ExtResource("3_t1v7w")]
 position = Vector2(1300, 700)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
 [node name="CityWallL" type="StaticBody2D" parent="YSorted" instance=ExtResource("5_i4g0j")]
 position = Vector2(969, 696)
@@ -665,111 +647,69 @@ offset = Vector2(0, -70)
 position = Vector2(0, -58)
 shape = SubResource("RectangleShape2D_a2ggn")
 
-[node name="GatePine_1170_795" type="StaticBody2D" parent="YSorted"]
+[node name="GatePine_1170_795" type="StaticBody2D" parent="YSorted" instance=ExtResource("28_p3yul")]
 position = Vector2(1170, 795)
 collision_mask = 0
+script = ExtResource("29_m2fu8")
+variant = "pine"
+choppable = false
 
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/GatePine_1170_795"]
-texture = ExtResource("9_lxlta")
-offset = Vector2(0, -44)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/GatePine_1170_795"]
-position = Vector2(0, -6)
-shape = SubResource("RectangleShape2D_8cs1m")
-
-[node name="GatePine_1110_845" type="StaticBody2D" parent="YSorted"]
+[node name="GatePine_1110_845" type="StaticBody2D" parent="YSorted" instance=ExtResource("28_p3yul")]
 position = Vector2(1110, 845)
 collision_mask = 0
+script = ExtResource("29_m2fu8")
+variant = "pine"
+choppable = false
 
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/GatePine_1110_845"]
-texture = ExtResource("9_lxlta")
-offset = Vector2(0, -44)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/GatePine_1110_845"]
-position = Vector2(0, -6)
-shape = SubResource("RectangleShape2D_ixk8g")
-
-[node name="GatePine_1210_860" type="StaticBody2D" parent="YSorted"]
+[node name="GatePine_1210_860" type="StaticBody2D" parent="YSorted" instance=ExtResource("28_p3yul")]
 position = Vector2(1210, 860)
 collision_mask = 0
+script = ExtResource("29_m2fu8")
+variant = "pine"
+young = true
+choppable = false
 
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/GatePine_1210_860"]
-texture = ExtResource("9_lxlta")
-offset = Vector2(0, -44)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/GatePine_1210_860"]
-position = Vector2(0, -6)
-shape = SubResource("RectangleShape2D_bi8xj")
-
-[node name="GatePine_1430_795" type="StaticBody2D" parent="YSorted"]
+[node name="GatePine_1430_795" type="StaticBody2D" parent="YSorted" instance=ExtResource("28_p3yul")]
 position = Vector2(1430, 795)
 collision_mask = 0
+script = ExtResource("29_m2fu8")
+variant = "pine"
+choppable = false
 
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/GatePine_1430_795"]
-texture = ExtResource("9_lxlta")
-offset = Vector2(0, -44)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/GatePine_1430_795"]
-position = Vector2(0, -6)
-shape = SubResource("RectangleShape2D_78fm3")
-
-[node name="GatePine_1490_845" type="StaticBody2D" parent="YSorted"]
+[node name="GatePine_1490_845" type="StaticBody2D" parent="YSorted" instance=ExtResource("28_p3yul")]
 position = Vector2(1490, 845)
 collision_mask = 0
+script = ExtResource("29_m2fu8")
+variant = "pine"
+choppable = false
 
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/GatePine_1490_845"]
-texture = ExtResource("9_lxlta")
-offset = Vector2(0, -44)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/GatePine_1490_845"]
-position = Vector2(0, -6)
-shape = SubResource("RectangleShape2D_xekkg")
-
-[node name="GatePine_1390_860" type="StaticBody2D" parent="YSorted"]
+[node name="GatePine_1390_860" type="StaticBody2D" parent="YSorted" instance=ExtResource("28_p3yul")]
 position = Vector2(1390, 860)
 collision_mask = 0
+script = ExtResource("29_m2fu8")
+variant = "pine"
+young = true
+choppable = false
 
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/GatePine_1390_860"]
-texture = ExtResource("9_lxlta")
-offset = Vector2(0, -44)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/GatePine_1390_860"]
-position = Vector2(0, -6)
-shape = SubResource("RectangleShape2D_qjo8t")
-
-[node name="GatePine_1010_815" type="StaticBody2D" parent="YSorted"]
+[node name="GatePine_1010_815" type="StaticBody2D" parent="YSorted" instance=ExtResource("28_p3yul")]
 position = Vector2(1010, 815)
 collision_mask = 0
+script = ExtResource("29_m2fu8")
+variant = "pine"
+choppable = false
 
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/GatePine_1010_815"]
-texture = ExtResource("9_lxlta")
-offset = Vector2(0, -44)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/GatePine_1010_815"]
-position = Vector2(0, -6)
-shape = SubResource("RectangleShape2D_3gnmf")
-
-[node name="GatePine_1590_815" type="StaticBody2D" parent="YSorted"]
+[node name="GatePine_1590_815" type="StaticBody2D" parent="YSorted" instance=ExtResource("28_p3yul")]
 position = Vector2(1590, 815)
 collision_mask = 0
+script = ExtResource("29_m2fu8")
+variant = "pine"
+choppable = false
 
-[node name="Sprite2D" type="Sprite2D" parent="YSorted/GatePine_1590_815"]
-texture = ExtResource("9_lxlta")
-offset = Vector2(0, -44)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/GatePine_1590_815"]
-position = Vector2(0, -6)
-shape = SubResource("RectangleShape2D_i1gel")
-
-[node name="SouthRowW1" type="StaticBody2D" parent="YSorted" instance=ExtResource("10_8bs74")]
+[node name="SouthRowW1" parent="YSorted" instance=ExtResource("10_8bs74")]
 position = Vector2(848, 178)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
-[node name="GateNWYardShed" type="StaticBody2D" parent="YSorted" instance=ExtResource("11_mkfrj")]
-position = Vector2(970, 146)
-collision_mask = 0
-script = ExtResource("4_8wql2")
+[node name="GateNWYardShed" parent="YSorted" instance=ExtResource("11_mkfrj")]
+position = Vector2(1006, 146)
 
 [node name="SouthRowW2a" type="StaticBody2D" parent="YSorted" instance=ExtResource("12_qlwjo")]
 position = Vector2(1058, 178)
@@ -788,35 +728,25 @@ roof_color = 1
 flip_h = true
 awning_color = 4
 
-[node name="BarakBayaran" type="StaticBody2D" parent="YSorted" instance=ExtResource("14_heh4h")]
+[node name="BarakBayaran" parent="YSorted" instance=ExtResource("14_heh4h")]
 position = Vector2(870, 342)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
-[node name="SouthTavern" type="StaticBody2D" parent="YSorted" instance=ExtResource("15_oyoh6")]
+[node name="SouthTavern" parent="YSorted" instance=ExtResource("15_oyoh6")]
 position = Vector2(1065, 342)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
-[node name="SouthWorkshopW" type="StaticBody2D" parent="YSorted" instance=ExtResource("16_gugke")]
+[node name="SouthWorkshopW" parent="YSorted" instance=ExtResource("16_gugke")]
 position = Vector2(815, 515)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
-[node name="SouthGuildHallW" type="StaticBody2D" parent="YSorted" instance=ExtResource("17_0rtyg")]
+[node name="SouthGuildHallW" parent="YSorted" instance=ExtResource("17_0rtyg")]
 position = Vector2(972, 545)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
 [node name="GateFountain" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_x3sea")]
 position = Vector2(1098, 455)
 collision_mask = 0
 script = ExtResource("4_8wql2")
 
-[node name="GateWell" type="StaticBody2D" parent="YSorted" instance=ExtResource("19_12t2y")]
+[node name="GateWell" parent="YSorted" instance=ExtResource("19_12t2y")]
 position = Vector2(1176, 442)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
 [node name="TavernTable1" type="StaticBody2D" parent="YSorted"]
 position = Vector2(930, 628)
@@ -899,10 +829,8 @@ roof_color = 2
 flip_h = true
 awning_color = 3
 
-[node name="SouthRowE2" type="StaticBody2D" parent="YSorted" instance=ExtResource("24_filsp")]
+[node name="SouthRowE2" parent="YSorted" instance=ExtResource("24_filsp")]
 position = Vector2(1725, 178)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
 [node name="TavernTable3" type="StaticBody2D" parent="YSorted"]
 position = Vector2(1690, 212)
@@ -1047,30 +975,20 @@ initial_dir = Vector2(-1, 0)
 initial_pose = "walk"
 route_points = Array[Vector2]([Vector2(1668, 572), Vector2(1460, 572), Vector2(1780, 572)])
 
-[node name="GarHall" type="StaticBody2D" parent="YSorted" instance=ExtResource("35_3gdhu")]
+[node name="GarHall" parent="YSorted" instance=ExtResource("35_3gdhu")]
 position = Vector2(380, 222)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
-[node name="GarBarracksW" type="StaticBody2D" parent="YSorted" instance=ExtResource("36_681x7")]
+[node name="GarBarracksW" parent="YSorted" instance=ExtResource("36_681x7")]
 position = Vector2(150, 342)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
-[node name="GarBarracksE" type="StaticBody2D" parent="YSorted" instance=ExtResource("37_c4a0h")]
+[node name="GarBarracksE" parent="YSorted" instance=ExtResource("37_c4a0h")]
 position = Vector2(580, 342)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
-[node name="GarRestTentW" type="StaticBody2D" parent="YSorted" instance=ExtResource("38_f48sa")]
+[node name="GarRestTentW" parent="YSorted" instance=ExtResource("38_f48sa")]
 position = Vector2(170, 720)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
-[node name="GarRestTentE" type="StaticBody2D" parent="YSorted" instance=ExtResource("38_f48sa")]
+[node name="GarRestTentE" parent="YSorted" instance=ExtResource("38_f48sa")]
 position = Vector2(570, 720)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
 [node name="GarDummyW" type="StaticBody2D" parent="YSorted"]
 position = Vector2(285, 470)
@@ -1204,15 +1122,11 @@ offset = Vector2(0, -24)
 position = Vector2(0, -10)
 shape = SubResource("RectangleShape2D_gppx4")
 
-[node name="GarArmoryShed" type="StaticBody2D" parent="YSorted" instance=ExtResource("11_mkfrj")]
+[node name="GarArmoryShed" parent="YSorted" instance=ExtResource("11_mkfrj")]
 position = Vector2(178, 520)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
-[node name="GarCourtyardWell" type="StaticBody2D" parent="YSorted" instance=ExtResource("49_1qtxn")]
+[node name="GarCourtyardWell" parent="YSorted" instance=ExtResource("49_1qtxn")]
 position = Vector2(618, 495)
-collision_mask = 0
-script = ExtResource("4_8wql2")
 
 [node name="GarCampTable1" type="StaticBody2D" parent="YSorted"]
 position = Vector2(342, 728)
@@ -1974,7 +1888,7 @@ collision_mask = 129
 script = ExtResource("72_uf1v1")
 npc_name_key = "npc_anggara"
 sprite_sheet = ExtResource("75_0o7uo")
-dialogue = ExtResource("76_bq3jd")
+dialogue = ExtResource("102_anggara_dlg")
 wander_radius = 16.0
 
 [node name="PemanahRaka" type="CharacterBody2D" parent="YSorted" instance=ExtResource("71_csmhn")]
@@ -1984,7 +1898,7 @@ collision_mask = 129
 script = ExtResource("72_uf1v1")
 npc_name_key = "npc_raka_archer"
 sprite_sheet = ExtResource("77_dpdlm")
-dialogue = ExtResource("76_bq3jd")
+dialogue = ExtResource("103_raka_archer_dlg")
 
 [node name="PakSardi" type="CharacterBody2D" parent="YSorted" instance=ExtResource("71_csmhn")]
 position = Vector2(1470, 640)
@@ -1993,7 +1907,7 @@ collision_mask = 129
 script = ExtResource("72_uf1v1")
 npc_name_key = "npc_sardi"
 sprite_sheet = ExtResource("78_m08f3")
-dialogue = ExtResource("79_jp8kf")
+dialogue = ExtResource("104_sardi_dlg")
 
 [node name="PerekrutBayaran" type="CharacterBody2D" parent="YSorted" instance=ExtResource("71_csmhn")]
 position = Vector2(1140, 410)
@@ -2022,7 +1936,7 @@ position = Vector2(1256, 742)
 collision_layer = 8
 collision_mask = 129
 script = ExtResource("72_uf1v1")
-npc_name_key = "npc_guard_name"
+npc_name_key = "npc_guard_gate_name"
 sprite_sheet = ExtResource("84_g40b8")
 dialogue = ExtResource("76_bq3jd")
 
@@ -2031,7 +1945,7 @@ position = Vector2(1344, 742)
 collision_layer = 8
 collision_mask = 129
 script = ExtResource("72_uf1v1")
-npc_name_key = "npc_guard_name"
+npc_name_key = "npc_guard_gate_name"
 sprite_sheet = ExtResource("84_g40b8")
 dialogue = ExtResource("76_bq3jd")
 
@@ -2040,7 +1954,7 @@ position = Vector2(430, 470)
 collision_layer = 8
 collision_mask = 129
 script = ExtResource("72_uf1v1")
-npc_name_key = "npc_guard_name"
+npc_name_key = "npc_guard_gate_name"
 sprite_sheet = ExtResource("85_lu1m0")
 dialogue = ExtResource("76_bq3jd")
 facing_dir = "left"
@@ -2073,9 +1987,69 @@ position = Vector2(850, 625)
 collision_layer = 8
 collision_mask = 129
 script = ExtResource("72_uf1v1")
-npc_name_key = "npc_guard_name"
+npc_name_key = "npc_guard_gate_name"
 sprite_sheet = ExtResource("84_g40b8")
 dialogue = ExtResource("76_bq3jd")
+
+[node name="KetuaBaskara" type="CharacterBody2D" parent="YSorted" instance=ExtResource("71_csmhn")]
+position = Vector2(972, 576)
+collision_layer = 8
+collision_mask = 129
+script = ExtResource("72_uf1v1")
+npc_name_key = "npc_guild_baskara_name"
+sprite_sheet = ExtResource("73_8h4d6")
+dialogue = ExtResource("96_guild_baskara_dlg")
+facing_dir = "down"
+
+[node name="JuruKontrakTantri" type="CharacterBody2D" parent="YSorted" instance=ExtResource("71_csmhn")]
+position = Vector2(1220, 616)
+collision_layer = 8
+collision_mask = 129
+script = ExtResource("72_uf1v1")
+npc_name_key = "npc_guild_tantri_name"
+sprite_sheet = ExtResource("86_778js")
+dialogue = ExtResource("97_guild_tantri_dlg")
+facing_dir = "left"
+
+[node name="PerakitLingga" type="CharacterBody2D" parent="YSorted" instance=ExtResource("71_csmhn")]
+position = Vector2(892, 552)
+collision_layer = 8
+collision_mask = 129
+script = ExtResource("72_uf1v1")
+npc_name_key = "npc_guild_lingga_name"
+sprite_sheet = ExtResource("87_qsb4e")
+dialogue = ExtResource("98_guild_lingga_dlg")
+facing_dir = "down"
+
+[node name="PemburuDirga" type="CharacterBody2D" parent="YSorted" instance=ExtResource("71_csmhn")]
+position = Vector2(1080, 544)
+collision_layer = 8
+collision_mask = 129
+script = ExtResource("72_uf1v1")
+npc_name_key = "npc_dirga_name"
+sprite_sheet = ExtResource("80_iuart")
+dialogue = ExtResource("99_dirga_dlg")
+facing_dir = "left"
+
+[node name="PemburuYuda" type="CharacterBody2D" parent="YSorted" instance=ExtResource("71_csmhn")]
+position = Vector2(1168, 648)
+collision_layer = 8
+collision_mask = 129
+script = ExtResource("72_uf1v1")
+npc_name_key = "npc_yuda_name"
+sprite_sheet = ExtResource("82_7yr4r")
+dialogue = ExtResource("100_yuda_dlg")
+facing_dir = "up"
+
+[node name="KsatriaDamar" type="CharacterBody2D" parent="YSorted" instance=ExtResource("71_csmhn")]
+position = Vector2(1204, 496)
+collision_layer = 8
+collision_mask = 129
+script = ExtResource("72_uf1v1")
+npc_name_key = "npc_guild_damar_name"
+sprite_sheet = ExtResource("84_g40b8")
+dialogue = ExtResource("101_guild_damar_dlg")
+facing_dir = "right"
 
 [node name="BorderTree_0" type="StaticBody2D" parent="YSorted" instance=ExtResource("28_p3yul")]
 position = Vector2(44, 48)

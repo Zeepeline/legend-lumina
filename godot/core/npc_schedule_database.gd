@@ -1,10 +1,11 @@
 class_name NpcScheduleDatabase
 extends RefCounted
 ## Jadwal aktivitas harian NPC ala RDR2 berdasarkan jam dunia (GameStateStore.world_hour 0..24).
-## Pose aktivitas: idle, farm, forge, sell, water, sit, patrol, wave, nod, point, carry, sweep,
+## Pose aktivitas: idle, farm, forge, sell, water, sit, patrol, wave, nod, point, carry,
+## carry_sack, carry_basket, carry_pack, sweep,
 ## talk_gesture, read, write, eat, drink, give, receive, handshake, lean, stretch, yawn, clap,
 ## cheer, kneel, pray, fish, cook, pound_herbs, chop_wood, lift_crate, repair, brush_horse,
-## bow, salute, laugh, cry, cough, sneeze, sleep, wake, argue, hug, dance.
+## hang_fish, mend_net, bow, salute, laugh, cry, cough, sneeze, sleep, wake, argue, hug, dance.
 
 const SCHEDULES: Dictionary = {
 	"PakDarto": [
@@ -62,7 +63,7 @@ const SCHEDULES: Dictionary = {
 			"activity": "Jalan pagi di alun-alun desa",
 		},
 		{"start": 8.5, "end": 15.0, "pos": Vector2(636, 516), "facing": "up", "pose": "idle", "activity": "Belanja dan bersosialisasi di desa"},
-		{"start": 15.0, "end": 19.0, "pos": Vector2(696, 578), "facing": "down", "pose": "sit", "activity": "Duduk santai di bangku desa"},
+		{"start": 15.0, "end": 19.0, "pos": Vector2(697, 564), "facing": "down", "pose": "sit", "activity": "Duduk santai di bangku desa"},
 		{"start": 19.0, "end": 6.0, "pos": Vector2(216, 266), "facing": "left", "pose": "idle", "activity": "Beristirahat di rumah"},
 	],
 	"TetuaBram": [
@@ -97,7 +98,7 @@ const SCHEDULES: Dictionary = {
 	],
 	"BudiKurir": [
 		{
-			"start": 6.0, "end": 13.0, "pos": Vector2(1100, 705), "facing": "right", "pose": "patrol",
+			"start": 6.0, "end": 13.0, "pos": Vector2(1100, 705), "facing": "right", "pose": "carry_pack",
 			"waypoints": [Vector2(1100, 705), Vector2(1300, 580), Vector2(1480, 580), Vector2(1435, 595), Vector2(1300, 360), Vector2(1140, 460)],
 			"activity": "Mengantar surat & memeriksa kereta kota",
 		},
@@ -213,7 +214,7 @@ const SCHEDULES: Dictionary = {
 	"MuridAkademi8": [
 		{"start": 6.0, "end": 12.0, "pos": Vector2(370, 720), "facing": "down", "pose": "idle", "activity": "Bercanda & berkeliling taman akademi"},
 		{"start": 12.0, "end": 18.0, "pos": Vector2(560, 556), "facing": "down", "pose": "idle", "activity": "Mengulang pelajaran bersama teman"},
-		{"start": 18.0, "end": 6.0, "pos": Vector2(250, 582), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(250, 648), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
 	],
 	"MuridAkademi9": [
 		{
@@ -222,12 +223,12 @@ const SCHEDULES: Dictionary = {
 			"activity": "Mengantar & meminjam buku perpustakaan",
 		},
 		{"start": 12.0, "end": 18.0, "pos": Vector2(1240, 480), "facing": "down", "pose": "idle", "activity": "Membantu urusan asrama & kebun"},
-		{"start": 18.0, "end": 6.0, "pos": Vector2(291, 612), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(291, 648), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
 	],
 	"MuridAkademi10": [
 		{"start": 6.0, "end": 12.0, "pos": Vector2(1072, 848), "facing": "down", "pose": "idle", "activity": "Membaca pengumuman & bersantai di teras kafe"},
 		{"start": 12.0, "end": 18.0, "pos": Vector2(896, 576), "facing": "down", "pose": "idle", "activity": "Bertukar catatan dengan teman"},
-		{"start": 18.0, "end": 6.0, "pos": Vector2(320, 612), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(320, 648), "facing": "down", "pose": "idle", "activity": "Kembali ke asrama mahasiswa"},
 	],
 	"MuridAkademi11": [
 		{"start": 6.0, "end": 12.0, "pos": Vector2(290, 372), "facing": "right", "pose": "idle", "activity": "Mengamati bunga & berkeliling taman barat"},
@@ -370,7 +371,7 @@ const SCHEDULES: Dictionary = {
 	],
 	"WargaGerbang": [
 		{
-			"start": 6.0, "end": 12.0, "pos": Vector2(1030, 610), "facing": "right", "pose": "carry",
+			"start": 6.0, "end": 12.0, "pos": Vector2(1030, 610), "facing": "right", "pose": "carry_basket",
 			"waypoints": [Vector2(1030, 610), Vector2(1140, 540), Vector2(1300, 540), Vector2(1140, 460)],
 			"activity": "Membawa barang melewati gerbang kota",
 		},
@@ -415,7 +416,7 @@ const SCHEDULES: Dictionary = {
 	"PedagangSayurPasar": [
 		{"start": 6.0, "end": 19.0, "pos": Vector2(506, 770), "facing": "down", "pose": "sell", "activity": "Menata dan menawarkan sayuran segar"},
 		{
-			"start": 19.0, "end": 6.0, "pos": Vector2(506, 770), "facing": "down", "pose": "carry",
+			"start": 19.0, "end": 6.0, "pos": Vector2(506, 770), "facing": "down", "pose": "carry_basket",
 			"waypoints": [Vector2(506, 770), Vector2(455, 770), Vector2(455, 814), Vector2(540, 814), Vector2(592, 910)],
 			"activity": "Mengangkut sisa dagangan",
 		},
@@ -435,7 +436,7 @@ const SCHEDULES: Dictionary = {
 	],
 	"KurirPasar": [
 		{
-			"start": 6.0, "end": 15.0, "pos": Vector2(800, 280), "facing": "down", "pose": "patrol",
+			"start": 6.0, "end": 15.0, "pos": Vector2(800, 280), "facing": "down", "pose": "carry_pack",
 			"waypoints": [Vector2(800, 280), Vector2(540, 340), Vector2(560, 620), Vector2(800, 740), Vector2(1040, 620), Vector2(1060, 340)],
 			"activity": "Mengantar pesanan antar-kios",
 		},
@@ -461,10 +462,10 @@ const SCHEDULES: Dictionary = {
 		{"start": 17.0, "end": 7.0, "pos": Vector2(704, 312), "facing": "up", "pose": "idle", "activity": "Kembali ke kediaman bangsawan"},
 	],
 	"PerawatKota": [
-		{"start": 6.0, "end": 11.0, "pos": Vector2(900, 700), "facing": "down", "pose": "pound_herbs", "activity": "Menyiapkan ramuan untuk klinik"},
+		{"start": 6.0, "end": 11.0, "pos": Vector2(900, 684), "facing": "down", "pose": "pound_herbs", "activity": "Menyiapkan ramuan untuk klinik"},
 		{
-			"start": 11.0, "end": 15.0, "pos": Vector2(900, 700), "facing": "down", "pose": "carry",
-			"waypoints": [Vector2(900, 700), Vector2(900, 520), Vector2(704, 520), Vector2(704, 680)],
+			"start": 11.0, "end": 15.0, "pos": Vector2(900, 684), "facing": "down", "pose": "carry_basket",
+			"waypoints": [Vector2(900, 684), Vector2(900, 520), Vector2(704, 520), Vector2(704, 680)],
 			"activity": "Mengantar ramuan ke warga permukiman",
 		},
 		{"start": 15.0, "end": 19.0, "pos": Vector2(900, 680), "facing": "down", "pose": "idle", "activity": "Istirahat sore di taman permukiman"},
@@ -522,12 +523,12 @@ const SCHEDULES: Dictionary = {
 			"waypoints": [Vector2(245, 430), Vector2(320, 510), Vector2(480, 510)],
 			"activity": "Memotong & mengantar kayu pekerja",
 		},
-		{"start": 13.0, "end": 18.0, "pos": Vector2(325, 656), "facing": "down", "pose": "idle", "activity": "Istirahat makan di meja pekerja"},
+		{"start": 13.0, "end": 18.0, "pos": Vector2(319, 656), "facing": "down", "pose": "idle", "activity": "Istirahat makan di meja pekerja"},
 		{"start": 18.0, "end": 6.0, "pos": Vector2(245, 430), "facing": "down", "pose": "stretch", "activity": "Merapikan bengkel kayu"},
 	],
 	"WargaBawah2": [
 		{
-			"start": 6.0, "end": 12.0, "pos": Vector2(970, 520), "facing": "left", "pose": "patrol",
+			"start": 6.0, "end": 12.0, "pos": Vector2(970, 520), "facing": "left", "pose": "carry_basket",
 			"waypoints": [Vector2(970, 520), Vector2(820, 510), Vector2(640, 510), Vector2(720, 700), Vector2(980, 510)],
 			"activity": "Mengantar makanan untuk pekerja",
 		},
@@ -545,7 +546,7 @@ const SCHEDULES: Dictionary = {
 	"BuLaras": [
 		{
 			"start": 6.0, "end": 20.0, "pos": Vector2(150, 96), "facing": "down", "pose": "sell",
-			"waypoints": [Vector2(150, 96), Vector2(190, 116), Vector2(160, 165), Vector2(115, 96)],
+			"waypoints": [Vector2(150, 96), Vector2(190, 100), Vector2(160, 165), Vector2(115, 96)],
 			"activity": "Melayani tamu penginapan kota",
 		},
 		{"start": 20.0, "end": 6.0, "pos": Vector2(150, 96), "facing": "down", "pose": "idle", "activity": "Merapikan penginapan malam"},
@@ -553,28 +554,29 @@ const SCHEDULES: Dictionary = {
 	"Arsiparis": [
 		{
 			"start": 6.0, "end": 18.0, "pos": Vector2(160, 98), "facing": "down", "pose": "read",
-			"waypoints": [Vector2(160, 98), Vector2(82, 98), Vector2(238, 98), Vector2(160, 114)],
+			"waypoints": [Vector2(160, 98), Vector2(82, 98), Vector2(238, 98), Vector2(160, 104)],
 			"activity": "Merawat arsip sejarah Lumina",
 		},
 		{
 			"start": 18.0, "end": 6.0, "pos": Vector2(160, 98), "facing": "down", "pose": "write",
-			"waypoints": [Vector2(160, 98), Vector2(160, 114)],
+			"waypoints": [Vector2(160, 98), Vector2(160, 104)],
 			"activity": "Menyusun catatan kuno malam",
 		},
 	],
 	"BuWulan": [
-		{"start": 6.0, "end": 7.0, "pos": Vector2(88, 54), "facing": "down", "pose": "wake", "activity": "Bangun dan bersiap pagi"},
+		{"start": 6.0, "end": 7.0, "pos": Vector2(236, 104), "facing": "down", "pose": "wake", "activity": "Bangun dan bersiap pagi"},
 		{
-			"start": 7.0, "end": 14.0, "pos": Vector2(88, 54), "facing": "down", "pose": "sweep",
-			"waypoints": [Vector2(88, 54), Vector2(60, 54), Vector2(44, 72)],
+			"start": 7.0, "end": 14.0, "pos": Vector2(148, 104), "facing": "down", "pose": "sweep",
+			"waypoints": [Vector2(148, 104), Vector2(228, 108), Vector2(88, 128)],
 			"activity": "Merapikan rumah keluarga Lina",
 		},
 		{
-			"start": 14.0, "end": 21.0, "pos": Vector2(88, 54), "facing": "down", "pose": "cook",
-			"waypoints": [Vector2(88, 54), Vector2(72, 48)],
+			"start": 14.0, "end": 21.0, "pos": Vector2(88, 104), "facing": "up", "pose": "cook",
+			"waypoints": [Vector2(88, 104), Vector2(148, 104)],
+			"wp_facing": ["up", "down"],
 			"activity": "Menyiapkan makan malam di rumah",
 		},
-		{"start": 21.0, "end": 6.0, "pos": Vector2(88, 54), "facing": "right", "pose": "sleep", "activity": "Tidur di rumah"},
+		{"start": 21.0, "end": 6.0, "pos": Vector2(236, 104), "facing": "right", "pose": "sleep", "activity": "Tidur di rumah"},
 	],
 	"PendetaElian": [
 		{
@@ -586,8 +588,8 @@ const SCHEDULES: Dictionary = {
 	],
 	"PendetaKatedral": [
 		{
-			"start": 6.0, "end": 14.0, "pos": Vector2(160, 86), "facing": "down", "pose": "pray",
-			"waypoints": [Vector2(160, 86), Vector2(136, 92), Vector2(184, 92)],
+			"start": 6.0, "end": 14.0, "pos": Vector2(160, 112), "facing": "up", "pose": "pray",
+			"waypoints": [Vector2(160, 112), Vector2(118, 92), Vector2(202, 92)],
 			"activity": "Memimpin doa pagi di Katedral Lumina",
 		},
 		{
@@ -595,7 +597,7 @@ const SCHEDULES: Dictionary = {
 			"waypoints": [Vector2(160, 156), Vector2(160, 182)],
 			"activity": "Menyambut peziarah di lorong Katedral",
 		},
-		{"start": 19.0, "end": 6.0, "pos": Vector2(160, 86), "facing": "down", "pose": "read", "activity": "Membaca kitab bintang malam di altar"},
+		{"start": 19.0, "end": 6.0, "pos": Vector2(160, 112), "facing": "up", "pose": "read", "activity": "Membaca kitab bintang malam di altar"},
 	],
 	"PertapaSura": [
 		{
@@ -631,11 +633,47 @@ const SCHEDULES: Dictionary = {
 			"activity": "Memancing di tepi Danau Cermin",
 		},
 		{"start": 12.0, "end": 19.0, "pos": Vector2(1024, 520), "facing": "down", "pose": "idle", "activity": "Mengobrol & berjalan di tepi danau"},
-		{"start": 19.0, "end": 6.0, "pos": Vector2(1120, 320), "facing": "down", "pose": "sit", "activity": "Menikmati angin danau"},
+		{"start": 19.0, "end": 6.0, "pos": Vector2(1113, 320), "facing": "down", "pose": "sit", "activity": "Menikmati angin danau"},
+	],
+	# Desa Pesisir
+	# Nelayan berdiri di anjungan bawah FishingDock (origin 944, 1120).
+	"NelayanTua": [
+		{"start": 5.5, "end": 11.5, "pos": Vector2(1008, 1528), "facing": "left", "pose": "fish", "activity": "Memancing kakap di anjungan dermaga"},
+		{"start": 11.5, "end": 13.0, "pos": Vector2(1748, 1412), "facing": "left", "pose": "idle", "activity": "Istirahat siang di dekat tangga dermaga"},
+		{"start": 13.0, "end": 18.0, "pos": Vector2(1008, 1528), "facing": "left", "pose": "fish", "activity": "Memancing sore di anjungan dermaga"},
+		{"start": 18.0, "end": 5.5, "pos": Vector2(1748, 1368), "facing": "down", "pose": "idle", "activity": "Pulang ke kios dermaga"},
+	],
+	"PenjemurIkan": [
+		{
+			"start": 6.0, "end": 11.5, "pos": Vector2(1330, 1048), "facing": "up", "pose": "hang_fish",
+			"waypoints": [Vector2(1330, 1048), Vector2(1380, 1052)],
+			"wp_facing": ["up", "up"],
+			"activity": "Menjemur ikan di rak tepi teluk",
+		},
+		{"start": 11.5, "end": 13.0, "pos": Vector2(1452, 1058), "facing": "down", "pose": "idle", "activity": "Istirahat siang memandangi teluk"},
+		{
+			"start": 13.0, "end": 16.0, "pos": Vector2(1330, 1048), "facing": "up", "pose": "hang_fish",
+			"waypoints": [Vector2(1330, 1048), Vector2(1380, 1052)],
+			"wp_facing": ["up", "up"],
+			"activity": "Membalik ikan jemuran",
+		},
+		{
+			"start": 16.0, "end": 18.0, "pos": Vector2(1330, 1048), "facing": "up", "pose": "carry_basket",
+			"waypoints": [Vector2(1330, 1048), Vector2(1380, 1052)],
+			"wp_facing": ["up", "up"],
+			"activity": "Mengemas keranjang ikan kering sore",
+		},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(1610, 612), "facing": "down", "pose": "idle", "activity": "Pulang ke rumah timur"},
+	],
+	"PembetulJala": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(832, 1298), "facing": "down", "pose": "mend_net", "activity": "Membetulkan jala di pantai"},
+		{"start": 12.0, "end": 13.0, "pos": Vector2(850, 1222), "facing": "right", "pose": "idle", "activity": "Memeriksa perahu"},
+		{"start": 13.0, "end": 18.0, "pos": Vector2(832, 1298), "facing": "down", "pose": "mend_net", "activity": "Merapikan jala untuk besok pagi"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(408, 1615), "facing": "up", "pose": "idle", "activity": "Pulang ke rumah nelayan barat"},
 	],
 	"NenekRatih": [
 		{"start": 6.0, "end": 18.0, "pos": Vector2(1045, 560), "facing": "down", "pose": "idle", "activity": "Menjemur herbal & menyapa tepi danau"},
-		{"start": 18.0, "end": 6.0, "pos": Vector2(1120, 320), "facing": "down", "pose": "sit", "activity": "Beristirahat di beranda danau"},
+		{"start": 18.0, "end": 6.0, "pos": Vector2(1127, 320), "facing": "down", "pose": "sit", "activity": "Beristirahat di beranda danau"},
 	],
 	"Wati": [
 		{
@@ -701,9 +739,9 @@ const SCHEDULES: Dictionary = {
 	# Warga desa tambahan: banyak waktu bebas → sistem kehidupan (NpcLife) membuat desa ramai.
 	"PakKarta": [
 		{
-			"start": 6.0, "end": 9.0, "pos": Vector2(524, 526), "facing": "left", "pose": "carry",
+			"start": 6.0, "end": 9.0, "pos": Vector2(524, 526), "facing": "left", "pose": "carry_sack",
 			"waypoints": [Vector2(524, 526), Vector2(524, 560), Vector2(630, 540), Vector2(524, 526)],
-			"activity": "Mengangkut peti hasil panen",
+			"activity": "Mengangkut karung hasil panen",
 		},
 		{"start": 9.0, "end": 13.0, "pos": Vector2(520, 608), "facing": "down", "pose": "idle", "activity": "Bersantai di alun-alun"},
 		{"start": 13.0, "end": 15.0, "pos": Vector2(524, 526), "facing": "left", "pose": "lift_crate", "activity": "Menata peti di gerobak"},
@@ -739,6 +777,145 @@ const SCHEDULES: Dictionary = {
 		{"start": 12.5, "end": 21.0, "pos": Vector2(520, 810), "facing": "down", "pose": "idle", "activity": "Bersantai sore"},
 		{"start": 21.0, "end": 6.0, "pos": Vector2(621, 864), "facing": "up", "pose": "idle", "activity": "Pulang ke rumah"},
 	],
+	# === 15 Tokoh Pilar: Lapisan Desa (5) ===
+	"Galih": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(684, 512), "facing": "left", "pose": "write", "activity": "Mencatat stok angkutan di dekat kios Bu Sari"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(560, 512), "facing": "down", "pose": "idle", "activity": "Menunggu kabar kurir Serikat di persimpangan desa"},
+		{"start": 17.0, "end": 21.0, "pos": Vector2(420, 612), "facing": "up", "pose": "lean", "activity": "Mampir sore di depan Kedai Daun Emas"},
+		{"start": 21.0, "end": 6.0, "pos": Vector2(420, 612), "facing": "up", "pose": "idle", "activity": "Beristirahat malam di beranda Kedai Daun Emas"},
+	],
+	"BuPrapti": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(1624, 1196), "facing": "down", "pose": "write", "activity": "Memeriksa timbangan karung di depan Lumbung Barat"},
+		{"start": 12.0, "end": 16.0, "pos": Vector2(848, 688), "facing": "down", "pose": "talk_gesture", "activity": "Berbincang dengan petani di sumur tengah desa"},
+		{"start": 16.0, "end": 20.0, "pos": Vector2(316, 1216), "facing": "up", "pose": "idle", "activity": "Mengawasi penggilingan gandum sore"},
+		{"start": 20.0, "end": 6.0, "pos": Vector2(1624, 1196), "facing": "down", "pose": "idle", "activity": "Berjaga malam di pelataran Lumbung Barat"},
+	],
+	"Nimas": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(320, 816), "facing": "up", "pose": "pound_herbs", "activity": "Merawat dan memetik daun di kebun rempah barat"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(1420, 856), "facing": "down", "pose": "sell", "activity": "Menata ramuan di depan Lapak Rempah timur"},
+		{"start": 17.0, "end": 21.0, "pos": Vector2(940, 860), "facing": "left", "pose": "water", "activity": "Mengambil air sumur untuk rendaman herba"},
+		{"start": 21.0, "end": 6.0, "pos": Vector2(320, 816), "facing": "up", "pose": "idle", "activity": "Memeriksa pendar lumut lumen malam"},
+	],
+	"JuraganMahesa": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(1624, 1544), "facing": "down", "pose": "brush_horse", "activity": "Memeriksa kuda beban di depan gerbang Kandang"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(1620, 1140), "facing": "up", "pose": "lift_crate", "activity": "Mengatur pakan di pelataran Lumbung Pakan"},
+		{"start": 17.0, "end": 21.0, "pos": Vector2(1040, 1060), "facing": "down", "pose": "talk_gesture", "activity": "Bertukar kabar kafilah di selatan sumur desa"},
+		{"start": 21.0, "end": 6.0, "pos": Vector2(1624, 1544), "facing": "down", "pose": "idle", "activity": "Mengawasi kandang kafilah malam"},
+	],
+	"NahkodaPandu": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(1688, 1416), "facing": "left", "pose": "write", "activity": "Memantau perahu dan catatan dermaga di depan Gudang Jala"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(1704, 1312), "facing": "down", "pose": "lift_crate", "activity": "Memeriksa kiriman garam di samping kios dermaga"},
+		{"start": 17.0, "end": 21.0, "pos": Vector2(960, 860), "facing": "down", "pose": "talk_gesture", "activity": "Berbincang dengan warga di dekat sumur pesisir"},
+		{"start": 21.0, "end": 6.0, "pos": Vector2(1688, 1416), "facing": "left", "pose": "idle", "activity": "Mengawasi lampu tambat dermaga selatan"},
+	],
+	# === 15 Tokoh Pilar: Lapisan Kota Lumina (5) ===
+	"WakilDewanWidya": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(384, 434), "facing": "down", "pose": "write", "activity": "Meninjau berkas anggaran di pelataran Balai Dewan"},
+		{"start": 12.0, "end": 16.0, "pos": Vector2(320, 434), "facing": "down", "pose": "read", "activity": "Memeriksa maklumat di papan Balai Dewan"},
+		{"start": 16.0, "end": 20.0, "pos": Vector2(644, 436), "facing": "left", "pose": "talk_gesture", "activity": "Berkoordinasi dengan petugas dewan di bundaran"},
+		{"start": 20.0, "end": 6.0, "pos": Vector2(500, 520), "facing": "up", "pose": "idle", "activity": "Berjalan tenang memantau lentera jalan"},
+	],
+	"SaudagarPrawira": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(848, 392), "facing": "down", "pose": "write", "activity": "Mengawasi serambi gudang di seberang Balai Lelang"},
+		{"start": 12.0, "end": 16.0, "pos": Vector2(848, 496), "facing": "left", "pose": "talk_gesture", "activity": "Menyapa pedagang di poros tengah Pasar Raya"},
+		{"start": 16.0, "end": 20.0, "pos": Vector2(800, 320), "facing": "down", "pose": "idle", "activity": "Memantau arus gerobak di gerbang utara pasar"},
+		{"start": 20.0, "end": 6.0, "pos": Vector2(640, 316), "facing": "right", "pose": "idle", "activity": "Mengecek jalur barat menuju penginapan"},
+	],
+	"RektorSeno": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(748, 456), "facing": "down", "pose": "read", "activity": "Menelaah catatan cahaya di teras utama Akademi"},
+		{"start": 12.0, "end": 16.0, "pos": Vector2(656, 504), "facing": "down", "pose": "idle", "activity": "Memeriksa lentera sisi barat teras Akademi"},
+		{"start": 16.0, "end": 20.0, "pos": Vector2(756, 504), "facing": "left", "pose": "talk_gesture", "activity": "Berbincang tenang di teras timur Akademi"},
+		{"start": 20.0, "end": 6.0, "pos": Vector2(704, 444), "facing": "down", "pose": "read", "activity": "Menjaga ambang pintu Arsip Akademi saat malam"},
+	],
+	"Kinanti": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(748, 860), "facing": "left", "pose": "write", "activity": "Mengukur pendar lentera gerbang selatan Akademi"},
+		{"start": 12.0, "end": 16.0, "pos": Vector2(652, 744), "facing": "right", "pose": "write", "activity": "Mencatat kurva cahaya dekat tangga tengah barat"},
+		{"start": 16.0, "end": 20.0, "pos": Vector2(796, 756), "facing": "left", "pose": "read", "activity": "Mencocokkan tabel arsip di koridor timur"},
+		{"start": 20.0, "end": 6.0, "pos": Vector2(752, 824), "facing": "down", "pose": "idle", "activity": "Memantau pendar malam plaza selatan Akademi"},
+	],
+	"KangJati": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(620, 612), "facing": "down", "pose": "pound_herbs", "activity": "Meracik salep luka di dekat Dapur Umum Kota Bawah"},
+		{"start": 12.0, "end": 16.0, "pos": Vector2(620, 516), "facing": "down", "pose": "talk_gesture", "activity": "Memantau kabar warga di persimpangan tengah"},
+		{"start": 16.0, "end": 20.0, "pos": Vector2(468, 556), "facing": "right", "pose": "idle", "activity": "Menjenguk pekerja dan keluarga lorong barat"},
+		{"start": 20.0, "end": 6.0, "pos": Vector2(604, 696), "facing": "up", "pose": "patrol", "activity": "Berjaga malam di lorong selatan Kota Bawah"},
+	],
+	# === 15 Tokoh Pilar: Lapisan Ibu Kota Kerajaan (5) ===
+	"RatuWaliNirmala": [
+		{"start": 6.0, "end": 13.0, "pos": Vector2(2048, 1068), "facing": "down", "pose": "idle", "activity": "Menerima audiensi di pelataran kehormatan Istana"},
+		{"start": 13.0, "end": 17.0, "pos": Vector2(1960, 1150), "facing": "down", "pose": "read", "activity": "Membaca laporan wilayah di sisi barat serambi"},
+		{"start": 17.0, "end": 21.0, "pos": Vector2(2136, 1150), "facing": "down", "pose": "idle", "activity": "Memandang langit senja dari sisi timur serambi"},
+		{"start": 21.0, "end": 6.0, "pos": Vector2(2048, 1068), "facing": "down", "pose": "idle", "activity": "Merenungi Sumpah Sunyi di tangga utama Istana"},
+	],
+	"PanglimaGandewa": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(1610, 1340), "facing": "right", "pose": "salute", "activity": "Memeriksa kesiapan garnisun di Sayap Barat Istana"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(1780, 1360), "facing": "left", "pose": "patrol", "activity": "Mengawasi latihan di tengah lapangan baris"},
+		{"start": 17.0, "end": 6.0, "pos": Vector2(1540, 1410), "facing": "left", "pose": "idle", "activity": "Memantau jalur perbatasan barat dari lapangan garnisun"},
+	],
+	"BendaharaDananjaya": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(1910, 1620), "facing": "down", "pose": "write", "activity": "Menghitung neraca kas di utara alun-alun Istana"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(2180, 1620), "facing": "left", "pose": "read", "activity": "Memeriksa kuitansi logistik di sisi timur laut"},
+		{"start": 17.0, "end": 21.0, "pos": Vector2(1840, 1780), "facing": "right", "pose": "write", "activity": "Mencocokkan pembukuan senja di tepi alun-alun"},
+		{"start": 21.0, "end": 6.0, "pos": Vector2(1840, 1780), "facing": "right", "pose": "read", "activity": "Memeriksa arsip perbendaharaan malam di tepi alun-alun"},
+	],
+	"PangeranCakra": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(2110, 2940), "facing": "left", "pose": "read", "activity": "Mencocokkan peta jalan di gerbang dalam selatan"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(2048, 3120), "facing": "down", "pose": "talk_gesture", "activity": "Bertanya kabar pelintas di pelataran Gerbang Selatan"},
+		{"start": 17.0, "end": 6.0, "pos": Vector2(2048, 2660), "facing": "up", "pose": "write", "activity": "Menulis catatan lapangan di pertigaan utama selatan"},
+	],
+	"DutaSoraya": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(2540, 1340), "facing": "down", "pose": "idle", "activity": "Menyambut kurir di depan Paviliun Utusan Timur"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(2640, 1460), "facing": "left", "pose": "read", "activity": "Membaca surat kapal di taman timur paviliun"},
+		{"start": 17.0, "end": 6.0, "pos": Vector2(2460, 1560), "facing": "left", "pose": "idle", "activity": "Memeriksa lentera kristalnya di tepi timur alun-alun"},
+	],
+	# === Balai Pemburu Tapak Senja (7) & Garda Surya Istana (1) ===
+	"KetuaBaskara": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(972, 576), "facing": "down", "pose": "idle", "activity": "Menyambut pemburu di depan Balai Pemburu"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(1078, 492), "facing": "left", "pose": "talk_gesture", "activity": "Meninjau halaman timur Balai & air mancur"},
+		{"start": 17.0, "end": 6.0, "pos": Vector2(1056, 392), "facing": "down", "pose": "idle", "activity": "Mengawasi koridor Kedai Selatan & Barak"},
+	],
+	"JuruKontrakTantri": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(1220, 616), "facing": "left", "pose": "write", "activity": "Menyaring & menempel kontrak di papan GateBoard"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(1148, 476), "facing": "up", "pose": "read", "activity": "Mencocokkan daftar buruan dekat air mancur & sumur Balai"},
+		{"start": 17.0, "end": 6.0, "pos": Vector2(1036, 568), "facing": "up", "pose": "write", "activity": "Merapikan arsip & laci kontrak di serambi timur Balai"},
+	],
+	"PerakitLingga": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(892, 552), "facing": "down", "pose": "forge", "activity": "Merakit pasak senjata 5 gaya di antara bengkel & Balai"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(792, 608), "facing": "right", "pose": "repair", "activity": "Memeriksa kayu gagang & peti bijih selatan bengkel"},
+		{"start": 17.0, "end": 21.0, "pos": Vector2(1072, 384), "facing": "left", "pose": "idle", "activity": "Istirahat sore di koridor selatan Kedai"},
+		{"start": 21.0, "end": 6.0, "pos": Vector2(1072, 384), "facing": "left", "pose": "lean", "activity": "Beristirahat malam di koridor selatan Kedai"},
+	],
+	"PemburuDirga": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(1080, 544), "facing": "left", "pose": "idle", "activity": "Melatih kuda-kuda Greatsword & mengawasi halaman Balai"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(1056, 444), "facing": "right", "pose": "patrol", "activity": "Memantau pelataran air mancur & pintu timur Balai"},
+		{"start": 17.0, "end": 21.0, "pos": Vector2(1100, 636), "facing": "right", "pose": "lean", "activity": "Bersiap menuju gerbang menjelang patroli senja"},
+		{"start": 21.0, "end": 6.0, "pos": Vector2(1100, 636), "facing": "right", "pose": "idle", "activity": "Berjaga malam memantau koridor gerbang Balai"},
+	],
+	"PemburuYuda": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(1168, 648), "facing": "up", "pose": "read", "activity": "Membaca selebaran Peringkat Besi di depan papan kontrak"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(1108, 392), "facing": "down", "pose": "stretch", "activity": "Pemanasan & mencari kabar misi dekat Kedai Selatan"},
+		{"start": 17.0, "end": 21.0, "pos": Vector2(968, 648), "facing": "up", "pose": "idle", "activity": "Beristirahat sore di halaman selatan Balai"},
+		{"start": 21.0, "end": 6.0, "pos": Vector2(968, 648), "facing": "up", "pose": "lean", "activity": "Siaga jaga malam di halaman selatan Balai"},
+	],
+	"KsatriaDamar": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(1204, 496), "facing": "right", "pose": "salute", "activity": "Menjaga garda depan gerbang halaman Balai Pemburu"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(1204, 392), "facing": "right", "pose": "patrol", "activity": "Mengawasi ujung utara pelataran Balai & simpang Kedai"},
+		{"start": 17.0, "end": 6.0, "pos": Vector2(1188, 560), "facing": "right", "pose": "idle", "activity": "Berjaga malam antara halaman Balai & papan kontrak"},
+	],
+	"PengintaiLintang": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(408, 392), "facing": "right", "pose": "patrol", "activity": "Mengamati jejak migrasi monster di persimpangan timur Padang Angin"},
+		{"start": 12.0, "end": 17.0, "pos": Vector2(316, 432), "facing": "down", "pose": "patrol", "activity": "Melacak bekas cakar di padang barat Padang Angin"},
+		{"start": 17.0, "end": 6.0, "pos": Vector2(336, 360), "facing": "up", "pose": "read", "activity": "Mencatat peta Bestiarium di tepi aman kincir Padang Angin"},
+	],
+	"KsatriaWira": [
+		{"start": 6.0, "end": 12.0, "pos": Vector2(2136, 1056), "facing": "down", "pose": "salute", "activity": "Berjaga di sisi kanan tangga kehormatan Istana mengawal Ratu Wali Nirmala"},
+		{
+			"start": 12.0, "end": 17.0, "pos": Vector2(2260, 1180), "facing": "down", "pose": "patrol",
+			"waypoints": [Vector2(2260, 1180), Vector2(2048, 1320), Vector2(1860, 1180)],
+			"wp_facing": ["down", "down", "left"],
+			"activity": "Ronda kehormatan pelataran Istana sambil memantau pergerakan garnisun barat",
+		},
+		{"start": 17.0, "end": 6.0, "pos": Vector2(2136, 1056), "facing": "down", "pose": "idle", "activity": "Berjaga senja hingga malam di tangga kanan Istana"},
+	],
 }
 
 
@@ -753,7 +930,7 @@ const MARKET_DAY_OVERRIDES: Dictionary = {
 	],
 	"PakDarto": [
 		{
-			"start": 9.0, "end": 15.0, "pos": Vector2(604, 550), "facing": "up", "pose": "carry",
+			"start": 9.0, "end": 15.0, "pos": Vector2(604, 550), "facing": "up", "pose": "carry_sack",
 			"waypoints": [Vector2(604, 550), Vector2(488, 674), Vector2(512, 632)],
 			"activity": "Mengantar hasil panen untuk Hari Pasar",
 		},
@@ -778,6 +955,66 @@ const MARKET_DAY_OVERRIDES: Dictionary = {
 			"activity": "Membuka forum diskusi terbuka Hari Pasar",
 		},
 	],
+	"Galih": [
+		{
+			"start": 7.0, "end": 13.0, "pos": Vector2(684, 512), "facing": "down", "pose": "sell",
+			"activity": "Mendata kiriman komoditas Hari Pasar di samping kios Bu Sari",
+		},
+		{
+			"start": 13.0, "end": 18.0, "pos": Vector2(560, 512), "facing": "down", "pose": "write",
+			"activity": "Mencocokkan nota kafilah Hari Pasar di persimpangan desa",
+		},
+	],
+	"BuPrapti": [
+		{
+			"start": 6.5, "end": 13.0, "pos": Vector2(1624, 1196), "facing": "down", "pose": "write",
+			"activity": "Mengawasi muatan karung gandum dan sayur untuk Hari Pasar",
+		},
+		{
+			"start": 13.0, "end": 18.5, "pos": Vector2(848, 688), "facing": "down", "pose": "talk_gesture",
+			"activity": "Mengatur bagi hasil panen Hari Pasar bersama petani di sumur tengah",
+		},
+	],
+	"Nimas": [
+		{
+			"start": 7.0, "end": 15.0, "pos": Vector2(1420, 856), "facing": "down", "pose": "sell",
+			"activity": "Membuka penawaran herba segar dan madu lereng di Hari Pasar",
+		},
+		{
+			"start": 15.0, "end": 18.5, "pos": Vector2(940, 860), "facing": "left", "pose": "talk_gesture",
+			"activity": "Menyisihkan kuota sari rempah warga seusai kiriman Hari Pasar",
+		},
+	],
+	"JuraganMahesa": [
+		{
+			"start": 7.0, "end": 13.5, "pos": Vector2(1620, 1140), "facing": "down", "pose": "lift_crate",
+			"activity": "Menimbang gulungan wol domba dan kulit ternak untuk Hari Pasar",
+		},
+		{
+			"start": 13.5, "end": 18.5, "pos": Vector2(1040, 1060), "facing": "down", "pose": "talk_gesture",
+			"activity": "Menyepakati ongkos kafilah Hari Pasar di alun-alun sumur",
+		},
+	],
+	"NahkodaPandu": [
+		{
+			"start": 6.5, "end": 13.5, "pos": Vector2(1704, 1312), "facing": "down", "pose": "sell",
+			"activity": "Melepas muatan garam laut, ikan asap, dan pasir halus Hari Pasar",
+		},
+		{
+			"start": 13.5, "end": 18.5, "pos": Vector2(960, 860), "facing": "down", "pose": "talk_gesture",
+			"activity": "Membagikan kabar niaga teluk Hari Pasar di alun-alun pesisir",
+		},
+	],
+	"SaudagarPrawira": [
+		{
+			"start": 7.0, "end": 14.0, "pos": Vector2(848, 496), "facing": "down", "pose": "talk_gesture",
+			"activity": "Meninjau keramaian lapak dan arus komoditas Hari Pasar Raya",
+		},
+		{
+			"start": 14.0, "end": 19.5, "pos": Vector2(848, 392), "facing": "down", "pose": "write",
+			"activity": "Memantau penawaran Balai Lelang dan buku Serikat di Hari Pasar",
+		},
+	],
 }
 
 ## Jadwal akhir pekan Akademi (Hari Bintang = 5 & Hari Pasar = 6): murid santai di kafe, taman, & plaza medali.
@@ -790,7 +1027,7 @@ const WEEKEND_CAMPUS_OVERRIDES: Dictionary = {
 	],
 	"MuridAkademi2": [
 		{
-			"start": 8.0, "end": 16.0, "pos": Vector2(964, 634), "facing": "up", "pose": "drink",
+			"start": 8.0, "end": 16.0, "pos": Vector2(930, 638), "facing": "up", "pose": "drink",
 			"activity": "Minum teh akhir pekan di kafe akademi",
 		},
 	],
@@ -830,7 +1067,7 @@ static func _match_slot_in(slots: Array, h: float) -> Dictionary:
 
 
 static func get_slot_for_hour(npc_id: String, hour: float, day_of_week: int = -1) -> Dictionary:
-	var h: float = fposmod(hour, 24.0)
+	var h: float = fposmod(hour, 24.0) if is_finite(hour) else 9.0
 	if day_of_week == 6 and MARKET_DAY_OVERRIDES.has(npc_id):
 		var m_slot: Dictionary = _match_slot_in(MARKET_DAY_OVERRIDES[npc_id] as Array, h)
 		if not m_slot.is_empty():

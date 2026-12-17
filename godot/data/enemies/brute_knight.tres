@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"brute_knight"
+name_key = "enemy_brute_knight_name"
+frame_size = Vector2i(64, 64)
+ai_type = "melee"
+ai_role = "frontline"
+alert_radius = 135.0
+is_boss = false
+boss_flag = &""
+sprite_tint = Color(1, 1, 1, 1)
+sprite_scale = 1.0
+rig_skin = "brute_knight_v7"
+rig_weapon = "greatsword"
+projectile_color = Color(0.62, 0.92, 0.45, 1)
+max_hp = 185
+attack = 26
+defense = 12
+move_speed = 44.0
+aggro_radius = 140.0
+attack_range = 38.0
+leash_radius = 240.0
+windup_sec = 0.58
+attack_sec = 0.28
+recover_sec = 0.62
+exp_reward = 72
+gold_min = 42
+gold_max = 54
+collision_radius = 12.0
+lunge_speed = 165.0
+drop_item_id = &"ore"
+drop_chance = 0.6

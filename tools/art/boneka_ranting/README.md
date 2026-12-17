@@ -1,0 +1,11 @@
+# Boneka Ranting
+
+Mob humanoid kecil dengan kepala kayu besar, dua mata mungil, dua ranting berdaun, tangan tipis, dan kaki pendek. Aset diproduksi langsung dengan Aseprite MCP pada grid 1 piksel; tidak memakai generator Python. Palet sembilan warna, alpha 0/255, garis tepi berwarna gelap, cahaya kiri atas, dan tanpa perubahan skala/rotasi pecahan saat runtime.
+
+`boneka_ranting.aseprite` adalah lembar sumber 128×1200, sel 32×40. Tiap arah menempati enam baris: diam 4 frame, jalan 4, ancang-ancang 4, serang 4, terluka 2, siaga 4. Lima arah digambar: selatan, barat daya, barat, barat laut, utara. Tiga arah timur dicerminkan saat game berjalan. Jumlah pose yang tampak 110; dua sel terakhir tiap baris terluka kosong. `arah_0..4.png`, `gerak_0/2/4.png`, dan `pratinjau.png` adalah hasil self-review offline, sedangkan PNG produksi ada di `godot/assets/art/monsters/boneka_ranting.png`.
+
+Ini adalah **atlas animasi berarah**, bukan skin PixelKitRig. `EnemyData.directional_sheet` mengaktifkan pembagian lima arah, dan `EnemyBase` memilih animasi sesuai vektor hadap. Cara ini menjaga proporsi humanoid mini tanpa memaksa rig karakter besar. Seluruh 110 pose memiliki satu siluet terhubung empat arah dan tepi transparan minimal satu piksel. Setelah tinjauan offline, tangan yang jauh pada tampak samping disembunyikan agar profil tidak menyerupai tampak depan.
+
+Data `twig_doll.tres`: 46 HP, serangan 11, pertahanan 2, kecepatan 40, ancang-ancang 0,60 detik, sentakan 128 px/detik selama 0,34 detik, pulih 0,95 detik. Dua ekor per kawanan memakai PackBrain yang sudah ada. Peluang 35% meninggalkan Kayu. Di medan penghubung ia dipilih pada tanah aman berbioma hutan dekat Hutan Lumina (≤1800 px), atau satu dari empat kelas slot hutan lain. Pasir dan tepi air tawar tetap diprioritaskan; batas total 6/3 ekor dan cooldown slot 120 detik tetap berlaku.
+
+Inspektor sementara Godot headless menemukan spawn otomatis aman `(12914, 27484)` dekat Hutan Lumina, memeriksa dua ekor per kawanan, 30 animasi/110 pose, delapan arah, ancang-ancang→sentakan→pemulihan, dua hadiah kematian, cooldown setelah kawanan habis, serta piksel tekstur impor identik dengan PNG sumber. `--check-only` spawner/BenuaWorld dan impor akhir bersih. Tidak menjalankan suite test atau Godot berjendela; rasa tempur/FPS pada perangkat belum diukur.

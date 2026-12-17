@@ -1,0 +1,72 @@
+~ start
+if GameState.story_stage >= 18
+	Kang Jati: Nah, akhirnya kamu turun lagi ke lorong bawah. Kinanti sempat mampir tadi sore dengan muka serius banget, katanya kamu sudah baca arsip tersegel soal serpihan kristal. Sini, duduk di dekat saluran air biar nggak banyak kuping.
+else
+	Kang Jati: Kalau kamu nyasar dari Distrik Pasar, balik ke atas sebelum sepatu bersihmu kena lumpur selokan. Tapi kalau kamu lagi nyari kabar yang nggak pernah ditulis di papan Balai Dewan... boleh, ngobrol di pinggir situ aja.
+- Bagaimana keadaan warga Kota Bawah?
+	Kang Jati: Guru Lestari mati-matian jaga panci Dapur Umum tetap ngebul secara terang-terangan. Nah, urusan yang agak kotor di belakang biar tanganku yang bereskan.
+	Kang Jati: Untung masih ada orang keras kepala macam Bu Prapti di Desa Pertanian yang mau kirim karung di luar hitungan makelar. Saudagar Prawira memang sesekali nyumbang gandum, tapi tangan satunya lagi tetap memeras harga pasar.
+	=> more
+- Kudengar anak-anak muda sini mulai resah?
+	Kang Jati: Surat wajib militer dari Panglima Gandewa turun melulu ke lorong kami, seolah nyawa anak buruh cuma cadangan tembok. Anak-anak muda di sini mulai ngomong soal lempar obor ke gudang Serikat.
+	Kang Jati: Aku ngajarin mereka cara bagi beras biar nggak ada yang tidur kosong, bukan cara cari mati lawan Garnisun. Sebagian yang nekat kukirim ke Balai Pemburu Ketua Baskara supaya punya kerja jelas. Kapten Bratasena masih bisa diajak bicara karena dia paham susahnya hidup di bawah, tapi orang lapar susah disuruh sabar cuma pakai nasihat.
+	=> more
+- Siapa saja dari kota atas yang mau turun ke sini?
+	Kang Jati: Kinanti hampir tiap sore mampir ngecek lentera sambil bawa catatan angkanya. Anak itu lahir dari lorong sini, meski sekarang mondar-mandir di Akademi.
+	Kang Jati: Terus belakangan ada anak muda rapi yang ngaku juru ukur jalan, tapi caranya nawar roti terlalu sopan buat ukuran tukang ukur. Entah siapa dia sebenarnya, yang jelas dia berani turun melihat lumpur sendiri, bukan cuma baca laporan dari Istana.
+	=> more
+- Di Arsip Akademi, ternyata kristal yang dikeruk itu paku segel bawah tanah. [if GameState.story_stage >= 18 /]
+	Kang Jati: Pantas saja! Dulu waktu aku masih jadi kuli di Lembah Besi, dua kawan satu regu jatuh demam aneh setelah mencongkel urat kristal terdalam, dan udara lorong langsung terasa dingin menggigit.
+	Kang Jati: Aku nggak peduli perang politik orang Istana, tapi kalau tanah di bawah rumah warga bisa retak gara-gara peti dagang itu, orang Kota Bawah pasti yang paling duluan kena getahnya. Kalau kamu dan Kinanti butuh mata atau jalur sunyi di lorong ini, kabari saja.
+	=> more
+- Bagaimana keadaan lorong bawah setelah langkah kita kemarin? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Jaga diri di lorong, Kang.
+	Kang Jati: Kamu juga. Kalau luka atau butuh herba murah tanpa pajak pasar, mampir aja ke pojok sini.
+	=> END
+
+~ more
+Kang Jati: Masih ada yang mau kamu tanya soal lorong bawah?
+- Bagaimana keadaan lorong bawah setelah langkah kita kemarin? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Bagaimana keadaan warga Kota Bawah?
+	Kang Jati: Guru Lestari mati-matian jaga panci Dapur Umum tetap ngebul secara terang-terangan. Nah, urusan yang agak kotor di belakang biar tanganku yang bereskan.
+	Kang Jati: Untung masih ada orang keras kepala macam Bu Prapti di Desa Pertanian yang mau kirim karung di luar hitungan makelar. Saudagar Prawira memang sesekali nyumbang gandum, tapi tangan satunya lagi tetap memeras harga pasar.
+	=> more
+- Kudengar anak-anak muda sini mulai resah?
+	Kang Jati: Surat wajib militer dari Panglima Gandewa turun melulu ke lorong kami, seolah nyawa anak buruh cuma cadangan tembok. Anak-anak muda di sini mulai ngomong soal lempar obor ke gudang Serikat.
+	Kang Jati: Aku ngajarin mereka cara bagi beras biar nggak ada yang tidur kosong, bukan cara cari mati lawan Garnisun. Sebagian yang nekat kukirim ke Balai Pemburu Ketua Baskara supaya punya kerja jelas. Kapten Bratasena masih bisa diajak bicara karena dia paham susahnya hidup di bawah, tapi orang lapar susah disuruh sabar cuma pakai nasihat.
+	=> more
+- Siapa saja dari kota atas yang mau turun ke sini?
+	Kang Jati: Kinanti hampir tiap sore mampir ngecek lentera sambil bawa catatan angkanya. Anak itu lahir dari lorong sini, meski sekarang mondar-mandir di Akademi.
+	Kang Jati: Terus belakangan ada anak muda rapi yang ngaku juru ukur jalan, tapi caranya nawar roti terlalu sopan buat ukuran tukang ukur. Entah siapa dia sebenarnya, yang jelas dia berani turun melihat lumpur sendiri, bukan cuma baca laporan dari Istana.
+	=> more
+- Di Arsip Akademi, ternyata kristal yang dikeruk itu paku segel bawah tanah. [if GameState.story_stage >= 18 /]
+	Kang Jati: Pantas saja! Dulu waktu aku masih jadi kuli di Lembah Besi, dua kawan satu regu jatuh demam aneh setelah mencongkel urat kristal terdalam, dan udara lorong langsung terasa dingin menggigit.
+	Kang Jati: Aku nggak peduli perang politik orang Istana, tapi kalau tanah di bawah rumah warga bisa retak gara-gara peti dagang itu, orang Kota Bawah pasti yang paling duluan kena getahnya. Kalau kamu dan Kinanti butuh mata atau jalur sunyi di lorong ini, kabari saja.
+	=> more
+- Jaga diri di lorong, Kang.
+	Kang Jati: Kamu juga. Kalau luka atau butuh herba murah tanpa pajak pasar, mampir aja ke pojok sini.
+	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Kang Jati: Panci bubur Guru Lestari penuh lagi sampai malam berkat karung gandum langsung dari Bu Prapti. Anak-anak muda di lorong barat mulai dingin kepalanya karena perut keluarga mereka sudah keisi, meski kami tetap jaga-jaga dari razia cukai.
+elif GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Kang Jati: Audit Istana memang bikin petani barat lega, tapi di sini penjagaan gerbang jadi ekstra ketat. Kiriman karung tanpa nomor buat Dapur Umum sempat seret dua malam sebelum kami cari jalur lain.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Kang Jati: Harga roti di pasar atas memang nggak lagi melonjak sejak kuota kompromi berjalan. Tapi buat warga bawah, selama kunci gudang masih dipegang Serikat, kami tetap harus menabung cadangan sendiri.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Kang Jati: Salinan ringkas buku data Kinanti sudah kutempel di dekat Dapur Umum. Baru kali ini orang lorong bawah nggak dianggap anak kecil yang cuma boleh dengar perintah; kami jadi tahu persis lentera mana yang harus dijaga kalau malam makin dingin.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Kang Jati: Katanya di atas sana Akademi dan Istana memilih protokol senyap biar pasar nggak gaduh. Untung Kinanti nggak lupa tempat asalnya; tiap senja dia masih turun ke sini mengukur lentera lorong sambil berjaga bareng warga.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Kang Jati: Sejak surat wajib militer sukarela Pangeran Cakra turun, dua bocah bengkel yang kemarin hampir nekat melempar obor akhirnya batal bikin rusuh. Orang lorong cuma mau hidup dan kerja layak, bukan dipaksa jadi tameng tembok.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Kang Jati: Patroli prajurit Panglima Gandewa memang bikin preman jalanan agak minggir, tapi harga bahan pokok terasa makin ketat gara-gara jatah ransum ditarik cepat ke Benteng Sendaru di tenggara. Kami harus lebih rapat lagi mengurus pembagian dapur umum.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Kang Jati: Anak-anak bengkel Kota Bawah kemarin ramai-ramai menyisihkan paku dan besi sisa buat bengkel Perakit Lingga di Balai Tapak Senja. Selama Ketua Baskara nggak tunduk pada komando atas dan tetap mendahulukan warga kecil lewat koperasi, lorong ini bakal selalu ikut menopang mereka.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Kang Jati: Aku nggak menyalahkan anak muda macam Yuda yang lega menerima gaji tetap dari Piagam Garnisun; perut keluarga memang nggak bisa ditunda. Cuma aku ingatkan mereka, begitu Balai terikat aturan barak dan pos perbatasan, kampung kecil dan lorong bawah biasanya yang paling belakangan kebagian jaga.
+=> more

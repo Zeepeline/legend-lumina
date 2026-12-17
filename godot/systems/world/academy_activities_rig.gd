@@ -1,12 +1,16 @@
 class_name AcademyActivitiesRig
 extends Node2D
-## Pengelola visual & titik interaksi 4 aktivitas kampus Akademi Sihir Lumina (kakademi):
+## Pengelola visual & titik interaksi 4 aktivitas kampus Akademi Cahaya Lumina (kakademi):
 ## - Proyeksi rasi bintang & berkas cahaya kubah Observatorium malam cerah
 ## - 3 petak pot botani di sisi timur Rumah Kaca (3 tahap visual + otomatis tersiram hujan)
 ## - Titik interaksi Kafe Teh Kampus & 2 Lingkaran Rune Praktikum
 ## - Efek partikel burst saat interaksi berlangsung
+## - Obrolan kampus hidup (AcademyActivitiesDatabase.campus_discussion_for) per titik:
+##   2 meja kafe = topik bebas berbeda, Observatorium = topik lentera/prisma/pelabuhan timur,
+##   Rumah Kaca = topik lumut lumen Nimas (+ greenhouse_botanical_note di interactable)
 
 const REDRAW_STEP: float = 0.05
+const ACADEMY_BOUNDS: Rect2 = Rect2(0.0, 0.0, 1472.0, 1024.0)
 const OBSERVATORY_LENS_POS: Vector2 = Vector2(141.0, 504.0)
 const OBSERVATORY_CONSTELLATION_POS: Vector2 = Vector2(142.0, 480.0)
 const FLOWER_COLS: Array[Color] = [
@@ -45,6 +49,64 @@ var _interactables: Array[AcademyActivityInteractable] = []
 
 var _pot_layer: _GreenhousePotsLayer = null
 var _unshaded_fx_layer: _ObservatoryAndBurstLayer = null
+var _vis_notifier: VisibleOnScreenNotifier2D = null
+var _on_screen: bool = true
+var _boot_frames: int = 0
+
+## Indeks awal rotasi obrolan per titik interaksi agar 2 meja kafe tidak menguping topik yang sama.
+const DISCUSSION_SLOTS: Dictionary = {
+	&"cafe_e1": 0,
+	&"cafe_e2": 1,
+	&"obs_main": 2,
+	&"gh_beds": 3,
+}
+
+## Kata kunci tema per jenis aktivitas (kosong = topik apa pun).
+const DISCUSSION_KEYWORDS: Dictionary = {
+	&"observatory": ["Observatorium", "Lentera", "Prisma"],
+	&"greenhouse": ["Lumut", "Rumah Kaca"],
+}
+
+
+static func discussion_slot_for(id: StringName) -> int:
+	return int(DISCUSSION_SLOTS.get(id, 0))
+
+
+## Ambil obrolan kampus dari AcademyActivitiesDatabase yang paling cocok dengan tema titik.
+## Rotasi tetap mengikuti hari, jam (slot 6 jam), cuaca, indeks titik, dan langkah baca ulang.
+static func pick_campus_discussion(gs: GameStateStore, hour: float, weather_mode: StringName, kind: StringName, id: StringName, step: int = 0) -> Dictionary:
+	var base_slot: int = discussion_slot_for(id)
+	var step_idx: int = maxi(0, step)
+	var keywords: Array = DISCUSSION_KEYWORDS.get(kind, []) as Array
+	var total: int = maxi(1, AcademyActivitiesDatabase.ACADEMY_DISCUSSIONS.size())
+	var first: Dictionary = AcademyActivitiesDatabase.campus_discussion_for(gs, hour, weather_mode, base_slot + step_idx)
+	if keywords.is_empty():
+		return first
+	var matches: Array[Dictionary] = []
+	for i: int in total:
+		var spec: Dictionary = AcademyActivitiesDatabase.campus_discussion_for(gs, hour, weather_mode, base_slot + i)
+		var hay: String = "%s %s %s" % [str(spec.get("topic", "")), str(spec.get("speakers", "")), str(spec.get("line", ""))]
+		var matched: bool = false
+		for kw: Variant in keywords:
+			if hay.contains(str(kw)):
+				matched = true
+				break
+		if matched:
+			matches.append(spec)
+	if not matches.is_empty():
+		return matches[posmod(step_idx, matches.size())]
+	return first
+
+
+static func format_campus_discussion(spec: Dictionary, lead: String) -> String:
+	if spec.is_empty():
+		return ""
+	return "%s - %s (\"%s\"): %s" % [
+		lead,
+		str(spec.get("speakers", "Warga kampus")),
+		str(spec.get("topic", "Obrolan Kampus")),
+		str(spec.get("line", "")),
+	]
 
 
 class _GreenhousePotsLayer extends Node2D:
@@ -78,11 +140,18 @@ func _ready() -> void:
 	_unshaded_fx_layer.name = "ObservatoryAndBurstLayer"
 	_unshaded_fx_layer.z_index = 8
 	_unshaded_fx_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var unshaded: CanvasItemMaterial = CanvasItemMaterial.new()
-	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	_unshaded_fx_layer.material = unshaded
+	_unshaded_fx_layer.material = NightLightFx.unshaded_material()
 	_unshaded_fx_layer.owner_rig = self
 	add_child(_unshaded_fx_layer)
+
+	_vis_notifier = VisibleOnScreenNotifier2D.new()
+	_vis_notifier.name = "VisNotifier"
+	_vis_notifier.rect = ACADEMY_BOUNDS
+	_vis_notifier.screen_entered.connect(_on_screen_entered)
+	_vis_notifier.screen_exited.connect(_on_screen_exited)
+	add_child(_vis_notifier)
+	_on_screen = true
+	_boot_frames = 0
 
 	_spawn_interactables()
 	_sync_state(true)
@@ -100,6 +169,11 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _vis_notifier != null:
+		if _vis_notifier.screen_entered.is_connected(_on_screen_entered):
+			_vis_notifier.screen_entered.disconnect(_on_screen_entered)
+		if _vis_notifier.screen_exited.is_connected(_on_screen_exited):
+			_vis_notifier.screen_exited.disconnect(_on_screen_exited)
 	if EventsBus.ref != null:
 		if EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
 			EventsBus.ref.time_of_day_changed.disconnect(_on_time_changed)
@@ -146,11 +220,35 @@ func _on_weather_changed(_mode: StringName) -> void:
 
 func _on_quality_changed(_high: bool) -> void:
 	_sync_state(true)
+	if _high_quality:
+		_on_screen = true
+		_boot_frames = 0
 	_update_process_mode()
 
 
+func _on_screen_entered() -> void:
+	_on_screen = true
+	_update_process_mode()
+	if _pot_layer != null:
+		_pot_layer.queue_redraw()
+	if _unshaded_fx_layer != null:
+		_unshaded_fx_layer.queue_redraw()
+
+
+func _on_screen_exited() -> void:
+	if DisplayServer.get_name() == "headless":
+		_on_screen = true
+		return
+	_on_screen = false
+	_update_process_mode()
+
+
+func _is_effectively_on_screen() -> bool:
+	return DisplayServer.get_name() == "headless" or _on_screen
+
+
 func _update_process_mode() -> void:
-	set_process(_high_quality and DisplayServer.get_name() != "headless")
+	set_process(_high_quality and _is_effectively_on_screen() and DisplayServer.get_name() != "headless")
 
 
 func _sync_state(force_redraw: bool) -> void:
@@ -187,6 +285,8 @@ func _sync_state(force_redraw: bool) -> void:
 
 
 func spawn_activity_burst(kind: StringName, pos: Vector2, col: Color) -> void:
+	if not _high_quality or DisplayServer.get_name() == "headless":
+		return
 	_bursts.append({
 		"kind": kind,
 		"pos": pos,
@@ -207,7 +307,17 @@ func get_interactable_count() -> int:
 
 
 func _process(delta: float) -> void:
-	_t += delta
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	if DisplayServer.get_name() != "headless" and _boot_frames < 2:
+		_boot_frames += 1
+		if _boot_frames == 2 and _vis_notifier != null and not _vis_notifier.is_on_screen():
+			_on_screen = false
+			_update_process_mode()
+			return
+	if not _is_effectively_on_screen():
+		return
+	_t = fmod(_t + delta, 3600.0)
 	_poll_acc += delta
 	if _poll_acc >= 0.75:
 		_poll_acc = 0.0

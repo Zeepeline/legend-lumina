@@ -14,6 +14,7 @@ const TEX_OPEN: Texture2D = preload("res://assets/art/interior/int_chest_open.pn
 @onready var interactable: Interactable = $Interactable
 
 var _shimmer_mat: ShaderMaterial = null
+var _open_tween: Tween = null
 
 
 func _ready() -> void:
@@ -25,6 +26,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _open_tween != null and _open_tween.is_valid():
+		_open_tween.kill()
+	_open_tween = null
 	if EventsBus.ref != null and EventsBus.ref.has_signal(&"visual_quality_changed"):
 		if EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
 			EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
@@ -35,7 +39,7 @@ func _on_quality_changed(_high: bool) -> void:
 
 
 func _refresh_visual() -> void:
-	var opened: bool = bool(GameStateStore.ref.get_flag(chest_id, false))
+	var opened: bool = GameStateStore.ref != null and bool(GameStateStore.ref.get_flag(chest_id, false))
 	if opened:
 		sprite.texture = TEX_OPEN
 		sprite.offset = Vector2(0.0, -15.5)
@@ -60,7 +64,11 @@ func _refresh_visual() -> void:
 
 func _play_open_pop() -> void:
 	# Animasi rig engsel tutup peti: sedikit mengempis lalu melenting membuka tutup + pilar cahaya & ikon hadiah!
-	var tw: Tween = create_tween()
+	if _open_tween != null and _open_tween.is_valid():
+		_open_tween.kill()
+	_open_tween = null
+	var tw: Tween = create_tween().set_ignore_time_scale(true)
+	_open_tween = tw
 	tw.tween_property(sprite, "scale", Vector2(1.12, 0.86), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(_refresh_visual)
 	tw.tween_property(sprite, "scale", Vector2(0.94, 1.12), 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -71,10 +79,15 @@ func _play_open_pop() -> void:
 
 func _on_interacted(_by: Node) -> void:
 	var gs: GameStateStore = GameStateStore.ref
+	if gs == null:
+		return
 	if bool(gs.get_flag(chest_id, false)):
-		EventsBus.ref.notification_requested.emit(tr("msg_chest_empty"))
+		if EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit(tr("msg_chest_empty"))
 		return
 	gs.set_flag(chest_id, true)
+	if is_instance_valid(_by) and _by.has_method(&"play_open_chest"):
+		_by.call(&"play_open_chest", global_position)
 	_play_open_pop()
 	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_sfx_id(&"chest")
@@ -90,6 +103,7 @@ func _on_interacted(_by: Node) -> void:
 		gs.grant_rewards(0, reward_gold)
 		parts.append("%d %s" % [reward_gold, tr("ui_gold")])
 	var summary: String = ", ".join(parts)
-	EventsBus.ref.notification_requested.emit(tr("msg_chest_open") % summary)
+	if EventsBus.ref != null:
+		EventsBus.ref.notification_requested.emit(tr("msg_chest_open") % summary)
 	if get_parent() != null and DisplayServer.get_name() != "headless":
 		DamageNumber.spawn(get_parent(), global_position + Vector2(0.0, -38.0), "+%s" % summary, Color(1.0, 0.88, 0.35))

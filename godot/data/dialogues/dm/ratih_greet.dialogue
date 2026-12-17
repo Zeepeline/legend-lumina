@@ -1,23 +1,55 @@
 ~ start
-Nenek Ratih: Duduk sini, Cu. Nenek suka ditemani lihat danau.
-- Danaunya indah, Nek.
-	Nenek Ratih: Air Danau Cermin tampak jernih di sore hari. Bisa berkaca di sana.
+if GameState.story_stage >= 17
+	Nenek Ratih: Air Danau Cermin hari ini tenang sekali, Cu. Semoga percakapanmu dengan Tetua Bram kemarin sedikit melegakan hatimu. Jalan ke Kota Lumina di utara masih panjang, jadi jangan lupa makan yang hangat.
+elif GameState.story_stage >= 15
+	Nenek Ratih: Duduk sini, Cu. Wajahmu seperti orang yang membawa pertanyaan berat dari jauh. Nenek senang ditemani memandang air danau sambil bercerita.
+else
+	Nenek Ratih: Duduk sini, Cu. Nenek suka ditemani memandang Danau Cermin sebelum senja turun.
+- Air Danau Cermin terlihat jernih sekali, Nek.
+	Nenek Ratih: Kalau sore cerah, permukaan danau ini bening seperti kaca, sampai kubah Kuil Penjaga Cahaya tampak kembar di air. Hanya saja, dibanding sepuluh tahun lalu, pendar biru halus dari dasar danau waktu malam memang tidak seterang dulu lagi.
 	=> more
-- Ada yang perlu kuwaspadai?
-	Nenek Ratih: Kalau senja turun, kadang hantu dan wisp liar mendekat. Pulang sebelum gelap, ya.
+- Ada yang perlu kuwaspadai di sekitar danau ini?
+	Nenek Ratih: Siang hari tempat ini damai, enak buat menenangkan kepala. Tapi begitu senja turun, kadang roh api liar dan makhluk kabut keluar dari tepi pepohonan. Kalau belum siap bertarung, lebih baik melintas sebelum gelap, ya.
 	=> more
-- Aku pamit, Nek.
-	Nenek Ratih: Hati-hati, Cu. Mampir lagi kalau sempat.
+- Nenek ingat sesuatu tentang malam enam belas tahun lalu? [if GameState.story_stage >= 15 /]
+	Nenek Ratih: Mana mungkin Nenek lupa, Cu. Malam itu langit di atas Desa Lumina berpendar biru-emas sampai memantul di seluruh permukaan Danau Cermin, dan tanah di bawah kaki kami bergetar pelan seperti desahan panjang.
+	Nenek Ratih: Esok paginya, Selene, wanita tenang yang selalu membawa lencana kuningan Ordo itu, berbicara lama sekali dengan Tetua Bram di tepi jalan desa, lalu tak pernah terlihat lagi. Tanyakan langsung pada Bram, Cu. Hati orang tua itu sudah terlalu lama memikul rahasia sendirian.
+	=> more
+- Bagaimana Nenek melihat kabar terakhir dari kota dan pesisir? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Aku pamit dulu, Nek Ratih.
+	Nenek Ratih: Hati-hati di jalan, Cu. Mampir lagi kalau sempat lewat tepi danau ini, ya.
 	=> END
 
 ~ more
-Nenek Ratih: Ada lagi, Cu?
-- Danaunya indah, Nek.
-	Nenek Ratih: Air Danau Cermin tampak jernih di sore hari. Bisa berkaca di sana.
+Nenek Ratih: Ada lagi yang mau kamu tanyakan, Cu?
+- Air Danau Cermin terlihat jernih sekali, Nek.
+	Nenek Ratih: Kalau sore cerah, permukaan danau ini bening seperti kaca, sampai kubah Kuil Penjaga Cahaya tampak kembar di air. Hanya saja, dibanding sepuluh tahun lalu, pendar biru halus dari dasar danau waktu malam memang tidak seterang dulu lagi.
 	=> more
-- Ada yang perlu kuwaspadai?
-	Nenek Ratih: Kalau senja turun, kadang hantu dan wisp liar mendekat. Pulang sebelum gelap, ya.
+- Ada yang perlu kuwaspadai di sekitar danau ini?
+	Nenek Ratih: Siang hari tempat ini damai, enak buat menenangkan kepala. Tapi begitu senja turun, kadang roh api liar dan makhluk kabut keluar dari tepi pepohonan. Kalau belum siap bertarung, lebih baik melintas sebelum gelap, ya.
 	=> more
-- Aku pamit, Nek.
-	Nenek Ratih: Hati-hati, Cu. Mampir lagi kalau sempat.
+- Nenek ingat sesuatu tentang malam enam belas tahun lalu? [if GameState.story_stage >= 15 /]
+	Nenek Ratih: Mana mungkin Nenek lupa, Cu. Malam itu langit di atas Desa Lumina berpendar biru-emas sampai memantul di seluruh permukaan Danau Cermin, dan tanah di bawah kaki kami bergetar pelan seperti desahan panjang.
+	Nenek Ratih: Esok paginya, Selene, wanita tenang yang selalu membawa lencana kuningan Ordo itu, berbicara lama sekali dengan Tetua Bram di tepi jalan desa, lalu tak pernah terlihat lagi. Tanyakan langsung pada Bram, Cu. Hati orang tua itu sudah terlalu lama memikul rahasia sendirian.
+	=> more
+- Bagaimana Nenek melihat kabar terakhir dari kota dan pesisir? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Aku pamit dulu, Nek Ratih.
+	Nenek Ratih: Hati-hati di jalan, Cu. Mampir lagi kalau sempat lewat tepi danau ini, ya.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Nenek Ratih: Air danau ini tetap tenang, dan kabarnya lereng serta teluk selatan mulai pulih. Alam memang pemaaf bila manusia mau menahan tangan.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Nenek Ratih: Peti terbuka dan kabar dari seberang lautan, aku dengar Benua Timur pun gelap. Nenek hanya berdoa agar dua benua tidak saling berebut terang.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Nenek Ratih: Selembar ringkasan dari Akademi sampai ke sini. Awalnya warga resah, tapi Nenek senang rahasia tidak lagi disimpan di rak tertutup.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Nenek Ratih: Kota tampak tenang tanpa kepanikan, itu kabar baik. Tapi ketenangan tanpa penjelasan selalu bikin Nenek berhati-hati.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Nenek Ratih: Nenek melihat sendiri para perajin dari lima desa menyeberang dengan senyum lega membawa salinan panduan lentera Pendeta Elian. Semoga tangan-tangan desa tetap jujur menjaganya dari pemburu liar agar cahaya danau dan kampung sama-sama awet.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Nenek Ratih: Tepian Danau Cermin sekarang sepi dari pencari serpihan liar sejak Katedral dan Akademi mengunci stok kuil bersama. Bagus memang buat keamanan, Cu, cuma Nenek kasihan melihat desa-desa luar harus menunggu kiriman kuota kota seperti anak kecil minta pelita.
+=> more

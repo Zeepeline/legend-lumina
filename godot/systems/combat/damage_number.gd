@@ -1,7 +1,11 @@
 class_name DamageNumber
 extends Node2D
-## Angka damage/heal/MP/crit/level-up piksel tajam dengan anti-tumpuk horizontal otomatis.
+## Angka damage/heal/MP/crit/level-up piksel tajam ber-outline dengan anti-tumpuk horizontal otomatis.
+## Menggambar langsung di `_draw()` (0 child Control/Label, 0 alokasi Dictionary heap per hit).
 ## 100% kompatibel mundur dengan `DamageNumber.spawn(parent, world_pos, text_val, color)`.
+
+const PIXEL_FONT: Font = preload("res://assets/art/ui/fonts/fusion_pixel_10px_proportional_latin.ttf")
+const RECENT_RING_CAPACITY: int = 12
 
 const STAGGER_OFFSETS: Array[Vector2] = [
 	Vector2(0.0, 0.0),
@@ -12,38 +16,64 @@ const STAGGER_OFFSETS: Array[Vector2] = [
 	Vector2(0.0, -18.0),
 ]
 
-static var _recent_slots: Array[Dictionary] = []
+const OUTLINE_OFFSETS: Array[Vector2] = [
+	Vector2(-1.0, 0.0),
+	Vector2(1.0, 0.0),
+	Vector2(0.0, -1.0),
+	Vector2(0.0, 1.0),
+	Vector2(1.0, 1.0),
+]
+
+static var _recent_pos_ring: PackedVector2Array = PackedVector2Array()
+static var _recent_meta_ring: PackedInt64Array = PackedInt64Array()
+static var _recent_write_idx: int = 0
+static var _recent_count: int = 0
 
 var _style: StringName = &"normal"
 var _accent_color: Color = Color(1.0, 0.94, 0.42, 1.0)
 var _star_span_x: float = 16.0
+var _display_text: String = ""
+var _text_col: Color = Color.WHITE
+var _outline_col: Color = Color(0.06, 0.03, 0.05, 0.96)
+var _font_size: int = 10
+
+
+static func _ensure_ring_allocated() -> void:
+	if _recent_pos_ring.size() != RECENT_RING_CAPACITY:
+		_recent_pos_ring.resize(RECENT_RING_CAPACITY)
+		_recent_meta_ring.resize(RECENT_RING_CAPACITY)
+		_recent_write_idx = 0
+		_recent_count = 0
 
 
 static func _allocate_stagger_offset(world_pos: Vector2) -> Vector2:
+	_ensure_ring_allocated()
 	var now_ms: int = Time.get_ticks_msec()
-	var i: int = _recent_slots.size() - 1
-	while i >= 0:
-		if now_ms - int(_recent_slots[i]["t"]) > 340:
-			_recent_slots.remove_at(i)
-		i -= 1
 	var used_mask: int = 0
-	for rec: Dictionary in _recent_slots:
-		var rp: Vector2 = rec["pos"] as Vector2
-		if rp.distance_squared_to(world_pos) <= 26.0 * 26.0:
-			used_mask |= (1 << int(rec["slot"]))
+	for i: int in _recent_count:
+		var meta: int = _recent_meta_ring[i]
+		var entry_ms: int = meta >> 8
+		if now_ms - entry_ms > 340:
+			continue
+		if _recent_pos_ring[i].distance_squared_to(world_pos) <= 26.0 * 26.0:
+			var slot_idx: int = meta & 0xFF
+			used_mask |= (1 << slot_idx)
 	var chosen_slot: int = 0
 	for s_i: int in STAGGER_OFFSETS.size():
 		if (used_mask & (1 << s_i)) == 0:
 			chosen_slot = s_i
 			break
-	_recent_slots.append({"pos": world_pos, "t": now_ms, "slot": chosen_slot})
-	if _recent_slots.size() > 12:
-		_recent_slots.pop_front()
+	_recent_pos_ring[_recent_write_idx] = world_pos
+	_recent_meta_ring[_recent_write_idx] = (now_ms << 8) | (chosen_slot & 0xFF)
+	_recent_write_idx = (_recent_write_idx + 1) % RECENT_RING_CAPACITY
+	if _recent_count < RECENT_RING_CAPACITY:
+		_recent_count += 1
 	return STAGGER_OFFSETS[chosen_slot]
 
 
 static func clear_recent_slots() -> void:
-	_recent_slots.clear()
+	_recent_write_idx = 0
+	_recent_count = 0
 
 
 static func spawn(parent: Node, world_pos: Vector2, text_val: String, color: Color = Color.WHITE) -> void:
@@ -62,6 +92,7 @@ static func spawn_styled(
 	var popup: DamageNumber = DamageNumber.new()
 	popup._style = style
 	popup.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	popup.material = NightLightFx.unshaded_material()
 	popup.z_index = 32 if (style == &"crit" or style == &"level_up") else 30
 
 	var stagger: Vector2 = _allocate_stagger_offset(world_pos)
@@ -89,30 +120,13 @@ static func spawn_styled(
 		if lum < 0.72:
 			col = col.lightened(clampf((0.78 - lum) * 1.15, 0.22, 0.55))
 	popup._accent_color = col
-	popup._star_span_x = maxf(16.0, float(text_val.length()) * 3.6 + 6.0)
+	popup._display_text = text_val
+	popup._text_col = col
+	popup._outline_col = Color(0.06, 0.03, 0.05, 0.96)
+	popup._font_size = 10
+	var measured_w: float = PIXEL_FONT.get_string_size(text_val, HORIZONTAL_ALIGNMENT_LEFT, -1, popup._font_size).x if PIXEL_FONT != null else float(text_val.length()) * 6.0
+	popup._star_span_x = maxf(16.0, maxf(float(text_val.length()) * 3.6 + 6.0, ceilf(measured_w * 0.5) + 5.0))
 
-	var outline_col: Color = Color(0.06, 0.03, 0.05, 0.96)
-	var min_w: float = maxf(72.0, float(text_val.length()) * 7.5 + 16.0)
-	var half_w: float = floorf(min_w * 0.5)
-	for off: Vector2 in [Vector2(-1.0, 0.0), Vector2(1.0, 0.0), Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(1.0, 1.0)]:
-		var olbl: Label = Label.new()
-		olbl.text = text_val
-		olbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		olbl.position = Vector2(-half_w, -8.0) + off
-		olbl.custom_minimum_size = Vector2(min_w, 16.0)
-		olbl.add_theme_font_size_override(&"font_size", 10)
-		olbl.add_theme_color_override(&"font_color", outline_col)
-		popup.add_child(olbl)
-
-	var lbl: Label = Label.new()
-	lbl.name = "NumLabel"
-	lbl.text = text_val
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.position = Vector2(-half_w, -8.0)
-	lbl.custom_minimum_size = Vector2(min_w, 16.0)
-	lbl.add_theme_font_size_override(&"font_size", 10)
-	lbl.add_theme_color_override(&"font_color", col)
-	popup.add_child(lbl)
 	parent.add_child(popup)
 	popup.queue_redraw()
 
@@ -132,12 +146,12 @@ static func spawn_styled(
 		popup.scale = Vector2(1.50, 1.50)
 		tw.tween_property(popup, "scale", Vector2(1.15, 1.15), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	elif style == &"player_hit":
-		var base_x: float = popup.position.x
+		var base_x: float = roundf(popup.position.x)
 		var shake_tw: Tween = popup.create_tween()
 		shake_tw.set_ignore_time_scale(true)
-		shake_tw.tween_property(popup, "position:x", base_x - 2.5, 0.03)
-		shake_tw.tween_property(popup, "position:x", base_x + 2.5, 0.04)
-		shake_tw.tween_property(popup, "position:x", base_x - 1.5, 0.03)
+		shake_tw.tween_property(popup, "position:x", base_x - 2.0, 0.03)
+		shake_tw.tween_property(popup, "position:x", base_x + 2.0, 0.04)
+		shake_tw.tween_property(popup, "position:x", base_x - 1.0, 0.03)
 		shake_tw.tween_property(popup, "position:x", base_x, 0.03)
 	else:
 		popup.scale = Vector2(1.12, 1.12)
@@ -145,6 +159,11 @@ static func spawn_styled(
 
 	tw.chain().tween_callback(popup.queue_free)
 	return popup
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	material = NightLightFx.unshaded_material()
 
 
 func _draw() -> void:
@@ -156,3 +175,11 @@ func _draw() -> void:
 		var lx: float = maxf(22.0, _star_span_x)
 		ExplorationJuiceFx.draw_pixel_star(self, Vector2(-lx, -5.0), 2, Color(1.0, 0.96, 0.56, 0.98), Color.WHITE)
 		ExplorationJuiceFx.draw_pixel_star(self, Vector2(lx, -5.0), 2, Color(1.0, 0.96, 0.56, 0.98), Color.WHITE)
+
+	if _display_text.is_empty() or PIXEL_FONT == null:
+		return
+	var text_w: float = PIXEL_FONT.get_string_size(_display_text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x
+	var base_pos: Vector2 = Vector2(roundf(-text_w * 0.5), -8.0 + roundf(PIXEL_FONT.get_ascent(_font_size)))
+	for off: Vector2 in OUTLINE_OFFSETS:
+		draw_string(PIXEL_FONT, base_pos + off, _display_text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size, _outline_col)
+	draw_string(PIXEL_FONT, base_pos, _display_text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size, _text_col)

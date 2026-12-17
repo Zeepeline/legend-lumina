@@ -6,8 +6,8 @@ shader_type canvas_item;
 // siku) garis tidak digambar supaya tidak muncul garis melintang.
 
 uniform vec4 outline_color : source_color = vec4(0.078, 0.063, 0.075, 1.0);
-uniform float cell = 48.0;
-uniform float joint_radius = 2.5;
+uniform highp float cell = 48.0;
+uniform highp float joint_radius = 2.5;
 uniform bool enabled = true;
 // Kaki & lengan atas: garis di sekitar pangkal (pinggul/bahu, setengah atas sel) tidak digambar supaya menyambung
 // dengan celana/bahu di badan tanpa garis takik.
@@ -19,16 +19,17 @@ void fragment() {
 	if (c.a < 0.5) {
 		COLOR = vec4(0.0);
 		if (enabled) {
-			vec2 px = TEXTURE_PIXEL_SIZE;
+			highp vec2 px = TEXTURE_PIXEL_SIZE;
 			float a = texture(TEXTURE, UV + vec2(px.x, 0.0)).a + texture(TEXTURE, UV - vec2(px.x, 0.0)).a
 				+ texture(TEXTURE, UV + vec2(0.0, px.y)).a + texture(TEXTURE, UV - vec2(0.0, px.y)).a;
-			vec2 in_cell = mod(UV / px, cell);
-			float d = length(in_cell - vec2(cell * 0.5));
+			highp vec2 in_cell = mod(UV / px, cell);
+			highp vec2 d = in_cell - vec2(cell * 0.5);
+			highp float dist = length(d);
 			if (skip_top && in_cell.y < cell * 0.5 + 2.0) {
-				d = 0.0;
+				dist = 0.0;
 			}
 			float under = texture(screen_tex, SCREEN_UV).a;
-			if (a > 0.5 && d > joint_radius && under > 0.5) {
+			if (a > 0.5 && dist > joint_radius && under > 0.5) {
 				COLOR = outline_color;
 			}
 		}

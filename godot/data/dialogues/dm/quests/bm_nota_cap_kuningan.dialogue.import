@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://xktnrcw7xb2o"
+path="res://.godot/imported/bm_nota_cap_kuningan.dialogue-f04f908f4bc2b2123d1f8ee2bc66390b.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/quests/bm_nota_cap_kuningan.dialogue"
+dest_files=["res://.godot/imported/bm_nota_cap_kuningan.dialogue-f04f908f4bc2b2123d1f8ee2bc66390b.tres"]
+
+[params]
+
+defaults=true

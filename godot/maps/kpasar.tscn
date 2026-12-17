@@ -85,6 +85,7 @@
 [ext_resource type="Script" path="res://systems/world/city_curb_layer.gd" id="83_gsvvd"]
 [ext_resource type="PackedScene" path="res://systems/world/portal.tscn" id="84_7xf7i"]
 [ext_resource type="Script" path="res://systems/world/portal.gd" id="85_ctwnr"]
+[ext_resource type="Resource" path="res://data/dialogues/prawira_greet.tres" id="86_prawira_dlg"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_83iwc"]
 size = Vector2(108, 22)
@@ -1389,30 +1390,6 @@ base_variant = 9
 roof_color = 4
 awning_color = 1
 
-[node name="PasarSW3_a" type="StaticBody2D" parent="YSorted" instance=ExtResource("16_nbv18")]
-position = Vector2(136, 1100)
-collision_mask = 0
-script = ExtResource("17_ciem5")
-base_variant = 6
-roof_color = 1
-awning_color = 5
-
-[node name="PasarSW3_b" type="StaticBody2D" parent="YSorted" instance=ExtResource("16_nbv18")]
-position = Vector2(196, 1100)
-collision_mask = 0
-script = ExtResource("17_ciem5")
-base_variant = 5
-roof_color = 2
-awning_color = 2
-
-[node name="PasarSW3_c" type="StaticBody2D" parent="YSorted" instance=ExtResource("16_nbv18")]
-position = Vector2(252, 1100)
-collision_mask = 0
-script = ExtResource("17_ciem5")
-base_variant = 9
-roof_color = 4
-awning_color = 3
-
 [node name="PasarSW5_a" type="StaticBody2D" parent="YSorted" instance=ExtResource("16_nbv18")]
 position = Vector2(592, 1100)
 collision_mask = 0
@@ -1472,50 +1449,17 @@ roof_color = 2
 flip_h = true
 awning_color = 5
 
-[node name="PasarSE5_a" type="StaticBody2D" parent="YSorted" instance=ExtResource("16_nbv18")]
-position = Vector2(1348, 1100)
-collision_mask = 0
-script = ExtResource("17_ciem5")
-base_variant = 9
-roof_color = 4
-awning_color = 1
-
-[node name="PasarSE5_b" type="StaticBody2D" parent="YSorted" instance=ExtResource("16_nbv18")]
-position = Vector2(1404, 1100)
-collision_mask = 0
-script = ExtResource("17_ciem5")
-base_variant = 5
-roof_color = 1
-awning_color = 2
-
-[node name="PasarSE5_c" type="StaticBody2D" parent="YSorted" instance=ExtResource("16_nbv18")]
-position = Vector2(1464, 1100)
-collision_mask = 0
-script = ExtResource("17_ciem5")
-base_variant = 6
-roof_color = 3
-flip_h = true
-awning_color = 3
-
-[node name="PasarInnBldg" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_dc4l4")]
+[node name="PasarInnBldg" parent="YSorted" instance=ExtResource("18_dc4l4")]
 position = Vector2(432, 268)
-collision_mask = 0
-script = ExtResource("19_4ls4g")
 
-[node name="PasarBakery" type="StaticBody2D" parent="YSorted" instance=ExtResource("20_3vcbe")]
+[node name="PasarBakery" parent="YSorted" instance=ExtResource("20_3vcbe")]
 position = Vector2(1168, 268)
-collision_mask = 0
-script = ExtResource("19_4ls4g")
 
-[node name="PasarApothecary" type="StaticBody2D" parent="YSorted" instance=ExtResource("21_llaxl")]
+[node name="PasarApothecary" parent="YSorted" instance=ExtResource("21_llaxl")]
 position = Vector2(420, 1100)
-collision_mask = 0
-script = ExtResource("19_4ls4g")
 
-[node name="PasarShop" type="StaticBody2D" parent="YSorted" instance=ExtResource("22_yx55j")]
+[node name="PasarShop" parent="YSorted" instance=ExtResource("22_yx55j")]
 position = Vector2(1180, 1100)
-collision_mask = 0
-script = ExtResource("19_4ls4g")
 
 [node name="PasarPavilionNW" type="Node2D" parent="YSorted" instance=ExtResource("23_3ip3i")]
 y_sort_enabled = true
@@ -2776,7 +2720,7 @@ sprite_sheet = ExtResource("64_vj7wm")
 dialogue = ExtResource("65_ekmrs")
 shop_id = &"city_smith"
 shop_title_key = "ui_shop_city_smith"
-shop_item_ids = Array[StringName]([&"steel_sword", &"crystal_sword", &"iron_spear", &"battle_axe", &"iron_chainmail", &"stone_armor"])
+shop_item_ids = Array[StringName]([&"steel_sword", &"crystal_sword", &"iron_spear", &"battle_axe", &"knight_greatsword", &"hunter_bow", &"academy_staff", &"iron_chainmail", &"stone_armor", &"knight_plate_armor", &"ranger_archer_armor", &"academy_mage_robe"])
 
 [node name="JuruLelangBastian" type="CharacterBody2D" parent="YSorted" instance=ExtResource("60_o5li0")]
 position = Vector2(740, 355)
@@ -2805,7 +2749,7 @@ position = Vector2(1310, 610)
 collision_layer = 8
 collision_mask = 129
 script = ExtResource("61_xlxdo")
-npc_name_key = "npc_guard_name"
+npc_name_key = "npc_guard_gate_name"
 sprite_sheet = ExtResource("70_rfi1f")
 dialogue = ExtResource("71_igx7a")
 facing_dir = "left"
@@ -2860,6 +2804,15 @@ npc_name_key = "npc_citizen"
 sprite_sheet = ExtResource("76_mumhs")
 dialogue = ExtResource("69_gw3k5")
 wander_radius = 20.0
+
+[node name="SaudagarPrawira" type="CharacterBody2D" parent="YSorted" instance=ExtResource("60_o5li0")]
+position = Vector2(848, 392)
+collision_layer = 8
+collision_mask = 129
+script = ExtResource("61_xlxdo")
+npc_name_key = "npc_prawira_name"
+sprite_sheet = ExtResource("62_xjqxv")
+dialogue = ExtResource("86_prawira_dlg")
 
 [node name="BorderTree_0" type="StaticBody2D" parent="YSorted" instance=ExtResource("3_bqk0r")]
 position = Vector2(44, 48)

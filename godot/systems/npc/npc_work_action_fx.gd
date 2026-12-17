@@ -16,10 +16,29 @@ extends Node2D
 ## 13) "brush"         (brush_horse) : Sikat kuda menggosok maju-mundur + debu bulu halus
 ## Zero overhead saat tidak aktif (`visible = false`, `set_process(false)`).
 
+const NET_LAP: Texture2D = preload("res://assets/art/props/fish_net_lap.png")
+const CARRY_GRAIN_SACK: Texture2D = preload("res://assets/art/transport/carry_grain_sack.png")
+const CARRY_GOODS_BASKET: Texture2D = preload("res://assets/art/transport/carry_goods_basket.png")
+const CARRY_PEDDLER_PACK: Texture2D = preload("res://assets/art/transport/carry_peddler_pack.png")
+## Tepi atas jala tepat di bawah kedua tangan pose duduk (piksel lokal, 0 = telapak).
+const NET_TOP: float = -3.0
 const ALL_TOOL_KINDS: Array[StringName] = [
 	&"hoe", &"watering_can", &"axe", &"forge_hammer", &"mallet", &"broom",
-	&"fishing_rod", &"mortar_pestle", &"ladle", &"crate", &"book", &"quill_scroll", &"brush",
+	&"fishing_rod", &"mortar_pestle", &"ladle", &"crate", &"book", &"quill_scroll", &"brush", &"fish_net",
+	&"grain_sack", &"goods_basket", &"peddler_pack",
 ]
+const CARRY_PROP_KINDS: Array[StringName] = [
+	&"grain_sack", &"goods_basket", &"peddler_pack",
+]
+const CARRY_REGIONS_BY_COL: Array[Rect2] = [
+	Rect2(0.0, 0.0, 20.0, 20.0),
+	Rect2(20.0, 0.0, 20.0, 20.0),
+	Rect2(40.0, 0.0, 20.0, 20.0),
+]
+## Z-index di atas pakaian/rambut Doll V2 (Top=3, HairFront=4) namun tetap di bawah atap bangunan (ROOF_MIN_Z=7).
+const CARRY_FRONT_Z: int = 5
+## Z-index di balik tubuh/rambut belakang Doll V2 (BaseBody=0, HairBack=-1).
+const CARRY_BEHIND_Z: int = -1
 
 const OUTLINE: Color = Color(0.11, 0.08, 0.07, 0.98)
 const WOOD_HI: Color = Color(0.76, 0.54, 0.30, 1.0)
@@ -90,6 +109,14 @@ const STEAM_COLORS: Array[Color] = [
 	Color(0.95, 0.93, 0.87, 0.82),
 	Color(0.88, 0.86, 0.82, 0.68),
 ]
+const WATER_BURST_COLORS: Array[Color] = [
+	WATER_HI,
+	WATER_MID,
+]
+const BOOK_GLINT_COLORS: Array[Color] = [
+	Color(1.0, 0.96, 0.78, 0.9),
+	Color(0.76, 0.92, 1.0, 0.85),
+]
 
 const PROXIMITY_SFX_DIST_SQ: float = 150.0 * 150.0
 const PROXIMITY_SFX_COOLDOWN: float = 0.78
@@ -101,6 +128,12 @@ var _is_moving: bool = false
 var _rig_frame: int = -1
 var _rig_is_chop: bool = false
 var _body_scale: float = 0.86
+var _carry_scale: float = 1.0
+var _carry_behind_body: bool = false
+var _carry_sprite: Sprite2D = null
+var _emissive_overlay: _EmissiveWorkOverlay = null
+var _emissive_particles_active: bool = false
+var _smear_pts: PackedVector2Array = PackedVector2Array()
 var _clock: float = 0.0
 var _action_phase: float = 0.0
 var _emit_cd: float = 0.0
@@ -115,6 +148,10 @@ var _ring_pos: Vector2 = Vector2.ZERO
 var _ring_color: Color = Color(0.55, 0.38, 0.20, 0.75)
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var allow_headless_particles: bool = false
+var suppress_hand_tool_draw: bool = false
+var is_v2_rig: bool = false
+var _v2_anim_name: String = ""
+var _sweep_dust_fired_for_cycle: bool = false
 
 # Pool partikel ringan (tanpa alokasi node baru per ayunan)
 var _p_pos: PackedVector2Array = PackedVector2Array()
@@ -126,14 +163,98 @@ var _p_size: PackedFloat32Array = PackedFloat32Array()
 var _p_col: PackedColorArray = PackedColorArray()
 
 
+class _EmissiveWorkOverlay extends Node2D:
+	var owner_fx: NpcWorkActionFx = null
+
+	func _draw() -> void:
+		if owner_fx != null:
+			owner_fx._draw_emissive_overlay(self)
+
+
 func _ready() -> void:
 	name = "NpcWorkActionFx"
 	z_index = 0
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_rng.randomize()
 	_nibble_cd = _rng.randf_range(2.2, 4.8)
+	_ensure_carry_sprite()
+	_ensure_emissive_overlay()
 	visible = false
 	set_process(false)
+
+
+func _ensure_emissive_overlay() -> _EmissiveWorkOverlay:
+	if _emissive_overlay != null and is_instance_valid(_emissive_overlay):
+		return _emissive_overlay
+	_emissive_overlay = _EmissiveWorkOverlay.new()
+	_emissive_overlay.name = "_EmissiveWorkOverlay"
+	_emissive_overlay.z_index = 0
+	_emissive_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_emissive_overlay.material = NightLightFx.unshaded_material()
+	_emissive_overlay.owner_fx = self
+	_emissive_overlay.visible = false
+	add_child(_emissive_overlay)
+	return _emissive_overlay
+
+
+func get_emissive_overlay() -> Node2D:
+	return _emissive_overlay
+
+
+func _ensure_carry_sprite() -> Sprite2D:
+	if _carry_sprite != null and is_instance_valid(_carry_sprite):
+		return _carry_sprite
+	_carry_sprite = Sprite2D.new()
+	_carry_sprite.name = "CarryPropSprite"
+	_carry_sprite.centered = true
+	_carry_sprite.region_enabled = true
+	_carry_sprite.region_filter_clip_enabled = true
+	_carry_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_carry_sprite.visible = false
+	add_child(_carry_sprite)
+	return _carry_sprite
+
+
+static func normalize_facing_dir(raw_dir: String) -> String:
+	match raw_dir.to_lower():
+		"up", "north", "n":
+			return "up"
+		"left", "west", "w":
+			return "left"
+		"right", "east", "e":
+			return "right"
+		_:
+			return "down"
+
+
+func get_carry_sprite() -> Sprite2D:
+	return _carry_sprite
+
+
+func get_carry_region_rect(dir_override: String = "") -> Rect2:
+	if not dir_override.is_empty():
+		return _carry_region_for_dir(normalize_facing_dir(dir_override))
+	return _carry_sprite.region_rect if _carry_sprite != null else Rect2()
+
+
+func get_carry_offset() -> Vector2:
+	return _carry_sprite.position if _carry_sprite != null else Vector2.ZERO
+
+
+func is_carry_behind_body() -> bool:
+	return _carry_behind_body
+
+
+func set_suppress_hand_tool_draw(v: bool) -> void:
+	if suppress_hand_tool_draw == v:
+		return
+	suppress_hand_tool_draw = v
+	queue_redraw()
+
+
+func set_v2_rig_mode(v: bool, anim_name: String = "") -> void:
+	is_v2_rig = v
+	_v2_anim_name = anim_name
 
 
 func set_work_state(
@@ -147,59 +268,118 @@ func set_work_state(
 ) -> void:
 	var prev_kind: StringName = tool_kind
 	tool_kind = kind
-	_facing = facing_dir
+	_facing = normalize_facing_dir(facing_dir)
 	_is_moving = is_moving
 	_rig_frame = rig_frame
 	_rig_is_chop = rig_is_chop
 	_body_scale = clampf(body_height / 45.0, 0.76, 1.04)
+	_carry_scale = clampf(body_height / 36.0, 0.92, 1.22)
 
 	if tool_kind == &"":
 		_is_working = false
+		_carry_behind_body = false
 		_impact_fired_for_swing = false
+		_sweep_dust_fired_for_cycle = false
+		if _carry_sprite != null and _carry_sprite.visible:
+			_carry_sprite.visible = false
 		if _p_life.is_empty() and _impact_flash_t <= 0.0 and _ring_t <= 0.0:
+			_emissive_particles_active = false
+			if _emissive_overlay != null and _emissive_overlay.visible:
+				_emissive_overlay.visible = false
+				_emissive_overlay.queue_redraw()
+			queue_redraw()
 			visible = false
 			set_process(false)
 		else:
+			_sync_emissive_overlay()
 			set_process(true)
 		return
 
-	if prev_kind != tool_kind:
+	var kind_changed: bool = prev_kind != tool_kind
+	if kind_changed:
 		_impact_fired_for_swing = false
+		_sweep_dust_fired_for_cycle = false
 		_action_phase = 0.0
 		_emit_cd = 0.0
+		if tool_kind != &"forge_hammer":
+			_emissive_particles_active = false
 
 	if not is_working:
 		_impact_fired_for_swing = false
+		_sweep_dust_fired_for_cycle = false
 	_is_working = is_working
 
-	# Jaga z_index = 0 agar alat SELALU ikut Y-sorting NPC (tidak pernah tenggelam di balik bangunan/pagar/tanaman).
-	# Untuk menyelipkan alat di balik badan NPC (menghadap "up" atau ancang-ancang menyamping f2..f5),
-	# cukup geser urutan child di dalam NpcActor relatif terhadap rig.
+	# Jaga z_index root = 0 agar alat SELALU ikut Y-sorting NPC.
+	# Untuk prop angkut 4-arah (grain_sack, goods_basket, peddler_pack), child CarryPropSprite
+	# memakai z_index = -1 + show_behind_parent = true saat berada di balik badan/punggung,
+	# dan z_index = 5 saat berada di depan pakaian/rambut Doll V2 (tetap < ROOF_MIN_Z = 7).
 	z_index = 0
 	var is_swing_tool: bool = _is_swing_tool_kind(tool_kind)
 	var behind_body: bool = false
-	if _facing == "up":
-		if is_swing_tool:
+	if tool_kind == &"peddler_pack":
+		# Ransel punggung: di balik punggung saat menghadap selatan (down), tampak penuh di atas punggung saat utara (up) & samping.
+		behind_body = (_facing == "down")
+	elif tool_kind == &"goods_basket":
+		# Keranjang barang depan/pinggang: di depan badan saat selatan/samping, wajib tertutup badan saat membelakangi (up).
+		behind_body = (_facing == "up")
+	elif tool_kind == &"grain_sack":
+		# Karung panggul bahu: duduk di atas bahu pada ke-4 arah tanpa menutupi mata/wajah.
+		behind_body = false
+	elif _facing == "up":
+		if is_swing_tool and not suppress_hand_tool_draw:
 			behind_body = not (_is_working and _rig_is_chop and _rig_frame >= 3 and _rig_frame <= 6)
 		else:
 			behind_body = true
-	elif (_facing == "left" or _facing == "right") and is_swing_tool and _is_working and _rig_is_chop and _rig_frame >= 2 and _rig_frame <= 5:
+	elif not suppress_hand_tool_draw and (_facing == "left" or _facing == "right") and is_swing_tool and _is_working and _rig_is_chop and _rig_frame >= 2 and _rig_frame <= 5:
 		behind_body = true
+	_carry_behind_body = behind_body
+
 	var p: Node = get_parent()
 	if p != null:
-		if behind_body and get_index() != 0:
-			p.move_child(self, 0)
+		var behind_slot: int = 1 if (p.get_child_count() > 1 and p.get_child(0).name == &"Shadow") else 0
+		if behind_body and get_index() != behind_slot:
+			p.move_child(self, behind_slot)
 		elif not behind_body and get_index() != p.get_child_count() - 1:
 			p.move_child(self, p.get_child_count() - 1)
 
-	# Pemicu hantaman tepat di frame dampak animasi chop (frame 8) untuk cangkul, kapak, palu tempa, & palu tukang
-	if _is_working and is_swing_tool and _rig_is_chop:
-		if _rig_frame <= 3:
-			_impact_fired_for_swing = false
-		elif _rig_frame >= 8 and _rig_frame <= 10 and not _impact_fired_for_swing:
-			_impact_fired_for_swing = true
-			_fire_strike_impact()
+	_sync_carry_prop_sprite()
 
+	# Pemicu hantaman tepat di frame dampak animasi untuk cangkul, kapak, palu tempa, palu tukang, & debu sapu V2
+	if _is_working and is_swing_tool and _rig_is_chop and _rig_frame >= 0:
+		if is_v2_rig:
+			var reset_max: int = 1
+			var hit_min: int = 3
+			var hit_max: int = 4
+			if _v2_anim_name == "hammer" or (_v2_anim_name.is_empty() and (tool_kind == &"forge_hammer" or tool_kind == &"mallet")):
+				reset_max = 2
+				hit_min = 4
+				hit_max = 5
+			elif _v2_anim_name == "farm_hoe" or (_v2_anim_name.is_empty() and tool_kind == &"hoe"):
+				reset_max = 3
+				hit_min = 5
+				hit_max = 6
+			if _rig_frame <= reset_max:
+				_impact_fired_for_swing = false
+			elif _rig_frame >= hit_min and _rig_frame <= hit_max and not _impact_fired_for_swing:
+				_impact_fired_for_swing = true
+				_fire_strike_impact()
+		else:
+			if _rig_frame <= 3:
+				_impact_fired_for_swing = false
+			elif _rig_frame >= 8 and _rig_frame <= 10 and not _impact_fired_for_swing:
+				_impact_fired_for_swing = true
+				_fire_strike_impact()
+	elif _is_working and not _is_moving and is_v2_rig and tool_kind == &"broom" and _rig_frame >= 0:
+		if _rig_frame <= 1:
+			_sweep_dust_fired_for_cycle = false
+		elif _rig_frame >= 3 and _rig_frame <= 5 and not _sweep_dust_fired_for_cycle:
+			_sweep_dust_fired_for_cycle = true
+			var sweep_pt: Vector2 = _forward_offset(12.0, -1.0)
+			_spawn_burst(sweep_pt, DUST_COLORS, 3, 14.0, 30.0, 0.32, 0.50, 20.0)
+
+	_sync_emissive_overlay()
+	if kind_changed or not (tool_kind in CARRY_PROP_KINDS):
+		queue_redraw()
 	visible = true
 	set_process(true)
 
@@ -214,12 +394,15 @@ func trigger_manual_impact() -> void:
 
 
 func _process(delta: float) -> void:
-	_clock += delta
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	var had_transient_fx: bool = (not _p_life.is_empty()) or _impact_flash_t > 0.0 or _ring_t > 0.0
+	_clock = fmod(_clock + delta, 3600.0)
 	if _sfx_cd > 0.0:
 		_sfx_cd = maxf(0.0, _sfx_cd - delta)
 
 	if _is_working:
-		_action_phase += delta * 3.8
+		_action_phase = fmod(_action_phase + delta * 3.8, 3600.0)
 		_tick_continuous_work_fx(delta)
 	else:
 		_action_phase = 0.0
@@ -249,11 +432,27 @@ func _process(delta: float) -> void:
 			_p_vel[i] = v
 			_p_pos[i] = _p_pos[i] + v * delta
 		i -= 1
+	if _p_life.is_empty():
+		_emissive_particles_active = false
 
-	if tool_kind == &"" and _p_life.is_empty() and _impact_flash_t <= 0.0 and _ring_t <= 0.0:
+	var has_transient_fx: bool = (not _p_life.is_empty()) or _impact_flash_t > 0.0 or _ring_t > 0.0
+	if tool_kind == &"" and not has_transient_fx:
+		if _carry_sprite != null and _carry_sprite.visible:
+			_carry_sprite.visible = false
+		if _emissive_overlay != null and _emissive_overlay.visible:
+			_emissive_overlay.visible = false
+			_emissive_overlay.queue_redraw()
 		visible = false
 		set_process(false)
 		return
+	if tool_kind in CARRY_PROP_KINDS:
+		_sync_carry_prop_sprite()
+		_sync_emissive_overlay()
+		if not has_transient_fx and not had_transient_fx:
+			return
+		queue_redraw()
+		return
+	_sync_emissive_overlay()
 	queue_redraw()
 
 
@@ -269,7 +468,7 @@ func _tick_continuous_work_fx(delta: float) -> void:
 				_nibble_t = 0.45
 				_nibble_cd = _rng.randf_range(2.8, 5.4)
 				var bob_pt: Vector2 = _compute_bobber_point()
-				_spawn_burst(bob_pt, [WATER_HI, WATER_MID], 4, 18.0, 36.0, 0.28, 0.42, 110.0)
+				_spawn_burst(bob_pt, WATER_BURST_COLORS, 4, 18.0, 36.0, 0.28, 0.42, 110.0)
 				_try_play_proximity_sfx_id(&"step_water", -20.0)
 		return
 
@@ -278,6 +477,8 @@ func _tick_continuous_work_fx(delta: float) -> void:
 		return
 	match tool_kind:
 		&"broom":
+			if is_v2_rig and _rig_frame >= 0:
+				return
 			_emit_cd = 0.34
 			var sweep_pt: Vector2 = _forward_offset(12.0, -1.0)
 			_spawn_burst(sweep_pt, DUST_COLORS, 3, 14.0, 30.0, 0.32, 0.50, 20.0)
@@ -296,7 +497,7 @@ func _tick_continuous_work_fx(delta: float) -> void:
 		&"book":
 			_emit_cd = 1.45
 			var bk_pt: Vector2 = _forward_offset(7.0, -16.0 * _body_scale)
-			_spawn_burst(bk_pt, [Color(1.0, 0.96, 0.78, 0.9), Color(0.76, 0.92, 1.0, 0.85)], 1, 6.0, 12.0, 0.45, 0.65, -18.0)
+			_spawn_burst(bk_pt, BOOK_GLINT_COLORS, 1, 6.0, 12.0, 0.45, 0.65, -18.0)
 
 
 func _forward_offset(dist: float, y_pos: float) -> Vector2:
@@ -424,6 +625,8 @@ func _fire_strike_impact() -> void:
 			_ring_t = 0.42
 			_ring_color = Color(0.48, 0.31, 0.16, 0.78)
 			_spawn_burst(pt, SOIL_COLORS, 8, 28.0, 58.0, 0.38, 0.56, 140.0)
+	_sync_emissive_overlay()
+	queue_redraw()
 
 
 func _spawn_burst(
@@ -438,6 +641,10 @@ func _spawn_burst(
 ) -> void:
 	if DisplayServer.get_name() == "headless" and not allow_headless_particles:
 		return
+	if tool_kind == &"forge_hammer":
+		_emissive_particles_active = true
+	elif _p_life.is_empty():
+		_emissive_particles_active = false
 	var dir_bias_x: float = 0.0
 	if _facing == "right":
 		dir_bias_x = 10.0
@@ -459,11 +666,81 @@ func _spawn_burst(
 		_p_col.append(palette[_rng.randi_range(0, palette.size() - 1)])
 
 
+func _has_emissive_forge_sparks() -> bool:
+	return (not _p_life.is_empty()) and (tool_kind == &"forge_hammer" or (_emissive_particles_active and tool_kind == &""))
+
+
+func _has_emissive_content() -> bool:
+	if not _is_moving and tool_kind == &"forge_hammer":
+		return true
+	if _impact_flash_t > 0.0:
+		return true
+	return _has_emissive_forge_sparks()
+
+
+func _sync_emissive_overlay() -> void:
+	var ov: _EmissiveWorkOverlay = _ensure_emissive_overlay()
+	var active: bool = _has_emissive_content()
+	if active:
+		if not ov.visible:
+			ov.visible = true
+		ov.queue_redraw()
+	elif ov.visible:
+		ov.visible = false
+		ov.queue_redraw()
+
+
+func _draw_particles_on(canvas: CanvasItem) -> void:
+	for idx: int in _p_life.size():
+		var ratio: float = clampf(_p_life[idx] / maxf(_p_max[idx], 0.01), 0.0, 1.0)
+		var c: Color = _p_col[idx]
+		c.a *= minf(1.0, ratio * 1.8)
+		var sz: float = _p_size[idx]
+		var px: float = roundf(_p_pos[idx].x)
+		var py: float = roundf(_p_pos[idx].y)
+		var need_outline: bool = _p_grav[idx] > 40.0
+		if need_outline:
+			canvas.draw_rect(Rect2(px - 0.5, py - 0.5, sz + 1.0, sz + 1.0), Color(OUTLINE.r, OUTLINE.g, OUTLINE.b, c.a * 0.7))
+		canvas.draw_rect(Rect2(px, py, sz, sz), c)
+
+
+func _draw_impact_flash_on(canvas: CanvasItem) -> void:
+	var fa: float = clampf(_impact_flash_t / 0.13, 0.0, 1.0)
+	var base_f: Color = Color(1.0, 0.78, 0.34, 0.96) if tool_kind == &"forge_hammer" else IMPACT_FLASH
+	var fc: Color = Color(base_f.r, base_f.g, base_f.b, base_f.a * fa)
+	var ix: float = roundf(_impact_pos.x)
+	var iy: float = roundf(_impact_pos.y)
+	canvas.draw_rect(Rect2(ix - 3.0, iy - 1.0, 7.0, 2.0), fc)
+	canvas.draw_rect(Rect2(ix - 1.0, iy - 3.0, 2.0, 7.0), fc)
+	canvas.draw_rect(Rect2(ix - 2.0, iy - 2.0, 4.0, 4.0), Color(1.0, 1.0, 0.94, fa))
+
+
+func _draw_anvil_hot_bar_on(canvas: CanvasItem) -> void:
+	var pt: Vector2 = _compute_impact_point()
+	var ax: float = roundf(pt.x)
+	var ay: float = roundf(pt.y + 4.0)
+	var pulse: float = 0.5 + 0.5 * sin(_clock * 6.0)
+	var hot_c: Color = Color(1.0, lerpf(0.42, 0.72, pulse), 0.14, 1.0)
+	var core_c: Color = Color(1.0, lerpf(0.84, 0.96, pulse), 0.45, 1.0)
+	canvas.draw_rect(Rect2(ax - 3.0, ay - 4.0, 6.0, 1.5), hot_c)
+	canvas.draw_rect(Rect2(ax - 2.0, ay - 4.0, 4.0, 1.0), core_c)
+
+
+func _draw_emissive_overlay(canvas: Node2D) -> void:
+	if not _is_moving and tool_kind == &"forge_hammer":
+		_draw_anvil_hot_bar_on(canvas)
+	if _impact_flash_t > 0.0:
+		_draw_impact_flash_on(canvas)
+	if _has_emissive_forge_sparks():
+		_draw_particles_on(canvas)
+
+
 func _draw() -> void:
-	# 1. Properti kerja stasioner (landasan tempa / lesung batu / kuali sup) — HANYA saat tidak berjalan!
+	var has_ov: bool = _emissive_overlay != null and is_instance_valid(_emissive_overlay)
+	# 1. Properti kerja stasioner (landasan tempa / lesung batu / kuali sup) - HANYA saat tidak berjalan!
 	if not _is_moving:
 		if tool_kind == &"forge_hammer":
-			_draw_anvil_station()
+			_draw_anvil_station(not has_ov)
 		elif tool_kind == &"mortar_pestle":
 			_draw_mortar_station()
 		elif tool_kind == &"ladle":
@@ -481,11 +758,13 @@ func _draw() -> void:
 	# 3. Alat di tangan NPC sesuai jenis pekerjaan
 	match tool_kind:
 		&"hoe", &"axe", &"forge_hammer", &"mallet":
-			_draw_swing_tool(tool_kind)
+			if not suppress_hand_tool_draw:
+				_draw_swing_tool(tool_kind)
 		&"watering_can":
 			_draw_watering_can()
 		&"broom":
-			_draw_broom()
+			if not suppress_hand_tool_draw:
+				_draw_broom()
 		&"fishing_rod":
 			_draw_fishing_rod()
 		&"mortar_pestle":
@@ -500,33 +779,21 @@ func _draw() -> void:
 			_draw_quill_scroll()
 		&"brush":
 			_draw_brush()
+		&"fish_net":
+			_draw_fish_net()
+		&"grain_sack", &"goods_basket", &"peddler_pack":
+			pass
 
-	# 4. Kilat hantaman singkat saat kapak / cangkul / palu tempa mengenai sasaran
-	if _impact_flash_t > 0.0:
-		var fa: float = clampf(_impact_flash_t / 0.13, 0.0, 1.0)
-		var base_f: Color = Color(1.0, 0.78, 0.34, 0.96) if tool_kind == &"forge_hammer" else IMPACT_FLASH
-		var fc: Color = Color(base_f.r, base_f.g, base_f.b, base_f.a * fa)
-		var ix: float = roundf(_impact_pos.x)
-		var iy: float = roundf(_impact_pos.y)
-		draw_rect(Rect2(ix - 3.0, iy - 1.0, 7.0, 2.0), fc)
-		draw_rect(Rect2(ix - 1.0, iy - 3.0, 2.0, 7.0), fc)
-		draw_rect(Rect2(ix - 2.0, iy - 2.0, 4.0, 4.0), Color(1.0, 1.0, 0.94, fa))
+	# 4. Kilat hantaman singkat (digambar unshaded lewat _EmissiveWorkOverlay)
+	if not has_ov and _impact_flash_t > 0.0:
+		_draw_impact_flash_on(self)
 
-	# 5. Partikel bongkahan tanah / serpihan kayu / bara / debu / uap
-	for idx: int in _p_life.size():
-		var ratio: float = clampf(_p_life[idx] / maxf(_p_max[idx], 0.01), 0.0, 1.0)
-		var c: Color = _p_col[idx]
-		c.a *= minf(1.0, ratio * 1.8)
-		var sz: float = _p_size[idx]
-		var px: float = roundf(_p_pos[idx].x)
-		var py: float = roundf(_p_pos[idx].y)
-		var need_outline: bool = _p_grav[idx] > 40.0
-		if need_outline:
-			draw_rect(Rect2(px - 0.5, py - 0.5, sz + 1.0, sz + 1.0), Color(OUTLINE.r, OUTLINE.g, OUTLINE.b, c.a * 0.7))
-		draw_rect(Rect2(px, py, sz, sz), c)
+	# 5. Partikel bongkahan tanah / serpihan kayu / debu / uap (percikan tempa digambar lewat _EmissiveWorkOverlay)
+	if not (has_ov and _has_emissive_forge_sparks()):
+		_draw_particles_on(self)
 
 
-func _draw_anvil_station() -> void:
+func _draw_anvil_station(include_hot_bar: bool = false) -> void:
 	var pt: Vector2 = _compute_impact_point()
 	var ax: float = roundf(pt.x)
 	var ay: float = roundf(pt.y + 4.0)
@@ -539,13 +806,10 @@ func _draw_anvil_station() -> void:
 	draw_rect(Rect2(ax - 4.0, ay + 1.0, 8.0, 2.0), WOOD_MID)
 	draw_rect(Rect2(ax - 6.0, ay - 3.0, 12.0, 2.0), IRON_DARK)
 	draw_rect(Rect2(ax - 5.0, ay - 3.0, 10.0, 1.0), STEEL_MID)
-	# Bilah besi membara di atas landasan (berdenyut hangat)
-	var pulse: float = 0.5 + 0.5 * sin(_clock * 6.0)
-	var hot_c: Color = Color(1.0, lerpf(0.42, 0.72, pulse), 0.14, 1.0)
-	var core_c: Color = Color(1.0, lerpf(0.84, 0.96, pulse), 0.45, 1.0)
+	# Bingkai bilah besi di atas landasan (inti membara digambar di _EmissiveWorkOverlay)
 	draw_rect(Rect2(ax - 4.0, ay - 5.0, 8.0, 3.0), OUTLINE)
-	draw_rect(Rect2(ax - 3.0, ay - 4.0, 6.0, 1.5), hot_c)
-	draw_rect(Rect2(ax - 2.0, ay - 4.0, 4.0, 1.0), core_c)
+	if include_hot_bar:
+		_draw_anvil_hot_bar_on(self)
 
 
 func _draw_mortar_station() -> void:
@@ -701,19 +965,24 @@ func _draw_swing_smear(hand: Vector2, kind: StringName) -> void:
 	elif _facing == "up":
 		return
 	var steps: int = 7
-	var pts: PackedVector2Array = PackedVector2Array()
+	var total_pts: int = (steps + 1) * 2
+	if _smear_pts.size() != total_pts:
+		_smear_pts.resize(total_pts)
+	var write_i: int = 0
 	for s_i: int in range(steps + 1):
 		var t: float = float(s_i) / float(steps)
 		var a: float = lerpf(a0, a1, t)
-		pts.append(hand + Vector2(cos(a), sin(a)) * r_outer)
+		_smear_pts[write_i] = hand + Vector2(cos(a), sin(a)) * r_outer
+		write_i += 1
 	for s_i: int in range(steps, -1, -1):
 		var t: float = float(s_i) / float(steps)
 		var a: float = lerpf(a0, a1, t)
 		var rad: float = lerpf(r_outer - 1.5, r_inner, t)
-		pts.append(hand + Vector2(cos(a), sin(a)) * rad)
+		_smear_pts[write_i] = hand + Vector2(cos(a), sin(a)) * rad
+		write_i += 1
 	var edge_c: Color = SMEAR_FORGE if kind == &"forge_hammer" else SMEAR_EDGE
-	if pts.size() >= 3:
-		draw_colored_polygon(pts, edge_c)
+	if _smear_pts.size() >= 3:
+		draw_colored_polygon(_smear_pts, edge_c)
 	var core_a: float = a1 if _facing != "left" else a0
 	var tip_dir: Vector2 = Vector2(cos(core_a), sin(core_a))
 	var prev_dir: Vector2 = Vector2(cos(lerpf(a0, a1, 0.72)), sin(lerpf(a0, a1, 0.72)))
@@ -1084,3 +1353,117 @@ func _draw_brush() -> void:
 		var streak_dir: float = -1.0 if _facing == "left" else 1.0
 		draw_rect(Rect2(rx + streak_dir * 5.0, ry - 1.0, 2.0, 1.0), Color(0.95, 0.90, 0.72, 0.78))
 		draw_rect(Rect2(rx + streak_dir * 6.0, ry + 1.0, 2.0, 1.0), Color(0.95, 0.90, 0.72, 0.60))
+
+
+## Jala di pangkuan orang yang duduk; jarum jahitnya naik turun selama bekerja.
+func _draw_fish_net() -> void:
+	draw_texture(NET_LAP, Vector2(-float(NET_LAP.get_width()) * 0.5, NET_TOP))
+	if not _is_working:
+		return
+	var pull: float = maxf(0.0, sin(_clock * 2.6))
+	var knot: Vector2 = Vector2(3.0, NET_TOP + 5.0)
+	var needle: Vector2 = Vector2(roundf(7.0 + pull * 3.0), roundf(NET_TOP + 2.0 - pull * 7.0))
+	draw_line(knot, needle, LINE_COL, 1.0)
+	draw_rect(Rect2(needle.x - 1.0, needle.y - 1.0, 4.0, 3.0), OUTLINE)
+	draw_rect(Rect2(needle.x, needle.y, 2.0, 1.0), WOOD_HI)
+
+
+static func _carry_region_for_dir(dir_norm: String) -> Rect2:
+	match dir_norm:
+		"up":
+			return CARRY_REGIONS_BY_COL[1]
+		"left", "right":
+			return CARRY_REGIONS_BY_COL[2]
+		_:
+			return CARRY_REGIONS_BY_COL[0]
+
+
+static func _carry_flip_for_dir(dir_norm: String) -> bool:
+	return dir_norm == "right"
+
+
+func _compute_carry_prop_offset(kind: StringName, dir_norm: String) -> Vector2:
+	var cs: float = _carry_scale
+	var bob: float = roundf(sin(_clock * 10.0) * 1.0) if _is_moving else roundf(sin(_clock * 2.0) * 0.3)
+	var pos: Vector2 = Vector2.ZERO
+	match kind:
+		&"grain_sack":
+			# Karung gandum dipanggul di atas bahu pada ke-4 arah (puncak <= -30 px, di bawah dagu -31 & mata -34..-32).
+			match dir_norm:
+				"right":
+					pos = Vector2(-5.0 * cs, -24.0 * cs + bob)
+				"left":
+					pos = Vector2(5.0 * cs, -24.0 * cs + bob)
+				"up":
+					pos = Vector2(1.0 * cs, -24.0 * cs + bob)
+				_:
+					pos = Vector2(7.0 * cs, -22.0 * cs + bob)
+		&"goods_basket":
+			# Keranjang barang dibawa di depan pinggang/perut (dan disembunyikan penuh di balik torso saat hadap utara/up).
+			match dir_norm:
+				"right":
+					pos = Vector2(8.0 * cs, -16.0 * cs + bob)
+				"left":
+					pos = Vector2(-8.0 * cs, -16.0 * cs + bob)
+				"up":
+					pos = Vector2(0.0, -19.0 * cs + bob)
+				_:
+					pos = Vector2(0.0, -16.0 * cs + bob)
+		&"peddler_pack":
+			# Ransel punggung peddler/kurir: di balik punggung saat hadap selatan (down), tampak penuh di punggung saat utara (up),
+			# dan menempel pas di garis punggung belakang bahu saat menyamping (offset.x berlawanan arah hadap wajah).
+			match dir_norm:
+				"right":
+					pos = Vector2(-8.0 * cs, -23.0 * cs + bob)
+				"left":
+					pos = Vector2(8.0 * cs, -23.0 * cs + bob)
+				"up":
+					pos = Vector2(0.0, -23.0 * cs + bob)
+				_:
+					pos = Vector2(0.0, -23.0 * cs + bob)
+	return Vector2(roundf(pos.x), roundf(pos.y))
+
+
+func _carry_texture_for(kind: StringName) -> Texture2D:
+	match kind:
+		&"grain_sack":
+			return CARRY_GRAIN_SACK
+		&"goods_basket":
+			return CARRY_GOODS_BASKET
+		&"peddler_pack":
+			return CARRY_PEDDLER_PACK
+		_:
+			return null
+
+
+func _sync_carry_prop_sprite() -> void:
+	var spr: Sprite2D = _ensure_carry_sprite()
+	if not (tool_kind in CARRY_PROP_KINDS):
+		if spr.visible:
+			spr.visible = false
+		return
+	var tex: Texture2D = _carry_texture_for(tool_kind)
+	if tex == null:
+		if spr.visible:
+			spr.visible = false
+		return
+	var target_rect: Rect2 = _carry_region_for_dir(_facing)
+	var target_flip: bool = _carry_flip_for_dir(_facing)
+	var target_pos: Vector2 = _compute_carry_prop_offset(tool_kind, _facing)
+	var target_z: int = CARRY_BEHIND_Z if _carry_behind_body else CARRY_FRONT_Z
+	if spr.texture != tex:
+		spr.texture = tex
+	if not spr.region_enabled:
+		spr.region_enabled = true
+	if spr.region_rect != target_rect:
+		spr.region_rect = target_rect
+	if spr.flip_h != target_flip:
+		spr.flip_h = target_flip
+	if spr.position != target_pos:
+		spr.position = target_pos
+	if spr.show_behind_parent != _carry_behind_body:
+		spr.show_behind_parent = _carry_behind_body
+	if spr.z_index != target_z:
+		spr.z_index = target_z
+	if not spr.visible:
+		spr.visible = true

@@ -1,25 +1,61 @@
 ~ start
-Guru Lestari: Lapar? Jangan malu. Semua orang pernah lapar.
-- Tempat apa ini?
-	Guru Lestari: Dapur Umum Kota Bawah selalu terbuka bagi siapa saja yang membutuhkan.
+if GameState.story_stage >= 18
+	Guru Lestari: Nak, syukurlah kamu mampir. Kinanti kemarin pulang larut sekali membawa setumpuk catatan dari Akademi. Makan dulu sebelum kamu ikut memikirkan beban orang-orang di atas sana.
+else
+	Guru Lestari: Lapar? Jangan malu. Semua orang di kota ini pernah lapar, dari kuli pelabuhan sampai mahasiswa Akademi.
+- Bagaimana Dapur Umum ini bisa terus berjalan?
+	Guru Lestari: Dapur Umum Kota Bawah selalu terbuka bagi siapa saja yang membutuhkan, tanpa menanyakan asal distrik atau surat cap Dewan.
+	Guru Lestari: Aku tahu sebagian karung gandum di belakang datang dari sumbangan diam-diam Saudagar Prawira, dan sebagian lagi dari jalur sunyi Kang Jati bersama Bu Prapti. Aku tidak pura-pura polos soal itu, Nak. Hanya saja, anak-anak yang lapar tidak bisa disuruh menunggu orang atas selesai berdebat soal siapa yang paling bersih.
 	=> more
-- Tentang Cahaya Pulih...
-	Guru Lestari: Cahaya Pulih sudah kuajarkan padamu. Pakai saat genting untuk memulihkan luka dari dalam diri.
-	Guru Lestari: Tapi lebih baik lagi kalau kamu tidak perlu memakainya. Jaga dirimu.
+- Tentang jurus Cahaya Pulih...
+	Guru Lestari: Cahaya Pulih sudah kuajarkan padamu. Pakai saat genting untuk memulihkan luka dari dalam diri ketika ramuan sudah habis.
+	Guru Lestari: Tapi lebih baik lagi kalau kamu punya kawan yang saling menjaga sehingga tidak perlu sering memakainya. Jaga dirimu baik-baik.
 	=> more
+- Bagaimana kabar Kinanti belakangan ini? [if GameState.story_stage >= 18 /]
+	Guru Lestari: Anak itu keras kepala sejak kecil. Ia tumbuh di lorong ini, jadi hatinya selalu terbelah antara menghormati Rektor Seno, membongkar curangnya peti kristal, dan menjaga agar dapur ini tidak diputus pasokannya oleh Serikat.
+	Guru Lestari: Tolong temani dia berpikir jernih, ya. Kebenaran itu penting, tapi melindungi warga kecil yang bergantung pada panci ini sama pentingnya.
+	=> more
+- Bagaimana Dapur Umum setelah keputusan-keputusan terakhir? [if GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
 - Terima kasih, Guru.
-	Guru Lestari: Pergilah. Dan makan yang benar, ya.
+	Guru Lestari: Pergilah. Dan ingat, makan yang benar supaya langkahmu tidak goyah.
 	=> END
 
 ~ more
-Guru Lestari: Ada yang lain, Nak?
-- Tempat apa ini?
-	Guru Lestari: Dapur Umum Kota Bawah selalu terbuka bagi siapa saja yang membutuhkan.
+Guru Lestari: Ada yang lain, Nak? Kuah sayur di panci masih hangat.
+- Bagaimana Dapur Umum ini bisa terus berjalan?
+	Guru Lestari: Dapur Umum Kota Bawah selalu terbuka bagi siapa saja yang membutuhkan, tanpa menanyakan asal distrik atau surat cap Dewan.
+	Guru Lestari: Aku tahu sebagian karung gandum di belakang datang dari sumbangan diam-diam Saudagar Prawira, dan sebagian lagi dari jalur sunyi Kang Jati bersama Bu Prapti. Aku tidak pura-pura polos soal itu, Nak. Hanya saja, anak-anak yang lapar tidak bisa disuruh menunggu orang atas selesai berdebat soal siapa yang paling bersih.
 	=> more
-- Tentang Cahaya Pulih...
-	Guru Lestari: Cahaya Pulih sudah kuajarkan padamu. Pakai saat genting untuk memulihkan luka dari dalam diri.
-	Guru Lestari: Tapi lebih baik lagi kalau kamu tidak perlu memakainya. Jaga dirimu.
+- Tentang jurus Cahaya Pulih...
+	Guru Lestari: Cahaya Pulih sudah kuajarkan padamu. Pakai saat genting untuk memulihkan luka dari dalam diri ketika ramuan sudah habis.
+	Guru Lestari: Tapi lebih baik lagi kalau kamu punya kawan yang saling menjaga sehingga tidak perlu sering memakainya. Jaga dirimu baik-baik.
 	=> more
+- Bagaimana kabar Kinanti belakangan ini? [if GameState.story_stage >= 18 /]
+	Guru Lestari: Anak itu keras kepala sejak kecil. Ia tumbuh di lorong ini, jadi hatinya selalu terbelah antara menghormati Rektor Seno, membongkar curangnya peti kristal, dan menjaga agar dapur ini tidak diputus pasokannya oleh Serikat.
+	Guru Lestari: Tolong temani dia berpikir jernih, ya. Kebenaran itu penting, tapi melindungi warga kecil yang bergantung pada panci ini sama pentingnya.
+	=> more
+- Bagaimana Dapur Umum setelah keputusan-keputusan terakhir? [if GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
 - Terima kasih, Guru.
-	Guru Lestari: Pergilah. Dan makan yang benar, ya.
+	Guru Lestari: Pergilah. Dan ingat, makan yang benar supaya langkahmu tidak goyah.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Guru Lestari: Karung gandum dari Bu Prapti masuk langsung, dan panci kami penuh sampai malam. Razia di gerbang memang makin ketat, tapi anak-anak lorong tidak lagi mengantre dengan perut kosong.
+elif GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Guru Lestari: Audit Istana membuat gudang Serikat mengerem karung beberapa malam. Dapur Umum sempat irit, tapi petani barat kini punya napas, jadi aku tidak bisa mengeluh terlalu keras.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Guru Lestari: Harga roti di atas tenang karena kuota kompromi, tapi jatah dapur kami masih bergantung janji gudang Serikat. Aku tetap menyimpan cadangan sendiri.
+if GameState.get_flag("bm_nota_bratasena_buka", false)
+	Guru Lestari: Serikat membekukan pinjaman sejak peti gelap dibongkar di gerbang, dan harga bahan pokok sempat naik. Namun lorong ini lebih menghargai gerbang yang adil daripada gerbang yang bisa ditekuk.
+elif GameState.get_flag("bm_nota_widya_diam", false)
+	Guru Lestari: Subsidi gandum dari Dewan membantu dapur kami, dan aku berterima kasih. Hanya saja kabar satu peti bercap kuningan yang lolos membuat kami lebih waspada pada janji manis.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Guru Lestari: Ringkasan catatan Kinanti ditempel di dinding dapur ini, dan warga membacanya sambil menunggu giliran bubur. Baru kali ini kami tahu alasan lentera lorong sering meredup.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Guru Lestari: Kinanti tetap turun ke lorong membawa alat ukurnya walau Akademi memilih protokol tertutup. Aku menyuguhinya bubur hangat, itu satu-satunya imbalan yang kuberi.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Guru Lestari: Ransum untuk barak Benteng Sendaru di tenggara menyedot gandum dan harga bahan pokok ikut naik. Aku harus membagi bubur lebih tipis supaya cukup sampai malam.
+=> more

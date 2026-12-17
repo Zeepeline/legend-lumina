@@ -7,6 +7,7 @@ var rebuild_curb_action: Callable = rebuild_from_ground_terrain
 @export var curb_segments: PackedVector2Array = PackedVector2Array():
 	set(value):
 		curb_segments = value
+		_invalidate_geometry_cache()
 		queue_redraw()
 
 @export_group("Curb Manual")
@@ -21,6 +22,7 @@ var clear_manual_curbs_action: Callable = clear_manual_curbs
 @export var manual_segments: PackedVector2Array = PackedVector2Array():
 	set(value):
 		manual_segments = value
+		_invalidate_geometry_cache()
 		queue_redraw()
 
 @export_group("Penghapus Curb")
@@ -35,6 +37,7 @@ var clear_erasers_action: Callable = clear_eraser_areas
 @export var eraser_areas: Array[Rect2] = []:
 	set(value):
 		eraser_areas = value
+		_invalidate_geometry_cache()
 		queue_redraw()
 @export var tampilkan_area_penghapus: bool = true:
 	set(value):
@@ -49,6 +52,13 @@ const MODULE_LENGTH: float = 8.0
 const ROAD_ATLAS_ROW: int = 9
 const PAVING_ATLAS_ROW: int = 1
 const CITY_VARIANT_COUNT: int = 4
+
+var _geometry_cache_dirty: bool = true
+var _cached_drawn_segments: PackedVector2Array = PackedVector2Array()
+var _cached_corners: Array[Vector2i] = []
+var _cached_curb_snapshot: PackedVector2Array = PackedVector2Array()
+var _cached_manual_snapshot: PackedVector2Array = PackedVector2Array()
+var _cached_eraser_snapshot: Array[Rect2] = []
 
 
 func _ready() -> void:
@@ -168,31 +178,55 @@ func _is_curb_boundary(first: int, second: int) -> bool:
 	return first != second and (first > 0 or second > 0)
 
 
-func _draw() -> void:
+func _invalidate_geometry_cache() -> void:
+	_geometry_cache_dirty = true
+
+
+func _ensure_geometry_cache() -> void:
+	if (
+		not _geometry_cache_dirty
+		and _cached_curb_snapshot == curb_segments
+		and _cached_manual_snapshot == manual_segments
+		and _cached_eraser_snapshot == eraser_areas
+	):
+		return
+	_cached_drawn_segments.clear()
+	_cached_corners.clear()
 	var corners: Dictionary = {}
-	var drawn: PackedVector2Array = PackedVector2Array()
 	for idx: int in range(0, curb_segments.size() - 1, 2):
 		var fragments: PackedVector2Array = _subtract_eraser_areas(curb_segments[idx], curb_segments[idx + 1])
 		for f_idx: int in range(0, fragments.size() - 1, 2):
-			drawn.append(fragments[f_idx])
-			drawn.append(fragments[f_idx + 1])
+			_cached_drawn_segments.append(fragments[f_idx])
+			_cached_drawn_segments.append(fragments[f_idx + 1])
 	for idx: int in range(0, manual_segments.size() - 1, 2):
-		drawn.append(manual_segments[idx])
-		drawn.append(manual_segments[idx + 1])
+		_cached_drawn_segments.append(manual_segments[idx])
+		_cached_drawn_segments.append(manual_segments[idx + 1])
+	for idx: int in range(0, _cached_drawn_segments.size() - 1, 2):
+		var p0: Vector2 = _cached_drawn_segments[idx]
+		var p1: Vector2 = _cached_drawn_segments[idx + 1]
+		corners[Vector2i(roundi(p0.x), roundi(p0.y))] = true
+		corners[Vector2i(roundi(p1.x), roundi(p1.y))] = true
+	for k: Variant in corners.keys():
+		_cached_corners.append(k as Vector2i)
+	_cached_curb_snapshot = curb_segments.duplicate()
+	_cached_manual_snapshot = manual_segments.duplicate()
+	_cached_eraser_snapshot = eraser_areas.duplicate()
+	_geometry_cache_dirty = false
+
+
+func _draw() -> void:
+	_ensure_geometry_cache()
 
 	# Pass 1: Bayangan dasar tipis di sisi bawah/kanan agar tidak menimpa badan batu tetangga
-	for idx: int in range(0, drawn.size() - 1, 2):
-		_draw_curb_shadow(drawn[idx], drawn[idx + 1])
-		corners[Vector2i(roundi(drawn[idx].x), roundi(drawn[idx].y))] = true
-		corners[Vector2i(roundi(drawn[idx + 1].x), roundi(drawn[idx + 1].y))] = true
+	for idx: int in range(0, _cached_drawn_segments.size() - 1, 2):
+		_draw_curb_shadow(_cached_drawn_segments[idx], _cached_drawn_segments[idx + 1])
 
 	# Pass 2: Badan batu kapur hangat + sorotan tepi kiri/atas + nat setiap 8 px (2 batu per ubin 16 px)
-	for idx: int in range(0, drawn.size() - 1, 2):
-		_draw_curb_body(drawn[idx], drawn[idx + 1])
+	for idx: int in range(0, _cached_drawn_segments.size() - 1, 2):
+		_draw_curb_body(_cached_drawn_segments[idx], _cached_drawn_segments[idx + 1])
 
 	# Pass 3: Batu penutup sudut 4x4 rapi di setiap pertemuan sudut L / T
-	for k: Variant in corners.keys():
-		var pt: Vector2i = k as Vector2i
+	for pt: Vector2i in _cached_corners:
 		draw_rect(Rect2(float(pt.x - 1), float(pt.y - 1), 3.0, 3.0), STONE_COLOR)
 		draw_rect(Rect2(float(pt.x - 1), float(pt.y - 1), 2.0, 1.0), HIGHLIGHT_COLOR)
 		draw_rect(Rect2(float(pt.x - 1), float(pt.y), 1.0, 1.0), HIGHLIGHT_COLOR)

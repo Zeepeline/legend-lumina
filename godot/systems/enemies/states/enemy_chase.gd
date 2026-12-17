@@ -8,6 +8,7 @@ var _orbit_flip_timer: float = 0.0
 func enter(_msg: Dictionary) -> void:
 	var e: EnemyBase = actor as EnemyBase
 	_returning = false
+	e.strike = {}
 	_orbit_flip_timer = e.rng.randf_range(2.2, 4.2)
 	e.set_attack_hitbox(false)
 	e.play_anim(&"move")
@@ -25,7 +26,7 @@ func physics_update(delta: float) -> void:
 	var dist_home: float = e.global_position.distance_to(e.home_pos)
 	var spd: float = e.effective_speed()
 
-	if _returning or player == null or dist_home > e.data.leash_radius:
+	if _returning or player == null or (dist_home > e.data.leash_radius and not (e.pack_brain != null and e.pack_brain.ignores_leash(e))):
 		if not _returning:
 			CombatDirector.release_all(e)
 		_returning = true
@@ -49,9 +50,12 @@ func physics_update(delta: float) -> void:
 
 	var to_player: Vector2 = player.global_position - e.global_position
 	var dist_player: float = to_player.length()
-	if dist_player > e.data.aggro_radius * 1.45:
+	if dist_player > e.data.aggro_radius * 1.45 and not (e.pack_brain != null and e.pack_brain.ignores_leash(e)):
 		CombatDirector.release_all(e)
 		_returning = true
+		return
+
+	if e.pack_brain != null and e.pack_brain.steer_member(e, player, delta):
 		return
 
 	var dir_to_player: Vector2 = to_player / maxf(dist_player, 0.01)
@@ -61,10 +65,7 @@ func physics_update(delta: float) -> void:
 		e.flip_orbit_sign()
 
 	var role: StringName = e.get_ai_role()
-	var can_attack_now: bool = (
-		(not e.has_pack_coordination() or e.can_start_pack_attack())
-		and CombatDirector.can_request_token(e)
-	)
+	var can_attack_now: bool = CombatDirector.can_request_token(e)
 
 	# 1. Musuh diam (mis. Plant)
 	if role == &"stationary" or spd <= 0.0:

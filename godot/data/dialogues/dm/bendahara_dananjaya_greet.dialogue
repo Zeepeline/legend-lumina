@@ -1,0 +1,69 @@
+~ start
+if GameState.story_stage >= 18
+	Bendahara Utama Dananjaya: Ah, pelancong yang namanya belakangan muncul di laporan Akademi dan catatan Pangeran Cakra. Jika kamu datang membawa ceramah moral soal kuota kristal timur, silakan duduk; mari kita bicara pakai angka, bukan seruan kosong.
+else
+	Bendahara Utama Dananjaya: Semua orang di pelataran ini gemar bicara soal kehormatan dan sumpah kuno. Bagus sekali. Tapi coba bayar tiga ratus prajurit dan dua ribu karung gandum pakai kehormatan, lalu lihat berapa hari benteng kita bertahan.
+- Kenapa pajak desa dan utang Kota Lumina makin berat?
+	Bendahara Utama Dananjaya: Tiap pekan Wakil Dewan Widya beradu hitung denganku soal kas Kota Lumina, sementara laporan dari Bu Prapti di Desa Pertanian, Juragan Mahesa, dan Nahkoda Pandu terus menumpuk di meja.
+	Bendahara Utama Dananjaya: Panen terganggu, jalan rawan, dan Panglima Gandewa menuntut ransum penuh. Kalau aku tidak memangkas dana riset Rektor Seno dan mengunci kontrak harga, negeri ini bangkrut sebelum musim hujan tiba.
+	=> more
+- Bagaimana kerja sama Istana dengan Serikat Dagang?
+	Bendahara Utama Dananjaya: Banyak yang mencibir Saudagar Prawira di Pasar Raya, tapi dialah satu-satunya yang sanggup menggerakkan gerobak gandum dan bijih besi menembus benua tanpa telat.
+	Bendahara Utama Dananjaya: Aku tidak mengambil sekeping perak pun untuk kantong pribadiku. Biar saja Pangeran Cakra sibuk memeriksa buku kas; ketika beliau kelak duduk di kursi ini, beliau akan tahu mengapa neraca negara butuh dua tinta.
+	=> more
+- Mengapa Istana menjual serpihan kristal ke Benua Timur?
+	Bendahara Utama Dananjaya: Serpihan kristal itu tidak jatuh dari langit, anak muda. Setiap peti yang berangkat lewat jalur timur ke konsorsium Duta Soraya pulang menjadi besi tempa, garam awet, dan obat demam untuk seluruh benua.
+	Bendahara Utama Dananjaya: Kalau kamu punya cara lain menutup lubang kas kerajaan bulan ini tanpa membiarkan Kota Bawah kelaparan, kursiku di balai siap kamu pakai.
+	=> more
+- Arsip Akademi membuktikan ekspor kristal itu menggerus paku segel benua. [if GameState.story_stage >= 18 /]
+	Bendahara Utama Dananjaya: Aku tidak menyangkal tinta merah di bukuku, dan aku tahu Rektor Seno menganggapku sedang menggergaji tiang rumah sendiri.
+	Bendahara Utama Dananjaya: Namun dengarkan hitungannya: tanpa barter timur musim ini, pasokan obat demam dan gandum darurat untuk Kota Bawah serta pesisir langsung anjlok separuh. Tunjukkan padaku cara menjaga kas dan lumbung tetap berdiri tanpa kuota bayangan itu, dan aku sendiri yang akan menandatangani penutupannya besok pagi.
+	=> more
+- Bagaimana pengaruh keputusan kita terhadap neraca kas Istana dan desa? [if GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Aku permisi dulu, Tuan Bendahara.
+	Bendahara Utama Dananjaya: Silakan. Dan kalau kamu bertemu pejabat yang menjanjikan dunia tanpa biaya, tanyakan padanya siapa yang diam-diam membayar tagihannya.
+	=> END
+
+~ more
+Bendahara Utama Dananjaya: Masih ada angka yang ingin kamu perdebatkan?
+- Bagaimana pengaruh keputusan kita terhadap neraca kas Istana dan desa? [if GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Kenapa pajak desa dan utang Kota Lumina makin berat?
+	Bendahara Utama Dananjaya: Tiap pekan Wakil Dewan Widya beradu hitung denganku soal kas Kota Lumina, sementara laporan dari Bu Prapti di Desa Pertanian, Juragan Mahesa, dan Nahkoda Pandu terus menumpuk di meja.
+	Bendahara Utama Dananjaya: Panen terganggu, jalan rawan, dan Panglima Gandewa menuntut ransum penuh. Kalau aku tidak memangkas dana riset Rektor Seno dan mengunci kontrak harga, negeri ini bangkrut sebelum musim hujan tiba.
+	=> more
+- Bagaimana kerja sama Istana dengan Serikat Dagang?
+	Bendahara Utama Dananjaya: Banyak yang mencibir Saudagar Prawira di Pasar Raya, tapi dialah satu-satunya yang sanggup menggerakkan gerobak gandum dan bijih besi menembus benua tanpa telat.
+	Bendahara Utama Dananjaya: Aku tidak mengambil sekeping perak pun untuk kantong pribadiku. Biar saja Pangeran Cakra sibuk memeriksa buku kas; ketika beliau kelak duduk di kursi ini, beliau akan tahu mengapa neraca negara butuh dua tinta.
+	=> more
+- Mengapa Istana menjual serpihan kristal ke Benua Timur?
+	Bendahara Utama Dananjaya: Serpihan kristal itu tidak jatuh dari langit, anak muda. Setiap peti yang berangkat lewat jalur timur ke konsorsium Duta Soraya pulang menjadi besi tempa, garam awet, dan obat demam untuk seluruh benua.
+	Bendahara Utama Dananjaya: Kalau kamu punya cara lain menutup lubang kas kerajaan bulan ini tanpa membiarkan Kota Bawah kelaparan, kursiku di balai siap kamu pakai.
+	=> more
+- Arsip Akademi membuktikan ekspor kristal itu menggerus paku segel benua. [if GameState.story_stage >= 18 /]
+	Bendahara Utama Dananjaya: Aku tidak menyangkal tinta merah di bukuku, dan aku tahu Rektor Seno menganggapku sedang menggergaji tiang rumah sendiri.
+	Bendahara Utama Dananjaya: Namun dengarkan hitungannya: tanpa barter timur musim ini, pasokan obat demam dan gandum darurat untuk Kota Bawah serta pesisir langsung anjlok separuh. Tunjukkan padaku cara menjaga kas dan lumbung tetap berdiri tanpa kuota bayangan itu, dan aku sendiri yang akan menandatangani penutupannya besok pagi.
+	=> more
+- Aku permisi dulu, Tuan Bendahara.
+	Bendahara Utama Dananjaya: Silakan. Dan kalau kamu bertemu pejabat yang menjanjikan dunia tanpa biaya, tanyakan padanya siapa yang diam-diam membayar tagihannya.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Bendahara Utama Dananjaya: Pembatalan wajib militer paksa dan pembukaan buku anggaran barak membuatku harus menata ulang pos upah sukarelawan dari nol. Pangeran Cakra mengira keterbukaan buku otomatis mengisi pundi kas; semoga saja barak Benteng Sendaru di tenggara tetap terbayar penuh tanpa harus memotong anggaran obat di pesisir.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Bendahara Utama Dananjaya: Keputusan meloloskan pasokan darurat Benteng Sendaru memungkinkan aku mengunci neraca pertahanan untuk dua musim ke depan. Cukai dan tarikan ransum desa memang pahit di telinga warga, tetapi aku lebih memilih dicaci di buku sejarah daripada menandatangani surat kebangkrutan saat musuh sudah mengetuk gerbang.
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Bendahara Utama Dananjaya: Surat peninjauan pajak Lumbung Barat yang ditandatangani Ratu Wali langsung memotong pemasukan kuartal ini dan membuat Serikat menahan pengiriman selama tiga hari. Petani Bu Prapti memang mendapat keringanan benih, tetapi selisih angka di kolom merah buku besar tetap tidak hilang begitu saja.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Bendahara Utama Dananjaya: Nota kompromi antara Wakil Dewan Widya dan Saudagar Prawira setidaknya masih bicara pakai hitung-hitungan nyata. Distribusi gandum jalan, denda lumbung ditutup rapi, dan kas Istana tidak perlu menambal kepanikan pasar, walau warga lorong bawah tetap saja mencibir timbangan Serikat.
+if GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Bendahara Utama Dananjaya: Jejak serbuk lumut pada peti bertanda yang masuk ke meja pengawasan memaksa perbendaharaan membuka audit atas kuota bayangan jalur timur. Imbas langsungnya, kesepakatan tarif dengan Serikat dikoreksi dan pungutan Pasar Raya harus dilonggarkan turun menjadi lima persen, sehingga aku harus menambal selisih kasnya dari pos belanja lain.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Bendahara Utama Dananjaya: Mengembalikan nota perpanjangan itu ke laci Wakil Dewan Widya adalah langkah paling waras untuk menjaga arus kas Kota Lumina tetap bernapas. Memang ada satu muatan yang lewat tanpa catatan terbuka, namun berkat itu upah prajurit gerbang dan subsidi gandum tidak tersendat sehari pun.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Bendahara Utama Dananjaya: Balai Pemburu memilih hidup dari koperasi lima desa tanpa menyentuh anggaran perbendaharaan Istana. Di atas buku besar, itu memang meringankan pos belanjaku bulan ini, tetapi lihat saja saat harga baja dan perawatan senjata melompat nanti; kebanggaan desa tidak mudah menambal neraca bengkel.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Bendahara Utama Dananjaya: Menempatkan Balai Tapak Senja di bawah Piagam Garnisun menambah satu baris belanja baja dan gaji di buku besar Istana, namun imbal baliknya jelas terukur di pos perbatasan. Urusan desa pinggiran yang mengeluh soal jadwal kawal adalah perkara urutan prioritas yang memang harus dipilih negara.
+=> more

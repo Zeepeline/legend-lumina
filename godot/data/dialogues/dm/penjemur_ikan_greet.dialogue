@@ -1,0 +1,77 @@
+~ start
+if GameState.story_stage >= 18
+	Penjemur Ikan: Geser sedikit, ya, biar bayanganmu tidak menutupi rak jemur ini. Sejak kabar dari Arsip Akademi menyebar dan harga pangan Kota Lumina goyah, ikan kering serta garam Desa Pesisir jadi makin diandalkan oleh gerobak desa-desa darat.
+elif GameState.story_stage >= 17
+	Penjemur Ikan: Geser sedikit, ya. Matahari pantai lagi terik, pas sekali buat mengeringkan stok tambahan pesanan gerobak Desa Pertanian yang mengeluh cukai Kota Lumina makin mencekik.
+elif GameState.story_stage >= 14
+	Penjemur Ikan: Geser sedikit, ya, biar bayanganmu tidak menutupi rak jemur ini. Syukurlah akhirnya tangkapan dermaga penuh lagi, jadi bau ikan asin di pantai kembali wangi!
+else
+	Penjemur Ikan: Geser sedikit, ya. Rak jemur ini cuma terisi separuh minggu ini, jadi ikan yang ada benar-benar butuh matahari penuh.
+- Kenapa ikannya harus dijemur di rak kayu begini?
+	Penjemur Ikan: Biar awet buat perjalanan darat. Ikan segar cuma tahan sehari, sementara ikan kering bergaram laut bisa diangkut gerobak sampai Desa Pertanian, Desa Ternak, bahkan Kota Lumina.
+	if GameState.story_stage >= 18
+		Penjemur Ikan: Sekarang gerobak Bu Prapti dan Juragan Mahesa menukar gandum serta susu kering langsung ke pantai sini tanpa lewat makelar Pasar Kota. Kalau harga kota sedang kacau, jalur tukar antar desa begini yang membuat dapur tetap mengepul.
+	elif GameState.story_stage < 14
+		Penjemur Ikan: Sedihnya, sejak air teluk tercemar dari hulu Rawa Senja, rak jemurku sering melompong. Kami sampai harus hemat garam buat ditukar beras dari darat.
+	else
+		Penjemur Ikan: Sejak teluk bersih lagi, gerobak dari Bu Prapti dan Juragan Mahesa mulai rajin mampir lagi buat tukar gandum dengan ikan kering serta garam kami.
+	=> more
+- Keringnya butuh berapa lama, dan ada kabar dari pelaut luar?
+	if GameState.story_stage >= 18
+		Penjemur Ikan: Dua hari cerah sudah cukup kering. Kemarin seorang kelasi tua dari kapal Benua Timur sempat mampir membeli ikan kering sebelum mereka angkat sauh dari Teluk Karang.
+		Penjemur Ikan: Wajahnya tidak lagi sekadar tegang, malah terlihat letih saat mendengar batu cahaya di daratan barat juga mulai melemah. Katanya, kalau dua benua sama-sama meredup, rebutan serpihan kristal cuma menunda gelap datang.
+	elif GameState.story_stage >= 17
+		Penjemur Ikan: Kalau cerah dan angin pantai kencang, dua hari sudah pas. Pelaut dari kapal Benua Timur makin sering menitip pesan beli bekal lewat sekoci malam, seolah mereka dikejar musim badai di seberang sana.
+		Penjemur Ikan: Di sisi lain, kusir gerobak yang datang dari darat cerita bahwa pejabat Kota Lumina dan Istana masih terus berdebat soal kuota ekspor ke kapal timur itu.
+	elif GameState.story_stage >= 14
+		Penjemur Ikan: Kalau cerah dan angin pantai kencang, dua hari sudah kering pas. Kemarin ada beberapa pelaut dari kapal Benua Timur mampir membeli ikan kering buat bekal melaut.
+		Penjemur Ikan: Wajah mereka tegang sekali, seperti orang yang sedang buru-buru mengejar waktu. Katanya lampu-lampu kristal di pelabuhan timur sana sudah mulai redup semua.
+	else
+		Penjemur Ikan: Kalau matahari cerah, dua hari sudah cukup. Kalau mendung begini, ya aku cuma bisa duduk di samping rak sambil sabar membalik ikan satu per satu.
+	=> more
+- Bagaimana hasil jemuran dan kabar pelaut setelah keputusan terakhir? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Aku lanjut jalan dulu.
+	Penjemur Ikan: Silakan. Kalau pulang nanti bajumu wangi ikan asin, jangan salahkan angin pantai, ya.
+	=> END
+
+~ more
+Penjemur Ikan: Mau tanya apa lagi di samping rak jemur ini?
+- Kenapa ikannya harus dijemur di rak kayu begini?
+	Penjemur Ikan: Biar awet buat perjalanan darat. Ikan segar cuma tahan sehari, sementara ikan kering bergaram laut bisa diangkut gerobak sampai Desa Pertanian, Desa Ternak, bahkan Kota Lumina.
+	if GameState.story_stage >= 18
+		Penjemur Ikan: Sekarang gerobak Bu Prapti dan Juragan Mahesa menukar gandum serta susu kering langsung ke pantai sini tanpa lewat makelar Pasar Kota. Kalau harga kota sedang kacau, jalur tukar antar desa begini yang membuat dapur tetap mengepul.
+	elif GameState.story_stage < 14
+		Penjemur Ikan: Sedihnya, sejak air teluk tercemar dari hulu Rawa Senja, rak jemurku sering melompong. Kami sampai harus hemat garam buat ditukar beras dari darat.
+	else
+		Penjemur Ikan: Sejak teluk bersih lagi, gerobak dari Bu Prapti dan Juragan Mahesa mulai rajin mampir lagi buat tukar gandum dengan ikan kering serta garam kami.
+	=> more
+- Keringnya butuh berapa lama, dan ada kabar dari pelaut luar?
+	if GameState.story_stage >= 18
+		Penjemur Ikan: Dua hari cerah sudah cukup kering. Kemarin seorang kelasi tua dari kapal Benua Timur sempat mampir membeli ikan kering sebelum mereka angkat sauh dari Teluk Karang.
+		Penjemur Ikan: Wajahnya tidak lagi sekadar tegang, malah terlihat letih saat mendengar batu cahaya di daratan barat juga mulai melemah. Katanya, kalau dua benua sama-sama meredup, rebutan serpihan kristal cuma menunda gelap datang.
+	elif GameState.story_stage >= 17
+		Penjemur Ikan: Kalau cerah dan angin pantai kencang, dua hari sudah pas. Pelaut dari kapal Benua Timur makin sering menitip pesan beli bekal lewat sekoci malam, seolah mereka dikejar musim badai di seberang sana.
+		Penjemur Ikan: Di sisi lain, kusir gerobak yang datang dari darat cerita bahwa pejabat Kota Lumina dan Istana masih terus berdebat soal kuota ekspor ke kapal timur itu.
+	elif GameState.story_stage >= 14
+		Penjemur Ikan: Kalau cerah dan angin pantai kencang, dua hari sudah kering pas. Kemarin ada beberapa pelaut dari kapal Benua Timur mampir membeli ikan kering buat bekal melaut.
+		Penjemur Ikan: Wajah mereka tegang sekali, seperti orang yang sedang buru-buru mengejar waktu. Katanya lampu-lampu kristal di pelabuhan timur sana sudah mulai redup semua.
+	else
+		Penjemur Ikan: Kalau matahari cerah, dua hari sudah cukup. Kalau mendung begini, ya aku cuma bisa duduk di samping rak sambil sabar membalik ikan satu per satu.
+	=> more
+- Bagaimana hasil jemuran dan kabar pelaut setelah keputusan terakhir? [if GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm3_manifes_timur_terbuka", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Aku lanjut jalan dulu.
+	Penjemur Ikan: Silakan. Kalau pulang nanti bajumu wangi ikan asin, jangan salahkan angin pantai, ya.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Penjemur Ikan: Kakap Teluk kembali melimpah di rak jemurku. Hanya saja pasokan paku besi, papan tambal, dan botol kaca dari kota sempat tersendat karena makelar membalas.
+elif GameState.get_flag("bm3_manifes_timur_terbuka", false)
+	Penjemur Ikan: Salinan catatan pelaut timur beredar sampai dermaga, dan kelasi mereka bercerita lebih terbuka. Kayu perahu dan obat ikut tiba, jadi rak jemurku punya tambahan tiang baru.
+if GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Penjemur Ikan: Harga garam dan ikan asap lebih stabil sejak kuota kompromi, jadi pembeli dari kota datang lebih teratur.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Penjemur Ikan: Pesanan ikan asap dan garam untuk ransum Benteng Sendaru di tepian Rawa Senja membuat rakku penuh dari subuh. Untungnya ada, tapi cukai naik dan bersih-bersihnya tipis.
+=> more

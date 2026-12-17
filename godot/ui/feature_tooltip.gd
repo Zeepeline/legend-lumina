@@ -29,11 +29,12 @@ const COL_RETICLE_OUTLINE: Color = Color(0.137, 0.110, 0.102, 0.92)
 
 const IC_SCROLL: Texture2D = preload("res://assets/art/ui/ic_scroll.png")
 const IC_HOLY: Texture2D = preload("res://assets/art/ui/ic_holy.png")
-const LessonDialog = preload("res://ui/tutorial_dialog.gd")
-const Lessons = preload("res://ui/tutorial_lessons.gd")
+const LessonDialog: GDScript = preload("res://ui/tutorial_dialog.gd")
+const Lessons: GDScript = preload("res://ui/tutorial_lessons.gd")
 var _lesson_dialog: Control = null
 var _current_lesson: StringName = &""
 var _help_button: Button = null
+var _dismiss_button: Button = null
 
 
 class PixelTargetBracket extends Control:
@@ -105,6 +106,8 @@ var _body_lbl: Label = null
 var _status_lbl: Label = null
 
 var _active: bool = false
+var _active_action_id: StringName = &""
+var _active_target_paths: Array = []
 var _pulse_t: float = 0.0
 var _redraw_accum: float = 0.0
 var _action_seq: int = 0
@@ -118,8 +121,28 @@ static func format_status_color(is_done: bool) -> Color:
 
 
 static func panel_span_x(viewport_w: float = 480.0) -> Vector2:
-	var half_w: float = PANEL_WIDTH * 0.5
-	return Vector2(viewport_w * 0.5 - half_w, viewport_w * 0.5 + half_w)
+	var left_x: float = floorf((viewport_w - PANEL_WIDTH) * 0.5)
+	return Vector2(left_x, left_x + PANEL_WIDTH)
+
+
+func _snap_panel_position() -> void:
+	if _panel == null:
+		return
+	var vw: float = size.x
+	if vw < 1.0 and is_inside_tree():
+		vw = get_viewport_rect().size.x
+	if vw < 1.0:
+		vw = 480.0
+	var left_x: float = floorf((vw - PANEL_WIDTH) * 0.5)
+	_panel.anchor_left = 0.0
+	_panel.anchor_right = 0.0
+	_panel.offset_left = left_x
+	_panel.offset_right = left_x + PANEL_WIDTH
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_snap_panel_position()
 
 
 func _ready() -> void:
@@ -130,6 +153,7 @@ func _ready() -> void:
 	visible = false
 	set_process(false)
 	_build_ui()
+	_snap_panel_position()
 	var layer: CanvasLayer = CanvasLayer.new()
 	layer.name = "TutorialLayer"
 	layer.layer = 18
@@ -146,12 +170,22 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_current_lesson = &""
+	_active_action_id = &""
+	_active_target_paths.clear()
+	if _highlight_layer != null and _highlight_layer.resized.is_connected(_on_highlight_layer_resized):
+		_highlight_layer.resized.disconnect(_on_highlight_layer_resized)
+	if _help_button != null and _help_button.pressed.is_connected(_reopen_lesson):
+		_help_button.pressed.disconnect(_reopen_lesson)
+	if _dismiss_button != null and _dismiss_button.pressed.is_connected(hide_tooltip):
+		_dismiss_button.pressed.disconnect(hide_tooltip)
 	if EventsBus.ref != null:
 		if EventsBus.ref.combo_progress.is_connected(_on_combat_combo_progress):
 			EventsBus.ref.combo_progress.disconnect(_on_combat_combo_progress)
 		if EventsBus.ref.enemy_defeated.is_connected(_on_combat_enemy_defeated):
 			EventsBus.ref.enemy_defeated.disconnect(_on_combat_enemy_defeated)
 	if is_instance_valid(_lesson_dialog):
+		if _lesson_dialog.is_connected(&"closed", _refresh_lesson_reminder):
+			_lesson_dialog.disconnect(&"closed", _refresh_lesson_reminder)
 		_lesson_dialog.call("close_lesson")
 	if _show_tween != null and _show_tween.is_valid():
 		_show_tween.kill()
@@ -187,7 +221,7 @@ func _process(delta: float) -> void:
 	_redraw_accum += delta
 	if _redraw_accum < REDRAW_STEP:
 		return
-	_pulse_t += _redraw_accum * 4.5
+	_pulse_t = fmod(_pulse_t + _redraw_accum * 4.5, TAU)
 	_redraw_accum = 0.0
 	var alpha: float = 0.58 + 0.42 * sin(_pulse_t)
 	for br: Control in _highlights:
@@ -212,15 +246,18 @@ func show_action(title_text: String, body_text: String, target_paths: Array = []
 	_title_lbl.text = title_text
 	_body_lbl.text = body_text
 	_current_lesson = lesson_id
+	_active_action_id = lesson_id if lesson_id != &"" else StringName(title_text)
+	_active_target_paths = target_paths.duplicate()
 	_help_button.visible = not Lessons.lesson(lesson_id).is_empty()
 	if _help_button.visible:
-		_title_lbl.text = "%d. %s" % [int(Lessons.lesson(lesson_id)["number"]), tr("tutorial_" + String(lesson_id) + "_title")]
+		_title_lbl.text = "%d. %s" % [int(Lessons.lesson(lesson_id)["number"]), Lessons.text("tutorial_" + String(lesson_id) + "_title")]
 	_status_lbl.text = "Lakukan"
 	_status_lbl.add_theme_color_override(&"font_color", format_status_color(false))
 	_status_lbl.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	if _icon_rect != null:
 		_icon_rect.texture = IC_SCROLL
 
+	_snap_panel_position()
 	_update_highlights(target_paths)
 	set_process(not _highlights.is_empty())
 	_bind_menu_visibility_watchers()
@@ -232,6 +269,7 @@ func show_action(title_text: String, body_text: String, target_paths: Array = []
 		_panel.offset_bottom = PANEL_TOP_Y - 10.0
 		_show_tween = create_tween()
 		_show_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_show_tween.set_ignore_time_scale(true)
 		_show_tween.set_parallel(true)
 		_show_tween.tween_property(_panel, "offset_top", PANEL_TOP_Y, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_show_tween.tween_property(_panel, "offset_bottom", PANEL_TOP_Y, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -264,12 +302,14 @@ func explain_lesson(lesson_id: StringName) -> void:
 	if _lesson_dialog == null or Lessons.lesson(lesson_id).is_empty():
 		return
 	hide_tooltip()
+	var seq: int = _action_seq
 	visible = true
 	_panel.visible = false
 	_highlight_layer.visible = false
 	_lesson_dialog.call("open_lesson", lesson_id)
 	await Signal(_lesson_dialog, &"closed")
-	hide_tooltip()
+	if is_inside_tree() and _action_seq == seq:
+		hide_tooltip()
 
 
 func _refresh_lesson_reminder() -> void:
@@ -278,7 +318,8 @@ func _refresh_lesson_reminder() -> void:
 	if not is_lesson_open():
 		_sync_menu_occlusion()
 	var input_device: String = str(_lesson_dialog.get("device"))
-	var action: String = {&"move": "move", &"interact": "interact", &"roll": "roll", &"attack": "attack", &"map": "world_map"}.get(_current_lesson, "")
+	var action_map: Dictionary = {&"move": "move", &"interact": "interact", &"roll": "roll", &"attack": "attack", &"map": "world_map"}
+	var action: String = str(action_map.get(_current_lesson, ""))
 	if action.is_empty():
 		return
 	var binding: String = Lessons.binding(action, input_device)
@@ -286,9 +327,9 @@ func _refresh_lesson_reminder() -> void:
 		var count: int = 0
 		if GameStateStore.ref != null:
 			count = int(bool(GameStateStore.ref.flags.get("prolog_berry", false))) + int(bool(GameStateStore.ref.flags.get("prolog_branch", false)))
-		_body_lbl.text = tr("tutorial_interact_objective") % [binding, count]
+		_body_lbl.text = Lessons.sanitize_text(tr("tutorial_interact_objective") % [binding, count])
 	else:
-		_body_lbl.text = tr("tutorial_" + String(_current_lesson) + "_objective") % binding
+		_body_lbl.text = Lessons.sanitize_text(tr("tutorial_" + String(_current_lesson) + "_objective") % binding)
 
 
 func update_action(body_text: String) -> void:
@@ -309,12 +350,14 @@ func complete_action(done_text: String = "SELESAI!") -> void:
 	_status_lbl.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	if _icon_rect != null:
 		_icon_rect.texture = IC_HOLY
+	_active_action_id = &""
+	_active_target_paths.clear()
 	_clear_highlights()
 	set_process(false)
 	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		AudioService.ref.play_ui_id(&"ui_click")
 	if is_inside_tree() and DisplayServer.get_name() != "headless":
-		await get_tree().create_timer(0.65).timeout
+		await get_tree().create_timer(0.65, true, false, true).timeout
 	if _action_seq == seq:
 		hide_tooltip()
 
@@ -323,6 +366,8 @@ func hide_tooltip() -> void:
 	_action_seq += 1
 	_active = false
 	_current_lesson = &""
+	_active_action_id = &""
+	_active_target_paths.clear()
 	if is_instance_valid(_lesson_dialog):
 		_lesson_dialog.call("close_lesson")
 	if _show_tween != null and _show_tween.is_valid():
@@ -339,17 +384,17 @@ func _build_ui() -> void:
 	_highlight_layer.name = "HighlightLayer"
 	_highlight_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_highlight_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_highlight_layer.resized.connect(_on_highlight_layer_resized)
 	add_child(_highlight_layer)
 
-	var half_w: float = PANEL_WIDTH * 0.5
 	_panel = PanelContainer.new()
 	_panel.name = "TooltipPanel"
-	_panel.anchor_left = PANEL_ANCHOR_X
-	_panel.anchor_right = PANEL_ANCHOR_X
+	_panel.anchor_left = 0.0
+	_panel.anchor_right = 0.0
 	_panel.anchor_top = 0.0
 	_panel.anchor_bottom = 0.0
-	_panel.offset_left = -half_w
-	_panel.offset_right = half_w
+	_panel.offset_left = floorf((480.0 - PANEL_WIDTH) * 0.5)
+	_panel.offset_right = floorf((480.0 - PANEL_WIDTH) * 0.5) + PANEL_WIDTH
 	_panel.offset_top = PANEL_TOP_Y
 	_panel.offset_bottom = PANEL_TOP_Y
 	_panel.grow_vertical = Control.GROW_DIRECTION_END
@@ -423,20 +468,20 @@ func _build_ui() -> void:
 	_help_button.pressed.connect(_reopen_lesson)
 	header.add_child(_help_button)
 
-	var dismiss_btn: Button = Button.new()
-	dismiss_btn.name = "DismissTooltip"
-	dismiss_btn.text = "X"
-	dismiss_btn.focus_mode = Control.FOCUS_NONE
-	dismiss_btn.custom_minimum_size = Vector2(15, 15)
-	dismiss_btn.tooltip_text = tr("ui_close")
-	dismiss_btn.add_theme_font_size_override(&"font_size", 8)
-	dismiss_btn.add_theme_color_override(&"font_color", Color(0.95, 0.90, 0.80, 0.92))
-	dismiss_btn.add_theme_color_override(&"font_hover_color", Color(1.0, 0.72, 0.65, 1.0))
-	dismiss_btn.add_theme_stylebox_override(&"normal", StyleBoxEmpty.new())
-	dismiss_btn.add_theme_stylebox_override(&"hover", StyleBoxEmpty.new())
-	dismiss_btn.add_theme_stylebox_override(&"pressed", StyleBoxEmpty.new())
-	dismiss_btn.pressed.connect(hide_tooltip)
-	header.add_child(dismiss_btn)
+	_dismiss_button = Button.new()
+	_dismiss_button.name = "DismissTooltip"
+	_dismiss_button.text = "X"
+	_dismiss_button.focus_mode = Control.FOCUS_NONE
+	_dismiss_button.custom_minimum_size = Vector2(15, 15)
+	_dismiss_button.tooltip_text = tr("ui_close")
+	_dismiss_button.add_theme_font_size_override(&"font_size", 8)
+	_dismiss_button.add_theme_color_override(&"font_color", Color(0.95, 0.90, 0.80, 0.92))
+	_dismiss_button.add_theme_color_override(&"font_hover_color", Color(1.0, 0.72, 0.65, 1.0))
+	_dismiss_button.add_theme_stylebox_override(&"normal", StyleBoxEmpty.new())
+	_dismiss_button.add_theme_stylebox_override(&"hover", StyleBoxEmpty.new())
+	_dismiss_button.add_theme_stylebox_override(&"pressed", StyleBoxEmpty.new())
+	_dismiss_button.pressed.connect(hide_tooltip)
+	header.add_child(_dismiss_button)
 
 	_body_lbl = Label.new()
 	_body_lbl.name = "BodyLabel"
@@ -447,22 +492,37 @@ func _build_ui() -> void:
 	vbox.add_child(_body_lbl)
 
 
-func _update_highlights(target_paths: Array) -> void:
+func _on_highlight_layer_resized() -> void:
+	if visible and _active and _active_action_id != &"":
+		_update_highlights(_active_action_id)
+		call_deferred(&"_refresh_active_highlights")
+
+
+func _refresh_active_highlights() -> void:
+	if visible and _active and _active_action_id != &"":
+		_update_highlights(_active_action_id)
+
+
+func _update_highlights(target_paths: Variant) -> void:
+	var resolved_paths: Array = target_paths as Array if target_paths is Array else _active_target_paths
+	if target_paths is Array:
+		_active_target_paths = (target_paths as Array).duplicate()
 	_clear_highlights()
-	if not is_inside_tree() or get_tree() == null:
+	if resolved_paths.is_empty() or not is_inside_tree() or get_tree() == null:
 		return
 	var hud: Node = get_tree().root.find_child("HUD", true, false)
 	if hud == null or not (hud is Control) or not (hud as Control).visible:
 		return
-	for p_var: Variant in target_paths:
+	var layer_origin: Vector2 = _highlight_layer.global_position if _highlight_layer != null else Vector2.ZERO
+	for p_var: Variant in resolved_paths:
 		var node_path: String = str(p_var)
 		var target: Control = hud.get_node_or_null(node_path) as Control
 		if target == null or not target.visible:
 			continue
 		var r: Rect2 = target.get_global_rect()
 		var br: PixelTargetBracket = PixelTargetBracket.new()
-		br.position = r.position - Vector2(3.0, 3.0)
-		br.size = Vector2(maxf(8.0, r.size.x), maxf(8.0, r.size.y)) + Vector2(6.0, 6.0)
+		br.position = (r.position - layer_origin - Vector2(3.0, 3.0)).floor()
+		br.size = (Vector2(maxf(8.0, r.size.x), maxf(8.0, r.size.y)) + Vector2(6.0, 6.0)).floor()
 		br.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_highlight_layer.add_child(br)
 		_highlights.append(br)

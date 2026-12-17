@@ -1,23 +1,89 @@
 ~ start
-Mbak Ayu: Pagi! Eh, sudah siang, ya? Aku keasyikan menikmati angin pagi.
-- Udaranya segar?
-	Mbak Ayu: Udara pagi di alun-alun Desa Lumina paling sejuk — bikin badan langsung segar!
+if GameState.story_stage >= 18
+	Mbak Ayu: Kamu sudah kembali dari Kota Lumina, {{GameState.player_name}}? Tadi pagi aku memeriksa pagar barat, kelopak bunga lentera memang makin pucat sejak kabar soal urat kristal dari Akademi sampai ke desa.
+elif GameState.story_stage >= 17
+	Mbak Ayu: Kudengar kamu akan menempuh Jalan Raya Lama menuju Kota Lumina, {{GameState.player_name}}. Jangan lupa membawa bekal yang cukup, katanya harga pangan di sana sedang tidak menentu.
+elif GameState.story_stage >= 8 and GameState.story_stage <= 11
+	Mbak Ayu: Oh, hai, {{GameState.player_name}}. Tadi pagi aku baru saja menaruh seikat bunga putih di bawah pohon rindang timur laut. Rasanya masih tidak percaya Mila sudah tiada.
+elif GameState.story_stage >= 12
+	Mbak Ayu: Hai! Aku baru selesai menyiram pot dekat rumah Bu Lastri. Angin dari arah Pohon Induk hari ini terasa lebih hangat dari kemarin.
+else
+	Mbak Ayu: Pagi! Eh, sudah agak siang, ya? Aku keasyikan berdiri dekat sumur alun-alun sambil menikmati angin desa.
+- Suasana desa terasa berbeda?
+	if GameState.story_stage >= 18
+		Mbak Ayu: Warga jadi lebih sering berkumpul di dekat sumur alun-alun membahas kabar dari Arsip Akademi. Bunga lentera di pagar barat mekar makin lambat, dan tanah di dekat kebun terasa lebih dingin waktu subuh.
+		Mbak Ayu: Untung Nimas dari Desa Rempah masih menitipkan bibit tanaman peneduh lewat Bu Sari, jadi halaman desa belum sampai layu.
+	elif GameState.story_stage >= 17
+		Mbak Ayu: Malam di alun-alun masih tenang, cuma warga mulai cemas mendengar kabar pajak gandum dan krisis harga di Kota Lumina. Kami saling berbagi hasil kebun supaya dapur tetangga tetap hangat.
+	elif GameState.story_stage >= 8 and GameState.story_stage <= 11
+		Mbak Ayu: Semua warga jadi lebih sering saling menengok sejak malam badai. Aku ikut membantu Bu Rina mengupas sayur di dapur Kedai Daun Emas biar warga yang ronda tidak kelaparan.
+	elif GameState.story_stage >= 12
+		Mbak Ayu: Udara alun-alun tetap sejuk, cuma aku perhatikan bunga lentera di pagar barat mekarnya lebih lambat saat senja. Kata Nimas di Desa Rempah, itu ada hubungannya dengan tanah yang makin dingin.
+	else
+		Mbak Ayu: Udara pagi di sekitar alun-alun Desa Lumina memang paling enak. Bikin kepala langsung enteng sebelum mulai kerja seharian!
 	=> more
-- Ada kabar di desa?
-	Mbak Ayu: Tanaman di dekat rumah Lastri tumbuh subur tahun ini. Dia pasti diam-diam pakai resep rahasia.
+- Ada kabar hangat dari tetangga?
+	if GameState.story_stage >= 18
+		Mbak Ayu: Galih belakangan tidak lagi sesumbar soal makelar Pasar Kota. Kemarin sore dia malah ikut membantu Pak Karta merapikan karung di depan lapak Bu Sari sambil diam-diam memeriksa buku catatannya.
+		Mbak Ayu: Rasanya lega melihat warga desa kembali duduk satu bangku tanpa saling curiga soal orang kota.
+	elif GameState.story_stage >= 17
+		Mbak Ayu: Di dekat lapak Bu Sari, warga sering menanyakan kabar jalur ke Kota Lumina dan nasib kiriman garam. Bu Lastri sampai menyisihkan separuh hasil kebunnya untuk dibarter kalau gerobak dari kota telat datang.
+	elif GameState.story_stage >= 12
+		Mbak Ayu: Di dekat lapak Bu Sari, orang-orang sering membicarakan Galih yang rajin menyurati pedagang Pasar Kota. Ada yang mendukung, ada juga yang takut desa kita ikut didikte tengkulak kota.
+	else
+		Mbak Ayu: Kebun di dekat rumah Bu Lastri tumbuh subur sekali musim ini. Setiap aku tanya rahasianya, dia cuma senyum-senyum sambil memegang gayung siram.
 	=> more
+- Apa kata warga desa soal kabar dari kota akhir-akhir ini? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) /]
+	=> dampak_pilihan
 - Sampai nanti, Mbak.
-	Mbak Ayu: Mampir lagi, ya! Semoga harimu menyenangkan.
+	Mbak Ayu: Mampir lagi kalau lewat alun-alun, ya! Semoga langkahmu lancar hari ini.
 	=> END
 
 ~ more
-Mbak Ayu: Mau ngobrol apa lagi?
-- Udaranya segar?
-	Mbak Ayu: Udara pagi di alun-alun Desa Lumina paling sejuk — bikin badan langsung segar!
+Mbak Ayu: Mau ngobrol apa lagi sambil berangin-angin?
+- Suasana desa terasa berbeda?
+	if GameState.story_stage >= 18
+		Mbak Ayu: Warga jadi lebih sering berkumpul di dekat sumur alun-alun membahas kabar dari Arsip Akademi. Bunga lentera di pagar barat mekar makin lambat, dan tanah di dekat kebun terasa lebih dingin waktu subuh.
+		Mbak Ayu: Untung Nimas dari Desa Rempah masih menitipkan bibit tanaman peneduh lewat Bu Sari, jadi halaman desa belum sampai layu.
+	elif GameState.story_stage >= 17
+		Mbak Ayu: Malam di alun-alun masih tenang, cuma warga mulai cemas mendengar kabar pajak gandum dan krisis harga di Kota Lumina. Kami saling berbagi hasil kebun supaya dapur tetangga tetap hangat.
+	elif GameState.story_stage >= 8 and GameState.story_stage <= 11
+		Mbak Ayu: Semua warga jadi lebih sering saling menengok sejak malam badai. Aku ikut membantu Bu Rina mengupas sayur di dapur Kedai Daun Emas biar warga yang ronda tidak kelaparan.
+	elif GameState.story_stage >= 12
+		Mbak Ayu: Udara alun-alun tetap sejuk, cuma aku perhatikan bunga lentera di pagar barat mekarnya lebih lambat saat senja. Kata Nimas di Desa Rempah, itu ada hubungannya dengan tanah yang makin dingin.
+	else
+		Mbak Ayu: Udara pagi di sekitar alun-alun Desa Lumina memang paling enak. Bikin kepala langsung enteng sebelum mulai kerja seharian!
 	=> more
-- Ada kabar di desa?
-	Mbak Ayu: Tanaman di dekat rumah Lastri tumbuh subur tahun ini. Dia pasti diam-diam pakai resep rahasia.
+- Ada kabar hangat dari tetangga?
+	if GameState.story_stage >= 18
+		Mbak Ayu: Galih belakangan tidak lagi sesumbar soal makelar Pasar Kota. Kemarin sore dia malah ikut membantu Pak Karta merapikan karung di depan lapak Bu Sari sambil diam-diam memeriksa buku catatannya.
+		Mbak Ayu: Rasanya lega melihat warga desa kembali duduk satu bangku tanpa saling curiga soal orang kota.
+	elif GameState.story_stage >= 17
+		Mbak Ayu: Di dekat lapak Bu Sari, warga sering menanyakan kabar jalur ke Kota Lumina dan nasib kiriman garam. Bu Lastri sampai menyisihkan separuh hasil kebunnya untuk dibarter kalau gerobak dari kota telat datang.
+	elif GameState.story_stage >= 12
+		Mbak Ayu: Di dekat lapak Bu Sari, orang-orang sering membicarakan Galih yang rajin menyurati pedagang Pasar Kota. Ada yang mendukung, ada juga yang takut desa kita ikut didikte tengkulak kota.
+	else
+		Mbak Ayu: Kebun di dekat rumah Bu Lastri tumbuh subur sekali musim ini. Setiap aku tanya rahasianya, dia cuma senyum-senyum sambil memegang gayung siram.
 	=> more
+- Apa kata warga desa soal kabar dari kota akhir-akhir ini? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) /]
+	=> dampak_pilihan
 - Sampai nanti, Mbak.
-	Mbak Ayu: Mampir lagi, ya! Semoga harimu menyenangkan.
+	Mbak Ayu: Mampir lagi kalau lewat alun-alun, ya! Semoga langkahmu lancar hari ini.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Mbak Ayu: Katanya pajak gandum Desa Pertanian ditinjau Istana. Ibu-ibu di sumur sini ikut lega, walau kata orang pasar kota sempat sepi tiga hari.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Mbak Ayu: Harga tepung stabil sejak kuota kompromi, jadi belanja dapurku tidak lagi was-was. Tapi tetangga yang petani bilang untung mereka tipis.
+elif GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Mbak Ayu: Gandum langsung dari Bu Prapti ke Kota Bawah jadi bahan obrolan hangat. Banyak yang kagum, ada juga yang cemas razia gerbang makin galak.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Mbak Ayu: Bunga lentera di pekarangan Nimas sudah mulai mekar lagi menjelang senja. Ibu-ibu desa berbondong menanam herba, walau botol kaca buat obat makin langka.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Mbak Ayu: Selembar ringkasan dari Akademi sampai di desa kami. Mula-mula bikin cemas, tapi kini kami lebih paham kenapa lentera dan lumut sering meredup.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Mbak Ayu: Kota tampak tenang dan pasar tidak panik. Cuma beberapa ibu bertanya-tanya kenapa kabar dari Akademi terasa tertutup.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Mbak Ayu: Anak-anak muda tidak lagi diburu surat wajib militer. Ibu-ibu di sini sudah berhenti berbisik cemas di sumur.
+=> more

@@ -8,31 +8,101 @@ extends CharacterBody2D
 
 const INITIAL_DIRS: Array[String] = ["S", "SW", "SE", "W", "E"]
 const PET_REWARD_COOLDOWN: float = 25.0
+const TIME_ROLLOVER_SECONDS: float = 3600.0
+const ANIMAL_COLLISION_MASK: int = 129 # world(1) | water(128)
 
 @export_enum("rabbit", "squirrel", "duck", "owl", "deer") var species: String = "rabbit"
 
-@onready var sprite: AnimatedSprite2D = $Sprite
+@onready var sprite: AnimatedSprite2D = get_node_or_null("Sprite") as AnimatedSprite2D
 @onready var legacy_shadow: Polygon2D = get_node_or_null("Shadow") as Polygon2D
 @onready var col_shape: CollisionShape2D = get_node_or_null("CollisionShape2D") as CollisionShape2D
 
 var rig: AnimalRig = null
 
 var _home: Vector2 = Vector2.ZERO
+var _region_id: StringName = &""
 var _move_dir: Vector2 = Vector2.ZERO
 var _fleeing: bool = false
 var _timer: float = 1.0
+var _idle_clock: float = 0.0
 var _pet_pause: float = 0.0
 var _pet_reward_cd: float = 0.0
+var _announced_swamp_calm: bool = false
 var _pet_interactable: Interactable = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _enter_tree() -> void:
+	if _pet_interactable != null and is_instance_valid(_pet_interactable):
+		if not _pet_interactable.interacted.is_connected(_on_petted):
+			_pet_interactable.interacted.connect(_on_petted)
 
 
 func _ready() -> void:
 	_rng.randomize()
 	add_to_group(&"animals")
+	collision_mask |= ANIMAL_COLLISION_MASK
 	_home = global_position
+	_region_id = WorldLayout.region_at(_home)
 	_setup_rig()
 	_setup_pet_interactable()
+
+
+func _exit_tree() -> void:
+	if _pet_interactable != null and is_instance_valid(_pet_interactable):
+		if _pet_interactable.interacted.is_connected(_on_petted):
+			_pet_interactable.interacted.disconnect(_on_petted)
+
+
+func _is_story_tense(gs: GameStateStore) -> bool:
+	if gs == null:
+		return false
+	if _region_id != &"village" and _region_id != &"forest":
+		return false
+	return gs.story_stage in [6, 7]
+
+
+func _is_swamp_restored(gs: GameStateStore) -> bool:
+	if gs == null or _region_id != &"swamp":
+		return false
+	return bool(gs.flags.get("boss_witch", false)) or bool(gs.flags.get("boss_morgath", false))
+
+
+func _is_resting_hour(gs: GameStateStore) -> bool:
+	var raw_hour: float = gs.world_hour if (gs != null and is_finite(gs.world_hour)) else 10.0
+	var hour: float = fposmod(raw_hour, 24.0)
+	if species == "owl":
+		return hour >= 8.0 and hour <= 16.5
+	return hour >= 21.0 or hour < 5.0
+
+
+static func _is_rainy() -> bool:
+	return WeatherOverlay.ref != null and WeatherOverlay.ref.rain_intensity > 0.35
+
+
+func _build_pet_message(gs: GameStateStore, was_grazing: bool) -> String:
+	if _is_story_tense(gs):
+		match species:
+			"deer":
+				return "Rusa mendengus pelan dan menoleh waspada ke arah selatan, lalu menenangkan diri di dekatmu."
+			"rabbit":
+				return "Telinga kelinci tegak waspada mencium hawa malam, tapi ia sedikit tenang setelah kamu elus."
+			"squirrel":
+				return "Tupai kecil sempat gemetar gelisah, lalu diam sebentar di dekat tanganmu."
+			"duck":
+				return "Bebek merapatkan sayapnya pelan, tampak ikut merasakan hawa gelisah menjelang malam."
+			"owl":
+				return "Burung hantu memutar kepalanya pelan ke arah batas hutan selatan sambil berkedip tenang."
+	if _is_swamp_restored(gs) and not _announced_swamp_calm:
+		_announced_swamp_calm = true
+		return "Satwa rawa tampak jauh lebih tenang sejak kabut pekat mulai surut."
+	if species == "duck" and _is_rainy():
+		return "Bebek mengibaskan bulu basahnya dengan senang di bawah rintik hujan."
+	if species == "owl" and _is_resting_hour(gs):
+		return "Burung hantu menyipitkan mata mengantuk di terang siang, tapi tetap diam saat kamu elus."
+	if species == "deer" and was_grazing:
+		return "Rusa mengangkat kepala dari rumput dan mengendus tanganmu dengan tenang."
+	return tr("msg_pet_%s" % species)
 
 
 func _setup_rig() -> void:
@@ -72,7 +142,8 @@ func _setup_pet_interactable() -> void:
 	cs.shape = sh
 	cs.position = Vector2(0.0, -4.0)
 	_pet_interactable.add_child(cs)
-	_pet_interactable.interacted.connect(_on_petted)
+	if not _pet_interactable.interacted.is_connected(_on_petted):
+		_pet_interactable.interacted.connect(_on_petted)
 	add_child(_pet_interactable)
 
 
@@ -97,6 +168,7 @@ func _on_petted(by: Node) -> void:
 		return
 	if rig == null:
 		return
+	var was_grazing: bool = rig.get_anim_name() == "graze"
 	_fleeing = false
 	_move_dir = Vector2.ZERO
 	_pet_pause = 1.65
@@ -127,8 +199,7 @@ func _on_petted(by: Node) -> void:
 			DamageNumber.spawn(get_parent(), (by as Node2D).global_position + Vector2(0.0, -24.0), pop, col)
 
 	if EventsBus.ref != null:
-		var msg_key: String = "msg_pet_%s" % species
-		EventsBus.ref.notification_requested.emit(tr(msg_key))
+		EventsBus.ref.notification_requested.emit(_build_pet_message(gs, was_grazing))
 
 
 const CULL_DIST_SQ: float = 480.0 * 480.0
@@ -139,8 +210,15 @@ var _cull_timer: float = 0.0
 
 
 func _physics_process(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
 	if rig == null:
 		return
+	_idle_clock = fmod(_idle_clock + delta, TIME_ROLLOVER_SECONDS)
+	if not is_finite(_timer):
+		_timer = 1.0
+	elif _timer > TIME_ROLLOVER_SECONDS:
+		_timer = fmod(_timer, TIME_ROLLOVER_SECONDS)
 	if _pet_reward_cd > 0.0:
 		_pet_reward_cd = maxf(0.0, _pet_reward_cd - delta)
 	if _cull_sleep:
@@ -172,9 +250,19 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var dist_to_player: float = sqrt(dist_sq) if dist_sq < INF else INF
+	var gs: GameStateStore = GameStateStore.ref
+	var tense: bool = _is_story_tense(gs)
+	var raid_active: bool = tense and gs != null and gs.story_stage == 7
+	var resting_hour: bool = _is_resting_hour(gs)
+	var rainy: bool = _is_rainy()
 
 	var scare_dist: float = 54.0 if species == "deer" else 42.0
-	if player != null and dist_to_player < scare_dist and _is_player_startling(player):
+	if tense:
+		scare_dist *= 1.35
+	var startled: bool = false
+	if player != null and dist_to_player < scare_dist:
+		startled = _is_player_startling(player) or (raid_active and dist_to_player < scare_dist * 0.85)
+	if startled:
 		var was_fleeing: bool = _fleeing
 		_fleeing = true
 		var away: Vector2 = global_position - player.global_position
@@ -193,16 +281,29 @@ func _physics_process(delta: float) -> void:
 		if _timer <= 0.0:
 			_fleeing = false
 			if _move_dir == Vector2.ZERO:
+				var home_leash: float = 40.0 if resting_hour else 64.0
 				var to_home: Vector2 = _home - global_position
-				if to_home.length() > 64.0:
+				if to_home.length() > home_leash:
 					_move_dir = to_home.normalized()
+				elif resting_hour and _rng.randf() < 0.65:
+					_move_dir = Vector2.ZERO
 				else:
 					_move_dir = Vector2.from_angle(_rng.randf_range(0.0, TAU))
-				_timer = _rng.randf_range(0.8, 1.7)
+				if _move_dir == Vector2.ZERO:
+					_timer = _rng.randf_range(3.0, 5.5)
+				else:
+					_timer = _rng.randf_range(0.55, 1.15) if resting_hour else _rng.randf_range(0.8, 1.7)
 			else:
 				_move_dir = Vector2.ZERO
-				_timer = _rng.randf_range(1.6, 3.4)
-				if species == "deer" and rig.has_anim("graze") and _rng.randf() < 0.48:
+				if resting_hour:
+					_timer = _rng.randf_range(3.4, 6.2)
+				elif rainy and (species == "rabbit" or species == "squirrel"):
+					_timer = _rng.randf_range(2.8, 5.2)
+				elif rainy and species == "duck":
+					_timer = _rng.randf_range(0.9, 2.0)
+				else:
+					_timer = _rng.randf_range(1.6, 3.4)
+				if species == "deer" and not tense and not resting_hour and rig.has_anim("graze") and _rng.randf() < 0.48:
 					rig.play("graze")
 				else:
 					rig.play("idle")

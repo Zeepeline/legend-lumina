@@ -1,0 +1,2046 @@
+{
+  "skins": {
+    "acad_student_f_v7": {
+      "body_type": "slim",
+      "skin": "light",
+      "eyes": "emerald",
+      "hair": "bob",
+      "hair_color": "hair_ink_ivory",
+      "top": "tunic",
+      "top_color": "academy_mage_blue",
+      "bottom": "skirt",
+      "bottom_color": "brown_cream",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "acad_student_m_v7": {
+      "body_type": "slim",
+      "skin": "light",
+      "eyes": "blue",
+      "hair": "short",
+      "hair_color": "arka_brown",
+      "top": "tunic",
+      "top_color": "academy_navy",
+      "bottom": "pants",
+      "bottom_color": "brown_cream",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "archbishop_v7": {
+      "preset": "arka_tunic"
+    },
+    "archivist_v7": {
+      "body_type": "slim",
+      "skin": "light",
+      "eyes": "amber",
+      "hair": "elder",
+      "hair_color": "silver",
+      "top": "mage_robe",
+      "top_color": "arsip_sepia_robe",
+      "bottom": "pants",
+      "bottom_color": "academy_navy",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "auctioneer_v7": {
+      "body_type": "normal",
+      "skin": "light",
+      "eyes": "blue",
+      "hair": "short",
+      "hair_color": "blonde",
+      "top": "tunic",
+      "top_color": "bastian_royal_wine",
+      "bottom": "pants",
+      "bottom_color": "iron_charcoal",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "bandit2_v7": {
+      "body_type": "heavy",
+      "hair": "spiky",
+      "hair_color": "hair_ink_terracotta",
+      "top": "iron_armor",
+      "top_color": "captain_blood_plate",
+      "bottom": "pants",
+      "bottom_color": "bandit_charcoal",
+      "boots": "greaves",
+      "boots_color": "captain_blood_plate",
+      "held": "greatsword",
+      "weapon_color": "steel"
+    },
+    "bandit_archer_v7": {
+      "body_type": "slim",
+      "hair": "ranger_hood",
+      "hair_color": "bandit_hood_dark",
+      "top": "leather_vest",
+      "top_color": "bandit_archer_vest",
+      "bottom": "archer_leggings",
+      "bottom_color": "bandit_charcoal",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "held": "bow",
+      "weapon_color": "bow_yew_wood"
+    },
+    "bandit_melee_v7": {
+      "body_type": "normal",
+      "hair": "rogue",
+      "hair_color": "hair_ink_terracotta",
+      "top": "leather_vest",
+      "top_color": "bandit_crimson",
+      "bottom": "pants",
+      "bottom_color": "bandit_charcoal",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "held": "iron_sword",
+      "weapon_color": "steel"
+    },
+    "brawler_hulking_v7": {
+      "body_type": "hulking",
+      "hair": "short",
+      "hair_color": "dark_brown",
+      "top": "iron_armor",
+      "top_color": "brute_iron_dark",
+      "bottom": "pants",
+      "bottom_color": "bandit_crimson",
+      "boots": "greaves",
+      "boots_color": "brute_iron_dark",
+      "skin": "tan",
+      "held": "iron_hammer",
+      "weapon_color": "steel"
+    },
+    "brute_knight_v7": {
+      "body_type": "hulking",
+      "hair": "greathelm",
+      "hair_color": "captain_blood_plate",
+      "top": "heavy_plate",
+      "top_color": "captain_blood_plate",
+      "bottom": "plate_legs",
+      "bottom_color": "ronin_vermilion",
+      "boots": "greaves",
+      "boots_color": "captain_blood_plate",
+      "skin": "tan",
+      "held": "greatsword",
+      "weapon_color": "steel"
+    },
+    "city_citizen_f_v7": {
+      "body_type": "slim",
+      "skin": "light",
+      "eyes": "emerald",
+      "hair": "ponytail",
+      "hair_color": "chestnut",
+      "top": "tunic",
+      "top_color": "teal_apron",
+      "bottom": "skirt",
+      "bottom_color": "brown_cream",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "city_citizen_m_v7": {
+      "body_type": "normal",
+      "skin": "light",
+      "eyes": "brown",
+      "hair": "short",
+      "hair_color": "arka_brown",
+      "top": "tunic",
+      "top_color": "royal_sapphire",
+      "bottom": "pants",
+      "bottom_color": "brown_cream",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "city_smith_v7": {
+      "body_type": "heavy",
+      "skin": "tan",
+      "eyes": "amber",
+      "hair": "woodsman",
+      "hair_color": "hair_ink_ivory",
+      "top": "apron",
+      "top_color": "citysmith_steel_gold",
+      "bottom": "pants",
+      "bottom_color": "caravan_leather",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "city_worker_v7": {
+      "body_type": "athletic",
+      "skin": "tan",
+      "eyes": "brown",
+      "hair": "short",
+      "hair_color": "hair_ink_ivory",
+      "top": "leather_vest",
+      "top_color": "caravan_leather",
+      "bottom": "pants",
+      "bottom_color": "academy_navy",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "elder_bram_v7": {
+      "preset": "mage_robe"
+    },
+    "farmer_v7": {
+      "preset": "ranger_leather"
+    },
+    "frost_warden_v7": {
+      "preset": "ranger_leather"
+    },
+    "healer_sage_v7": {
+      "preset": "ranger_leather"
+    },
+    "hermit_swamp_v7": {
+      "preset": "ranger_leather"
+    },
+    "hero_academy_v7": {
+      "hair": "short",
+      "hair_color": "blonde",
+      "top": "victorian_coat",
+      "top_color": "vic_prussian_brass",
+      "bottom": "pants",
+      "bottom_color": "vic_ivory_gold",
+      "boots": "shoes",
+      "boots_color": "vic_velvet_noir"
+    },
+    "hero_arka_v7": {
+      "preset": "arka_ref"
+    },
+    "hero_frost_v7": {
+      "hair": "ponytail",
+      "hair_color": "silver",
+      "top": "victorian_coat",
+      "top_color": "vic_teal_copper",
+      "bottom": "pants",
+      "bottom_color": "vic_velvet_noir",
+      "boots": "boots",
+      "boots_color": "vic_steam_steel"
+    },
+    "hero_knight_helm_v7": {
+      "hair": "greathelm",
+      "hair_color": "steel",
+      "top": "heavy_plate",
+      "top_color": "royal_sapphire",
+      "bottom": "plate_legs",
+      "bottom_color": "iron_charcoal",
+      "boots": "greaves",
+      "boots_color": "steel"
+    },
+    "hero_knight_v7": {
+      "preset": "knight_armor"
+    },
+    "hero_ranger_v7": {
+      "hair": "rogue",
+      "hair_color": "forest",
+      "top": "archer_cloak",
+      "top_color": "ranger_forest_cloak",
+      "bottom": "archer_leggings",
+      "bottom_color": "ranger_leather_legs",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "imagen_doll_v7": {
+      "preset": "mage_robe"
+    },
+    "knight_base_doll_v7": {
+      "preset": "knight_armor"
+    },
+    "knight_v7_2": {
+      "body_type": "athletic",
+      "skin": "tan",
+      "eyes": "blue",
+      "hair": "short",
+      "hair_color": "hair_ink_ivory",
+      "top": "iron_armor",
+      "top_color": "steel",
+      "bottom": "plate_legs",
+      "bottom_color": "academy_navy",
+      "boots": "greaves",
+      "boots_color": "steel"
+    },
+    "mage_v7": {
+      "preset": "mage_robe"
+    },
+    "mercenary_capt_v7": {
+      "preset": "arka_tunic"
+    },
+    "merchant_stout_v7": {
+      "body_type": "heavy",
+      "skin": "tan",
+      "eyes": "amber",
+      "hair": "short",
+      "hair_color": "chestnut",
+      "top": "tunic",
+      "top_color": "merchant_wine",
+      "bottom": "pants",
+      "bottom_color": "brown_cream",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "morgath_boss_v7": {
+      "body_type": "slim",
+      "hair": "wizard_hat",
+      "hair_color": "morgath_void_robe",
+      "top": "archmage_robe",
+      "top_color": "morgath_void_robe",
+      "bottom": "pants",
+      "bottom_color": "bandit_charcoal",
+      "boots": "boots",
+      "boots_color": "bandit_charcoal",
+      "held": "archstaff",
+      "weapon_color": "morgath_venom_staff"
+    },
+    "noble_tall_v7": {
+      "body_type": "slim",
+      "hair": "tophat",
+      "hair_color": "vic_velvet_noir",
+      "top": "victorian_coat",
+      "top_color": "vic_plum_brass",
+      "bottom": "pants",
+      "bottom_color": "vic_ivory_gold",
+      "boots": "shoes",
+      "boots_color": "vic_velvet_noir",
+      "eyes": "blue"
+    },
+    "outlander_f_v7": {
+      "preset": "arka_tunic"
+    },
+    "outlander_m_v7": {
+      "preset": "ranger_leather"
+    },
+    "pengelana_v7": {
+      "preset": "arka_tunic"
+    },
+    "player_doll_v7": {
+      "preset": "arka_tunic"
+    },
+    "priest_light_v7": {
+      "preset": "mage_robe"
+    },
+    "ranger_v7": {
+      "preset": "arka_tunic"
+    },
+    "ronin_boss_v7": {
+      "body_type": "athletic",
+      "hair": "ponytail",
+      "hair_color": "hair_ink_terracotta",
+      "top": "iron_armor",
+      "top_color": "ronin_obsidian",
+      "bottom": "pants",
+      "bottom_color": "ronin_vermilion",
+      "boots": "greaves",
+      "boots_color": "ronin_obsidian",
+      "held": "steel_sword",
+      "weapon_color": "steel"
+    },
+    "skel_archer_v7": {
+      "body_type": "slim",
+      "hair": "ranger_hood",
+      "hair_color": "ash_silver",
+      "top": "leather_vest",
+      "top_color": "bandit_charcoal",
+      "bottom": "archer_leggings",
+      "bottom_color": "iron_charcoal",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "held": "bow",
+      "weapon_color": "bow_yew_wood"
+    },
+    "smith_heavy_v7": {
+      "body_type": "heavy",
+      "hair": "short",
+      "hair_color": "dark_brown",
+      "top": "apron",
+      "top_color": "brute_leather",
+      "bottom": "pants",
+      "bottom_color": "bandit_charcoal",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "held": "iron_hammer"
+    },
+    "village_folk_f_v7": {
+      "preset": "ranger_leather"
+    },
+    "village_folk_m_v7": {
+      "preset": "arka_tunic"
+    },
+    "village_guard_v7": {
+      "preset": "knight_armor",
+      "held": "iron_spear",
+      "weapon_color": "steel"
+    },
+    "village_matron_v7": {
+      "preset": "ranger_leather"
+    },
+    "villager_petite_v7": {
+      "preset": "ranger_leather"
+    }
+  },
+  "npcs": {
+    "BuRina": {
+      "hair": "kerchief",
+      "hair_color": "brown_cream",
+      "top": "apron",
+      "top_color": "teal_apron",
+      "bottom": "skirt",
+      "bottom_color": "brown_cream",
+      "boots": "shoes",
+      "boots_color": "brown",
+      "eyes": "brown"
+    },
+    "PendudukPenebang": {
+      "hair": "woodsman",
+      "hair_color": "chestnut",
+      "top": "leather_vest",
+      "top_color": "olive",
+      "bottom": "pants",
+      "bottom_color": "brown",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "green"
+    },
+    "TetuaBram": {
+      "hair": "elder",
+      "hair_color": "silver",
+      "top": "mage_robe",
+      "top_color": "academy_navy",
+      "bottom": "skirt",
+      "bottom_color": "brown_cream",
+      "boots": "boots",
+      "boots_color": "brown",
+      "eyes": "grey",
+      "held": "staff"
+    },
+    "NelayanTua": {
+      "hair": "short",
+      "hair_color": "silver",
+      "top": "leather_vest",
+      "top_color": "indigo",
+      "bottom": "shorts",
+      "bottom_color": "brown",
+      "boots": "shoes",
+      "boots_color": "brown",
+      "skin": "brown",
+      "eyes": "brown"
+    },
+    "PenjemurIkan": {
+      "hair": "ponytail",
+      "hair_color": "kuncir_cokelat",
+      "top": "apron",
+      "top_color": "sea_teal",
+      "bottom": "skirt",
+      "bottom_color": "brown",
+      "boots": "shoes",
+      "boots_color": "brown",
+      "skin": "tan",
+      "eyes": "brown"
+    },
+    "PembetulJala": {
+      "hair": "woodsman",
+      "hair_color": "dark_brown",
+      "top": "tunic",
+      "top_color": "sea",
+      "bottom": "pants",
+      "bottom_color": "slate",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "brown"
+    },
+    "Galih": {
+      "hair": "short",
+      "hair_color": "dark_brown",
+      "top": "leather_vest",
+      "top_color": "galih_indigo",
+      "bottom": "pants",
+      "bottom_color": "brown",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "brown"
+    },
+    "BuPrapti": {
+      "hair": "kerchief",
+      "hair_color": "sari_terracotta_kerchief",
+      "top": "apron",
+      "top_color": "terracotta_work",
+      "bottom": "skirt",
+      "bottom_color": "dark_leather",
+      "boots": "shoes",
+      "boots_color": "brown",
+      "skin": "tan",
+      "eyes": "brown"
+    },
+    "Nimas": {
+      "hair": "ponytail",
+      "hair_color": "hair_ink_moss",
+      "top": "tunic",
+      "top_color": "moss_herb",
+      "bottom": "shorts",
+      "bottom_color": "dark_leather",
+      "boots": "shoes",
+      "boots_color": "brown",
+      "skin": "tan",
+      "eyes": "green"
+    },
+    "JuraganMahesa": {
+      "hair": "woodsman",
+      "hair_color": "dark_brown",
+      "top": "leather_vest",
+      "top_color": "caravan_leather",
+      "bottom": "pants",
+      "bottom_color": "academy_navy",
+      "boots": "boots",
+      "boots_color": "brown",
+      "skin": "brown",
+      "eyes": "hazel"
+    },
+    "NahkodaPandu": {
+      "hair": "rogue",
+      "hair_color": "hair_salt_sea",
+      "top": "leather_vest",
+      "top_color": "maritime_blue",
+      "bottom": "shorts",
+      "bottom_color": "brown",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "skin": "brown",
+      "eyes": "grey"
+    },
+    "WakilDewanWidya": {
+      "hair": "tophat",
+      "hair_color": "vic_plum_brass",
+      "top": "victorian_corset",
+      "top_color": "vic_goth_silver",
+      "bottom": "skirt",
+      "bottom_color": "vic_ivory_gold",
+      "boots": "boots",
+      "boots_color": "vic_velvet_noir",
+      "eyes": "grey"
+    },
+    "SaudagarPrawira": {
+      "body_type": "heavy",
+      "skin": "tan",
+      "eyes": "amber",
+      "hair": "short",
+      "hair_color": "hair_ink_ivory",
+      "top": "tunic",
+      "top_color": "merchant_wine",
+      "bottom": "pants",
+      "bottom_color": "brown_cream",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "RektorSeno": {
+      "body_type": "slim",
+      "skin": "light",
+      "eyes": "blue",
+      "hair": "elder",
+      "hair_color": "silver",
+      "top": "archmage_robe",
+      "top_color": "academy_navy",
+      "bottom": "skirt",
+      "bottom_color": "brown_cream",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "KangJati": {
+      "body_type": "athletic",
+      "skin": "tan",
+      "eyes": "amber",
+      "hair": "rogue",
+      "hair_color": "hair_ink_moss",
+      "top": "leather_vest",
+      "top_color": "alley_moss",
+      "bottom": "pants",
+      "bottom_color": "caravan_leather",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "Kinanti": {
+      "body_type": "slim",
+      "skin": "light",
+      "eyes": "emerald",
+      "hair": "ponytail",
+      "hair_color": "kuncir_cokelat",
+      "top": "tunic",
+      "top_color": "academy_mage_blue",
+      "bottom": "shorts",
+      "bottom_color": "brown_cream",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "RatuWaliNirmala": {
+      "hair": "long",
+      "hair_color": "silver",
+      "top": "victorian_corset",
+      "top_color": "vic_royal_maroon",
+      "bottom": "skirt",
+      "bottom_color": "vic_ivory_gold",
+      "boots": "boots",
+      "boots_color": "vic_velvet_noir",
+      "eyes": "blue"
+    },
+    "PanglimaGandewa": {
+      "body_type": "athletic",
+      "hair": "punk_goggles",
+      "hair_color": "vic_silver_pewter",
+      "top": "heavy_plate",
+      "top_color": "vic_prussian_brass",
+      "bottom": "plate_legs",
+      "bottom_color": "vic_velvet_noir",
+      "boots": "greaves",
+      "boots_color": "vic_steam_steel",
+      "skin": "tan",
+      "eyes": "grey",
+      "held": "greatsword",
+      "weapon_color": "greatsword_gold"
+    },
+    "BendaharaDananjaya": {
+      "hair": "tophat",
+      "hair_color": "vic_velvet_noir",
+      "top": "victorian_coat",
+      "top_color": "vic_emerald_brass",
+      "bottom": "pants",
+      "bottom_color": "vic_ivory_gold",
+      "boots": "shoes",
+      "boots_color": "vic_velvet_noir",
+      "eyes": "hazel"
+    },
+    "PangeranCakra": {
+      "hair": "punk_goggles",
+      "hair_color": "vic_velvet_noir",
+      "top": "victorian_coat",
+      "top_color": "vic_soot_crimson",
+      "bottom": "pants",
+      "bottom_color": "vic_steam_steel",
+      "boots": "boots",
+      "boots_color": "vic_leather_brass",
+      "eyes": "blue"
+    },
+    "DutaSoraya": {
+      "hair": "ponytail",
+      "hair_color": "vic_burgundy_copper",
+      "top": "victorian_corset",
+      "top_color": "vic_plum_brass",
+      "bottom": "skirt",
+      "bottom_color": "vic_velvet_noir",
+      "boots": "shoes",
+      "boots_color": "vic_burgundy_copper",
+      "skin": "tan",
+      "eyes": "green"
+    },
+    "KetuaBaskara": {
+      "body_type": "athletic",
+      "skin": "tan",
+      "eyes": "amber",
+      "hair": "elder",
+      "hair_color": "silver",
+      "top": "iron_armor",
+      "top_color": "baskara_iron_copper",
+      "bottom": "pants",
+      "bottom_color": "academy_navy",
+      "boots": "greaves",
+      "boots_color": "iron_charcoal"
+    },
+    "JuruKontrakTantri": {
+      "body_type": "normal",
+      "skin": "light",
+      "eyes": "amber",
+      "hair": "ponytail",
+      "hair_color": "hair_ink_ivory",
+      "top": "tunic",
+      "top_color": "tantri_slate_wax",
+      "bottom": "skirt",
+      "bottom_color": "brown_cream",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "PerakitLingga": {
+      "body_type": "normal",
+      "skin": "tan",
+      "eyes": "amber",
+      "hair": "rogue",
+      "hair_color": "chestnut",
+      "top": "leather_vest",
+      "top_color": "lingga_forge_ember",
+      "bottom": "pants",
+      "bottom_color": "iron_charcoal",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "PemburuDirga": {
+      "body_type": "athletic",
+      "skin": "tan",
+      "eyes": "brown",
+      "hair": "spiky",
+      "hair_color": "hair_ink_ivory",
+      "top": "iron_armor",
+      "top_color": "dirga_ash_plate",
+      "bottom": "pants",
+      "bottom_color": "caravan_leather",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "PengintaiLintang": {
+      "body_type": "slim",
+      "skin": "light",
+      "eyes": "emerald",
+      "hair": "ranger_hood",
+      "hair_color": "ranger_forest_hood",
+      "top": "archer_cloak",
+      "top_color": "lintang_scout_green",
+      "bottom": "archer_leggings",
+      "bottom_color": "ranger_leather_legs",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "PemburuYuda": {
+      "body_type": "normal",
+      "skin": "tan",
+      "eyes": "blue",
+      "hair": "short",
+      "hair_color": "arka_brown",
+      "top": "leather_vest",
+      "top_color": "yuda_rookie_rust",
+      "bottom": "pants",
+      "bottom_color": "academy_navy",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "KsatriaDamar": {
+      "body_type": "heavy",
+      "skin": "tan",
+      "eyes": "amber",
+      "hair": "short",
+      "hair_color": "hair_ink_ivory",
+      "top": "heavy_plate",
+      "top_color": "damar_crimson_plate",
+      "bottom": "plate_legs",
+      "bottom_color": "steel",
+      "boots": "greaves",
+      "boots_color": "iron_charcoal"
+    },
+    "KsatriaWira": {
+      "body_type": "athletic",
+      "hair": "punk_goggles",
+      "hair_color": "arka_brown",
+      "top": "iron_armor",
+      "top_color": "vic_steam_steel",
+      "bottom": "plate_legs",
+      "bottom_color": "vic_burgundy_copper",
+      "boots": "greaves",
+      "boots_color": "vic_velvet_noir",
+      "eyes": "blue",
+      "held": "greatsword",
+      "weapon_color": "greatsword_gold"
+    },
+    "Lina": {
+      "body_type": "slim",
+      "hair": "ponytail",
+      "hair_color": "chestnut",
+      "top": "apron",
+      "top_color": "lina_meadow_apron",
+      "bottom": "skirt",
+      "bottom_color": "navy",
+      "boots": "shoes",
+      "boots_color": "dark_leather",
+      "eyes": "green"
+    },
+    "PakDarto": {
+      "hair": "woodsman",
+      "hair_color": "dark_brown",
+      "top": "apron",
+      "top_color": "darto_farmer_blue",
+      "bottom": "pants",
+      "bottom_color": "brown_cream",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "brown"
+    },
+    "BuSari": {
+      "hair": "kerchief",
+      "hair_color": "sari_terracotta_kerchief",
+      "top": "tunic",
+      "top_color": "sari_plum_warm",
+      "bottom": "skirt",
+      "bottom_color": "brown_cream",
+      "boots": "shoes",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "hazel"
+    },
+    "PakBesi": {
+      "body_type": "heavy",
+      "hair": "short",
+      "hair_color": "dark_brown",
+      "top": "apron",
+      "top_color": "besi_steel_copper",
+      "bottom": "pants",
+      "bottom_color": "bandit_charcoal",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "brown",
+      "held": "iron_hammer",
+      "weapon_color": "steel"
+    },
+    "PemburuRaka": {
+      "body_type": "athletic",
+      "hair": "rogue",
+      "hair_color": "hair_ink_moss",
+      "top": "leather_vest",
+      "top_color": "raka_hunter_pine",
+      "bottom": "pants",
+      "bottom_color": "bandit_charcoal",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "green",
+      "held": "bow",
+      "weapon_color": "bow_yew_wood"
+    },
+    "Sambo": {
+      "body_type": "heavy",
+      "hair": "woodsman",
+      "hair_color": "dark_brown",
+      "top": "leather_vest",
+      "top_color": "sambo_deep_teal",
+      "bottom": "pants",
+      "bottom_color": "dark_leather",
+      "boots": "boots",
+      "boots_color": "bandit_charcoal",
+      "skin": "brown",
+      "eyes": "hazel",
+      "held": "wood_axe",
+      "weapon_color": "steel"
+    },
+    "PertapaSura": {
+      "hair": "elder",
+      "hair_color": "ash_silver",
+      "top": "mage_robe",
+      "top_color": "sura_swamp_sage",
+      "bottom": "skirt",
+      "bottom_color": "academy_navy",
+      "boots": "shoes",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "grey",
+      "held": "staff",
+      "weapon_color": "mage_crystal"
+    },
+    "NenekRatih": {
+      "hair": "kerchief",
+      "hair_color": "ratih_silver_kerchief",
+      "top": "mage_robe",
+      "top_color": "ratih_warm_garnet",
+      "bottom": "skirt",
+      "bottom_color": "academy_navy",
+      "boots": "shoes",
+      "boots_color": "dark_leather",
+      "eyes": "brown"
+    },
+    "PenjagaNila": {
+      "hair": "ponytail",
+      "hair_color": "hair_midnight_copper",
+      "top": "iron_armor",
+      "top_color": "nila_frost_plate",
+      "bottom": "pants",
+      "bottom_color": "academy_navy",
+      "boots": "greaves",
+      "boots_color": "nila_frost_plate",
+      "eyes": "blue",
+      "held": "iron_spear",
+      "weapon_color": "steel"
+    },
+    "KaptenBratasena": {
+      "body_type": "athletic",
+      "skin": "tan",
+      "eyes": "blue",
+      "hair": "short",
+      "hair_color": "hair_ink_ivory",
+      "top": "iron_armor",
+      "top_color": "bratasena_steel_gold",
+      "bottom": "plate_legs",
+      "bottom_color": "academy_navy",
+      "boots": "greaves",
+      "boots_color": "iron_charcoal"
+    },
+    "PrajuritAnggara": {
+      "body_type": "athletic",
+      "skin": "tan",
+      "eyes": "brown",
+      "hair": "spiky",
+      "hair_color": "arka_brown",
+      "top": "iron_armor",
+      "top_color": "steel",
+      "bottom": "pants",
+      "bottom_color": "academy_navy",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "PemanahRaka": {
+      "body_type": "slim",
+      "skin": "tan",
+      "eyes": "emerald",
+      "hair": "rogue",
+      "hair_color": "hair_ink_moss",
+      "top": "archer_cloak",
+      "top_color": "raka_wall_olive",
+      "bottom": "archer_leggings",
+      "bottom_color": "caravan_leather",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "PandaiBesiKota": {
+      "body_type": "hulking",
+      "skin": "tan",
+      "eyes": "amber",
+      "hair": "short",
+      "hair_color": "hair_ink_ivory",
+      "top": "apron",
+      "top_color": "citysmith_steel_gold",
+      "bottom": "pants",
+      "bottom_color": "caravan_leather",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "JuruLelangBastian": {
+      "body_type": "normal",
+      "skin": "light",
+      "eyes": "blue",
+      "hair": "short",
+      "hair_color": "blonde",
+      "top": "tunic",
+      "top_color": "bastian_royal_wine",
+      "bottom": "pants",
+      "bottom_color": "iron_charcoal",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "PedagangKota": {
+      "body_type": "heavy",
+      "skin": "tan",
+      "eyes": "brown",
+      "hair": "woodsman",
+      "hair_color": "chestnut",
+      "top": "leather_vest",
+      "top_color": "emerald_ledger",
+      "bottom": "pants",
+      "bottom_color": "brown_cream",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "GuruTuaAkademi": {
+      "body_type": "slim",
+      "skin": "light",
+      "eyes": "blue",
+      "hair": "wizard_hat",
+      "hair_color": "academy_hat_blue",
+      "top": "mage_robe",
+      "top_color": "acadguru_amethyst",
+      "bottom": "pants",
+      "bottom_color": "brown_cream",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "GuruLestari": {
+      "body_type": "normal",
+      "skin": "tan",
+      "eyes": "emerald",
+      "hair": "long",
+      "hair_color": "hair_ink_ivory",
+      "top": "tunic",
+      "top_color": "lestari_soft_jade",
+      "bottom": "skirt",
+      "bottom_color": "academy_navy",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "PengawasGelanggang": {
+      "body_type": "hulking",
+      "skin": "tan",
+      "eyes": "amber",
+      "hair": "spiky",
+      "hair_color": "hair_ink_ivory",
+      "top": "iron_armor",
+      "top_color": "arena_steel_brass",
+      "bottom": "plate_legs",
+      "bottom_color": "academy_navy",
+      "boots": "greaves",
+      "boots_color": "iron_charcoal"
+    },
+    "PedagangMalam": {
+      "body_type": "slim",
+      "skin": "light",
+      "eyes": "violet",
+      "hair": "rogue",
+      "hair_color": "hair_midnight_copper",
+      "top": "leather_vest",
+      "top_color": "night_plum_gold",
+      "bottom": "pants",
+      "bottom_color": "brown_cream",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "PakSardi": {
+      "body_type": "heavy",
+      "skin": "tan",
+      "eyes": "brown",
+      "hair": "woodsman",
+      "hair_color": "ash_silver",
+      "top": "leather_vest",
+      "top_color": "sardi_stable_pine",
+      "bottom": "pants",
+      "bottom_color": "brown_cream",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "PerekrutBayaran": {
+      "body_type": "athletic",
+      "skin": "tan",
+      "eyes": "amber",
+      "hair": "spiky",
+      "hair_color": "hair_midnight_copper",
+      "top": "leather_vest",
+      "top_color": "merc_crimson_vest",
+      "bottom": "pants",
+      "bottom_color": "iron_charcoal",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "BudiKurir": {
+      "body_type": "slim",
+      "skin": "light",
+      "eyes": "blue",
+      "hair": "spiky",
+      "hair_color": "arka_brown",
+      "top": "tunic",
+      "top_color": "budi_sky_courier",
+      "bottom": "shorts",
+      "bottom_color": "academy_navy",
+      "boots": "boots",
+      "boots_color": "dark_leather"
+    },
+    "PetugasDewan": {
+      "hair": "tophat",
+      "hair_color": "vic_velvet_noir",
+      "top": "victorian_coat",
+      "top_color": "vic_prussian_brass",
+      "bottom": "pants",
+      "bottom_color": "vic_ivory_gold",
+      "boots": "shoes",
+      "boots_color": "vic_velvet_noir",
+      "skin": "tan",
+      "eyes": "grey"
+    },
+    "PakGun": {
+      "hair": "woodsman",
+      "hair_color": "hair_salt_sea",
+      "top": "leather_vest",
+      "top_color": "gun_ocean_vest",
+      "bottom": "shorts",
+      "bottom_color": "dark_leather",
+      "boots": "shoes",
+      "boots_color": "bandit_charcoal",
+      "skin": "brown",
+      "eyes": "grey"
+    },
+    "PakJoko": {
+      "hair": "woodsman",
+      "hair_color": "ash_silver",
+      "top": "apron",
+      "top_color": "joko_slate_apron",
+      "bottom": "pants",
+      "bottom_color": "dark_leather",
+      "boots": "boots",
+      "boots_color": "bandit_charcoal",
+      "skin": "brown",
+      "eyes": "brown"
+    },
+    "Wati": {
+      "hair": "ponytail",
+      "hair_color": "kuncir_cokelat",
+      "top": "apron",
+      "top_color": "wati_sun_apron",
+      "bottom": "skirt",
+      "bottom_color": "sea_teal",
+      "boots": "shoes",
+      "boots_color": "dark_leather",
+      "eyes": "hazel"
+    },
+    "Darma": {
+      "hair": "spiky",
+      "hair_color": "dark_brown",
+      "top": "tunic",
+      "top_color": "darma_wind_cobalt",
+      "bottom": "pants",
+      "bottom_color": "bandit_charcoal",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "green"
+    },
+    "PedagangBayu": {
+      "hair": "rogue",
+      "hair_color": "chestnut",
+      "top": "leather_vest",
+      "top_color": "merchant_wine",
+      "bottom": "pants",
+      "bottom_color": "ash_silver",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "hazel"
+    },
+    "PakTeguh": {
+      "body_type": "athletic",
+      "hair": "short",
+      "hair_color": "dark_brown",
+      "top": "iron_armor",
+      "top_color": "teguh_river_steel",
+      "bottom": "pants",
+      "bottom_color": "dark_leather",
+      "boots": "greaves",
+      "boots_color": "teguh_river_steel",
+      "skin": "brown",
+      "eyes": "grey",
+      "held": "iron_spear",
+      "weapon_color": "steel"
+    },
+    "KusirKafilah": {
+      "hair": "woodsman",
+      "hair_color": "hair_salt_sea",
+      "top": "leather_vest",
+      "top_color": "kafilah_indigo_vest",
+      "bottom": "pants",
+      "bottom_color": "brown_cream",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "skin": "brown",
+      "eyes": "hazel"
+    },
+    "Arsiparis": {
+      "body_type": "slim",
+      "skin": "light",
+      "eyes": "amber",
+      "hair": "elder",
+      "hair_color": "silver",
+      "top": "mage_robe",
+      "top_color": "arsip_sepia_robe",
+      "bottom": "pants",
+      "bottom_color": "academy_navy",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "JuruTulisDewan": {
+      "body_type": "slim",
+      "hair": "short",
+      "hair_color": "hair_ink_ivory",
+      "top": "victorian_coat",
+      "top_color": "vic_slate_crimson",
+      "bottom": "pants",
+      "bottom_color": "vic_ivory_gold",
+      "boots": "shoes",
+      "boots_color": "vic_velvet_noir",
+      "skin": "tan",
+      "eyes": "brown"
+    },
+    "PendetaKatedral": {
+      "body_type": "normal",
+      "skin": "light",
+      "eyes": "blue",
+      "hair": "elder",
+      "hair_color": "silver",
+      "top": "mage_robe",
+      "top_color": "vaelen_sacred_white",
+      "bottom": "pants",
+      "bottom_color": "royal_sapphire",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "BuLaras": {
+      "body_type": "normal",
+      "skin": "light",
+      "eyes": "brown",
+      "hair": "bob",
+      "hair_color": "chestnut",
+      "top": "apron",
+      "top_color": "laras_lantern_apron",
+      "bottom": "skirt",
+      "bottom_color": "academy_navy",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "BuWulan": {
+      "hair": "long",
+      "hair_color": "chestnut",
+      "top": "apron",
+      "top_color": "wulan_hearth_apron",
+      "bottom": "skirt",
+      "bottom_color": "dark_leather",
+      "boots": "shoes",
+      "boots_color": "bandit_charcoal",
+      "skin": "tan",
+      "eyes": "green"
+    },
+    "PendetaElian": {
+      "hair": "short",
+      "hair_color": "hair_salt_sea",
+      "top": "mage_robe",
+      "top_color": "elian_temple_azure",
+      "bottom": "skirt",
+      "bottom_color": "academy_navy",
+      "boots": "shoes",
+      "boots_color": "dark_leather",
+      "eyes": "blue",
+      "held": "staff",
+      "weapon_color": "mage_crystal"
+    },
+    "PerawatSari": {
+      "body_type": "slim",
+      "skin": "light",
+      "eyes": "emerald",
+      "hair": "kerchief",
+      "hair_color": "sari_terracotta_kerchief",
+      "top": "tunic",
+      "top_color": "brown_cream",
+      "bottom": "skirt",
+      "bottom_color": "teal_apron",
+      "boots": "shoes",
+      "boots_color": "dark_leather"
+    },
+    "SersanBima": {
+      "body_type": "heavy",
+      "skin": "tan",
+      "eyes": "brown",
+      "hair": "short",
+      "hair_color": "hair_ink_ivory",
+      "top": "iron_armor",
+      "top_color": "bima_garrison_bronze",
+      "bottom": "plate_legs",
+      "bottom_color": "iron_charcoal",
+      "boots": "greaves",
+      "boots_color": "steel"
+    },
+    "Mila": {
+      "body_type": "child",
+      "hair": "bob",
+      "hair_color": "dark_brown",
+      "top": "tunic",
+      "top_color": "crimson",
+      "bottom": "skirt",
+      "bottom_color": "academy_navy",
+      "boots": "shoes",
+      "boots_color": "dark_leather",
+      "eyes": "brown"
+    },
+    "PakKarta": {
+      "body_type": "normal",
+      "hair": "woodsman",
+      "hair_color": "ash_silver",
+      "top": "leather_vest",
+      "top_color": "caravan_leather",
+      "bottom": "pants",
+      "bottom_color": "academy_navy",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "brown"
+    },
+    "PakTarma": {
+      "body_type": "athletic",
+      "hair": "short",
+      "hair_color": "dark_brown",
+      "top": "tunic",
+      "top_color": "yuda_rookie_rust",
+      "bottom": "pants",
+      "bottom_color": "bandit_charcoal",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "skin": "brown",
+      "eyes": "hazel"
+    },
+    "MbakAyu": {
+      "body_type": "normal",
+      "hair": "bob",
+      "hair_color": "dark_brown",
+      "top": "tunic",
+      "top_color": "sari_plum_warm",
+      "bottom": "skirt",
+      "bottom_color": "brown_cream",
+      "boots": "shoes",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "brown"
+    },
+    "Sekar": {
+      "body_type": "slim",
+      "hair": "long",
+      "hair_color": "hair_ink_terracotta",
+      "top": "apron",
+      "top_color": "sea_teal",
+      "bottom": "skirt",
+      "bottom_color": "bandit_charcoal",
+      "boots": "shoes",
+      "boots_color": "dark_leather",
+      "eyes": "green"
+    },
+    "BuLastri": {
+      "body_type": "normal",
+      "hair": "kerchief",
+      "hair_color": "hair_ink_ivory",
+      "top": "apron",
+      "top_color": "lestari_soft_jade",
+      "bottom": "skirt",
+      "bottom_color": "dark_leather",
+      "boots": "shoes",
+      "boots_color": "brown",
+      "skin": "tan",
+      "eyes": "brown"
+    },
+    "KakekWiryo": {
+      "body_type": "normal",
+      "hair": "elder",
+      "hair_color": "silver",
+      "top": "tunic",
+      "top_color": "slate_travel",
+      "bottom": "pants",
+      "bottom_color": "brown",
+      "boots": "shoes",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "grey"
+    },
+    "MusafirKelana": {
+      "body_type": "athletic",
+      "hair": "ranger_hood",
+      "hair_color": "caravan_leather",
+      "top": "leather_vest",
+      "top_color": "sardi_stable_pine",
+      "bottom": "pants",
+      "bottom_color": "dark_leather",
+      "boots": "boots",
+      "boots_color": "brown",
+      "skin": "tan",
+      "eyes": "hazel"
+    },
+    "Penjaga": {
+      "body_type": "athletic",
+      "hair": "short",
+      "hair_color": "dark_brown",
+      "top": "iron_armor",
+      "top_color": "steel",
+      "bottom": "pants",
+      "bottom_color": "academy_navy",
+      "boots": "greaves",
+      "boots_color": "steel",
+      "skin": "tan",
+      "eyes": "grey",
+      "held": "iron_spear",
+      "weapon_color": "steel"
+    },
+    "KomuterPelajarNadia": {
+      "body_type": "slim",
+      "hair": "ponytail",
+      "hair_color": "chestnut",
+      "top": "tunic",
+      "top_color": "academy_mage_blue",
+      "bottom": "skirt",
+      "bottom_color": "bandit_charcoal",
+      "boots": "shoes",
+      "boots_color": "dark_leather",
+      "eyes": "brown"
+    },
+    "KomuterKurirBima": {
+      "body_type": "slim",
+      "hair": "spiky",
+      "hair_color": "dark_brown",
+      "top": "leather_vest",
+      "top_color": "darma_wind_cobalt",
+      "bottom": "pants",
+      "bottom_color": "bandit_charcoal",
+      "boots": "boots",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "blue"
+    },
+    "KomuterPedagangSinta": {
+      "body_type": "normal",
+      "hair": "kerchief",
+      "hair_color": "hair_ink_terracotta",
+      "top": "apron",
+      "top_color": "merchant_wine",
+      "bottom": "skirt",
+      "bottom_color": "brown_cream",
+      "boots": "shoes",
+      "boots_color": "dark_leather",
+      "skin": "tan",
+      "eyes": "hazel"
+    },
+    "KomuterSarjanaReno": {
+      "body_type": "normal",
+      "hair": "short",
+      "hair_color": "hair_ink_ivory",
+      "top": "mage_robe",
+      "top_color": "dewan_scribe_slate",
+      "bottom": "pants",
+      "bottom_color": "brown",
+      "boots": "shoes",
+      "boots_color": "dark_leather",
+      "eyes": "brown"
+    },
+    "KomuterPengelanaTaro": {
+      "body_type": "athletic",
+      "hair": "woodsman",
+      "hair_color": "chestnut",
+      "top": "leather_vest",
+      "top_color": "alley_moss",
+      "bottom": "pants",
+      "bottom_color": "dark_leather",
+      "boots": "boots",
+      "boots_color": "brown",
+      "skin": "brown",
+      "eyes": "green"
+    }
+  },
+  "crowd_pools": {
+    "acad_student_m_v7": {
+      "body_type": [
+        "slim",
+        "normal"
+      ],
+      "hair": [
+        "short",
+        "spiky",
+        "rogue"
+      ],
+      "hair_color": [
+        "arka_brown",
+        "hair_ink_ivory",
+        "blonde"
+      ],
+      "top": [
+        "tunic",
+        "mage_robe"
+      ],
+      "top_color": [
+        "academy_navy",
+        "academy_mage_blue",
+        "royal_sapphire"
+      ],
+      "bottom": [
+        "pants"
+      ],
+      "bottom_color": [
+        "brown_cream",
+        "caravan_leather"
+      ],
+      "boots": [
+        "shoes",
+        "boots"
+      ],
+      "boots_color": [
+        "dark_leather"
+      ],
+      "skin": [
+        "light",
+        "tan"
+      ],
+      "eyes": [
+        "blue",
+        "brown",
+        "emerald"
+      ]
+    },
+    "acad_student_f_v7": {
+      "body_type": [
+        "slim",
+        "normal"
+      ],
+      "hair": [
+        "bob",
+        "ponytail",
+        "long"
+      ],
+      "hair_color": [
+        "arka_brown",
+        "hair_ink_ivory",
+        "blonde"
+      ],
+      "top": [
+        "tunic",
+        "mage_robe"
+      ],
+      "top_color": [
+        "academy_mage_blue",
+        "royal_sapphire",
+        "lestari_soft_jade"
+      ],
+      "bottom": [
+        "skirt",
+        "pants"
+      ],
+      "bottom_color": [
+        "brown_cream",
+        "iron_charcoal"
+      ],
+      "boots": [
+        "shoes"
+      ],
+      "boots_color": [
+        "dark_leather"
+      ],
+      "skin": [
+        "light",
+        "tan"
+      ],
+      "eyes": [
+        "emerald",
+        "blue",
+        "amber"
+      ]
+    },
+    "knight_v7_2": {
+      "body_type": [
+        "athletic",
+        "normal",
+        "heavy"
+      ],
+      "hair": [
+        "short",
+        "spiky",
+        "rogue"
+      ],
+      "hair_color": [
+        "hair_ink_ivory",
+        "arka_brown",
+        "silver"
+      ],
+      "top": [
+        "iron_armor"
+      ],
+      "top_color": [
+        "steel",
+        "royal_sapphire",
+        "dirga_ash_plate"
+      ],
+      "bottom": [
+        "plate_legs",
+        "pants"
+      ],
+      "bottom_color": [
+        "iron_charcoal",
+        "academy_navy"
+      ],
+      "boots": [
+        "greaves",
+        "boots"
+      ],
+      "boots_color": [
+        "steel",
+        "dark_leather"
+      ],
+      "skin": [
+        "tan",
+        "light"
+      ],
+      "eyes": [
+        "blue",
+        "brown",
+        "amber"
+      ]
+    },
+    "village_guard_v7": {
+      "body_type": [
+        "normal",
+        "athletic",
+        "heavy"
+      ],
+      "hair": [
+        "short",
+        "spiky",
+        "rogue",
+        "woodsman"
+      ],
+      "hair_color": [
+        "dark_brown",
+        "chestnut",
+        "hair_ink_moss",
+        "ash_silver",
+        "hair_ink_terracotta",
+        "slate"
+      ],
+      "top_color": [
+        "steel",
+        "baskara_iron_copper",
+        "teguh_river_steel",
+        "dirga_ash_plate",
+        "bima_garrison_bronze"
+      ],
+      "bottom_color": [
+        "navy",
+        "brown",
+        "slate",
+        "dark_leather",
+        "academy_navy"
+      ],
+      "skin": [
+        "",
+        "tan",
+        "brown"
+      ],
+      "eyes": [
+        "brown",
+        "hazel",
+        "grey",
+        "green",
+        "blue"
+      ],
+      "sync_boots_to_top": true
+    },
+    "city_citizen_m_v7": {
+      "body_type": [
+        "normal",
+        "slim",
+        "athletic"
+      ],
+      "hair": [
+        "short",
+        "spiky",
+        "woodsman",
+        "rogue"
+      ],
+      "hair_color": [
+        "arka_brown",
+        "hair_ink_ivory",
+        "blonde",
+        "ash_silver"
+      ],
+      "top": [
+        "tunic",
+        "leather_vest"
+      ],
+      "top_color": [
+        "royal_sapphire",
+        "terracotta_work",
+        "emerald_ledger",
+        "crimson"
+      ],
+      "bottom": [
+        "pants",
+        "shorts"
+      ],
+      "bottom_color": [
+        "academy_navy",
+        "iron_charcoal"
+      ],
+      "boots": [
+        "shoes",
+        "boots"
+      ],
+      "boots_color": [
+        "dark_leather"
+      ],
+      "skin": [
+        "light",
+        "tan"
+      ],
+      "eyes": [
+        "brown",
+        "blue",
+        "amber"
+      ]
+    },
+    "city_citizen_f_v7": {
+      "body_type": [
+        "slim",
+        "normal"
+      ],
+      "hair": [
+        "bob",
+        "ponytail",
+        "long",
+        "kerchief"
+      ],
+      "hair_color": [
+        "chestnut",
+        "hair_ink_ivory",
+        "blonde"
+      ],
+      "top": [
+        "tunic",
+        "apron"
+      ],
+      "top_color": [
+        "teal_apron",
+        "terracotta_work",
+        "sari_plum_warm",
+        "royal_sapphire"
+      ],
+      "bottom": [
+        "skirt",
+        "pants"
+      ],
+      "bottom_color": [
+        "academy_navy",
+        "iron_charcoal"
+      ],
+      "boots": [
+        "shoes"
+      ],
+      "boots_color": [
+        "dark_leather"
+      ],
+      "skin": [
+        "light",
+        "tan"
+      ],
+      "eyes": [
+        "emerald",
+        "brown",
+        "blue"
+      ]
+    },
+    "city_worker_v7": {
+      "body_type": [
+        "athletic",
+        "heavy",
+        "normal"
+      ],
+      "hair": [
+        "short",
+        "woodsman",
+        "spiky"
+      ],
+      "hair_color": [
+        "hair_ink_ivory",
+        "arka_brown"
+      ],
+      "top": [
+        "leather_vest",
+        "apron"
+      ],
+      "top_color": [
+        "caravan_leather",
+        "terracotta_work",
+        "wati_sun_apron"
+      ],
+      "bottom": [
+        "pants",
+        "shorts"
+      ],
+      "bottom_color": [
+        "academy_navy",
+        "iron_charcoal"
+      ],
+      "boots": [
+        "boots"
+      ],
+      "boots_color": [
+        "dark_leather"
+      ],
+      "skin": [
+        "tan",
+        "light"
+      ],
+      "eyes": [
+        "brown",
+        "amber"
+      ]
+    },
+    "merchant_stout_v7": {
+      "body_type": [
+        "heavy",
+        "normal"
+      ],
+      "hair": [
+        "short",
+        "woodsman",
+        "elder"
+      ],
+      "hair_color": [
+        "chestnut",
+        "hair_ink_ivory",
+        "silver"
+      ],
+      "top": [
+        "tunic",
+        "leather_vest"
+      ],
+      "top_color": [
+        "merchant_wine",
+        "emerald_ledger",
+        "wati_sun_apron"
+      ],
+      "bottom": [
+        "pants"
+      ],
+      "bottom_color": [
+        "academy_navy",
+        "brown_cream"
+      ],
+      "boots": [
+        "shoes",
+        "boots"
+      ],
+      "boots_color": [
+        "dark_leather"
+      ],
+      "skin": [
+        "tan",
+        "light"
+      ],
+      "eyes": [
+        "amber",
+        "brown"
+      ]
+    },
+    "noble_tall_v7": {
+      "body_type": [
+        "slim",
+        "normal"
+      ],
+      "hair": [
+        "tophat",
+        "long",
+        "bob",
+        "elder",
+        "punk_goggles"
+      ],
+      "hair_color": [
+        "vic_velvet_noir",
+        "vic_plum_brass",
+        "silver",
+        "blonde",
+        "vic_goth_silver",
+        "vic_burgundy_copper"
+      ],
+      "top": [
+        "victorian_coat",
+        "victorian_corset"
+      ],
+      "top_color": [
+        "vic_slate_crimson",
+        "vic_plum_brass",
+        "vic_emerald_brass",
+        "vic_prussian_brass",
+        "vic_burgundy_copper",
+        "vic_goth_silver",
+        "vic_teal_copper"
+      ],
+      "bottom": [
+        "pants",
+        "skirt"
+      ],
+      "bottom_color": [
+        "vic_ivory_gold",
+        "vic_velvet_noir"
+      ],
+      "boots": [
+        "shoes",
+        "boots"
+      ],
+      "boots_color": [
+        "vic_velvet_noir",
+        "vic_burgundy_copper",
+        "vic_leather_brass"
+      ],
+      "skin": [
+        "",
+        "tan"
+      ],
+      "eyes": [
+        "blue",
+        "grey",
+        "green",
+        "hazel"
+      ]
+    },
+    "village_folk_m_v7": {
+      "body_type": [
+        "normal",
+        "athletic",
+        "heavy"
+      ],
+      "hair": [
+        "short",
+        "woodsman",
+        "spiky",
+        "rogue"
+      ],
+      "hair_color": [
+        "dark_brown",
+        "chestnut",
+        "hair_ink_moss",
+        "ash_silver",
+        "hair_ink_terracotta"
+      ],
+      "top": [
+        "tunic",
+        "leather_vest",
+        "apron"
+      ],
+      "top_color": [
+        "forest",
+        "olive",
+        "moss_herb",
+        "alley_moss",
+        "darto_farmer_blue",
+        "sardi_stable_pine"
+      ],
+      "bottom": [
+        "pants",
+        "shorts"
+      ],
+      "bottom_color": [
+        "brown",
+        "dark_leather",
+        "slate",
+        "brown_cream",
+        "bandit_charcoal"
+      ],
+      "boots": [
+        "boots",
+        "shoes"
+      ],
+      "boots_color": [
+        "dark_leather",
+        "brown",
+        "bandit_charcoal"
+      ],
+      "skin": [
+        "tan",
+        "brown",
+        ""
+      ],
+      "eyes": [
+        "brown",
+        "hazel",
+        "green",
+        "grey"
+      ]
+    },
+    "village_folk_f_v7": {
+      "body_type": [
+        "slim",
+        "normal"
+      ],
+      "hair": [
+        "ponytail",
+        "bob",
+        "kerchief",
+        "long"
+      ],
+      "hair_color": [
+        "chestnut",
+        "dark_brown",
+        "kuncir_cokelat",
+        "brown_cream",
+        "hair_ink_terracotta"
+      ],
+      "top": [
+        "apron",
+        "tunic"
+      ],
+      "top_color": [
+        "coral",
+        "teal_apron",
+        "lina_meadow_apron",
+        "sage_field",
+        "wati_sun_apron",
+        "wulan_hearth_apron"
+      ],
+      "bottom": [
+        "skirt",
+        "shorts"
+      ],
+      "bottom_color": [
+        "brown",
+        "slate",
+        "dark_leather",
+        "navy",
+        "brown_cream"
+      ],
+      "boots": [
+        "shoes",
+        "boots"
+      ],
+      "boots_color": [
+        "brown",
+        "dark_leather"
+      ],
+      "skin": [
+        "tan",
+        "",
+        "brown"
+      ],
+      "eyes": [
+        "brown",
+        "green",
+        "hazel",
+        "blue"
+      ]
+    },
+    "pengelana_v7": {
+      "body_type": [
+        "normal",
+        "athletic",
+        "slim"
+      ],
+      "hair": [
+        "spiky",
+        "rogue",
+        "woodsman",
+        "short"
+      ],
+      "hair_color": [
+        "dark_brown",
+        "chestnut",
+        "hair_ink_terracotta",
+        "hair_salt_sea",
+        "blonde"
+      ],
+      "top": [
+        "tunic",
+        "leather_vest"
+      ],
+      "top_color": [
+        "slate_travel",
+        "forest",
+        "caravan_leather",
+        "raka_hunter_pine",
+        "maritime_blue",
+        "olive"
+      ],
+      "bottom": [
+        "pants",
+        "shorts"
+      ],
+      "bottom_color": [
+        "brown",
+        "dark_leather",
+        "slate",
+        "bandit_charcoal"
+      ],
+      "boots": [
+        "boots"
+      ],
+      "boots_color": [
+        "dark_leather",
+        "brown",
+        "bandit_charcoal"
+      ],
+      "skin": [
+        "tan",
+        "",
+        "brown"
+      ],
+      "eyes": [
+        "brown",
+        "hazel",
+        "green",
+        "blue",
+        "grey"
+      ]
+    }
+  }
+}

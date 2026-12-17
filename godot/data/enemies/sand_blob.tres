@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/art/monsters/gumpal_pasir.png" id="2_tex"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"sand_blob"
+name_key = "enemy_sand_blob_name"
+sprite_sheet = ExtResource("2_tex")
+frame_size = Vector2i(24, 24)
+ai_type = "melee"
+ai_role = "frontline"
+pack_size = 3
+sprite_scale = 1.0
+max_hp = 38
+attack = 9
+defense = 2
+move_speed = 32.0
+aggro_radius = 105.0
+attack_range = 30.0
+leash_radius = 160.0
+windup_sec = 0.55
+attack_sec = 0.36
+recover_sec = 0.85
+exp_reward = 14
+gold_min = 2
+gold_max = 4
+collision_radius = 8.0
+lunge_speed = 85.0

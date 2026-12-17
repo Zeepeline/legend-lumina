@@ -18,6 +18,10 @@ const CRACKED_WALL_TEX: Texture2D = preload("res://assets/art/props/prop_cracked
 @export var hits_required: int = 1
 
 var _sprite: Sprite2D = null
+var _base_sprite_pos: Vector2 = Vector2.ZERO
+var _hurt_tween: Tween = null
+var _break_tween: Tween = null
+var _debris_tween: Tween = null
 var _shadow: Polygon2D = null
 var _body: StaticBody2D = null
 var _hurtbox: Hurtbox = null
@@ -60,6 +64,12 @@ func is_broken() -> bool:
 	return _broken
 
 
+func _enter_tree() -> void:
+	if _hurtbox != null and is_instance_valid(_hurtbox) and not _broken:
+		if not _hurtbox.hurt.is_connected(_on_hurt):
+			_hurtbox.hurt.connect(_on_hurt)
+
+
 func _ready() -> void:
 	add_to_group(&"destructibles")
 	_rng.randomize()
@@ -74,6 +84,25 @@ func _ready() -> void:
 		_set_secret_revealed(_linked_secret, false)
 	_build_visuals()
 	_build_physics()
+
+
+func _kill_all_tweens() -> void:
+	if _hurt_tween != null and _hurt_tween.is_valid():
+		_hurt_tween.kill()
+	_hurt_tween = null
+	if _break_tween != null and _break_tween.is_valid():
+		_break_tween.kill()
+	_break_tween = null
+	if _debris_tween != null and _debris_tween.is_valid():
+		_debris_tween.kill()
+	_debris_tween = null
+
+
+func _exit_tree() -> void:
+	_kill_all_tweens()
+	if _hurtbox != null and is_instance_valid(_hurtbox):
+		if _hurtbox.hurt.is_connected(_on_hurt):
+			_hurtbox.hurt.disconnect(_on_hurt)
 
 
 func _build_visuals() -> void:
@@ -107,6 +136,7 @@ func _build_visuals() -> void:
 			_sprite.texture = POT_TEX
 			_sprite.offset = Vector2(0.0, -6.0)
 	add_child(_sprite)
+	_base_sprite_pos = _sprite.position
 
 
 func _build_physics() -> void:
@@ -137,7 +167,8 @@ func _build_physics() -> void:
 	hcs.shape = hsh
 	hcs.position = Vector2(0.0, -8.0 if prop_kind == "cracked_wall" else -6.0)
 	_hurtbox.add_child(hcs)
-	_hurtbox.hurt.connect(_on_hurt)
+	if not _hurtbox.hurt.is_connected(_on_hurt):
+		_hurtbox.hurt.connect(_on_hurt)
 	add_child(_hurtbox)
 
 
@@ -153,15 +184,21 @@ func _on_hurt(hb: Hitbox) -> void:
 				hit_dir = d.normalized()
 		SlashVfx.spawn_impact(get_parent(), global_position + Vector2(0.0, -6.0), _hits_taken >= hits_required and prop_kind == "cracked_wall", hit_dir)
 	if _hits_taken < hits_required:
-		if AudioService.ref != null:
+		if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 			AudioService.ref.play_sfx_id(&"hit", &"SFX", -4.0)
-		if _sprite != null and DisplayServer.get_name() != "headless":
+		if _hurt_tween != null and _hurt_tween.is_valid():
+			_hurt_tween.kill()
+		_hurt_tween = null
+		if _sprite != null:
+			_sprite.position = _base_sprite_pos
+		if _sprite != null and is_inside_tree():
 			_sprite.modulate = Color(1.65, 1.75, 1.9, 1.0)
-			var tw: Tween = create_tween()
-			tw.tween_property(_sprite, "position:x", 2.0, 0.03)
-			tw.tween_property(_sprite, "position:x", -2.0, 0.03)
-			tw.tween_property(_sprite, "position:x", 0.0, 0.03)
-			tw.parallel().tween_property(_sprite, "modulate", Color(1.15, 1.15, 1.2, 1.0), 0.10)
+			_hurt_tween = create_tween()
+			_hurt_tween.set_ignore_time_scale(true)
+			_hurt_tween.tween_property(_sprite, "position:x", _base_sprite_pos.x + 2.0, 0.03)
+			_hurt_tween.tween_property(_sprite, "position:x", _base_sprite_pos.x - 2.0, 0.03)
+			_hurt_tween.tween_property(_sprite, "position:x", _base_sprite_pos.x, 0.03)
+			_hurt_tween.parallel().tween_property(_sprite, "modulate", Color(1.15, 1.15, 1.2, 1.0), 0.10)
 		return
 	break_prop()
 
@@ -181,7 +218,7 @@ func break_prop(forced_roll: float = -1.0) -> StringName:
 			if ch is CollisionShape2D:
 				(ch as CollisionShape2D).set_deferred(&"disabled", true)
 
-	if AudioService.ref != null:
+	if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
 		var sfx_id: StringName = &"bush_cut" if prop_kind == "bush" else &"pot_break"
 		AudioService.ref.play_sfx_id(sfx_id, &"SFX", -4.0 if prop_kind == "cracked_wall" else -5.0)
 	if prop_kind == "cracked_wall":
@@ -198,13 +235,22 @@ func break_prop(forced_roll: float = -1.0) -> StringName:
 
 
 func _play_break_fx() -> void:
-	if _sprite != null and DisplayServer.get_name() != "headless":
+	if _hurt_tween != null and _hurt_tween.is_valid():
+		_hurt_tween.kill()
+	_hurt_tween = null
+	if _break_tween != null and _break_tween.is_valid():
+		_break_tween.kill()
+	_break_tween = null
+	if _sprite != null:
+		_sprite.position = _base_sprite_pos
+	if _sprite != null and is_inside_tree():
 		_sprite.modulate = Color(1.9, 1.85, 1.65, 1.0)
-		var tw: Tween = create_tween()
-		tw.tween_property(_sprite, "scale", Vector2(1.28, 0.72), 0.06)
-		tw.tween_property(_sprite, "scale", Vector2(0.65, 1.15), 0.05)
-		tw.parallel().tween_property(_sprite, "modulate:a", 0.0, 0.07)
-		tw.tween_callback(func() -> void:
+		_break_tween = create_tween()
+		_break_tween.set_ignore_time_scale(true)
+		_break_tween.tween_property(_sprite, "scale", Vector2(1.28, 0.72), 0.06)
+		_break_tween.tween_property(_sprite, "scale", Vector2(0.65, 1.15), 0.05)
+		_break_tween.parallel().tween_property(_sprite, "modulate:a", 0.0, 0.07)
+		_break_tween.tween_callback(func() -> void:
 			if is_instance_valid(_sprite):
 				_sprite.visible = false
 			if is_instance_valid(_shadow):
@@ -215,7 +261,7 @@ func _play_break_fx() -> void:
 		if _shadow != null:
 			_shadow.visible = false
 
-	if DisplayServer.get_name() == "headless":
+	if not is_inside_tree():
 		return
 	var debris: CPUParticles2D = CPUParticles2D.new()
 	debris.name = "BreakDebris"
@@ -241,10 +287,16 @@ func _play_break_fx() -> void:
 		_:
 			debris.color = Color(0.82, 0.48, 0.30, 0.96)
 	add_child(debris)
-	debris.emitting = true
-	var clean_tw: Tween = create_tween()
-	clean_tw.tween_interval(0.55)
-	clean_tw.tween_callback(debris.queue_free)
+	debris.emitting = DisplayServer.get_name() != "headless"
+	if _debris_tween != null and _debris_tween.is_valid():
+		_debris_tween.kill()
+	_debris_tween = create_tween()
+	_debris_tween.set_ignore_time_scale(true)
+	_debris_tween.tween_interval(0.55)
+	_debris_tween.tween_callback(func() -> void:
+		if is_instance_valid(debris):
+			debris.queue_free()
+	)
 
 
 func _grant_micro_drop(forced_roll: float) -> StringName:

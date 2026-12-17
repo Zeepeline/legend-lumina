@@ -1,0 +1,4 @@
+interface:
+  display_name: "VFX Gerak Lumina"
+  short_description: "Rancang VFX piksel dari pose sampai benturan"
+  default_prompt: "Gunakan $vfx-gerak-lumina untuk membuat pratinjau luring jurus yang kupilih dengan metode Komet Senja dan bandingkan tiga fase geraknya."

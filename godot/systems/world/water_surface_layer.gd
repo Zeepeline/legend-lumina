@@ -8,6 +8,14 @@ const WATER_SHADER: Shader = preload("res://systems/world/water_mirror.gdshader"
 
 var _region_id: StringName = &"village"
 var _mat: ShaderMaterial = null
+var _last_atmo_signature: int = -1
+var _effective_weather_mode: StringName = &"clear"
+var _last_wo_mode: StringName = &""
+var _effective_high: bool = true
+var _last_gs_high: bool = true
+var _effective_hour: float = 10.0
+var _last_gs_hour: float = -1.0
+var _shader_push_count: int = 0
 
 
 func setup_from_terrain(terrain: TileMapLayer, region_id: StringName) -> void:
@@ -36,10 +44,25 @@ func setup_from_terrain(terrain: TileMapLayer, region_id: StringName) -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = WATER_SHADER
 	material = _mat
-	_apply_atmosphere()
+	_last_atmo_signature = -1
+	_sync_external_sources()
+	_apply_atmosphere(true)
+
+
+func _sync_external_sources() -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	_last_gs_high = gs == null or gs.visual_quality_high
+	_effective_high = _last_gs_high
+	if gs != null:
+		_last_gs_hour = gs.world_hour
+		_effective_hour = _last_gs_hour
+	if WeatherOverlay.ref != null:
+		_last_wo_mode = WeatherOverlay.ref.weather_mode
+		_effective_weather_mode = _last_wo_mode
 
 
 func _ready() -> void:
+	_sync_external_sources()
 	if EventsBus.ref != null:
 		if not EventsBus.ref.time_of_day_changed.is_connected(_on_time_changed):
 			EventsBus.ref.time_of_day_changed.connect(_on_time_changed)
@@ -47,7 +70,7 @@ func _ready() -> void:
 			EventsBus.ref.weather_changed.connect(_on_weather_changed)
 		if EventsBus.ref.has_signal(&"visual_quality_changed") and not EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
 			EventsBus.ref.visual_quality_changed.connect(_on_quality_changed)
-	_apply_atmosphere()
+	_apply_atmosphere(false)
 
 
 func _exit_tree() -> void:
@@ -60,16 +83,29 @@ func _exit_tree() -> void:
 			EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
 
 
-func _on_time_changed(_hour: float) -> void:
-	_apply_atmosphere()
+func _on_time_changed(hour: float) -> void:
+	_effective_hour = hour
+	if GameStateStore.ref != null:
+		_last_gs_hour = GameStateStore.ref.world_hour
+	_apply_atmosphere(false)
 
 
-func _on_weather_changed(_mode: StringName) -> void:
-	_apply_atmosphere()
+func _on_weather_changed(mode: StringName) -> void:
+	_effective_weather_mode = mode
+	if WeatherOverlay.ref != null:
+		_last_wo_mode = WeatherOverlay.ref.weather_mode
+	_apply_atmosphere(true)
 
 
-func _on_quality_changed(_high: bool) -> void:
-	_apply_atmosphere()
+func _on_quality_changed(high: bool) -> void:
+	_effective_high = high
+	if GameStateStore.ref != null:
+		_last_gs_high = GameStateStore.ref.visual_quality_high
+	_apply_atmosphere(true)
+
+
+func get_shader_push_count() -> int:
+	return _shader_push_count
 
 
 func get_atmosphere_params() -> Dictionary:
@@ -83,15 +119,39 @@ func get_atmosphere_params() -> Dictionary:
 	}
 
 
-func _apply_atmosphere() -> void:
+func _compute_atmo_signature(h: float, is_rain: bool, high: bool) -> int:
+	var time_slot: int = int(floor(fposmod(h, 24.0) * 12.0))
+	var rain_bit: int = 1 if is_rain else 0
+	var high_bit: int = 1 if high else 0
+	var biome_bits: int = 3 if _region_id == &"snow" else (2 if _region_id == &"swamp" else (1 if _region_id == &"lake" else 0))
+	var tint_bits: int = int(modulate.to_rgba32()) & 0xFFFF
+	return (tint_bits << 15) | (biome_bits << 12) | (time_slot << 2) | (rain_bit << 1) | high_bit
+
+
+func _apply_atmosphere(force: bool = false) -> void:
 	var gs: GameStateStore = GameStateStore.ref
-	var high: bool = gs == null or gs.visual_quality_high
+	if gs != null and gs.visual_quality_high != _last_gs_high:
+		_last_gs_high = gs.visual_quality_high
+		_effective_high = _last_gs_high
+	if gs != null and not is_equal_approx(gs.world_hour, _last_gs_hour):
+		_last_gs_hour = gs.world_hour
+		_effective_hour = _last_gs_hour
+	if WeatherOverlay.ref != null and WeatherOverlay.ref.weather_mode != _last_wo_mode:
+		_last_wo_mode = WeatherOverlay.ref.weather_mode
+		_effective_weather_mode = _last_wo_mode
+
+	var high: bool = _effective_high
+	var h: float = _effective_hour
+	var is_rain: bool = _effective_weather_mode == &"rain"
+	var sig: int = _compute_atmo_signature(h, is_rain, high)
+	if not force and _mat != null and sig == _last_atmo_signature:
+		return
+	_last_atmo_signature = sig
+
 	visible = high and _mat != null
 	if not visible or _mat == null:
 		return
 
-	var h: float = gs.world_hour if gs != null else 10.0
-	var is_rain: bool = WeatherOverlay.ref != null and WeatherOverlay.ref.weather_mode == &"rain"
 	var is_lake: bool = _region_id == &"lake"
 	var is_swamp: bool = _region_id == &"swamp"
 	var is_snow: bool = _region_id == &"snow"
@@ -129,3 +189,4 @@ func _apply_atmosphere() -> void:
 	_mat.set_shader_parameter(&"caustic_strength", caust)
 	_mat.set_shader_parameter(&"star_strength", stars)
 	_mat.set_shader_parameter(&"ripple_speed", spd)
+	_shader_push_count += 1

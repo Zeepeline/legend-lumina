@@ -31,7 +31,7 @@ Desa yang hangat, cerah, dan "empuk": seperti pagi musim semi. Kontrasnya lembut
 | Pohon besar (rumah pohon) | 208×230 px | satu-satunya landmark sebesar ini di desa |
 | Monster kecil | 14–20 px lebar | dibaca jelas dari siluet saja |
 | Boss | monster dasar diperbesar 1.4–2.3× | tetap piksel tajam |
-| Ikon item | 14×14 px | latar `ui-parchment` |
+| Ikon UI / Item | 12×12 (HUD/status), 16×16 (jurus/menu/touch), 24×24 (item/senjata/zirah/jimat/masakan) | 0 semi-alpha, 1:1 Nearest, outline `#1d1519` (HUD) / `#2c170f` (koleksi); lihat `docs/RISET_IKON_LEGENDA_LUMINA.md` |
 
 Skala acuan: objek dari gambar referensi dikecilkan **0,62×** agar karakter setinggi ±26 px cocok dengan rumah.
 
@@ -51,7 +51,7 @@ Skala acuan: objek dari gambar referensi dikecilkan **0,62×** agar karakter set
 
 ## 7. UI
 
-Jendela memakai `ui-parchment` dengan bingkai `ui-wood` 2 px dan sudut `radius-win`. Teks `ui-ink`, kursor `ui-accent`, label nama pembicara `ui-green`. Font: Pixelify Sans.
+Tema global Godot 4.7.2 memakai `godot/ui/theme/lumina_theme.tres` (panel kayu + perkamen 9-slice, variasi `ParchmentPanel`, `SlotPanel`, `PlankPanel`, `TabOn`/`TabOff`) dengan font piksel tajam **`godot/assets/art/ui/lumina_pixel.fnt`** (ukuran 10/20 px + shadow, tanpa blur). Resolusi dasar layar `480×270` (jendela `1280×720`, filter Nearest + pixel snap).
 
 ## 8. Cek sebelum aset masuk game
 
@@ -73,4 +73,50 @@ Lalu tambahkan objeknya, contoh:
 - `…, character sprite sheet of a young blacksmith, chibi 2-head proportion, 4 directions (down, up, left, right), 3 walking frames each, grid layout`
 - `…, a cute red slime monster, 4 frames idle bounce animation in a row`
 
-Tips: minta **satu objek di latar polos** supaya mudah dipotong, dan minta karakter dalam **grid lembar sprite** supaya animasinya bisa langsung dipakai. Hasilnya kirim ke Claude untuk dipotong, dibersihkan latarnya, dikecilkan ke skala 0,62×, dan diberi garis tepi sesuai aturan ini.
+Tips: minta **satu objek di latar polos** supaya mudah dipotong, dan minta karakter dalam **grid lembar sprite** supaya animasinya bisa langsung dipakai.
+
+---
+
+## 10. Standar Bangunan 50° Ortogonal Patokan Village (Godot 4.7.2 — Kanon Aktif)
+
+Seluruh bangunan permanen, rumah deret kota, tenda, dan ornamen arsitektur di **21 peta aktif Benua Lumina** wajib mengikuti **Patokan Emas Desa Lumina** (`house_arka` `295×277` & `house_cottage` `200×235`):
+
+### 10.1 Proyeksi, Palet & Outline
+- **Proyeksi 50° Ortogonal Tampak Depan Datar:** Dinding depan, kusen pintu, jendela, dan garis bubungan atap selalu **horizontal datar** (dilarang miring isometrik 30°/45°). Permukaan horizontal (teras, bibir sumur/kolam, atap pelana) tampak menukik ~50° dari atas.
+- **Outline Hangat Diskrit (Bukan `#000000`):**
+  - Kayu, plester, atap terakota, kanvas, dedaunan: **`#360501`** (`OUT`).
+  - Batu gamping, kolam, air mancur, ornamen batu: **`#2e1e22`** (`DARK_OUT`).
+- **Palet Tajam Terukur:** Target **`14–110` warna diskrit** per aset (0 anti-aliasing, 0 blur/gradasi ratusan-ribuan warna hasil resize). Kaca jendela memakai biru langit berkilau **`GLASS_HI #92ccd8` / `GLASS_L #5595a9`** agar otomatis menyala hangat pada malam hari melalui `NightLightFx`.
+
+### 10.2 Arsitektur Layer Godot 4.7.2
+1. **Bangunan 4-Layer (`LayeredBuilding` — `godot/systems/world/layered_building.gd`):**
+   - `PorchFloor` (`z_index = -1`): lantai teras/tangga/apron yang dapat diinjak pemain.
+   - `Body` (`StaticBody2D`, `z_index = 0`, Y-sorted): dinding utama, pintu, jendela, dan kolisi utama.
+   - `FrontRailing` (`StaticBody2D`, `z_index = 3`, Y-sorted): pagar teras depan, peti, atau pasak tenda di depan kaki pemain.
+   - `Roof` (`Sprite2D`, `z_index = 7` — selalu di atas Doll V2 `z=1..6`) + `RoofFadeArea` (`collision_mask = 2`, memudar halus ke **`alpha = 0.32`** saat pemain lewat belakang atau di bawah naungan).
+2. **Rumah Deret Kota 2-Layer (`ModularHouse` — `godot/systems/world/modular_house.gd`):**
+   - Digunakan oleh **62 instansi** rumah deret rapat di 4 distrik Kota Lumina (`kpasar`, `kbawah`, `kpermukiman`, `kgate`).
+   - Kanvas seragam **`80×112 px`** (`city_row_1..5_{body,roof}.png`), dipisahkan menjadi `BodyVisuals (z = 0)` dan `RoofVisuals (z = 7)` sehingga `roof_recolor.gdshader` (`roof_cutoff_y = 1.0`) dan `RoofFadeArea` (`alpha = 0.32`) bekerja **eksklusif pada atap** tanpa membocorkan warna ke dinding/kayu.
+
+### 10.3 Aturan Produksi & 3 Bukti Wajib (`AGENTS.md` #0, #8, #9, #10)
+- **Dilarang membuat file `.py`** untuk men-generate atau mengedit aset, dan **dilarang me-resize/menempelkan piksel gambar referensi** ke hasil akhir.
+- Semua bangunan dibangun lewat **Aseprite Lua** (`tools/art/buildings_50deg/*.lua`) dengan **kitbash 1:1** dari komponen hand-crafted `godot/assets/art/buildings/layered/` + piksel manual bersih, disimpan sebagai master `.aseprite`.
+- Sebelum diserahkan, setiap batch wajib melampirkan **3 Bukti Wajib** di `docs/previews/buildings_50deg_<batch>/`:
+  1. **Perbandingan 1:1 sejajar lantai** berdampingan dengan `house_arka` / `house_cottage`.
+  2. **Lembar setiap layer terpisah** (`PorchFloor`, `Body`, `FrontRailing`, `Roof` — 0 piksel bocor antar-layer).
+  3. **Audit warna diskrit (`analyze_colors`)** untuk menjamin ketajaman palet (bukan hasil resize).
+- Wajib lulus **Self-Review Gate visual offline** (`read_file` langsung pada PNG hasil, 0 live window Godot `opengl3`).
+
+### 10.4 Status Redesign Bangunan 50° (Batch 1 – Batch 4B)
+| Batch | Cakupan Aset | Jumlah | Lokasi Bukti Visual |
+| :--- | :--- | :---: | :--- |
+| **Patokan Village** | `house_arka`, `house_cottage`, `village_well`, `village_barn`, `village_ranch` | Inti | `godot/assets/art/buildings/layered/` |
+| **Batch 1 V2** | `gatehouse`, `gar_hall`, `gar_barracks`, `gar_barracks2`, `barak_bayaran`, `garden_shed`, dll. | 8 aset | `docs/previews/buildings_50deg_batch1/` |
+| **Batch 2 V2** | Kompleks Akademi Cahaya (`bld_main` s.d. `bld_lab_glass`) | 9 aset | `docs/previews/buildings_50deg_batch2_academy/` |
+| **Batch 3A** | Pedesaan (`village_mill` + rotor, `house_a`, `house_b`, `house_c`) | 4 aset | `docs/previews/buildings_50deg_batch3a/` |
+| **Batch 3B** | Kota Lumina (`wide_townhouse`, `corner_l_house`, `industrial_row`, `city_service_{inn,bakery,apothecary}` + 3 `_flip`) | 6 (+3) aset | `docs/previews/buildings_50deg_batch3b/` |
+| **Batch 4A** | Kota Basic & Carpenter (`city_basic_{shop,townhouse,stable,warehouse}`, `city_service_carpenter`) | 5 aset | `docs/previews/buildings_50deg_batch4a/` |
+| **Batch 4B-1** | 5 Rumah Deret 2-Layer `city_row_1..5` (`80×112`) + `building_kit.png` + refaktor `modular_house.gd` (62 instansi) | 5 + kit | `docs/previews/buildings_50deg_batch4b1/` |
+| **Batch 4B-2** | 4 Ornamen (`fountain` `84×85`, `acad_fountain` `64×64`, `star_pond` `124×89`, `yard_pergola` 2-layer) + `camp_tent` 4-layer | 5 aset | `docs/previews/buildings_50deg_batch4b/` |
+
+Poster komparasi 1:1 seluruh **32 bangunan utama** tersedia di `docs/previews/buildings_50deg_master_showcase.png` dan galeri inspektor interaktif di `eksperimen/Galeri_Bangunan_50deg_Lumina.html`.

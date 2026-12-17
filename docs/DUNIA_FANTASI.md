@@ -1,8 +1,6 @@
-# DUNIA_FANTASI — buku gaya dunia fantasi Legenda Lumina (remake isometrik)
+# DUNIA_FANTASI — buku gaya dunia fantasi Legenda Lumina (Godot 4.7.2 — Proyeksi 50° Ortogonal)
 
-Keputusan pemilik (18-11-2026): remake isometrik memakai **dunia fantasi kadar sedang**. Tempat tinggal manusia tetap terasa akrab dan
-hangat, tapi dunia jelas BUKAN bumi. Pencahayaan tetap **siang cerah natural** (keputusan pemilik 18-11, commit 371c873): rasa fantasi
-datang dari BENTUK, BENDA, dan CAHAYA AKSEN, bukan dari rona warna seluruh layar.
+Keputusan pemilik: Legenda Lumina memakai **dunia fantasi kadar sedang** dengan proyeksi **50° ortogonal tampak depan datar** (Patokan Village, lihat `docs/ART_BIBLE.md`). Tempat tinggal manusia tetap terasa akrab dan hangat, tapi dunia jelas BUKAN bumi. Pencahayaan tetap **siang cerah natural**: rasa fantasi datang dari BENTUK, BENDA, dan CAHAYA AKSEN, bukan dari rona warna seluruh layar.
 Lore pegangan: `docs/BENUA_LUMINA.md` (kristal = paku segel Penjaga Cahaya, Pohon Induk, lumut lumen, Kerajaan Aurel, akar raksasa).
 
 ## 1. Tiga aturan inti
@@ -37,8 +35,8 @@ Lore pegangan: `docs/BENUA_LUMINA.md` (kristal = paku segel Penjaga Cahaya, Poho
 ## 4. Identitas tiap wilayah (siang cerah natural, beda bentuk & aksen)
 | Wilayah | Warna aksen | Ciri fantasi utama | Tanda bahaya |
 |---|---|---|---|
-| Desa Lumina | emas-teal | **Pohon Induk** raksasa memeluk kristal terbesar di dataran tinggi; sinar cahaya tipis dari kristal ke langit; lentera kristal; bunga lentera di kebun | aman |
-| Padang Angin + Desa Kincir | hijau muda-perak | rumput ujung perak bergelombang, batu melayang kecil di bukit, kincir berbaling kain biru | rendah |
+| Desa Lumina & 4 Desa Penyangga (`desa_pertanian`, `desa_rempah`, `desa_ternak`, `desa_pesisir`) | emas-teal | **Pohon Induk** memeluk kristal utama di Desa Lumina; lumbung pangan barat, kebun lumut lumen rempah, kandang kafilah timur, & dermaga pesisir teluk | aman (tekanan ekonomi/ekologi) |
+| Padang Angin (kincir angin Padang Angin) | hijau muda-perak | rumput ujung perak bergelombang, batu melayang kecil di bukit, kincir angin menara batu 50° berputar | rendah |
 | Hutan Lumina | hijau-teal | lumut lumen di batang (menyala senja/malam), jamur lumen, kupu-kupu cahaya | rendah |
 | Hutan Dalam + Reruntuhan Aurel | hijau tua-teal | pohon raksasa setinggi menara, akar membentuk gapura & jembatan, reruntuhan Aurel ditelan akar, kristal tua | sedang→tinggi: dekat inti akar mulai menghitam |
 | Gua Batu + Lembah Besi | kelabu hangat-teal | urat kristal di dinding, golem berurat cahaya, rel tambang tua, kristal yang sudah dipahat (bekas tambang) | sedang: kristal kusam di lubang tambang baru |
@@ -59,4 +57,4 @@ Tetap garang ala souls-like (`docs/PROMPT_MUSUH.md`). Sentuhan fantasi: musuh ya
 - Jangan neon, jangan warna pelangi, jangan glow di semua benda: cahaya aksen maksimal ±10% layar.
 - Jangan mengubah pencahayaan siang natural menjadi senja/ungu seluruh layar (kecuali wilayah rusak, lewat warna aset, bukan filter).
 - Desain orisinal; jangan meniru game lain.
-- Wilayah Rahasia & isi `SPOILER_ENDING.md` tidak divisualkan tanpa persetujuan pemilik.
+- Wilayah rahasia akhir cerita tidak divisualkan tanpa persetujuan pemilik.

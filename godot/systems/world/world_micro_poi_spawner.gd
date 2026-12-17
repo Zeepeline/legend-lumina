@@ -114,7 +114,7 @@ const REGION_POIS: Dictionary = {
 		{"kind": "forage", "id": "lake_berry_sw", "pos": Vector2(464.0, 757.0), "style": "berry", "title": "Rumpun Beri Danau"},
 	],
 	&"road": [
-		{"kind": "camp", "id": "road_caravan_camp", "pos": Vector2(464.0, 739.0), "title": "Pos Api Unggun Kafilah"},
+		{"kind": "camp", "id": "road_caravan_camp", "pos": Vector2(424.0, 739.0), "title": "Pos Api Unggun Kafilah"},
 		{"kind": "mining", "id": "road_ore_s", "pos": Vector2(488.0, 1573.0), "vein": "ore", "style": "rock"},
 		{
 			"kind": "vignette", "id": "road_milestone", "pos": Vector2(416.0, 953.0), "prop": "signpost",
@@ -152,7 +152,7 @@ static func attach_to_region(chunk: Node2D, rid: StringName) -> int:
 		target = chunk
 	var count: int = 0
 	if REGION_POIS.has(rid):
-		count += _spawn_list(target, REGION_POIS[rid] as Array)
+		count += _spawn_list(target, REGION_POIS[rid] as Array, rid)
 	if rid == &"snow":
 		count += SnowBiomeKitSpawner.attach_to_snow(target)
 	elif rid == &"meadow":
@@ -174,7 +174,7 @@ static func attach_standalone_map(map_root: Node2D, map_path: String) -> int:
 	return count
 
 
-static func _spawn_list(target: Node2D, entries: Array) -> int:
+static func _spawn_list(target: Node2D, entries: Array, rid: StringName = &"") -> int:
 	var added: int = 0
 	for item_v: Variant in entries:
 		var item: Dictionary = item_v as Dictionary
@@ -184,7 +184,7 @@ static func _spawn_list(target: Node2D, entries: Array) -> int:
 				if _spawn_mining(target, item):
 					added += 1
 			"camp":
-				if _spawn_camp(target, item):
+				if _spawn_camp(target, item, rid):
 					added += 1
 			"vignette":
 				if _spawn_vignette(target, item):
@@ -208,26 +208,78 @@ static func _spawn_mining(target: Node2D, item: Dictionary) -> bool:
 	return true
 
 
-static func _resolve_camp_clear_pos(target: Node2D, base_pos: Vector2) -> Vector2:
+static func _infer_region_id(target: Node2D) -> StringName:
+	if target == null:
+		return &""
+	var cur: Node = target
+	while cur != null:
+		var key: StringName = StringName(String(cur.name).to_snake_case())
+		if WorldTransportSim.REGION_ROAD_PATHS.has(key) or REGION_POIS.has(key):
+			return key
+		cur = cur.get_parent()
+	return &""
+
+
+static func _collect_region_road_polylines(rid: StringName) -> Array[Array]:
+	var polylines: Array[Array] = []
+	if rid == &"":
+		return polylines
+	if WorldTransportSim.REGION_ROAD_PATHS.has(rid):
+		polylines.append(WorldTransportSim.REGION_ROAD_PATHS[rid] as Array)
+	if rid == &"road" and WorldTransportSim.REGION_ROAD_PATHS.has(&"road_from_west"):
+		polylines.append(WorldTransportSim.REGION_ROAD_PATHS[&"road_from_west"] as Array)
+	elif rid == &"ibu_kota" and WorldTransportSim.REGION_ROAD_PATHS.has(&"ibu_kota_west"):
+		polylines.append(WorldTransportSim.REGION_ROAD_PATHS[&"ibu_kota_west"] as Array)
+	return polylines
+
+
+static func _min_dist_to_polylines(pt: Vector2, polylines: Array[Array]) -> float:
+	var best: float = INF
+	for poly: Array in polylines:
+		var n: int = poly.size()
+		if n == 1:
+			best = minf(best, pt.distance_to(poly[0] as Vector2))
+		for i: int in range(n - 1):
+			var a: Vector2 = poly[i] as Vector2
+			var b: Vector2 = poly[i + 1] as Vector2
+			var closest: Vector2 = Geometry2D.get_closest_point_to_segment(pt, a, b)
+			best = minf(best, pt.distance_to(closest))
+	return best
+
+
+static func _is_camp_near_road_corridor(cand: Vector2, polylines: Array[Array], min_clear_px: float = 44.0) -> bool:
+	if polylines.is_empty():
+		return false
+	for check_pt: Vector2 in [cand, cand + Vector2(22.0, -4.0), cand + Vector2(-22.0, 4.0)]:
+		if _min_dist_to_polylines(check_pt, polylines) < min_clear_px:
+			return true
+	return false
+
+
+static func _resolve_camp_clear_pos(target: Node2D, base_pos: Vector2, rid: StringName = &"") -> Vector2:
 	if target == null:
 		return base_pos
+	var eff_rid: StringName = rid if rid != &"" else _infer_region_id(target)
+	var polylines: Array[Array] = _collect_region_road_polylines(eff_rid)
 	var tree_positions: Array[Vector2] = []
 	for child: Node in target.get_children():
 		if child is SproutTree:
 			tree_positions.append((child as Node2D).position)
-	if tree_positions.is_empty():
+	if tree_positions.is_empty() and not _is_camp_near_road_corridor(base_pos, polylines):
 		return base_pos
 	var candidates: Array[Vector2] = [
 		Vector2.ZERO,
-		Vector2(48.0, 0.0),
 		Vector2(-48.0, 0.0),
+		Vector2(48.0, 0.0),
 		Vector2(0.0, -44.0),
 		Vector2(0.0, 44.0),
-		Vector2(56.0, -32.0),
 		Vector2(-56.0, -32.0),
+		Vector2(56.0, -32.0),
 	]
 	for off: Vector2 in candidates:
 		var cand: Vector2 = base_pos + off
+		if _is_camp_near_road_corridor(cand, polylines):
+			continue
 		var blocked: bool = false
 		for tp: Vector2 in tree_positions:
 			var dx: float = absf(tp.x - cand.x)
@@ -240,14 +292,14 @@ static func _resolve_camp_clear_pos(target: Node2D, base_pos: Vector2) -> Vector
 	return base_pos
 
 
-static func _spawn_camp(target: Node2D, item: Dictionary) -> bool:
+static func _spawn_camp(target: Node2D, item: Dictionary, rid: StringName = &"") -> bool:
 	var cid: String = str(item["id"])
 	var node_name: String = "TravelCamp_%s" % cid
 	if target.get_node_or_null(node_name) != null:
 		return false
 	var camp: Node2D = Node2D.new()
 	camp.name = node_name
-	camp.position = _resolve_camp_clear_pos(target, item["pos"] as Vector2)
+	camp.position = _resolve_camp_clear_pos(target, item["pos"] as Vector2, rid)
 	camp.y_sort_enabled = true
 
 	# 1) Api unggun utama + CampfireRig (otomatis menyediakan CookingSpot memasak & PointLight2D!)

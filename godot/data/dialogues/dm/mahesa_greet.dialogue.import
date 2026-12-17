@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://d323xkmpgearp"
+path="res://.godot/imported/mahesa_greet.dialogue-aee5905207bd92c766136ab489898e35.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/mahesa_greet.dialogue"
+dest_files=["res://.godot/imported/mahesa_greet.dialogue-aee5905207bd92c766136ab489898e35.tres"]
+
+[params]
+
+defaults=true

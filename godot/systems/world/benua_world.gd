@@ -1,7 +1,12 @@
 class_name BenuaWorld
 extends Node2D
-## Pengelola dunia terbuka Benua Lumina: menjahit 14 wilayah luar ruangan dengan chunk streaming & y-sort lintas wilayah.
+## Wilayah detail dan medan benua memakai streaming serta y-sort lintas wilayah.
 
+## Perahu di air, patok tambatnya di darat tepi selatan danau; geser bila bentuk danau berubah.
+const LAKE_BOAT_POS: Vector2 = Vector2(740.0, 628.0)
+## Kedua dermaga Desa Pesisir (Fisher barat & FishingDock timur) sudah memiliki perahu tertambat bawaan.
+const BAY_BOATS: Array[Array] = []
+const LAKE_BOAT_POST: Vector2 = Vector2(22.0, 26.0)
 const PLAYER_SCENE_PATH: String = "res://systems/player/player.tscn"
 const NPC_SCENE_PATH: String = "res://systems/npc/npc.tscn"
 const SPROUT_TREE_SCENE: PackedScene = preload("res://systems/world/sprout_tree.tscn")
@@ -9,6 +14,15 @@ const PROP_SWAY_SHADER: Shader = preload("res://systems/world/prop_sway.gdshader
 const SHIMMER_SHADER: Shader = preload("res://systems/world/shimmer_glow.gdshader")
 const NOTICE_BOARD_TEX: Texture2D = preload("res://assets/art/props/gpt_city_board.png")
 const SIGNPOST_TEX: Texture2D = preload("res://assets/art/props/prop_signpost.png")
+const FISH_SCRIPT: Script = preload("res://systems/world/ambient_fish.gd")
+const SHORE_SCRIPT: Script = preload("res://systems/world/coastal_shore.gd")
+const MOB_SPAWNER_SCRIPT: Script = preload("res://systems/world/open_world_mob_spawner.gd")
+const ENCOUNTER_SPAWNER_SCRIPT: Script = preload("res://systems/world/world_encounter_spawner.gd")
+const BIOME_FX_SCRIPT: Script = preload("res://systems/world/continent_biome_fx.gd")
+const BIOME_SIGNATURE_SCRIPT: Script = preload("res://systems/world/continent_biome_signature.gd")
+const BIOME_WILDLIFE_SCRIPT: Script = preload("res://systems/world/continent_biome_wildlife.gd")
+const TRAFFIC_CONTROLLER_SCRIPT: Script = preload("res://systems/world/benua_traffic_controller.gd")
+const BIOME_BANNER_COOLDOWN: float = 10.0
 const OUTDOOR_CAMERA_ZOOM: float = 0.75
 const STREAM_LOAD_DIST: float = 620.0
 const STREAM_UNLOAD_DIST: float = 920.0
@@ -18,6 +32,58 @@ const STREAM_CHECK_INTERVAL: float = 0.25
 const STREAM_PRELOAD_DIST: float = 1100.0
 ## Below this distance a region still loading in the background is finished synchronously.
 const STREAM_FORCE_SYNC_DIST: float = 240.0
+const WILD_LEAVE_HYSTERESIS: float = 220.0
+const LANDMARK_DISCOVERY_RADIUS: float = 130.0
+
+const CANONICAL_REGION_SUBTITLES: Dictionary = {
+	&"village": "Pemukiman Damai",
+	&"desa_pertanian": "Lumbung Barat & Tujuh Ladang",
+	&"desa_rempah": "Kebun Herba Berundak",
+	&"desa_ternak": "Padang Kandang & Jalur Timur",
+	&"desa_pesisir": "Dermaga Teluk & Garam Laut",
+	&"ibu_kota": "Pelataran Istana & Garda Surya",
+	&"lake": "Perairan Suci Barat",
+	&"meadow": "Sabana Emas Timur",
+	&"forest": "Rimba Awal Petualang",
+	&"deepwood": "Rimba Bayangan Kuno",
+	&"river": "Aliran Batu & Penyeberangan",
+	&"swamp": "Kabut & Lumut Beracun",
+	&"road": "Jalur Kafilah Utara",
+	&"kgate": "Gerbang Seribu Lentera & Balai Pemburu",
+	&"kpasar": "Jantung Perniagaan & Serikat Dagang",
+	&"kpermukiman": "Balai Dewan & Katedral Cahaya",
+	&"kakademi": "Akademi Cahaya & Ruang Arsip",
+	&"kbawah": "Distrik Pekerja & Gelanggang",
+}
+
+const REGION_DISCOVERY_MESSAGES: Dictionary = {
+	&"desa_pertanian": "Hamparan gandum dan lumbung putih binaan Bu Prapti terbentang di barat.",
+	&"desa_rempah": "Aroma herba berundak milik Nimas menyambut, meski lumut tepiannya mulai meredup.",
+	&"desa_ternak": "Derap kuda kafilah dan padang kandang Juragan Mahesa menandai simpul timur.",
+	&"desa_pesisir": "Angin teluk membawa aroma ikan asap, garam laut, dan kabar dermaga Nahkoda Pandu.",
+	&"ibu_kota": "Pelataran Istana menjulang megah di bawah penjagaan Garda Surya Ksatria Wira.",
+	&"lake": "Permukaan Danau Cermin memantulkan langit tenang menuju Kuil Penjaga Cahaya.",
+	&"meadow": "Angin sabana menggoyang kincir Pak Joko di dekat jalur pantauan Pengintai Lintang.",
+	&"forest": "Tajuk rimba Hutan Lumina memayungi jalur patroli Pemburu Raka.",
+	&"deepwood": "Akar purba dan kabut tebal menyelimuti rimba tua menuju jejak Kerajaan Aurel.",
+	&"river": "Aliran Sungai Senja menghubungkan hulu pegunungan dengan muara teluk.",
+	&"swamp": "Kabut lembap Rawa Senja menggantung di atas lahan basah penjagaan Pertapa Sura.",
+	&"road": "Batu tua Jalan Raya Lama merentang lurus menuntun kafilah menuju Kota Lumina.",
+	&"kgate": "Lentera gerbang menyala terang di depan pos Kapten Bratasena dan Balai Pemburu.",
+	&"kpasar": "Hiruk-pikuk lapak dan timbangan Serikat Dagang Saudagar Prawira memenuhi alun-alun.",
+	&"kpermukiman": "Jalan batu rapi membelah Katedral dan Balai Dewan pimpinan Wakil Dewan Widya.",
+	&"kakademi": "Lonceng Akademi Cahaya berdentang di dekat ruang arsip Rektor Seno dan Kinanti.",
+	&"kbawah": "Dentang bengkel dan asap Dapur Umum Guru Lestari menghidupkan lorong Kota Bawah.",
+}
+
+const LANDMARK_DISCOVERY_MESSAGES: Dictionary = {
+	"ruins": "Pilar pualam Kerajaan Aurel terbelah akar purba di pedalaman rimba.",
+	"tower": "Menara pengawas tua berdiri retak di ambang jalur Hutan Dalam.",
+	"stones": "Sembilan batu purba melingkar dengan pendar lumut lumen yang melemah.",
+	"fort": "Dinding batu Benteng Sendaru menyimpan jejak pengintai resimen timur.",
+	"lighthouse": "Lentera tua Mercusuar Tanjung Timur menghadap laut menuju jalur Benua Timur.",
+	"tree": "Pohon raksasa tua berhiaskan pita kain penunjuk arah para pengelana.",
+}
 
 static var _shimmer_pond_mat: ShaderMaterial = null
 static var _shimmer_lab_mat: ShaderMaterial = null
@@ -26,7 +92,7 @@ static var _banner_mat_pool: Array[ShaderMaterial] = []
 const CARAVAN_SPAWN_DIST: float = 680.0
 const CARAVAN_DESPAWN_DIST: float = 850.0
 const CARAVAN_SPEED: float = 34.0
-const CARAVAN_ROUTE: Array[Vector2] = [
+const LEGACY_CARAVAN_ROUTE: Array[Vector2] = [
 	Vector2(3512.0, 3385.0),
 	Vector2(3000.0, 3556.0),
 	Vector2(2412.0, 3556.0),
@@ -36,18 +102,88 @@ const CARAVAN_ROUTE: Array[Vector2] = [
 	Vector2(2412.0, 880.0),
 ]
 
+## Jalur kafilah di dalam wilayah (koordinat lokal, searah rute: desa → danau → jalan raya → gerbang kota).
+## Dibangun dengan A* di atas ubin jalan + collision gerobak (lihat tests/test_caravan_post_spawn.gd).
+const CARAVAN_REGION_PATHS: Dictionary = {
+	&"village": [
+		Vector2(508, 716), Vector2(500, 708), Vector2(500, 652), Vector2(484, 636), Vector2(484, 628),
+		Vector2(476, 620), Vector2(52, 620), Vector2(44, 628), Vector2(44, 660), Vector2(28, 676),
+		Vector2(28, 884), Vector2(20, 892), Vector2(20, 900), Vector2(12, 908), Vector2(12, 916),
+	],
+	&"lake": [
+		Vector2(1404, 524), Vector2(1404, 276), Vector2(1396, 268), Vector2(1396, 36), Vector2(1388, 28),
+		Vector2(1300, 28), Vector2(1292, 20), Vector2(1284, 20),
+	],
+	&"road": [
+		Vector2(332, 1988), Vector2(380, 1988), Vector2(388, 1980), Vector2(388, 1900), Vector2(436, 1852),
+		Vector2(436, 1540), Vector2(444, 1532), Vector2(444, 1372), Vector2(428, 1356), Vector2(428, 1292),
+		Vector2(412, 1276), Vector2(412, 1260), Vector2(348, 1196), Vector2(340, 1196), Vector2(340, 1156),
+		Vector2(348, 1156), Vector2(356, 1148), Vector2(356, 1068), Vector2(372, 1052), Vector2(372, 1036),
+		Vector2(428, 980), Vector2(460, 980), Vector2(484, 956), Vector2(484, 932), Vector2(460, 908),
+		Vector2(460, 812), Vector2(508, 764), Vector2(508, 596), Vector2(540, 564), Vector2(540, 524),
+		Vector2(452, 436), Vector2(452, 340), Vector2(436, 324), Vector2(436, 36), Vector2(428, 28),
+		Vector2(300, 28), Vector2(292, 20), Vector2(284, 20), Vector2(276, 12), Vector2(268, 12),
+		Vector2(260, 4), Vector2(252, 4),
+	],
+}
+static var CARAVAN_ROUTE: Array[Vector2] = _continent_caravan_route()
+## Pos kafilah di sepanjang rute: alun-alun desa (awal), persinggahan Jalan Raya
+## Lama (dekat KusirKafilah), dan Gerbang Seribu Lentera (akhir).
+const CARAVAN_ROAD_POST_LOCAL: Vector2 = Vector2(395.0, 1185.0)
+const CARAVAN_PARK_OFFSET: float = 144.0
+const CARAVAN_PARK_WAIT: float = 8.0
+const CARAVAN_POST_WAIT: float = 6.0
+
+
+static func _continent_caravan_route() -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	for id: String in ["lake-village", "road-lake", "gate-road"]:
+		for route: Dictionary in ContinentGeography.roads():
+			if str(route.id) != id:
+				continue
+			var points: PackedVector2Array = route.points
+			for i: int in range(points.size() - 1, -1, -1):
+				result.append(points[i])
+	if result.size() <= 1:
+		return LEGACY_CARAVAN_ROUTE.duplicate()
+	# Garis jalan benua memotong lurus menembus bangunan di dalam peta (rumah Arka, rumah danau, papan maklumat);
+	# di dalam wilayah ini kafilah memakai jalur jalan peta itu sendiri (A* ubin jalan, bebas collision gerobak).
+	for rid: StringName in CARAVAN_REGION_PATHS:
+		var rect: Rect2 = Rect2(WorldLayout.get_rect(rid))
+		var first: int = -1
+		var last: int = -1
+		for i: int in result.size():
+			if rect.has_point(result[i]):
+				if first < 0:
+					first = i
+				last = i
+		if first < 0:
+			continue
+		var spliced: Array[Vector2] = result.slice(0, first)
+		for lp: Vector2 in CARAVAN_REGION_PATHS[rid]:
+			spliced.append(rect.position + lp)
+		spliced.append_array(result.slice(last + 1))
+		result = spliced
+	return result
+
 
 class WildFillerLayer extends Node2D:
 	func _draw() -> void:
-		# Luar wilayah (daerah yang belum ada petanya): warna hitam pekat.
+		# Laut di luar medan pesisir dan di luar petak yang sedang dimuat.
 		var bounds: Rect2i = WorldLayout.continent_bounds().grow(900)
-		draw_rect(Rect2(bounds), Color(0.0, 0.0, 0.0, 1.0), true)
+		draw_rect(Rect2(bounds), Color("#1b496b"), true)
 
 
 var _wild_filler: WildFillerLayer = null
+var _continent_terrain: ContinentTerrain = null
+var _continent_sites: Node2D = null
+var _biome_wildlife: Node2D = null
 var _chunks_root: Node2D = null
 var _loaded_chunks: Dictionary = {}
 var _active_region: StringName = &""
+var _left_region_into_wild: bool = false
+var _active_wild_biome: StringName = &""
+var _biome_banner_cd: float = 0.0
 var _player: Node2D = null
 var _stream_timer: float = 0.0
 var _preload_paths: Dictionary = {}
@@ -67,6 +203,7 @@ var _caravan_bubble: NpcChatBubble = null
 var _cached_title_screen: Control = null
 var _npc_sim: NpcWorldSim = null
 var _commuter_nodes: Dictionary = {}
+var _traffic_controller: Node2D = null
 
 
 func _ready() -> void:
@@ -84,6 +221,12 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if EventsBus.ref != null and EventsBus.ref.camera_zoom_changed.is_connected(_on_camera_zoom_changed):
 		EventsBus.ref.camera_zoom_changed.disconnect(_on_camera_zoom_changed)
+	if AudioService.ref != null:
+		AudioService.ref.set_wild_biome(&"")
+	if _npc_sim != null and NpcWorldSim.active == _npc_sim:
+		NpcWorldSim.active = null
+	if _traffic_controller != null and is_instance_valid(_traffic_controller):
+		_traffic_controller.call(&"clear_all")
 	_drain_preloads()
 
 
@@ -102,6 +245,7 @@ func _ensure_structure() -> void:
 	if _initialized:
 		return
 	_initialized = true
+	_sync_canonical_region_labels()
 	_wild_filler = WildFillerLayer.new()
 	_wild_filler.name = "WildFiller"
 	_wild_filler.z_index = -18
@@ -110,16 +254,61 @@ func _ensure_structure() -> void:
 	_chunks_root.name = "Chunks"
 	_chunks_root.y_sort_enabled = true
 	add_child(_chunks_root)
+	_continent_terrain = ContinentTerrain.new()
+	_chunks_root.add_child(_continent_terrain)
+	var fish: Node2D = FISH_SCRIPT.new() as Node2D
+	fish.call(&"configure", self)
+	_chunks_root.add_child(fish)
+	var shore: Node2D = SHORE_SCRIPT.new() as Node2D
+	shore.call(&"configure", self)
+	_chunks_root.add_child(shore)
+	var water_refl: WaterReflectionLayer = WaterReflectionLayer.new()
+	water_refl.configure(self)
+	_chunks_root.add_child(water_refl)
+	var mobs: Node2D = MOB_SPAWNER_SCRIPT.new() as Node2D
+	mobs.call(&"configure", self)
+	_chunks_root.add_child(mobs)
+	var encounters: Node2D = ENCOUNTER_SPAWNER_SCRIPT.new() as Node2D
+	encounters.call(&"configure", self)
+	_chunks_root.add_child(encounters)
+	var biome_fx: Node2D = BIOME_FX_SCRIPT.new() as Node2D
+	biome_fx.call(&"configure", self)
+	_chunks_root.add_child(biome_fx)
+	var biome_sig: Node2D = BIOME_SIGNATURE_SCRIPT.new() as Node2D
+	biome_sig.call(&"configure", self)
+	_chunks_root.add_child(biome_sig)
+	var rustle_sys: FoliageRustleSystem = FoliageRustleSystem.new()
+	_chunks_root.add_child(rustle_sys)
+	var sites_script: Script = ResourceLoader.load("res://systems/world/continent_sites.gd") as Script
+	if sites_script != null:
+		_continent_sites = sites_script.new() as Node2D
+		_chunks_root.add_child(_continent_sites)
+	_biome_wildlife = BIOME_WILDLIFE_SCRIPT.new() as Node2D
+	_biome_wildlife.call(&"configure", self)
+	_chunks_root.add_child(_biome_wildlife)
+	var vf_route: VillageForestRoute = VillageForestRoute.new()
+	_chunks_root.add_child(vf_route)
+	var arrival: PrologueArrival = PrologueArrival.new()
+	_chunks_root.add_child(arrival)
 	_npc_sim = NpcWorldSim.new()
 	if GameStateStore.ref != null:
 		_npc_sim._init_commuters(GameStateStore.ref.world_hour, GameStateStore.ref.day_of_week())
 	NpcWorldSim.active = _npc_sim
+	_traffic_controller = TRAFFIC_CONTROLLER_SCRIPT.new() as Node2D
+	_traffic_controller.name = "BenuaTrafficController"
+	var skip_fleets: Array[StringName] = [&"kafilah_poros_barat"]
+	_traffic_controller.call(&"setup", _chunks_root, skip_fleets)
+	add_child(_traffic_controller)
 
 
 func start_at(region_id: StringName, spawn_id: StringName = &"default") -> Node2D:
 	_ensure_structure()
 	var rid: StringName = region_id if WorldLayout.is_benua_id(region_id) else &"village"
 	_active_region = rid
+	_left_region_into_wild = false
+	_active_wild_biome = &""
+	if AudioService.ref != null:
+		AudioService.ref.set_wild_biome(&"")
 	_load_region(rid)
 	var chunk: Node2D = _loaded_chunks.get(rid, null)
 	if chunk == null:
@@ -129,6 +318,12 @@ func start_at(region_id: StringName, spawn_id: StringName = &"default") -> Node2
 	var region_rect: Rect2i = WorldLayout.get_rect(rid)
 	var world_pos: Vector2 = Vector2(region_rect.position) + local_pos
 	update_streaming_at(world_pos)
+	_continent_terrain.warm_up(world_pos)
+	if _continent_sites != null:
+		_continent_sites.call(&"update_at", world_pos)
+	if _biome_wildlife != null and is_instance_valid(_biome_wildlife):
+		_biome_wildlife.call(&"update_at", world_pos)
+	_record_region_visit(rid, WorldLayout.path_from_id(rid), false)
 
 	var player_ps: PackedScene = ResourceLoader.load(PLAYER_SCENE_PATH) as PackedScene
 	_player = player_ps.instantiate() as Node2D
@@ -136,6 +331,7 @@ func start_at(region_id: StringName, spawn_id: StringName = &"default") -> Node2
 	_chunks_root.add_child(_player)
 	if _player.has_method("reset_physics_interpolation"):
 		_player.call("reset_physics_interpolation")
+	park_caravan_near(world_pos)
 	_apply_continent_camera()
 	return _player
 
@@ -144,6 +340,10 @@ func teleport_player_to(region_id: StringName, spawn_id: StringName = &"default"
 	_ensure_structure()
 	var rid: StringName = region_id if WorldLayout.is_benua_id(region_id) else &"village"
 	_active_region = rid
+	_left_region_into_wild = false
+	_active_wild_biome = &""
+	if AudioService.ref != null:
+		AudioService.ref.set_wild_biome(&"")
 	_load_region(rid)
 	var chunk: Node2D = _loaded_chunks.get(rid, null)
 	if chunk == null or _player == null or not is_instance_valid(_player):
@@ -153,12 +353,19 @@ func teleport_player_to(region_id: StringName, spawn_id: StringName = &"default"
 	var region_rect: Rect2i = WorldLayout.get_rect(rid)
 	var world_pos: Vector2 = Vector2(region_rect.position) + local_pos
 	update_streaming_at(world_pos)
+	_continent_terrain.warm_up(world_pos)
+	if _continent_sites != null:
+		_continent_sites.call(&"update_at", world_pos)
+	if _biome_wildlife != null and is_instance_valid(_biome_wildlife):
+		_biome_wildlife.call(&"update_at", world_pos)
+	_record_region_visit(rid, WorldLayout.path_from_id(rid), rid != &"village")
 
 	if _player.get_parent() != _chunks_root:
 		_player.reparent(_chunks_root, false)
 	_player.position = world_pos
 	if _player.has_method("reset_physics_interpolation"):
 		_player.call("reset_physics_interpolation")
+	park_caravan_near(world_pos)
 	for c_key: Variant in _loaded_chunks.keys():
 		var c_rid: StringName = c_key as StringName
 		var c_node: Node2D = _loaded_chunks[c_key] as Node2D
@@ -171,8 +378,64 @@ func get_player() -> Node2D:
 	return _player
 
 
+func get_loaded_chunks() -> Dictionary:
+	return _loaded_chunks
+
+
 func get_active_region() -> StringName:
 	return _active_region
+
+
+func reset_active_region() -> void:
+	_active_region = &""
+	_left_region_into_wild = false
+
+
+static func canonical_region_name(rid: StringName) -> String:
+	for entry: Dictionary in RegionCodexDatabase.ENTRIES:
+		if (entry.get("id", &"") as StringName) == rid:
+			var name_key: String = str(entry.get("name_key", ""))
+			if not name_key.is_empty():
+				var translated: String = TranslationServer.translate(name_key)
+				if not translated.is_empty() and translated != name_key:
+					return ContinentGeography.sanitize_text(translated)
+	var rid_str: String = String(rid)
+	if ContinentGeography.CANONICAL_REGION_NAMES.has(rid_str):
+		return ContinentGeography.canonical_region_name(rid_str)
+	var reg: Dictionary = WorldLayout.get_region(rid)
+	return ContinentGeography.sanitize_text(str(reg.get("name", rid_str)))
+
+
+static func canonical_region_subtitle(rid: StringName) -> String:
+	if CANONICAL_REGION_SUBTITLES.has(rid):
+		return ContinentGeography.sanitize_text(str(CANONICAL_REGION_SUBTITLES[rid]))
+	var reg: Dictionary = WorldLayout.get_region(rid)
+	return ContinentGeography.sanitize_text(str(reg.get("subtitle", "")))
+
+
+static func region_discovery_message(rid: StringName) -> String:
+	if REGION_DISCOVERY_MESSAGES.has(rid):
+		return ContinentGeography.sanitize_text(str(REGION_DISCOVERY_MESSAGES[rid]))
+	var note: String = RegionCodexDatabase.pillar_note_for(rid)
+	if not note.is_empty():
+		var dot_idx: int = note.find(".")
+		if dot_idx > 0:
+			return ContinentGeography.sanitize_text(note.substr(0, dot_idx + 1))
+		return ContinentGeography.sanitize_text(note)
+	return "Wilayah baru tercatat di Atlas Benua Lumina."
+
+
+func _sync_canonical_region_labels() -> void:
+	for k: Variant in WorldLayout.REGIONS.keys():
+		var rid: StringName = k as StringName
+		var reg: Dictionary = WorldLayout.REGIONS[rid] as Dictionary
+		reg["name"] = canonical_region_name(rid)
+		if CANONICAL_REGION_SUBTITLES.has(rid):
+			reg["subtitle"] = canonical_region_subtitle(rid)
+
+
+func get_continent_sites() -> Node2D:
+	return _continent_sites
 
 
 func get_loaded_region_ids() -> Array[StringName]:
@@ -217,6 +480,9 @@ func update_streaming_at(world_pos: Vector2, max_loads: int = -1) -> void:
 
 
 func cleanup() -> void:
+	var mobs: Node = get_node_or_null("Chunks/SlimeLiar")
+	if mobs != null:
+		mobs.call(&"shutdown")
 	if EventsBus.ref != null and EventsBus.ref.camera_zoom_changed.is_connected(_on_camera_zoom_changed):
 		EventsBus.ref.camera_zoom_changed.disconnect(_on_camera_zoom_changed)
 	for k: Variant in _loaded_chunks.keys().duplicate():
@@ -230,6 +496,8 @@ func cleanup() -> void:
 	_commuter_nodes.clear()
 	if NpcWorldSim.active == _npc_sim:
 		NpcWorldSim.active = null
+	if _traffic_controller != null and is_instance_valid(_traffic_controller):
+		_traffic_controller.call(&"clear_all")
 	_active_region = &""
 	PixelKitRig.clear_unused_cache({})
 
@@ -246,20 +514,128 @@ func _physics_process(delta: float) -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
 	var world_pos: Vector2 = _player.global_position
+	if _continent_terrain != null:
+		_continent_terrain.update_at(world_pos)
+	if _biome_banner_cd > 0.0:
+		_biome_banner_cd = maxf(0.0, _biome_banner_cd - delta)
 	var new_rid: StringName = WorldLayout.region_at(world_pos)
-	if new_rid != &"" and new_rid != _active_region:
-		_on_region_crossed(new_rid)
+	if new_rid != &"":
+		if _active_wild_biome != &"":
+			_active_wild_biome = &""
+			if AudioService.ref != null:
+				AudioService.ref.set_wild_biome(&"")
+		if new_rid != _active_region or _left_region_into_wild:
+			_left_region_into_wild = false
+			_on_region_crossed(new_rid)
+	elif not _left_region_into_wild:
+		if _active_region == &"":
+			_left_region_into_wild = true
+		else:
+			var cur_rect: Rect2i = WorldLayout.get_rect(_active_region)
+			if WorldLayout.distance_to_rect(world_pos, cur_rect) > WILD_LEAVE_HYSTERESIS:
+				_left_region_into_wild = true
 
 	_stream_timer += delta
 	if _stream_timer >= STREAM_CHECK_INTERVAL:
 		_stream_timer = 0.0
 		update_streaming_at(world_pos, 1)
+		if _continent_sites != null:
+			_continent_sites.call(&"update_at", world_pos)
+			_check_landmark_discovery(world_pos)
+		if _biome_wildlife != null:
+			_biome_wildlife.call(&"update_at", world_pos)
+		if (_left_region_into_wild or _active_region == &"") and new_rid == &"" and not _is_title_screen_open():
+			_check_wild_biome_banner(world_pos)
 	_update_caravan(delta, world_pos)
+	if _traffic_controller != null and is_instance_valid(_traffic_controller) and GameStateStore.ref != null:
+		var raining_now: bool = WeatherOverlay.ref != null and WeatherOverlay.ref.is_raining_active()
+		_traffic_controller.call(&"tick", delta, world_pos, GameStateStore.ref, raining_now)
 	_update_npc_world_sim(delta, world_pos)
 
 
+func _check_wild_biome_banner(world_pos: Vector2) -> void:
+	var land_biome: StringName = ContinentGeography.land_biome_at(world_pos)
+	var biome_now: StringName = land_biome
+	if land_biome != &"wetland" and _continent_terrain != null and _continent_terrain.is_beach_at(world_pos):
+		biome_now = &"coastal"
+	if biome_now == _active_wild_biome:
+		return
+	_active_wild_biome = biome_now
+	if AudioService.ref != null:
+		AudioService.ref.set_wild_biome(biome_now)
+	if _biome_banner_cd <= 0.0 and HudOverlay.ref != null:
+		HudOverlay.ref.show_biome_banner(biome_now)
+		_biome_banner_cd = BIOME_BANNER_COOLDOWN
+
+
+func _is_poros_barat_disrupted() -> bool:
+	return (
+		GameStateStore.ref != null
+		and GameStateStore.ref.transport_sim != null
+		and GameStateStore.ref.transport_sim.get_fleet_status(&"kafilah_poros_barat") == &"disrupted"
+	)
+
+
 func get_caravan_position() -> Vector2:
+	if _is_poros_barat_disrupted():
+		var sim_pos: Vector2 = GameStateStore.ref.transport_sim.sample_fleet_world_pos(&"kafilah_poros_barat")
+		var pos: Vector2 = (
+			BenuaTrafficController.active_instance.get_live_fleet_world_pos(&"kafilah_poros_barat", sim_pos)
+			if BenuaTrafficController.active_instance != null and is_instance_valid(BenuaTrafficController.active_instance)
+			else sim_pos
+		)
+		return pos if pos != Vector2.ZERO else _caravan_pos
 	return _caravan_pos
+
+
+static var _caravan_posts_cache: Array[int] = []
+
+
+static func caravan_post_indices() -> Array[int]:
+	if not _caravan_posts_cache.is_empty():
+		return _caravan_posts_cache
+	var last: int = CARAVAN_ROUTE.size() - 1
+	var road_post: Vector2 = Vector2(WorldLayout.get_rect(&"road").position) + CARAVAN_ROAD_POST_LOCAL
+	var mid: int = 0
+	for i: int in CARAVAN_ROUTE.size():
+		if CARAVAN_ROUTE[i].distance_squared_to(road_post) < CARAVAN_ROUTE[mid].distance_squared_to(road_post):
+			mid = i
+	var out: Array[int] = [0]
+	if mid > 0 and mid < last:
+		out.append(mid)
+	out.append(last)
+	_caravan_posts_cache = out
+	return out
+
+
+## Kafilah tidak muncul di tengah jalan: saat sesi mulai / pemain berpindah,
+## kafilah diparkir di pos terdekat dan menunggu sebentar sebelum berangkat.
+func park_caravan_near(world_pos: Vector2) -> void:
+	if _caravan_node != null or CARAVAN_ROUTE.size() < 2:
+		return
+	var last: int = CARAVAN_ROUTE.size() - 1
+	var post: int = 0
+	for i: int in caravan_post_indices():
+		if CARAVAN_ROUTE[i].distance_squared_to(world_pos) < CARAVAN_ROUTE[post].distance_squared_to(world_pos):
+			post = i
+	var step: int = -1 if post == last else 1
+	# Berhenti tepat CARAVAN_PARK_OFFSET px menyusuri rute dari pos (bisa di tengah segmen panjang).
+	var park: int = post
+	var pos: Vector2 = CARAVAN_ROUTE[post]
+	var left: float = CARAVAN_PARK_OFFSET
+	while park + step > 0 and park + step < last:
+		var seg: float = CARAVAN_ROUTE[park].distance_to(CARAVAN_ROUTE[park + step])
+		if seg >= left:
+			pos = CARAVAN_ROUTE[park].move_toward(CARAVAN_ROUTE[park + step], left)
+			break
+		left -= seg
+		park += step
+		pos = CARAVAN_ROUTE[park]
+	_caravan_pos = pos
+	_caravan_step = step
+	_caravan_idx = park + step
+	_caravan_dir = (CARAVAN_ROUTE[_caravan_idx] - _caravan_pos).normalized()
+	_caravan_wait = CARAVAN_PARK_WAIT
 
 
 func get_caravan_greeting() -> String:
@@ -297,6 +673,17 @@ func _update_caravan(delta: float, player_pos: Vector2) -> void:
 		_caravan_greet_timer -= delta
 		if (_caravan_greet_timer <= 0.0 or _is_title_screen_open()) and _caravan_bubble != null and is_instance_valid(_caravan_bubble):
 			_caravan_bubble.hide_bubble()
+	if _is_poros_barat_disrupted():
+		if _caravan_node != null:
+			if _caravan_bubble != null and is_instance_valid(_caravan_bubble):
+				_caravan_bubble.hide_bubble()
+			if is_instance_valid(_caravan_node):
+				_caravan_node.queue_free()
+			_caravan_node = null
+			_caravan_bubble = null
+			_caravan_greet_label = null
+			_caravan_greet_timer = 0.0
+		return
 	var walking: bool = false
 	var dist: float = _caravan_pos.distance_to(player_pos)
 	if dist <= 52.0:
@@ -314,6 +701,8 @@ func _update_caravan(delta: float, player_pos: Vector2) -> void:
 				_caravan_idx += _caravan_step
 				_caravan_wait = 4.0
 			else:
+				if caravan_post_indices().has(_caravan_idx):
+					_caravan_wait = CARAVAN_POST_WAIT
 				_caravan_idx = next_idx
 		else:
 			_caravan_dir = diff.normalized()
@@ -379,15 +768,72 @@ func _on_region_crossed(new_rid: StringName) -> void:
 	if not _loaded_chunks.has(new_rid):
 		_load_region(new_rid)
 	_active_region = new_rid
+	_left_region_into_wild = false
 
 	var new_path: String = WorldLayout.path_from_id(new_rid)
 	if GameStateStore.ref != null:
 		GameStateStore.ref.current_map = new_path
 		GameStateStore.ref.is_indoor = false
 		GameStateStore.ref.is_dark_cave = false
-		GameStateStore.ref.mark_map_visited(new_path)
+	_record_region_visit(new_rid, new_path, true)
 	if EventsBus.ref != null:
 		EventsBus.ref.map_changed.emit(new_path, &"seamless")
+
+
+func _record_region_visit(rid: StringName, map_path: String, notify_discovery: bool) -> bool:
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null or map_path.is_empty():
+		return false
+	var was_visited: bool = (rid == &"village") or gs.visited_maps.has(map_path)
+	gs.mark_map_visited(map_path)
+	if not was_visited and notify_discovery and not _is_title_screen_open():
+		var rname: String = canonical_region_name(rid)
+		var visited_now: int = RegionCodexDatabase.visited_count(gs)
+		var total_regions: int = RegionCodexDatabase.ENTRIES.size()
+		var flavor: String = region_discovery_message(rid)
+		var msg: String = "Wilayah Baru: %s (%d/%d Atlas) - %s" % [rname, visited_now, total_regions, flavor]
+		for ms: Dictionary in RegionCodexDatabase.MILESTONES:
+			var need: int = int(ms["need"])
+			if visited_now == need and RegionCodexDatabase.can_claim_milestone(gs, need):
+				msg += " Hadiah Kartografer terbuka di Jurnal!"
+				break
+		if EventsBus.ref != null:
+			EventsBus.ref.notification_requested.emit(ContinentGeography.sanitize_text(msg))
+		if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+			AudioService.ref.play_sfx_id(&"ui_open", &"SFX", -8.0, 1.08)
+	return not was_visited
+
+
+func _check_landmark_discovery(world_pos: Vector2) -> void:
+	var gs: GameStateStore = GameStateStore.ref
+	if gs == null or _is_title_screen_open():
+		return
+	var design: Dictionary = ContinentGeography.data()
+	for lm_v: Variant in design.get("landmarks", []):
+		if not (lm_v is Dictionary):
+			continue
+		var lm: Dictionary = lm_v as Dictionary
+		var lid: String = str(lm.get("id", ""))
+		if lid.is_empty():
+			continue
+		var flag_key: String = "landmark_discovered_%s" % lid
+		if bool(gs.flags.get(flag_key, false)):
+			continue
+		var coords: Array = lm.get("position", []) as Array
+		if coords.size() < 2:
+			continue
+		var lpos: Vector2 = Vector2(float(coords[0]), float(coords[1]))
+		if world_pos.distance_to(lpos) <= LANDMARK_DISCOVERY_RADIUS:
+			gs.set_flag(StringName(flag_key), true)
+			var lname: String = ContinentGeography.canonical_landmark_name(lid)
+			var lhint: String = str(LANDMARK_DISCOVERY_MESSAGES.get(lid, ContinentGeography.landmark_description(lid)))
+			if EventsBus.ref != null:
+				EventsBus.ref.notification_requested.emit(
+					ContinentGeography.sanitize_text("Menemukan %s - %s" % [lname, lhint])
+				)
+			if AudioService.ref != null and AudioServer.get_driver_name() != "Dummy":
+				AudioService.ref.play_sfx_id(&"ui_open", &"SFX", -8.0, 1.12)
+			break
 
 
 func _on_camera_zoom_changed(_zoom_val: float) -> void:
@@ -430,16 +876,20 @@ func _load_region(rid: StringName) -> void:
 	chunk.y_sort_enabled = true
 	chunk.set_meta("region_id", str(rid))
 	_enforce_ground_z_order(chunk)
+	_clear_continent_bridge_collision(chunk)
+	_paint_water_links(chunk, rid)
+	_paint_road_links(chunk, rid)
 	_attach_prop_wind_rigs(chunk)
 	_attach_region_fireflies(chunk, rid, Vector2(rect.size))
 	_attach_region_foliage_fx(chunk, rid, Vector2(rect.size))
 	_attach_region_boats(chunk, rid)
 	_attach_readable_props(chunk, rid)
 	_attach_homestead_exterior(chunk, rid)
+	_attach_dry_day_vignette(chunk, rid)
 	WorldSecretsSpawner.attach_to_region(chunk, rid)
 	WorldEnvBinder.attach_to_region(chunk, rid)
 	_strip_seamless_portals(chunk, rid)
-	_add_void_border_trees(chunk, rid)
+	_open_continent_edges(chunk)
 	_chunks_root.add_child(chunk)
 	_loaded_chunks[rid] = chunk
 	_restore_chunk_npcs(chunk, rid)
@@ -477,11 +927,11 @@ func _drop_preload(rid: StringName) -> void:
 
 func _void_tree_variant(rid: StringName) -> String:
 	match rid:
-		&"forest", &"deepwood":
+		&"forest", &"deepwood", &"desa_rempah":
 			return "tall_dark"
 		&"lake", &"river":
 			return "river_tall"
-		&"road":
+		&"road", &"desa_ternak":
 			return "dry_tall"
 		&"snow":
 			return "snow_tall"
@@ -627,6 +1077,7 @@ func _enforce_ground_z_order(chunk: Node2D) -> void:
 					bnode.position = Vector2(br_data.position)
 					bnode.z_index = -5
 					chunk.add_child(bnode)
+	_attach_bridge_front_rails(chunk)
 	# Bangun WaterSurfaceLayer & WaterShimmer SEBELUM tabrakan air di bawah jembatan dihapus,
 	# sehingga air mengalir alami di bawah sandaran & tiang pancang jembatan 3/4-view tanpa tabrakan!
 	if gter != null and chunk.get_node_or_null("WaterSurfaceLayer") == null:
@@ -655,6 +1106,46 @@ func _enforce_ground_z_order(chunk: Node2D) -> void:
 					var ac_br: Vector2i = gter.get_cell_atlas_coords(c_br)
 					if ac_br.x >= 12 and (ac_br.y == 0 or ac_br.y == 1):
 						gter.set_cell(c_br, 0, bridge_fallback)
+
+
+## Memasang lapisan pagar depan jembatan 50° (*_rail.png) ke node YSorted chunk agar pemain/karavan
+## tersortir alami di belakang pagar depan saat menyeberangi jembatan.
+func _attach_bridge_front_rails(chunk: Node2D) -> void:
+	if chunk == null:
+		return
+	var sort_parent: Node2D = chunk.get_node_or_null("YSorted") as Node2D
+	if sort_parent == null:
+		sort_parent = chunk
+	for ch: Node in chunk.get_children():
+		if not (ch is Sprite2D) or not ch.name.begins_with("Bridge"):
+			continue
+		var bspr: Sprite2D = ch as Sprite2D
+		if bspr.texture == null:
+			continue
+		var base_fname: String = bspr.texture.resource_path.get_file()
+		var rail_fname: String = str(BridgesData.FRONT_RAILS.get(base_fname, ""))
+		if rail_fname.is_empty():
+			continue
+		var rail_name: String = "BridgeRail_%s" % bspr.name
+		if sort_parent.get_node_or_null(rail_name) != null:
+			continue
+		var rail_path: String = "res://assets/art/bridges/%s" % rail_fname
+		var rail_tex: Texture2D = ResourceLoader.load(rail_path) as Texture2D
+		if rail_tex == null:
+			continue
+		var bsz: Vector2 = bspr.texture.get_size() * bspr.scale
+		var bpos: Vector2 = bspr.position - (bsz * 0.5 if bspr.centered else Vector2.ZERO)
+		var sort_dy: float = BridgesData.RAIL_SORT_OFFSET_Y * bspr.scale.y
+		var rail: Sprite2D = Sprite2D.new()
+		rail.name = rail_name
+		rail.texture = rail_tex
+		rail.centered = false
+		rail.scale = bspr.scale
+		rail.position = Vector2(bpos.x, bpos.y + sort_dy)
+		rail.offset = Vector2(0.0, -BridgesData.RAIL_SORT_OFFSET_Y)
+		rail.z_index = 0
+		rail.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sort_parent.add_child(rail)
 
 
 func _attach_prop_wind_rigs(chunk: Node2D) -> void:
@@ -740,18 +1231,17 @@ static func _get_shared_prop_sway_mat(is_laundry: bool, phase: float) -> ShaderM
 
 
 func _attach_region_fireflies(chunk: Node2D, region_id: StringName, area_size: Vector2) -> void:
-	if not (region_id in [&"village", &"lake", &"forest", &"river", &"meadow"]):
+	if not (region_id in [&"village", &"lake", &"forest", &"river", &"meadow", &"desa_pertanian", &"desa_rempah", &"desa_ternak", &"desa_pesisir", &"swamp"]):
 		return
 	if chunk.get_node_or_null("FireflySwarm") != null:
 		return
 	var swarm: FireflySwarm = FireflySwarm.new()
-	var cnt: int = 34 if (region_id == &"lake" or region_id == &"forest") else 24
-	swarm.configure(area_size, cnt, abs(String(region_id).hash()) + 17)
+	swarm.configure_for_region(region_id, area_size, absi(String(region_id).hash()) + 17)
 	chunk.add_child(swarm)
 
 
 func _attach_region_foliage_fx(chunk: Node2D, region_id: StringName, area_size: Vector2) -> void:
-	if not (region_id in [&"village", &"meadow", &"forest", &"deepwood", &"lake", &"river", &"road"]):
+	if not (region_id in [&"village", &"meadow", &"forest", &"deepwood", &"lake", &"river", &"road", &"desa_pertanian", &"desa_rempah", &"desa_ternak", &"desa_pesisir", &"ibu_kota"]):
 		return
 	if chunk.get_node_or_null("AmbientFoliageFx") != null:
 		return
@@ -765,9 +1255,15 @@ func _attach_region_boats(chunk: Node2D, region_id: StringName) -> void:
 		return
 	if region_id == &"lake":
 		var boat: DockBoatRig = DockBoatRig.new()
-		boat.position = Vector2(740.0, 584.0)
-		boat.configure(Vector2(22.0, 26.0), false, 0.4, true)
+		boat.position = LAKE_BOAT_POS
+		boat.configure(LAKE_BOAT_POST, false, 0.4, true)
 		chunk.add_child(boat)
+	elif region_id == &"desa_pesisir":
+		for i: int in BAY_BOATS.size():
+			var boat_b: DockBoatRig = DockBoatRig.new()
+			boat_b.position = BAY_BOATS[i][0]
+			boat_b.configure(BAY_BOATS[i][1] as Vector2, bool(BAY_BOATS[i][2]), 0.4 + i * 1.3, false)
+			chunk.add_child(boat_b)
 	elif region_id == &"river":
 		var boat_r: DockBoatRig = DockBoatRig.new()
 		boat_r.position = Vector2(740.0, 666.0)
@@ -788,6 +1284,15 @@ func _attach_homestead_exterior(chunk: Node2D, region_id: StringName) -> void:
 	house.add_child(rig)
 
 
+func _attach_dry_day_vignette(chunk: Node2D, region_id: StringName) -> void:
+	if region_id != &"village":
+		return
+	if chunk.get_node_or_null("DryDayVignette") != null:
+		return
+	var vignette: DryDayVignette = DryDayVignette.new()
+	chunk.add_child(vignette)
+
+
 func _attach_readable_props(chunk: Node2D, region_id: StringName) -> void:
 	var ysorted: Node = _get_ysorted_parent(chunk)
 	if ysorted == null:
@@ -803,7 +1308,17 @@ func _attach_readable_props(chunk: Node2D, region_id: StringName) -> void:
 		&"kpasar":
 			_spawn_readable_prop(ysorted, "MarketNoticeBoard", NOTICE_BOARD_TEX, Vector2(792.0, 618.0), Vector2(28.0, 10.0), &"board_market", "ui_board_market", true, PackedStringArray(["board_mkt_1", "board_mkt_2", "board_mkt_3"]))
 		&"kakademi":
-			_spawn_readable_prop(ysorted, "AcademyNoticeBoard", NOTICE_BOARD_TEX, Vector2(620.0, 856.0), Vector2(28.0, 10.0), &"board_academy", "Warta Akademi Lumina", true, PackedStringArray(["Perpustakaan Arsip Cahaya terbuka bagi setiap pencari ilmu.", "Patung Naga di halaman barat menyimpan catatan pendirian Akademi."]))
+			_spawn_readable_prop(ysorted, "AcademyNoticeBoard", NOTICE_BOARD_TEX, Vector2(620.0, 856.0), Vector2(28.0, 10.0), &"board_academy", "Warta Akademi Cahaya", true, PackedStringArray(["Ruang baca Arsip Akademi Cahaya terbuka bagi pencari ilmu; rak dalam memerlukan izin Rektor Seno.", "Catatan lapangan Kinanti di papan ini memantau anomali pendar lentera kristal di seluruh benua."]))
+		&"desa_pertanian":
+			_spawn_readable_prop(ysorted, "PertanianNoticeBoard", NOTICE_BOARD_TEX, Vector2(1612.0, 742.0), Vector2(28.0, 10.0), &"board_pertanian", "Papan Kabar Desa Pertanian", true, PackedStringArray())
+		&"desa_rempah":
+			_spawn_readable_prop(ysorted, "RempahNoticeBoard", NOTICE_BOARD_TEX, Vector2(952.0, 818.0), Vector2(28.0, 10.0), &"board_rempah", "Papan Kabar Desa Rempah", true, PackedStringArray())
+		&"desa_ternak":
+			_spawn_readable_prop(ysorted, "TernakNoticeBoard", NOTICE_BOARD_TEX, Vector2(928.0, 968.0), Vector2(28.0, 10.0), &"board_ternak", "Papan Kabar Desa Ternak", true, PackedStringArray())
+		&"desa_pesisir":
+			_spawn_readable_prop(ysorted, "PesisirNoticeBoard", NOTICE_BOARD_TEX, Vector2(960.0, 788.0), Vector2(28.0, 10.0), &"board_pesisir", "Papan Dermaga Desa Pesisir", true, PackedStringArray())
+		&"ibu_kota":
+			_spawn_readable_prop(ysorted, "IbuKotaNoticeBoard", NOTICE_BOARD_TEX, Vector2(1940.0, 2748.0), Vector2(28.0, 10.0), &"board_ibukota", "Papan Maklumat Ibu Kota", true, PackedStringArray())
 		&"road":
 			_spawn_readable_prop(ysorted, "RoadSignpost", SIGNPOST_TEX, Vector2(496.0, 540.0), Vector2(14.0, 8.0), &"sign_road", "ui_signpost_title", false, PackedStringArray(["sign_road_1"]))
 		&"lake":
@@ -961,8 +1476,13 @@ func _update_npc_world_sim(delta: float, player_pos: Vector2) -> void:
 		elif existing != null:
 			if dist > NpcWorldSim.COMMUTER_DESPAWN_DIST:
 				_npc_sim.sync_commuter_from_actor(cid, existing.global_position, existing.facing_dir, false)
+				var raw_path_len: int = (st.get("path", []) as Array).size()
 				if existing._commuter_wp_idx >= existing._commuter_waypoints.size():
-					st["path_idx"] = (st.get("path", []) as Array).size()
+					st["path_idx"] = raw_path_len
+				else:
+					st["path_idx"] = mini(raw_path_len, maxi(0, int(st.get("path_idx", 0))) + maxi(0, existing._commuter_wp_idx))
+				if existing.get_parent() != null:
+					existing.get_parent().remove_child(existing)
 				existing.queue_free()
 				_commuter_nodes.erase(cid)
 			else:
@@ -1002,6 +1522,7 @@ func _spawn_commuter_actor(cid: StringName, st: Dictionary) -> NpcActor:
 		float(def.get("speed", 35.0)),
 		packed_lines
 	)
+	actor.v2_outfit_key_override = String(cid)
 	_chunks_root.add_child(actor)
 	var rem_path: Array[Vector2] = _remaining_path_vec(st)
 	actor.set_commuter_route(rem_path, str(st.get("activity", "")))
@@ -1033,15 +1554,108 @@ func _prune_pixel_kit_cache() -> void:
 	PixelKitRig.clear_unused_cache(keep)
 
 
-func _strip_seamless_portals(chunk: Node2D, region_id: StringName) -> void:
+func _strip_seamless_portals(chunk: Node2D, _region_id: StringName) -> void:
 	for child: Node in chunk.get_children():
 		if child is Portal:
 			var p: Portal = child as Portal
 			var target_id: StringName = WorldLayout.id_from_path(p.target_map)
-			if WorldLayout.is_seamless_link(region_id, target_id):
+			if WorldLayout.is_benua_id(target_id):
+				if _continent_terrain != null:
+					_continent_terrain.connect_exit(chunk.position + p.position)
 				p.monitoring = false
 				p.monitorable = false
 				p.queue_free()
+
+
+func _open_continent_edges(chunk: Node2D) -> void:
+	var borders: Node = chunk.get_node_or_null("Borders")
+	if borders != null:
+		borders.free()
+	var sorted_root: Node = _get_ysorted_parent(chunk)
+	for child: Node in sorted_root.get_children():
+		if String(child.name).begins_with("BorderTree_") or String(child.name).begins_with("VoidBorderTree_"):
+			child.free()
+
+
+func _clear_continent_bridge_collision(chunk: Node2D) -> void:
+	if _continent_terrain == null:
+		return
+	var decks: Array[Vector2i] = []
+	for layer_name: String in ["GroundTerrain", "GroundWater"]:
+		var layer: TileMapLayer = chunk.get_node_or_null(NodePath(layer_name)) as TileMapLayer
+		if layer == null:
+			continue
+		for cell: Vector2i in layer.get_used_cells():
+			var atlas: Vector2i = layer.get_cell_atlas_coords(cell)
+			if layer_name == "GroundTerrain" and not (atlas.x >= 12 and atlas.y <= 1):
+				continue
+			var point: Vector2 = chunk.position + Vector2(cell * 16) + Vector2(8, 8)
+			if not _continent_terrain.road_at(point):
+				continue
+			if not decks.has(cell):
+				decks.append(cell)
+			if layer_name == "GroundWater":
+				layer.erase_cell(cell)
+			else:
+				layer.set_cell(cell, 0, Vector2i(4, 0))
+	if not decks.is_empty():
+		chunk.add_child(_continent_terrain.build_local_deck(decks, chunk.position))
+
+
+## Melanjutkan sungai benua yang masuk dari batas scene sampai menyatu dengan perairan internal.
+func _paint_water_links(chunk: Node2D, rid: StringName) -> void:
+	var terrain: TileMapLayer = chunk.get_node_or_null(^"GroundTerrain") as TileMapLayer
+	if terrain == null or _continent_terrain == null:
+		return
+	var cells: Array[Vector2i] = _continent_terrain.water_links(rid)
+	if cells.is_empty():
+		return
+	var road_set: Dictionary = {}
+	for rc: Vector2i in _continent_terrain.road_links(rid):
+		road_set[rc] = true
+	for lname: String in ["GroundPaths", "GroundPaving"]:
+		var lyr: TileMapLayer = chunk.get_node_or_null(lname) as TileMapLayer
+		if lyr != null:
+			for c: Vector2i in lyr.get_used_cells():
+				road_set[c] = true
+	var painted: Array[Vector2i] = []
+	var decks: Array[Vector2i] = []
+	for cell: Vector2i in cells:
+		if road_set.has(cell) or LuminaGroundEdgeSync.cell_kind_at(terrain, cell) == 1:
+			decks.append(cell)
+			continue
+		terrain.set_cell(cell, 0, Vector2i(12 + posmod(cell.x * 7 + cell.y * 3, 4), 0))
+		painted.append(cell)
+	if not painted.is_empty():
+		LuminaGroundEdgeSync.sync_cells_and_neighbors(chunk, painted, true)
+	if not decks.is_empty():
+		chunk.add_child(_continent_terrain.build_local_deck(decks, chunk.position))
+
+
+## Melanjutkan jalan benua dari batas scene sampai jalan desa terdekat, lengkap dengan tepi rumputnya.
+func _paint_road_links(chunk: Node2D, rid: StringName) -> void:
+	var terrain: TileMapLayer = chunk.get_node_or_null(^"GroundTerrain") as TileMapLayer
+	if terrain == null or _continent_terrain == null:
+		return
+	var cells: Array[Vector2i] = _continent_terrain.road_links(rid)
+	if cells.is_empty():
+		return
+	var paths: TileMapLayer = chunk.get_node_or_null(^"GroundPaths") as TileMapLayer
+	if paths != null and paths.tile_set != terrain.tile_set:
+		for cell: Vector2i in cells:
+			paths.set_cell(cell, 3, Vector2i(posmod(cell.x, 4), posmod(cell.y, 4)))
+		return
+	if paths != null:
+		# Samakan jenis tanah di bawah jalan desa supaya tepi sambungan tidak menutupnya.
+		for cell: Vector2i in paths.get_used_cells():
+			terrain.set_cell(cell, 0, paths.get_cell_atlas_coords(cell))
+	for cell: Vector2i in cells:
+		terrain.set_cell(cell, 0, Vector2i(4 + posmod(cell.x * 7 + cell.y * 3, 4), 0))
+	LuminaGroundEdgeSync.sync_cells_and_neighbors(chunk, cells, true)
+
+
+func get_continent_terrain() -> ContinentTerrain:
+	return _continent_terrain
 
 
 func _get_ysorted_parent(chunk: Node2D) -> Node:

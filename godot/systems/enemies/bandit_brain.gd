@@ -6,9 +6,13 @@ extends "res://systems/enemies/pack_brain.gd"
 const GOLOK: StringName = &"slaver"
 const ARCHER: StringName = &"bandit_archer"
 const CAPTAIN: StringName = &"slaver_captain"
-const IDS: Array[StringName] = [GOLOK, ARCHER, CAPTAIN]
+const BRUTE: StringName = &"bandit_brute"
+const BRUTE_KNIGHT: StringName = &"brute_knight"
+const IDS: Array[StringName] = [GOLOK, ARCHER, CAPTAIN, BRUTE, BRUTE_KNIGHT]
 const ARCHER_DATA: String = "res://data/enemies/bandit_archer.tres"
 const GOLOK_DATA: String = "res://data/enemies/slaver.tres"
+const BRUTE_DATA: String = "res://data/enemies/bandit_brute.tres"
+const BRUTE_KNIGHT_DATA: String = "res://data/enemies/brute_knight.tres"
 const WILD: Array[StringName] = [&"forest", &"deepwood", &"road", &"meadow", &"river"]
 const JOIN_RANGE: float = 240.0
 const CAMP_RANGE: float = 270.0
@@ -27,12 +31,19 @@ const CALL: Dictionary = {
 }
 const ACTS: Dictionary = {
 	&"tebas": {"active": 0.24, "recover": 0.5, "ranged": false, "power": 0.85, "push": 150.0, "lunge": 150.0},
+	&"palu": {"active": 0.28, "recover": 0.62, "ranged": false, "power": 1.15, "push": 240.0, "lunge": 155.0, "rig": "chop", "peak": 5},
+	&"tebas_besar": {"active": 0.28, "recover": 0.62, "ranged": false, "power": 1.2, "push": 260.0, "lunge": 165.0, "rig": "chop", "peak": 5},
 	&"palsu": {"active": 0.1, "recover": 0.1, "ranged": false, "fake": true},
 	&"tendang": {"active": 0.24, "recover": 0.5, "ranged": false, "power": 0.4, "push": 330.0, "lunge": 185.0, "rig": "kick", "peak": 5},
 	&"panah": {"active": 0.3, "recover": 0.4, "ranged": true, "power": 0.85},
 	&"hantam": {"active": 0.4, "recover": 0.5, "ranged": true, "power": 1.2, "rig": "chop", "peak": 5},
 	&"terjang": {"active": RUSH_SEC, "recover": 0.55, "ranged": false, "power": 1.0, "push": 330.0, "lunge": RUSH_SPEED, "rig": "cross", "peak": 4},
 	&"bangun": {"active": 0.3, "recover": 0.3, "ranged": true, "rig": "windup", "peak": 8},
+}
+## Pemetaan klip rig V2 untuk aksi yang memakai nama animasi legacy non-V2.
+const V2_RIG_OVERRIDES: Dictionary = {
+	&"tendang": {"rig": "angry_stomp", "peak": 4},
+	&"bangun": {"rig": "cast", "peak": 4},
 }
 
 var mind: Dictionary = {}
@@ -75,11 +86,12 @@ static func muster(host: EnemyBase) -> RefCounted:
 			if e.global_position.distance_to(found[index].global_position) <= JOIN_RANGE:
 				found.append(e)
 		index += 1
-	var goloks: int = found.filter(func(e: EnemyBase) -> bool: return e.data.id == GOLOK).size()
-	if goloks == 0:
+	var melees: int = found.filter(func(e: EnemyBase) -> bool: return _is_frontliner(e)).size()
+	if melees == 0:
 		return null
-	if not found.any(func(e: EnemyBase) -> bool: return e.data.id == CAPTAIN) and _in_wild(host):
-		for i: int in maxi(0, 2 - goloks):
+	var has_golok: bool = found.any(func(e: EnemyBase) -> bool: return e.data.id == GOLOK)
+	if not found.any(func(e: EnemyBase) -> bool: return e.data.id == CAPTAIN) and has_golok and host.pack_limit != 1 and _in_wild(host) and not _in_arena_trial():
+		for i: int in maxi(0, 2 - melees):
 			_recruit(found, GOLOK_DATA)
 		if not found.any(func(e: EnemyBase) -> bool: return e.data.id == ARCHER):
 			_recruit(found, ARCHER_DATA)
@@ -106,6 +118,10 @@ static func _in_wild(host: Node2D) -> bool:
 	while node != null and node.name != &"Chunks":
 		node = node.get_parent()
 	return node != null and WorldLayout.region_at(host.global_position) in WILD
+
+
+static func _in_arena_trial() -> bool:
+	return ArenaTrialController.ref != null and is_instance_valid(ArenaTrialController.ref) and ArenaTrialController.ref.is_trial_active()
 
 
 ## Teman tambahan: lebih rapuh dan hadiahnya separuh, supaya satu titik tidak jadi ladang EXP.
@@ -151,8 +167,9 @@ static func _free_spot(host: EnemyBase, found: Array[EnemyBase]) -> Vector2:
 
 func _join(e: EnemyBase) -> void:
 	super(e)
+	var init_cool: float = 3.2 if e.data.id == CAPTAIN else (1.5 if e.data.id == BRUTE_KNIGHT else (1.4 if e.data.id == BRUTE else 0.6))
 	mind[e.get_instance_id()] = {
-		"cool": 3.2 if e.data.id == CAPTAIN else 0.6, "nerve": 100.0, "poke": 0, "mode": &"", "mode_t": 0.0, "wind_t": 0.0,
+		"cool": init_cool, "nerve": 100.0, "poke": 0, "mode": &"", "mode_t": 0.0, "wind_t": 0.0,
 		"slot": Vector2.INF, "pace": 60.0, "stop": 4.0, "want": false, "warn": -9.0, "pick": 0.0, "to": Vector2.INF, "did": false, "goal": Vector2.ZERO, "shout": -9.0,
 	}
 
@@ -163,16 +180,32 @@ func _seal() -> void:
 		_camp += e.home_pos / float(members.size())
 		if e.data.id == CAPTAIN:
 			leader = e
+		elif e.data.id == BRUTE_KNIGHT and leader.data.id != CAPTAIN:
+			leader = e
+		elif e.data.id == BRUTE and leader.data.id not in [CAPTAIN, BRUTE_KNIGHT]:
+			leader = e
 
 
 # ---------- SIAPA SAJA ----------
+
+static func _is_frontliner(e: EnemyBase) -> bool:
+	return e != null and e.data != null and (e.data.id == GOLOK or e.data.id == BRUTE or e.data.id == BRUTE_KNIGHT)
+
+
+static func _uses_v2_rig(e: EnemyBase) -> bool:
+	return e != null and e._pixel_rig != null and is_instance_valid(e._pixel_rig) and e._pixel_rig.use_v2_visual
+
+
+static func _base_move_speed(e: EnemyBase) -> float:
+	return maxf(1.0, e.data.move_speed if e != null and e.data != null else (e.effective_speed() if e != null else 40.0))
+
 
 func _m(e: EnemyBase) -> Dictionary:
 	return mind[e.get_instance_id()]
 
 
 func _goloks() -> Array[EnemyBase]:
-	return living().filter(func(e: EnemyBase) -> bool: return e.data.id == GOLOK)
+	return living().filter(_is_frontliner)
 
 
 func _one(id: StringName) -> EnemyBase:
@@ -244,11 +277,11 @@ func _scare(e: EnemyBase, amount: float) -> void:
 func _nerves(delta: float) -> void:
 	var brave: bool = led()
 	for e: EnemyBase in living():
-		if e.data.id == CAPTAIN:
+		if e.data.id == CAPTAIN or e.data.id == BRUTE_KNIGHT:
 			continue
 		var m: Dictionary = _m(e)
 		if brave:
-			m["nerve"] = maxf(m["nerve"], 35.0)
+			m["nerve"] = maxf(float(m["nerve"]), 35.0)
 		if _since_hit > 3.0:
 			m["nerve"] = minf(100.0, float(m["nerve"]) + delta * 2.0)
 		if float(m["nerve"]) < FLEE_AT and _free(e):
@@ -264,10 +297,11 @@ func remove(e: EnemyBase, died: bool) -> void:
 	if not members.has(e):
 		return
 	telegraph_over(e)
-	if died and e.yield_mode == &"":
+	if died and e.yield_mode == &"" and e.data.id != BRUTE_KNIGHT:
 		shout(e, "bandit_say_yield")
-		_kneelers.append(e)
-		e.yield_hold = _may_rise
+		if not _in_arena_trial():
+			_kneelers.append(e)
+			e.yield_hold = _may_rise
 	var role: StringName = e.data.id
 	var fled: bool = e.yield_mode == &"flee"
 	members.erase(e)
@@ -281,12 +315,13 @@ func remove(e: EnemyBase, died: bool) -> void:
 		return
 	_cancel()
 	for o: EnemyBase in left:
-		_scare(o, 14.0 if fled else 34.0 if role == ARCHER else 75.0 if role == CAPTAIN else 30.0)
+		var scare_amt: float = 14.0 if fled else (75.0 if role == CAPTAIN else (50.0 if role == BRUTE_KNIGHT else (42.0 if role == BRUTE else (34.0 if role == ARCHER else 30.0))))
+		_scare(o, scare_amt)
 
 
-## Yang berlutut menunggu selama kapten masih bisa membangunkannya.
+## Yang berlutut menunggu selama kapten masih bisa membangunkannya (dinonaktifkan saat uji Gelanggang).
 func _may_rise() -> bool:
-	return not raised and _one(CAPTAIN) != null
+	return not _in_arena_trial() and not raised and _one(CAPTAIN) != null
 
 
 func ignores_leash(e: EnemyBase) -> bool:
@@ -321,8 +356,10 @@ func on_hit(e: EnemyBase, dmg: int) -> void:
 	var m: Dictionary = _m(e)
 	_since_hit = 0.0
 	m["poke"] += 1
+	if e.data.id == BRUTE_KNIGHT:
+		return
 	if e.data.id != CAPTAIN:
-		_scare(e, 5.0)
+		_scare(e, 3.0 if e.data.id == BRUTE else 5.0)
 		return
 	var line: int = int(float(e.max_hp) * 0.35)
 	if e.hp <= line and e.hp + dmg > line:
@@ -496,7 +533,9 @@ func _step_plan(player: Node2D, delta: float) -> void:
 		var at: Vector2 = player.global_position
 		squad["ang"] = (group[0].global_position - at).angle()
 		if choice["k"] == &"panah":
-			_m(_one(ARCHER))["want"] = true
+			var arc: EnemyBase = _one(ARCHER)
+			if arc != null:
+				_m(arc)["want"] = true
 			_since_arrow = 1.0
 			squad["shot"] = false
 		elif choice["k"] == &"umpan":
@@ -679,7 +718,16 @@ func _plan_lure(g: Array[EnemyBase], player: Node2D, delta: float) -> void:
 func _swing(e: EnemyBase, player: Node2D, windup: float, act: StringName = &"tebas") -> bool:
 	if not _free(e) or (act not in [&"panah", &"bangun", &"palsu"] and full()):
 		return false
+	if act == &"tebas" and e.data != null:
+		if e.data.id == BRUTE_KNIGHT:
+			act = &"tebas_besar"
+			windup = maxf(windup, 0.52)
+		elif e.data.id == BRUTE:
+			act = &"palu"
+			windup = maxf(windup, 0.50)
 	e.strike = (ACTS[act] as Dictionary).duplicate()
+	if V2_RIG_OVERRIDES.has(act) and _uses_v2_rig(e):
+		e.strike.merge(V2_RIG_OVERRIDES[act] as Dictionary, true)
 	e.strike.merge({"act": act, "windup": windup})
 	if act == &"tebas": # terjangan secukupnya, tidak menembus pemain
 		e.strike["lunge"] = clampf((_far(e, player) - 14.0) / 0.24, 110.0, 240.0)
@@ -709,7 +757,10 @@ func _aim(e: EnemyBase, player: Node2D) -> void:
 	if m.has("sign") and is_instance_valid(m["sign"]):
 		m["sign"].set(&"dir", e.facing)
 	elif e._active_telegraph != null and is_instance_valid(e._active_telegraph):
-		e._active_telegraph.set(&"_dir", e.facing)
+		if e._active_telegraph is SlashVfx.BossTelegraphNode:
+			e._active_telegraph.set(&"dir", e.facing)
+		else:
+			e._active_telegraph.set(&"_dir", e.facing)
 
 
 func _hold_fire(e: EnemyBase) -> void:
@@ -756,7 +807,8 @@ func release(e: EnemyBase) -> bool:
 		&"bangun":
 			_raise(e)
 		&"panah":
-			var arrow: Projectile = e._spawn_single_projectile(e.facing, 190.0, power, &"arrow", e.data.projectile_color, 1.0)
+			var arrow_dir: Vector2 = e.aim_projectile_dir(e.facing, &"arrow")
+			var arrow: Projectile = e._spawn_single_projectile(arrow_dir, 190.0, power, &"arrow", e.data.projectile_color, 1.0)
 			if arrow != null:
 				_arrows.append(arrow)
 			_since_arrow = 0.0
@@ -776,7 +828,7 @@ func _step_arrows() -> void:
 		var arrow: Projectile = node as Projectile
 		var at: Vector2 = arrow.global_position + Vector2(0, 16)
 		for e: EnemyBase in living():
-			if e == arrow.source or e.global_position.distance_to(at) > 10.0:
+			if e == arrow.source or e.global_position.distance_to(at) > 13.0:
 				continue
 			arrow.queue_free()
 			shout(e, "bandit_say_ouch")
@@ -813,22 +865,30 @@ func stun(e: EnemyBase) -> void:
 
 
 func _fallen() -> EnemyBase:
+	if _in_arena_trial():
+		return null
 	_kneelers = _kneelers.filter(func(n: Variant) -> bool: return is_instance_valid(n) and not n.is_queued_for_deletion())
 	for node: Node in _kneelers:
 		var e: EnemyBase = node as EnemyBase
-		if e.data.id != CAPTAIN and e.is_kneeling():
+		if e != null and e.data != null and e.data.id != CAPTAIN and e.is_kneeling():
 			return e
 	return null
 
 
 func _raise(cap: EnemyBase) -> void:
+	if _in_arena_trial():
+		return
 	var fallen: EnemyBase = _fallen()
 	if fallen == null:
 		return
+	var parent: Node = fallen.get_parent()
+	if parent == null:
+		return
 	_kneelers.erase(fallen)
-	var kin: EnemyBase = _make(ARCHER_DATA if fallen.data.id == ARCHER else GOLOK_DATA, 1.0, 0.0)
+	var data_path: String = ARCHER_DATA if fallen.data.id == ARCHER else (BRUTE_KNIGHT_DATA if fallen.data.id == BRUTE_KNIGHT else (BRUTE_DATA if fallen.data.id == BRUTE else GOLOK_DATA))
+	var kin: EnemyBase = _make(data_path, 1.0, 0.0)
 	kin.position = fallen.position
-	fallen.get_parent().add_child(kin)
+	parent.add_child(kin)
 	_join(kin)
 	kin.max_hp = fallen.max_hp
 	kin.hp = maxi(1, roundi(float(kin.max_hp) * RAISE_HP))
@@ -899,7 +959,7 @@ func steer_member(e: EnemyBase, player: Node2D, delta: float) -> bool:
 			var look: bool = sin(float(m["mode_t"]) * 5.0) > -0.2
 			e.set_pose(&"run" if look else &"")
 			gait = &"run"
-			_walk(e, m["goal"], float(m["pace"]) / e.effective_speed(), delta, true)
+			_walk(e, m["goal"] as Vector2, float(m["pace"]) / _base_move_speed(e), delta, true)
 			gait = &"move"
 			return true
 	match e.data.id:
@@ -907,15 +967,56 @@ func steer_member(e: EnemyBase, player: Node2D, delta: float) -> bool:
 			_steer_captain(e, player, m, delta)
 		ARCHER:
 			_steer_archer(e, player, m, delta)
+		BRUTE:
+			_steer_brute(e, player, m, delta)
+		BRUTE_KNIGHT:
+			_steer_brute_knight(e, player, m, delta)
 		_:
 			_steer_golok(e, player, m, delta)
 	return true
 
 
-func _steer_golok(e: EnemyBase, player: Node2D, m: Dictionary, delta: float) -> void:
-	var slot: Vector2 = m["slot"]
+func _steer_brute_knight(e: EnemyBase, player: Node2D, m: Dictionary, delta: float) -> void:
+	var slot: Vector2 = m["slot"] as Vector2
 	if slot.is_finite():
-		_go(e, slot, m["pace"], delta, m["stop"])
+		_go(e, slot, minf(float(m["pace"]), 88.0), delta, float(m["stop"]))
+		return
+	var at: Vector2 = player.global_position
+	var away: Vector2 = (e.global_position - at).normalized()
+	var dist: float = _far(e, player)
+	var group: Array[EnemyBase] = _goloks()
+	var side: float = 1.0 if group.find(e) % 2 == 0 else -1.0
+	if float(m["cool"]) <= 0.0 and _swing_gap <= 0.0:
+		if int(m["poke"]) >= 3 and dist < 50.0 and _swing(e, player, 0.74, &"hantam"):
+			m.merge({"poke": 0, "cool": 2.4}, true)
+			return
+		if dist < 42.0 and _swing(e, player, 0.58, &"tebas_besar"):
+			m["cool"] = 1.9
+			return
+	_go(e, at + away.rotated(0.35 * side) * (WATCH * 0.68), 64.0 if dist < 68.0 else 52.0, delta)
+
+
+func _steer_brute(e: EnemyBase, player: Node2D, m: Dictionary, delta: float) -> void:
+	var slot: Vector2 = m["slot"] as Vector2
+	if slot.is_finite():
+		_go(e, slot, minf(float(m["pace"]), 92.0), delta, float(m["stop"]))
+		return
+	var at: Vector2 = player.global_position
+	var away: Vector2 = (e.global_position - at).normalized()
+	var dist: float = _far(e, player)
+	var group: Array[EnemyBase] = _goloks()
+	var side: float = 1.0 if group.find(e) % 2 == 0 else -1.0
+	if dist < 38.0 and float(m["cool"]) <= 0.0 and _swing_gap <= 0.0:
+		m["cool"] = 1.9
+		if _swing(e, player, 0.56, &"palu"):
+			return
+	_go(e, at + away.rotated(0.4 * side) * (WATCH * 0.72), 68.0 if dist < 64.0 else 54.0, delta)
+
+
+func _steer_golok(e: EnemyBase, player: Node2D, m: Dictionary, delta: float) -> void:
+	var slot: Vector2 = m["slot"] as Vector2
+	if slot.is_finite():
+		_go(e, slot, float(m["pace"]), delta, float(m["stop"]))
 		return
 	# Mengamati: jaga jarak sambil mengitari pelan di sisi masing-masing.
 	var at: Vector2 = player.global_position
@@ -985,5 +1086,5 @@ func _go(e: EnemyBase, to: Vector2, speed: float, delta: float, stop: float = 5.
 		_stand(e, &"idle")
 		return
 	gait = &"run" if speed > 80.0 else &"move"
-	_walk(e, want, minf(speed, want.length() * 12.0) / e.effective_speed(), delta, false)
+	_walk(e, want, minf(speed, want.length() * 12.0) / _base_move_speed(e), delta, false)
 	gait = &"move"

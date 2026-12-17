@@ -10,8 +10,14 @@ func enter(_msg: Dictionary) -> void:
 	e.velocity = Vector2.ZERO
 	e.set_attack_hitbox(false)
 	e.play_anim(&"idle")
-	_timer = e.rng.randf_range(0.6, 1.6)
+	_timer = e.rng.randf_range(2.6, 5.4) if e.has_v2_idle_personality() else e.rng.randf_range(0.6, 1.6)
 	_wander_dir = Vector2.ZERO
+
+
+func exit() -> void:
+	var e: EnemyBase = actor as EnemyBase
+	if e != null:
+		e.cancel_v2_idle_personality()
 
 
 func physics_update(delta: float) -> void:
@@ -31,6 +37,7 @@ func physics_update(delta: float) -> void:
 				e.face_toward(player.global_position - e.global_position)
 				e.start_golem_awaken()
 				return
+			e.cancel_v2_idle_personality()
 			e.trigger_aggro_alert()
 			finished.emit(&"Chase", {})
 			return
@@ -39,17 +46,19 @@ func physics_update(delta: float) -> void:
 		e.velocity = Vector2.ZERO
 		return
 
-	_timer -= delta
+	if not (_wander_dir == Vector2.ZERO and e.is_playing_v2_idle_clip()):
+		_timer -= delta
 	if _timer <= 0.0:
 		if _wander_dir == Vector2.ZERO and e.global_position.distance_to(e.home_pos) < 40.0:
 			var ang: float = e.rng.randf_range(0.0, TAU)
 			_wander_dir = Vector2.from_angle(ang)
 			_timer = e.rng.randf_range(0.6, 1.1)
+			e.cancel_v2_idle_personality()
 			e.face_toward(_wander_dir)
 			e.play_anim(&"move")
 		else:
 			_wander_dir = Vector2.ZERO
-			_timer = e.rng.randf_range(1.0, 2.0)
+			_timer = e.rng.randf_range(2.8, 5.8) if e.has_v2_idle_personality() else e.rng.randf_range(1.0, 2.0)
 			e.play_anim(&"idle")
 
 	var spd: float = (e.effective_speed() * 0.45) if e.data != null else 20.0
@@ -58,3 +67,4 @@ func physics_update(delta: float) -> void:
 		e.move_and_slide()
 	else:
 		e.velocity = Vector2.ZERO
+		e.tick_v2_idle_personality(delta)

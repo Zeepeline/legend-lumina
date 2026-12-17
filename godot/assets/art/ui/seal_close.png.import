@@ -2,16 +2,12 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://t0hjnj1swlim"
-path="res://.godot/imported/seal_close.png-dda7aeb326e734a5aeceedf8d30997e4.ctex"
-metadata={
-"vram_texture": false
-}
+uid="uid://c0b5e8kj4rnhp"
+valid=false
 
 [deps]
 
 source_file="res://assets/art/ui/seal_close.png"
-dest_files=["res://.godot/imported/seal_close.png-dda7aeb326e734a5aeceedf8d30997e4.ctex"]
 
 [params]
 

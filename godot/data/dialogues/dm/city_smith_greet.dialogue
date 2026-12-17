@@ -1,23 +1,57 @@
 ~ start
-Pandai Besi Kota: Minggir sedikit, percikannya galak. Nah, begitu.
-- Bahan apa yang kamu pakai?
-	Pandai Besi Kota: Tempaan Kota Lumina memakai baja terbaik dan pecahan kristal.
+if GameState.story_stage >= 18
+	Pandai Besi Kota: Minggir sedikit, percikannya lagi galak. Aneh sekali, serpihan kristal kiriman terakhir terasa cepat dingin waktu kusepuh ke baja. Kamu yang baru dari Akademi tahu sebabnya?
+else
+	Pandai Besi Kota: Minggir sedikit, percikannya galak. Nah, begitu. Kalau mau lihat bilah atau zirah, berdiri di sebelah kanan paron saja.
+- Bahan apa yang kamu pakai untuk menempa?
+	Pandai Besi Kota: Tempaan Kota Lumina memakai baja impor dari kapal timur yang masuk lewat kuota Bendahara Dananjaya, dipadukan dengan pecahan kristal agar bilahnya tidak mudah sompel.
+	Pandai Besi Kota: Masalahnya, jatah baja murni makin banyak ditarik ke barak Panglima Gandewa. Untung aku masih suka bertukar teknik dengan Perakit Lingga di Balai Pemburu dan kenal baik hasil kerja Pak Besi di Desa Lumina.
 	=> more
-- Boleh lihat senjatanya?
-	Pandai Besi Kota: Mau lihat persediaan bengkel? Jangan pegang yang masih merah, ya.
+- Boleh lihat senjata dan zirah yang tersedia?
+	Pandai Besi Kota: Silakan lihat persediaan bengkel, dari pedang, busur, zirah pelat penuh, sampai tongkat saluran sihir. Jangan pegang yang masih merah membara, ya.
 	=> more
-- Terima kasih.
-	Pandai Besi Kota: Kembali kalau pedangmu mulai tumpul.
+- Kenapa kristal sepuhan akhir-akhir ini cepat dingin? [if GameState.story_stage >= 18 /]
+	Pandai Besi Kota: Lima tahun lalu, satu serpihan kecil sanggup menjaga bara tempa tetap rata sampai sore. Sekarang baru setengah hari cahayanya sudah layu dan bikin baja getas kalau tidak hati-hati.
+	Pandai Besi Kota: Aku bukan cendekiawan, tapi kalau batu di bawah tanah saja mulai capek, kurasa bukan cuma urusan pandai besi yang bakal repot.
+	=> more
+- Bagaimana dampak keputusan kota dan jalur timur pada pasokan bengkelmu? [if GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Terima kasih, aku jalan dulu.
+	Pandai Besi Kota: Kembali kalau pedangmu mulai tumpul atau bajamu butuh paku baru.
 	=> END
 
 ~ more
-Pandai Besi Kota: Ada lagi? Tanganku masih panas.
-- Bahan apa yang kamu pakai?
-	Pandai Besi Kota: Tempaan Kota Lumina memakai baja terbaik dan pecahan kristal.
+Pandai Besi Kota: Ada lagi? Tanganku masih panas buat mengayun palu.
+- Bagaimana dampak keputusan kota dan jalur timur pada pasokan bengkelmu? [if GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Bahan apa yang kamu pakai untuk menempa?
+	Pandai Besi Kota: Tempaan Kota Lumina memakai baja impor dari kapal timur yang masuk lewat kuota Bendahara Dananjaya, dipadukan dengan pecahan kristal agar bilahnya tidak mudah sompel.
+	Pandai Besi Kota: Masalahnya, jatah baja murni makin banyak ditarik ke barak Panglima Gandewa. Untung aku masih suka bertukar teknik dengan Perakit Lingga di Balai Pemburu dan kenal baik hasil kerja Pak Besi di Desa Lumina.
 	=> more
-- Boleh lihat senjatanya?
-	Pandai Besi Kota: Mau lihat persediaan bengkel? Jangan pegang yang masih merah, ya.
+- Boleh lihat senjata dan zirah yang tersedia?
+	Pandai Besi Kota: Silakan lihat persediaan bengkel, dari pedang, busur, zirah pelat penuh, sampai tongkat saluran sihir. Jangan pegang yang masih merah membara, ya.
 	=> more
-- Terima kasih.
-	Pandai Besi Kota: Kembali kalau pedangmu mulai tumpul.
+- Kenapa kristal sepuhan akhir-akhir ini cepat dingin? [if GameState.story_stage >= 18 /]
+	Pandai Besi Kota: Lima tahun lalu, satu serpihan kecil sanggup menjaga bara tempa tetap rata sampai sore. Sekarang baru setengah hari cahayanya sudah layu dan bikin baja getas kalau tidak hati-hati.
+	Pandai Besi Kota: Aku bukan cendekiawan, tapi kalau batu di bawah tanah saja mulai capek, kurasa bukan cuma urusan pandai besi yang bakal repot.
+	=> more
+- Terima kasih, aku jalan dulu.
+	Pandai Besi Kota: Kembali kalau pedangmu mulai tumpul atau bajamu butuh paku baru.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Pandai Besi Kota: Kabar peti bertanda serbuk lumut yang melacak kuota bayangan Bendahara Dananjaya sampai juga ke telingaku di Pasar. Para makelar baja langsung menahan beberapa batang impor sambil cemberut beberapa hari, tapi kalau pembongkaran itu akhirnya menyetop selundupan kristal yang bikin bahan sepuhanku cepat dingin, aku rela menunggu kiriman resmi.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Pandai Besi Kota: Subsidi dan perputaran koin pasar bulan ini tetap lancar karena Dewan tidak sampai pecah dengan Serikat, jadi pelanggan masih sanggup menebus perbaikan zirah di bengkelku. Cuma mendengar ada gerobak bercap kuningan lewat gerbang tanpa diperiksa bikin aku curiga serpihan kristal baik terus lari keluar kota sementara bengkel kami kebagian sisanya.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Pandai Besi Kota: Pembekuan pinjaman Serikat setelah Kapten Bratasena menyita peti gelap di gerbang bikin harga arang dan baja batangan ikut melonjak seminggu ini. Kantongku jelas terasa tercekik, tapi aku tetap hormat pada kapten gerbang yang tidak mau pura-pura buta saat barang gelap melintas depan hidungnya.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Pandai Besi Kota: Sejak wajib militer sukarela dan audit barak Pangeran Cakra berjalan, pesanan perbaikan untuk sukarelawan Balai Pemburu justru masuk dengan bayaran wajar, dan tukang magangku tidak jadi ditarik paksa ke barak. Transisi pertahanan di Sendaru memang masih butuh waktu menata barisan, jadi kupastikan setiap pelat yang keluar dari paronku ini benar-benar kukuh.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Pandai Besi Kota: Panglima Gandewa menarik hampir seluruh kuota baja murni ke barak dan Benteng Sendaru secepat kilat. Dinding benteng di tenggara pasti cepat tebal oleh pelat baru, tapi di bengkel pasar ini aku sampai harus mencampur leburan baja bekas agar pedagang, petualang, dan bengkel Pak Besi di desa tidak pulang dengan tangan hampa.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Pandai Besi Kota: Perakit Lingga dari Balai Tapak Senja kini lebih sering datang membeli paku satuan dan baja potongan daripada memesan batangan utuh karena dana koperasi desa mereka sempit. Jujur saja aku salut pada kegigihan mereka bertahan mandiri, jadi kadang kuberikan harga teman untuk perbaikan zirah pemula.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Pandai Besi Kota: Begitu Balai Tapak Senja meneken Piagam Garnisun, pesanan bijih besi, paku, dan tempaan pelat zirah masuk deras ke bengkel pasar ini. Tungkuku sibuk dari pagi sampai malam, cuma aku dengar beberapa kusir desa selatan terpaksa menyewa pengawal sendiri karena Balai sibuk mengisi pos perbatasan.
+=> more

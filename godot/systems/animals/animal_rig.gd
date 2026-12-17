@@ -10,6 +10,7 @@ extends Node2D
 
 const ANGLE_DIRS: Array[String] = ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]
 const AIRBORNE_SPECIES: Array[String] = ["rabbit", "squirrel", "owl"]
+const PHASE_ROLLOVER_SECONDS: float = 3600.0
 
 
 class AnimalHeartFx extends Node2D:
@@ -38,6 +39,8 @@ class AnimalHeartFx extends Node2D:
 		set_process(false)
 
 	func _process(delta: float) -> void:
+		if not is_finite(delta) or delta <= 0.0:
+			return
 		var alive: bool = false
 		for h: Dictionary in hearts:
 			var dt: float = float(h["t"]) + delta
@@ -78,6 +81,7 @@ class AnimalHeartFx extends Node2D:
 			draw_rect(Rect2(px, py + 2.0, 1.0, 1.0), fill_c)
 			draw_rect(Rect2(px - 2.0, py - 1.0, 1.0, 1.0), hi_c)
 
+
 static var _cache: Dictionary = {}
 
 @export_enum("rabbit", "squirrel", "duck", "owl", "deer") var species: String = "rabbit"
@@ -98,6 +102,7 @@ var _anim_name: String = "idle"
 var _speed_mult: float = 1.0
 var _frame_idx: int = 0
 var _frame_accum: float = 0.0
+var _phase_clock: float = 0.0
 var _ready_done: bool = false
 
 
@@ -105,6 +110,12 @@ func _ready() -> void:
 	_build_nodes()
 	_ready_done = true
 	set_species(species)
+
+
+func _exit_tree() -> void:
+	if _hop_tween != null and _hop_tween.is_valid():
+		_hop_tween.kill()
+	_hop_tween = null
 
 
 func _build_nodes() -> void:
@@ -224,7 +235,7 @@ func set_frame_direct(frame_idx: int) -> void:
 
 
 func emit_flee_dust() -> void:
-	if _dust_fx != null:
+	if _dust_fx != null and DisplayServer.get_name() != "headless":
 		_dust_fx.restart()
 		_dust_fx.emitting = true
 
@@ -233,12 +244,13 @@ func play_pet_happy() -> void:
 	if _heart_fx != null:
 		var top_y: float = -24.0 if species == "deer" else -15.0
 		_heart_fx.burst(top_y)
-	if _body_pivot != null:
+	if _body_pivot != null and is_inside_tree():
 		if _hop_tween != null and _hop_tween.is_valid():
 			_hop_tween.kill()
 		_body_pivot.position = Vector2.ZERO
 		_body_pivot.scale = Vector2.ONE
 		_hop_tween = create_tween()
+		_hop_tween.set_ignore_time_scale(true)
 		_hop_tween.tween_property(_body_pivot, "scale", Vector2(1.16, 0.86), 0.07)
 		_hop_tween.parallel().tween_property(_body_pivot, "position:y", -5.0, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_hop_tween.tween_property(_body_pivot, "scale", Vector2(0.92, 1.12), 0.08)
@@ -263,13 +275,18 @@ func get_anim_name() -> String:
 
 
 func _process(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	_phase_clock = fmod(_phase_clock + delta, PHASE_ROLLOVER_SECONDS)
 	if _tex == null or _meta.is_empty():
 		return
 	var anims: Dictionary = _meta.get("animations", {}) as Dictionary
 	var info: Dictionary = anims.get(_anim_name, {}) as Dictionary
 	var fps: float = float(info.get("fps", 4.0)) * _speed_mult
+	if not is_finite(fps) or fps <= 0.0:
+		return
 	var count: int = maxi(1, int(info.get("frames", 4)))
-	_frame_accum += delta * fps
+	_frame_accum = fmod(_frame_accum + delta * fps, PHASE_ROLLOVER_SECONDS)
 	if _frame_accum >= 1.0:
 		var steps: int = int(floorf(_frame_accum))
 		_frame_accum -= float(steps)

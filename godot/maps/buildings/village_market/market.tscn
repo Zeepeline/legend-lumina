@@ -1,0 +1,27 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://maps/buildings/village_market/fruit.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://maps/buildings/village_market/vegetables.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://maps/buildings/village_market/bakery.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://maps/buildings/village_market/dairy.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://maps/buildings/village_market/flowers.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://maps/buildings/village_market/spices.tscn" id="6"]
+[node name="Market" type="Node2D"]
+y_sort_enabled = true
+
+[node name="Fruit" parent="." instance=ExtResource("1")]
+position = Vector2(-160, 0)
+
+[node name="Vegetables" parent="." instance=ExtResource("2")]
+position = Vector2(0, 0)
+
+[node name="Bakery" parent="." instance=ExtResource("3")]
+position = Vector2(160, 0)
+
+[node name="Dairy" parent="." instance=ExtResource("4")]
+position = Vector2(-160, 192)
+
+[node name="Flowers" parent="." instance=ExtResource("5")]
+position = Vector2(0, 192)
+
+[node name="Spices" parent="." instance=ExtResource("6")]
+position = Vector2(160, 192)

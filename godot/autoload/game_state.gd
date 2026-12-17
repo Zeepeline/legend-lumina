@@ -15,7 +15,7 @@ const HERO_PRESETS: Array[Dictionary] = [
 		"id": &"arka_asli",
 		"name": "Arka Asli",
 		"short_name": "Arka",
-		"subtitle": "Tunik Merah · Pengelana",
+		"subtitle": "Tunik Hijau · Pengelana",
 		"skin": "hero_arka_v7",
 	},
 	{
@@ -87,6 +87,9 @@ var active_statuses: Dictionary = {}
 var _status_tick_accum: Dictionary = {}
 var skin_id: StringName = &"mc2_slave"
 var hero_preset_id: StringName = DEFAULT_HERO_PRESET
+## Pakaian dasar karakter (tersimpan). Zirah terpasang ditumpuk di atasnya lewat visible_appearance().
+var appearance: CharacterAppearance = default_appearance_for(DEFAULT_HERO_PRESET)
+var show_armor: bool = true
 var player_name: String = "Arka"
 var story_stage: int = 0
 var relaxed_mode: bool = false
@@ -95,6 +98,12 @@ var spawn_id: StringName = DEFAULT_SPAWN
 var visited_maps: Array[String] = [DEFAULT_MAP]
 var learned_skills: Array[StringName] = [&"fire"]
 var active_skill_id: StringName = &"fire"
+var basic_style_id: StringName = &"ragam_petinju"
+var finisher_id: StringName = &"ragam_petinju_4"
+## Rantai Jurus susunan pemain (4 slot, &"" = kosong). Lihat ComboDatabase.
+var combo_branching: bool = true
+var combo_weapon_moves: bool = false
+var combo_chain: Array[StringName] = ComboDatabase.default_chain()
 var skill_uses: Dictionary = {}
 var claimed_quests: Array[StringName] = []
 var accepted_quests: Array[StringName] = []
@@ -138,9 +147,16 @@ const CAMERA_ZOOM_WIDE: float = 0.75
 const CAMERA_ZOOM_CLOSE: float = 1.0
 ## Jarak kamera luar ruangan: true = Luas (0.75x diorama), false = Dekat (1.0x fokus aksi/Android).
 var camera_wide: bool = true
+## Kekuatan getar layar tempur/dampak (aksesibilitas): 1.0 = Penuh, 0.5 = Ringan, 0.0 = Minim/Mati.
+var camera_shake_strength: float = 1.0
+## Kamera mengintip ke arah gerak/bidik (look-ahead): true = Aktif, false = Mati (preset Minim).
+var camera_look_ahead: bool = true
 ## Buff masakan hangat aktif (id resep dari CookingDatabase & sisa durasi detik).
 var active_meal_id: StringName = &""
 var meal_buff_timer: float = 0.0
+## Rested Buff ala Valheim dari tidur di Rumah Arka (sisa durasi detik & level kenyamanan).
+var rested_buff_timer: float = 0.0
+var rested_comfort_level: int = 0
 ## Durasi & bonus olesan Minyak Bilah Api pada senjata (+3 ATK & status Bakar saat menebas).
 const FIRE_BLADE_DURATION: float = 60.0
 const FIRE_BLADE_ATK_BONUS: int = 3
@@ -167,6 +183,261 @@ var show_map_npcs: bool = true
 var world_cooldowns: Dictionary = {}
 
 var _hour_emit_accum: float = 0.0
+var _sim_accum_hours: float = 0.0
+## Simulasi 2-Tier Transportasi (7 armada kafilah/perahu) & Ekonomi Regional Anti-Eksploitasi.
+var transport_sim: WorldTransportSim = null
+var economy_sim: WorldEconomySim = null
+
+
+func _ensure_world_sims() -> void:
+	if economy_sim == null:
+		economy_sim = WorldEconomySim.new()
+		economy_sim.try_daily_reset(world_day, play_time_sec)
+	if transport_sim == null:
+		transport_sim = WorldTransportSim.new()
+
+
+func advance_world_sim_hours(dh: float) -> Array[Dictionary]:
+	_ensure_world_sims()
+	if dh <= 0.0:
+		return []
+	if economy_sim != null:
+		economy_sim.advance_sim_hours(dh)
+	if transport_sim == null:
+		return []
+	var is_raining: bool = WeatherOverlay.ref != null and WeatherOverlay.ref.is_raining_active()
+	return transport_sim.advance_sim_hours(dh, is_raining, world_day, economy_sim)
+
+
+func advance_world_hours(dh: float) -> void:
+	_ensure_world_sims()
+	if not is_finite(dh) or dh <= 0.0:
+		return
+	_migrate_legacy_tax_permit_flag()
+	if _sim_accum_hours > 0.0:
+		advance_world_sim_hours(_sim_accum_hours)
+		_sim_accum_hours = 0.0
+	var rem_hours: float = dh
+	var crossed_midnight: bool = false
+	while rem_hours > 0.0:
+		var step_to_midnight: float = maxf(0.0, 24.0 - world_hour)
+		if step_to_midnight > 0.0 and rem_hours < step_to_midnight:
+			advance_world_sim_hours(rem_hours)
+			world_hour += rem_hours
+			rem_hours = 0.0
+		else:
+			if step_to_midnight > 0.0:
+				advance_world_sim_hours(step_to_midnight)
+				rem_hours = maxf(0.0, rem_hours - step_to_midnight)
+				if rem_hours < 0.00001:
+					rem_hours = 0.0
+			world_hour = 0.0
+			world_day += 1
+			_on_world_day_advanced()
+			crossed_midnight = true
+	world_hour = clampf(world_hour, 0.0, 23.9999)
+	if EventsBus.ref != null:
+		if crossed_midnight:
+			EventsBus.ref.day_changed.emit(world_day, day_of_week())
+		EventsBus.ref.time_of_day_changed.emit(world_hour)
+
+
+func _on_world_day_advanced() -> void:
+	_ensure_world_sims()
+	if economy_sim != null:
+		economy_sim.try_daily_reset(world_day, play_time_sec)
+	if transport_sim != null:
+		transport_sim.on_new_day(world_day, flags, economy_sim)
+	reconcile_daily_and_tax_flags()
+	prune_expired_world_cooldowns()
+
+
+## Memangkas terpusat seluruh flag klaim harian lintas database Benua Lumina agar ukuran flags tetap O(1).
+func _prune_all_daily_flags() -> void:
+	if flags.is_empty():
+		return
+	CaravanTradeDatabase.prune_old_flags(self)
+	GuildCommissionDatabase.prune_old_flags(self)
+	AnglerGuildDatabase.prune_old_flags(self)
+	WorldEncounterSpawner.prune_old_flags(self)
+	MarketFestivalDatabase.prune_old_flags(self)
+	DistrictLifeDatabase.prune_old_flags(self)
+	AcademyActivitiesDatabase.prune_old_flags(self)
+	CivicInteriorDatabase.prune_old_flags(self)
+	InteriorStoryDatabase.prune_old_flags(self)
+	BondDatabase.prune_old_flags(self)
+	_prune_old_auction_flags()
+
+
+## Memangkas seluruh flag lelang siklus lama (auc_<old_cyc>_<slot>) tanpa rujukan siklik ke ShopMenu.
+func _prune_old_auction_flags() -> void:
+	if flags.is_empty():
+		return
+	var cur_cyc: int = int(floor((float(maxi(1, world_day) - 1) * 24.0 + clampf(world_hour, 0.0, 23.999)) / 6.0))
+	var stale_keys: Array[Variant] = []
+	var active_slots: Dictionary = {}
+	for raw_k: Variant in flags.keys():
+		var ks: String = str(raw_k)
+		if not ks.begins_with("auc_"):
+			continue
+		var parts: PackedStringArray = ks.split("_")
+		if parts.size() != 3 or not parts[1].is_valid_int() or not parts[2].is_valid_int():
+			stale_keys.append(raw_k)
+			continue
+		var old_cyc: int = parts[1].to_int()
+		var slot_idx: int = parts[2].to_int()
+		if old_cyc != cur_cyc or slot_idx < 0 or slot_idx > 3:
+			stale_keys.append(raw_k)
+			continue
+		if bool(flags[raw_k]):
+			active_slots[slot_idx] = true
+		if not (raw_k is String):
+			stale_keys.append(raw_k)
+	for sk: Variant in stale_keys:
+		flags.erase(sk)
+	for slot_v: Variant in active_slots.keys():
+		var canonical_k: String = "auc_%d_%d" % [cur_cyc, int(slot_v)]
+		if not flags.has(canonical_k):
+			flags[canonical_k] = true
+
+
+const _DAILY_PREFIX_COMM_TAKE: String = "comm_take_"
+const _DAILY_PREFIX_COMM_DONE: String = "comm_done_"
+const _DAILY_PREFIX_CARAVAN_BARTER: String = "caravan_barter_"
+
+
+static func _to_float_raw(v: Variant, fallback: float = -1.0) -> float:
+	if v is float:
+		return v as float
+	if v is int:
+		return float(v as int)
+	if v is String or v is StringName:
+		var s: String = str(v)
+		if s.is_valid_float():
+			return s.to_float()
+	return fallback
+
+
+static func _to_int_raw(v: Variant, fallback: int = 0) -> int:
+	if v is int:
+		return v as int
+	if v is float:
+		var fv: float = v as float
+		return int(fv) if is_finite(fv) else fallback
+	if v is String or v is StringName:
+		var s: String = str(v)
+		if s.is_valid_int():
+			return s.to_int()
+	return fallback
+
+
+func _world_total_hours() -> float:
+	var safe_h: float = clampf(world_hour, 0.0, 24.0) if is_finite(world_hour) else 0.0
+	return float(maxi(1, world_day) - 1) * 24.0 + safe_h
+
+
+func _migrate_legacy_tax_permit_flag() -> void:
+	var has_str: bool = flags.has("serikat_tax_exempt_permit")
+	var has_sn: bool = flags.has(&"serikat_tax_exempt_permit")
+	if not has_str and not has_sn:
+		return
+	var active_legacy: bool = (
+		bool(flags.get("serikat_tax_exempt_permit", false))
+		or bool(flags.get(&"serikat_tax_exempt_permit", false))
+	)
+	if has_str:
+		flags.erase("serikat_tax_exempt_permit")
+	if has_sn:
+		flags.erase(&"serikat_tax_exempt_permit")
+	if active_legacy:
+		grant_guild_tax_exemption(24.0)
+
+
+func grant_guild_tax_exemption(hours: float = 24.0) -> void:
+	if not is_finite(hours) or hours <= 0.0:
+		return
+	var now_h: float = _world_total_hours()
+	var raw_prev: Variant = flags.get("guild_tax_exempt_until_h", flags.get(&"guild_tax_exempt_until_h", -1.0))
+	var prev_raw: float = _to_float_raw(raw_prev, -1.0)
+	if not is_finite(prev_raw) or prev_raw > now_h + 24.0:
+		prev_raw = now_h
+	if flags.has(&"guild_tax_exempt_until_h"):
+		flags.erase(&"guild_tax_exempt_until_h")
+	var until_h: float = now_h + hours
+	flags["guild_tax_exempt_until_h"] = maxf(prev_raw, until_h)
+
+
+func has_guild_tax_exemption() -> bool:
+	if bool(flags.get("serikat_tax_exempt_permit", false)) or bool(flags.get(&"serikat_tax_exempt_permit", false)):
+		return true
+	if flags.has("guild_tax_exempt_until_h") or flags.has(&"guild_tax_exempt_until_h"):
+		var raw_u: Variant = flags.get("guild_tax_exempt_until_h", flags.get(&"guild_tax_exempt_until_h", -1.0))
+		var until_h: float = _to_float_raw(raw_u, -1.0)
+		return is_finite(until_h) and until_h > 0.0 and _world_total_hours() < until_h
+	var raw_d: Variant = flags.get("guild_tax_exempt_day", flags.get(&"guild_tax_exempt_day", 0))
+	return _to_int_raw(raw_d, 0) == world_day
+
+
+## Rekonsiliasi satu pintu izin bebas pajak Serikat (migrasi boolean legacy, clamp 24 jam anti-freeze)
+## dan pemangkasan universal kunci harian komisi/barter (`!= world_day`, aman untuk `String` & `StringName`).
+func reconcile_daily_and_tax_flags() -> void:
+	_migrate_legacy_tax_permit_flag()
+	if flags.is_empty():
+		return
+
+	var now_h: float = _world_total_hours()
+	var has_until_str: bool = flags.has("guild_tax_exempt_until_h")
+	var has_until_sn: bool = flags.has(&"guild_tax_exempt_until_h")
+	if has_until_str or has_until_sn:
+		var raw_u: Variant = flags.get("guild_tax_exempt_until_h", flags.get(&"guild_tax_exempt_until_h", -1.0))
+		var until_h: float = _to_float_raw(raw_u, -1.0)
+		if has_until_sn:
+			flags.erase(&"guild_tax_exempt_until_h")
+		if not is_finite(until_h) or until_h <= 0.0 or now_h >= until_h:
+			flags.erase("guild_tax_exempt_until_h")
+			flags.erase("guild_tax_exempt_day")
+			flags.erase(&"guild_tax_exempt_day")
+		else:
+			if until_h > now_h + 24.0:
+				until_h = now_h + 24.0
+			flags["guild_tax_exempt_until_h"] = until_h
+			if flags.has(&"guild_tax_exempt_day"):
+				var d_sn: int = _to_int_raw(flags.get(&"guild_tax_exempt_day", 0), 0)
+				flags.erase(&"guild_tax_exempt_day")
+				if d_sn == world_day:
+					flags["guild_tax_exempt_day"] = world_day
+			if flags.has("guild_tax_exempt_day") and _to_int_raw(flags.get("guild_tax_exempt_day", 0), 0) != world_day:
+				flags.erase("guild_tax_exempt_day")
+	else:
+		if flags.has(&"guild_tax_exempt_day"):
+			var leg_d_sn: int = _to_int_raw(flags.get(&"guild_tax_exempt_day", 0), 0)
+			flags.erase(&"guild_tax_exempt_day")
+			if leg_d_sn == world_day:
+				flags["guild_tax_exempt_day"] = world_day
+		if flags.has("guild_tax_exempt_day") and _to_int_raw(flags.get("guild_tax_exempt_day", 0), 0) != world_day:
+			flags.erase("guild_tax_exempt_day")
+
+	var stale_keys: Array[Variant] = []
+	for raw_k: Variant in flags.keys():
+		var k_str: String = str(raw_k)
+		var rest: String = ""
+		if k_str.begins_with(_DAILY_PREFIX_COMM_TAKE):
+			rest = k_str.substr(_DAILY_PREFIX_COMM_TAKE.length())
+		elif k_str.begins_with(_DAILY_PREFIX_COMM_DONE):
+			rest = k_str.substr(_DAILY_PREFIX_COMM_DONE.length())
+		elif k_str.begins_with(_DAILY_PREFIX_CARAVAN_BARTER):
+			rest = k_str.substr(_DAILY_PREFIX_CARAVAN_BARTER.length())
+		else:
+			continue
+		var sep_idx: int = rest.find("_")
+		if sep_idx <= 0:
+			continue
+		var day_str: String = rest.substr(0, sep_idx)
+		if day_str.is_valid_int() and day_str.to_int() != world_day:
+			stale_keys.append(raw_k)
+	for rk: Variant in stale_keys:
+		flags.erase(rk)
+	_prune_all_daily_flags()
 
 
 func _enter_tree() -> void:
@@ -174,12 +445,15 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	_ensure_world_sims()
 	set_process(true)
 
 
 func _process(delta: float) -> void:
 	if not get_tree().paused:
 		play_time_sec += delta
+		if economy_sim != null and world_day > economy_sim.last_reset_day():
+			economy_sim.try_daily_reset(world_day, play_time_sec)
 		if not active_statuses.is_empty():
 			tick_statuses(delta)
 		if meal_buff_timer > 0.0:
@@ -187,24 +461,33 @@ func _process(delta: float) -> void:
 			if meal_buff_timer <= 0.0:
 				active_meal_id = &""
 				_emit_stats()
+		if rested_buff_timer > 0.0:
+			rested_buff_timer = maxf(0.0, rested_buff_timer - delta)
+			if rested_buff_timer <= 0.0:
+				rested_comfort_level = 0
+				hp = mini(hp, total_max_hp())
+				_emit_stats()
 		if fire_blade_timer > 0.0:
 			fire_blade_timer = maxf(0.0, fire_blade_timer - delta)
 			if fire_blade_timer <= 0.0:
 				_emit_stats()
 		if not is_indoor and not is_dark_cave:
-			var next_hour: float = world_hour + delta / 25.0
+			var dh: float = delta / 25.0
+			var next_hour: float = world_hour + dh
 			if next_hour >= 24.0:
-				world_day += int(floor(next_hour / 24.0))
-				world_hour = fmod(next_hour, 24.0)
-				if EventsBus.ref != null:
-					EventsBus.ref.day_changed.emit(world_day, day_of_week())
+				advance_world_hours(dh)
+				_hour_emit_accum = 0.0
 			else:
 				world_hour = next_hour
-			_hour_emit_accum += delta
-			if _hour_emit_accum >= 0.4:
-				_hour_emit_accum = 0.0
-				if EventsBus.ref != null:
-					EventsBus.ref.time_of_day_changed.emit(world_hour)
+				_sim_accum_hours += dh
+				if _sim_accum_hours >= 0.01:
+					advance_world_sim_hours(_sim_accum_hours)
+					_sim_accum_hours = 0.0
+				_hour_emit_accum += delta
+				if _hour_emit_accum >= 0.4:
+					_hour_emit_accum = 0.0
+					if EventsBus.ref != null:
+						EventsBus.ref.time_of_day_changed.emit(world_hour)
 
 
 func day_of_week() -> int:
@@ -228,7 +511,15 @@ func is_academy_study_day() -> bool:
 
 
 func set_world_day(day: int) -> void:
+	var prev_day: int = world_day
 	world_day = maxi(1, day)
+	_ensure_world_sims()
+	if world_day < prev_day:
+		if economy_sim != null:
+			economy_sim.clamp_clock_bounds(world_day, play_time_sec)
+		if transport_sim != null:
+			transport_sim.clamp_clock_bounds(world_day, economy_sim)
+	_on_world_day_advanced()
 	if EventsBus.ref != null:
 		EventsBus.ref.day_changed.emit(world_day, day_of_week())
 
@@ -271,6 +562,28 @@ func charm_mp_discount() -> int:
 	return int(charm_bonuses()["mp_discount"])
 
 
+## Biaya MP efektif jurus setelah diskon aliran (mist_stalker / lumina_archmage) dan jimat.
+## Lantai default 1 MP agar diskon aliran dan jimat (mis. fire 3 MP -> 2 MP / 1 MP) terasa penuh.
+func effective_skill_mp_cost(sk_id: StringName, min_floor: int = 1) -> int:
+	var sk: Dictionary = SkillDatabase.get_skill(sk_id)
+	if sk.is_empty():
+		return 0
+	var base_cost: int = int(sk.get("mp_cost", CombatMath.MP_FIREBALL))
+	var cost: int = base_cost
+	var arch_disc: int = int(ArchetypeDatabase.bonuses_for(active_archetype_id).get("mp_discount", 0))
+	if arch_disc > 0:
+		if active_archetype_id == &"mist_stalker":
+			if sk_id == &"venom" or sk_id == &"nova":
+				cost -= arch_disc
+		else:
+			cost -= arch_disc
+	var charm_disc: int = charm_mp_discount()
+	if charm_disc > 0:
+		cost -= charm_disc
+	var floor_mp: int = maxi(1, mini(base_cost, min_floor))
+	return maxi(floor_mp, cost)
+
+
 func charm_status_duration_mult() -> float:
 	return float(charm_bonuses()["status_dur_mult"])
 
@@ -303,12 +616,15 @@ func get_armor_upgrade_level(id: StringName) -> int:
 func total_max_hp() -> int:
 	var arm: ArmorData = ItemDatabase.get_armor(equipped_armor_id)
 	var arm_up_hp: int = CraftLogic.armor_upgrade_hp(get_armor_upgrade_level(equipped_armor_id))
-	return max_hp + arm.max_hp_bonus + arm_up_hp + int(charm_bonuses()["max_hp"]) + int(bond_bonuses()["max_hp"]) + int(collection_bonuses()["max_hp"]) + int(astro_bonuses()["max_hp"])
+	var arch_hp: int = int(ArchetypeDatabase.bonuses_for(active_archetype_id).get("max_hp", 0))
+	return max_hp + arm.max_hp_bonus + arm_up_hp + arch_hp + rested_hp_bonus() + int(charm_bonuses()["max_hp"]) + int(bond_bonuses()["max_hp"]) + int(collection_bonuses()["max_hp"]) + int(astro_bonuses()["max_hp"])
 
 
 func total_max_mp() -> int:
 	var home_mp: int = 6 if has_homestead_upgrade(&"arcane_study") else 0
-	return max_mp + home_mp + int(charm_bonuses()["max_mp"]) + int(bond_bonuses()["max_mp"]) + int(collection_bonuses()["max_mp"]) + int(astro_bonuses()["max_mp"])
+	var arch_mp: int = int(ArchetypeDatabase.bonuses_for(active_archetype_id).get("max_mp", 0))
+	var rune_mp: int = ForgeRuneDatabase.equipped_rune_max_mp(self)
+	return max_mp + home_mp + arch_mp + rune_mp + int(charm_bonuses()["max_mp"]) + int(bond_bonuses()["max_mp"]) + int(collection_bonuses()["max_mp"]) + int(astro_bonuses()["max_mp"])
 
 
 func total_attack() -> int:
@@ -316,19 +632,55 @@ func total_attack() -> int:
 	var wpn_up_atk: int = CraftLogic.weapon_upgrade_atk(get_weapon_upgrade_level(equipped_weapon_id))
 	var home_atk: int = 1 if has_homestead_upgrade(&"workshop") else 0
 	var oil_atk: int = FIRE_BLADE_ATK_BONUS if fire_blade_timer > 0.0 else 0
-	return attack + wpn.damage_bonus + wpn_up_atk + meal_attack_bonus() + home_atk + oil_atk + int(charm_bonuses()["atk"]) + int(bond_bonuses()["atk"]) + int(collection_bonuses()["atk"]) + int(astro_bonuses()["atk"])
+	var arch_atk: int = int(ArchetypeDatabase.bonuses_for(active_archetype_id).get("atk", 0))
+	return attack + wpn.damage_bonus + wpn_up_atk + arch_atk + meal_attack_bonus() + home_atk + oil_atk + rested_atk_bonus() + int(charm_bonuses()["atk"]) + int(bond_bonuses()["atk"]) + int(collection_bonuses()["atk"]) + int(astro_bonuses()["atk"])
+
+
+func home_comfort_level() -> int:
+	return HomesteadDatabase.comfort_level(homestead_upgrades, bool(flags.get("ember_lantern_crafted", false)))
+
+
+func rested_hp_bonus() -> int:
+	if rested_buff_timer <= 0.0 or rested_comfort_level <= 0:
+		return 0
+	return int(HomesteadDatabase.rested_buff_stats(rested_comfort_level).get("max_hp_bonus", 0))
+
+
+func rested_atk_bonus() -> int:
+	if rested_buff_timer <= 0.0 or rested_comfort_level <= 0:
+		return 0
+	return int(HomesteadDatabase.rested_buff_stats(rested_comfort_level).get("atk_bonus", 0))
+
+
+func rested_stamina_regen_mult() -> float:
+	if rested_buff_timer <= 0.0 or rested_comfort_level <= 0:
+		return 1.0
+	return float(HomesteadDatabase.rested_buff_stats(rested_comfort_level).get("stamina_regen_mult", 1.0))
+
+
+func apply_rested_buff() -> Dictionary:
+	var lv: int = home_comfort_level()
+	var stats: Dictionary = HomesteadDatabase.rested_buff_stats(lv)
+	rested_comfort_level = lv
+	rested_buff_timer = float(stats.get("duration_sec", 180.0))
+	hp = total_max_hp()
+	mp = total_max_mp()
+	stamina = max_stamina
+	_emit_stats()
+	return stats
 
 
 func total_defense() -> int:
 	var arm: ArmorData = ItemDatabase.get_armor(equipped_armor_id)
 	var arm_up_def: int = CraftLogic.armor_upgrade_def(get_armor_upgrade_level(equipped_armor_id))
-	var arch_def: int = 2 if active_archetype_id == &"holy_warden" else 0
+	var arch_def: int = int(ArchetypeDatabase.bonuses_for(active_archetype_id).get("def", 0))
 	return defense + arm.defense_bonus + arm_up_def + meal_defense_bonus() + arch_def + int(charm_bonuses()["def"]) + int(bond_bonuses()["def"]) + int(collection_bonuses()["def"]) + int(astro_bonuses()["def"])
 
 
 func total_crit_bonus() -> float:
 	var wpn_up_crit: float = CraftLogic.weapon_upgrade_crit(get_weapon_upgrade_level(equipped_weapon_id))
-	return wpn_up_crit + float(charm_bonuses()["crit_bonus"]) + float(bond_bonuses()["crit_bonus"]) + float(collection_bonuses()["crit_bonus"]) + float(astro_bonuses()["crit_bonus"])
+	var arch_crit: float = float(ArchetypeDatabase.bonuses_for(active_archetype_id).get("crit_bonus", 0.0))
+	return wpn_up_crit + arch_crit + float(charm_bonuses()["crit_bonus"]) + float(bond_bonuses()["crit_bonus"]) + float(collection_bonuses()["crit_bonus"]) + float(astro_bonuses()["crit_bonus"])
 
 
 func meal_speed_mult() -> float:
@@ -399,9 +751,11 @@ func apply_meal_buff(meal_id: StringName) -> void:
 
 func total_magic() -> int:
 	var wpn: WeaponData = ItemDatabase.get_weapon(equipped_weapon_id)
+	var arm: ArmorData = ItemDatabase.get_armor(equipped_armor_id)
 	var wpn_up_mag: int = CraftLogic.weapon_upgrade_mag(wpn, get_weapon_upgrade_level(equipped_weapon_id))
 	var home_mag: int = 1 if has_homestead_upgrade(&"arcane_study") else 0
-	return magic + wpn.magic_bonus + wpn_up_mag + home_mag + int(charm_bonuses()["mag"]) + int(bond_bonuses()["mag"]) + int(collection_bonuses()["mag"]) + int(astro_bonuses()["mag"])
+	var arch_mag: int = int(ArchetypeDatabase.bonuses_for(active_archetype_id).get("mag", 0))
+	return magic + wpn.magic_bonus + arm.magic_bonus + wpn_up_mag + home_mag + arch_mag + int(charm_bonuses()["mag"]) + int(bond_bonuses()["mag"]) + int(collection_bonuses()["mag"]) + int(astro_bonuses()["mag"])
 
 
 func active_astro_blessing() -> Dictionary:
@@ -467,6 +821,8 @@ func reset() -> void:
 	_status_tick_accum = {}
 	skin_id = &"mc2_slave"
 	hero_preset_id = DEFAULT_HERO_PRESET
+	appearance = default_appearance_for(hero_preset_id)
+	show_armor = true
 	player_name = "Arka"
 	story_stage = 0
 	relaxed_mode = false
@@ -475,6 +831,11 @@ func reset() -> void:
 	visited_maps = [DEFAULT_MAP]
 	learned_skills = [&"fire"]
 	active_skill_id = &"fire"
+	basic_style_id = &"ragam_petinju"
+	finisher_id = &"ragam_petinju_4"
+	combo_branching = true
+	combo_weapon_moves = false
+	combo_chain = ComboDatabase.default_chain()
 	skill_uses = {}
 	claimed_quests = []
 	accepted_quests = []
@@ -490,6 +851,8 @@ func reset() -> void:
 	is_dark_cave = false
 	active_meal_id = &""
 	meal_buff_timer = 0.0
+	rested_buff_timer = 0.0
+	rested_comfort_level = 0
 	fire_blade_timer = 0.0
 	lost_gold_amount = 0
 	lost_gold_map = ""
@@ -506,6 +869,13 @@ func reset() -> void:
 	flags = {}
 	inventory = {"potion": 2, "ether": 1}
 	play_time_sec = 0.0
+	_sim_accum_hours = 0.0
+	_ensure_world_sims()
+	if transport_sim != null:
+		transport_sim.reset()
+	if economy_sim != null:
+		economy_sim.reset()
+		economy_sim.try_daily_reset(world_day, play_time_sec)
 	quest_compass = true
 	show_minimap = true
 	camera_wide = true
@@ -514,6 +884,7 @@ func reset() -> void:
 	if EventsBus.ref != null:
 		EventsBus.ref.skill_changed.emit(active_skill_id)
 		EventsBus.ref.quest_updated.emit()
+		EventsBus.ref.combo_chain_changed.emit()
 
 
 func set_flag(flag: StringName, value: Variant = true) -> void:
@@ -620,11 +991,63 @@ func refill_flask() -> void:
 
 func advance_to_morning() -> void:
 	refill_flask()
-	world_day += 1
-	world_hour = 7.0
+	var sleep_hours: float = fposmod(7.0 - world_hour, 24.0)
+	if sleep_hours < 1.0:
+		sleep_hours += 24.0
+	if WeatherOverlay.ref != null:
+		WeatherOverlay.ref.advance_hours_while_indoor(sleep_hours)
+	advance_world_hours(sleep_hours)
+	if not is_equal_approx(world_hour, 7.0):
+		world_hour = 7.0
+		if EventsBus.ref != null:
+			EventsBus.ref.time_of_day_changed.emit(world_hour)
+	else:
+		world_hour = 7.0
+
+
+func select_basic_style(id: StringName) -> void:
+	if id not in ComboDatabase.BASIC_STYLES or id == basic_style_id:
+		return
+	basic_style_id = id
+	if String(id).begins_with("ragam_"):
+		finisher_id = StringName(String(id) + "_4")
 	if EventsBus.ref != null:
-		EventsBus.ref.day_changed.emit(world_day, day_of_week())
-		EventsBus.ref.time_of_day_changed.emit(world_hour)
+		EventsBus.ref.combo_chain_changed.emit()
+
+
+func select_finisher(id: StringName) -> void:
+	if id not in ComboDatabase.FINISHERS or id == finisher_id:
+		return
+	finisher_id = id
+	if EventsBus.ref != null:
+		EventsBus.ref.combo_chain_changed.emit()
+
+
+func combo_chain_strings() -> Array[String]:
+	var out: Array[String] = []
+	for id: StringName in combo_chain:
+		out.append(String(id))
+	return out
+
+
+## Pasang `id` (atau &"" untuk mengosongkan) di slot Rantai Jurus; bila sudah ada di slot lain, dipindahkan.
+## Kembalikan kunci galat, "" bila berhasil.
+func set_combo_slot(idx: int, id: StringName) -> String:
+	if idx < 0 or idx >= combo_chain.size():
+		return "combo_err_slot"
+	# Jurus yang sudah terpasang di slot lain dipindahkan, bukan ditolak sebagai dobel.
+	var trial: Array[StringName] = combo_chain.duplicate()
+	var prev: int = trial.find(id) if id != &"" else -1
+	if prev >= 0 and prev != idx:
+		trial[prev] = &""
+	var err: String = ComboDatabase.slot_error(trial, idx, id, level)
+	if not err.is_empty():
+		return err
+	trial[idx] = id
+	combo_chain = trial
+	if EventsBus.ref != null:
+		EventsBus.ref.combo_chain_changed.emit()
+	return ""
 
 
 func spend_stamina(base_cost: float) -> bool:
@@ -647,9 +1070,9 @@ func drain_stamina(amount: float) -> void:
 func regen_stamina(delta: float, multiplier: float = 1.0) -> void:
 	if stamina >= max_stamina:
 		return
-	var arch_mult: float = 1.08 if active_archetype_id == &"wanderer" else 1.0
+	var arch_mult: float = float(ArchetypeDatabase.bonuses_for(active_archetype_id).get("stamina_regen_mult", 1.0))
 	var astro_sta: float = float(astro_bonuses()["stamina_regen_mult"])
-	stamina = minf(max_stamina, stamina + CombatMath.STAMINA_REGEN_PER_SEC * multiplier * meal_stamina_regen_mult() * charm_stamina_regen_mult() * arch_mult * astro_sta * delta)
+	stamina = minf(max_stamina, stamina + CombatMath.STAMINA_REGEN_PER_SEC * multiplier * meal_stamina_regen_mult() * charm_stamina_regen_mult() * rested_stamina_regen_mult() * arch_mult * astro_sta * delta)
 	_emit_stats()
 
 
@@ -734,6 +1157,8 @@ func set_active_archetype(arch_id: StringName) -> bool:
 	if not ArchetypeDatabase.is_unlocked(arch_id, learned_skills):
 		return false
 	active_archetype_id = arch_id
+	hp = mini(hp, total_max_hp())
+	mp = mini(mp, total_max_mp())
 	_emit_stats()
 	if EventsBus.ref != null:
 		EventsBus.ref.quest_updated.emit()
@@ -776,7 +1201,7 @@ func record_daily_bond_talk(npc_node_name: String) -> Dictionary:
 	var npc_id: StringName = StringName(npc_node_name)
 	if BondDatabase.get_ally(npc_id).is_empty():
 		return {}
-	var day_stamp: int = int(floor(play_time_sec / 600.0)) + int(floor(world_hour / 12.0))
+	var day_stamp: int = maxi(1, world_day) * 2 + clampi(int(floor(world_hour / 12.0)), 0, 1)
 	var fkey: String = "bond_talk_%s" % npc_node_name
 	if int(flags.get(fkey, -999)) == day_stamp:
 		return {}
@@ -827,6 +1252,17 @@ func add_item(id: StringName, qty: int = 1) -> void:
 	if qty > 0 and id == &"ember_gel":
 		flags["ember_broth_known"] = true
 	_emit_inventory()
+
+
+func get_item_count(id: StringName) -> int:
+	return InventoryLogic.count_item(inventory, id)
+
+
+func remove_item(id: StringName, qty: int = 1) -> bool:
+	var removed: bool = InventoryLogic.remove_item(inventory, id, qty)
+	if removed:
+		_emit_inventory()
+	return removed
 
 
 func use_item(id: StringName) -> bool:
@@ -996,7 +1432,8 @@ func status_speed_mult() -> float:
 
 
 func total_speed_mult() -> float:
-	return meal_speed_mult() * charm_speed_mult() * status_speed_mult() * float(astro_bonuses()["speed_mult"])
+	var arch_speed: float = float(ArchetypeDatabase.bonuses_for(active_archetype_id).get("speed_mult", 1.0))
+	return meal_speed_mult() * charm_speed_mult() * status_speed_mult() * float(astro_bonuses()["speed_mult"]) * arch_speed
 
 
 func tick_statuses(delta: float) -> Array[Dictionary]:
@@ -1039,12 +1476,22 @@ func tick_statuses(delta: float) -> Array[Dictionary]:
 func equip_weapon(id: StringName) -> bool:
 	if id == &"":
 		equipped_weapon_id = &""
+		select_basic_style(&"ragam_petinju")
+		hp = mini(hp, total_max_hp())
+		mp = mini(mp, total_max_mp())
 		_emit_stats()
 		_emit_inventory()
 		return true
 	if not owned_weapons.has(id) or not ItemDatabase.has_weapon(id):
 		return false
 	equipped_weapon_id = id
+	match ItemDatabase.get_weapon(id).weapon_type:
+		"sword": select_basic_style(&"ragam_pedang")
+		"axe": select_basic_style(&"ragam_kapak")
+		"hammer": select_basic_style(&"ragam_palu")
+		"spear": select_basic_style(&"ragam_tombak")
+	hp = mini(hp, total_max_hp())
+	mp = mini(mp, total_max_mp())
 	_emit_stats()
 	_emit_inventory()
 	return true
@@ -1057,6 +1504,7 @@ func equip_armor(id: StringName) -> bool:
 	if is_immune_to_status(&"freeze") and has_status(&"freeze"):
 		clear_status(&"freeze")
 	hp = mini(hp, total_max_hp())
+	mp = mini(mp, total_max_mp())
 	_emit_stats()
 	_emit_inventory()
 	return true
@@ -1351,14 +1799,17 @@ func record_enemy_kill(enemy_id: StringName) -> void:
 	var key: String = String(enemy_id)
 	if not key.is_empty():
 		defeated_enemies[key] = int(defeated_enemies.get(key, 0)) + 1
-		if (enemy_id == &"slaver" or enemy_id == &"bandit_archer") and get_group_kills([&"slaver", &"bandit_archer"]) >= 2:
+		if (enemy_id == &"slaver" or enemy_id == &"bandit_archer" or enemy_id == &"bandit_brute") and get_group_kills([&"slaver", &"bandit_archer", &"bandit_brute"]) >= 2:
 			flags["meadow_bandits_cleared"] = true
 	record_kill()
 	_notify_newly_completed_quests(prev_done)
 
 
 func get_enemy_kills(enemy_id: StringName) -> int:
-	return int(defeated_enemies.get(String(enemy_id), 0))
+	var key_str: String = String(enemy_id)
+	if defeated_enemies.has(key_str):
+		return int(defeated_enemies.get(key_str, 0))
+	return int(defeated_enemies.get(enemy_id, 0))
 
 
 func get_group_kills(enemy_ids: Array[StringName]) -> int:
@@ -1413,7 +1864,7 @@ func quest_snapshot() -> Dictionary:
 		"env_training_hits": int(flags.get("env_training_hits", 0)),
 		"env_wood_chopped": int(flags.get("env_wood_chopped", 0)),
 		"env_landmarks_inspected": int(flags.get("env_landmarks_inspected", 0)),
-		"bandit_kills": get_group_kills([&"slaver", &"bandit_archer"]),
+		"bandit_kills": get_group_kills([&"slaver", &"bandit_archer", &"bandit_brute"]),
 	}
 
 
@@ -1550,6 +2001,13 @@ static func get_hero_default_name(id: StringName) -> String:
 static func get_hero_sheet_for_skin(skin_name: String) -> Texture2D:
 	if _hero_sheet_cache.has(skin_name):
 		return _hero_sheet_cache[skin_name] as Texture2D
+	if skin_name == "hero_arka_v7":
+		var ref_path: String = "res://assets/art/hero/arka_idle_ref64.png"
+		if ResourceLoader.exists(ref_path):
+			var ref_tex: Texture2D = ResourceLoader.load(ref_path) as Texture2D
+			if ref_tex != null:
+				_hero_sheet_cache[skin_name] = ref_tex
+				return ref_tex
 	var sheet_path: String = "res://assets/rig/%s/sheet.png" % skin_name
 	var tex: Texture2D = null
 	if ResourceLoader.exists(sheet_path):
@@ -1563,12 +2021,49 @@ static func get_hero_sheet_for_skin(skin_name: String) -> Texture2D:
 	return tex
 
 
+static func default_appearance_for(preset_id: StringName) -> CharacterAppearance:
+	return CharacterAppearance.from_config(V2ItemCatalog.outfit_config(get_hero_skin_for_preset(preset_id)))
+
+
+## Busana yang tampil di dunia: pakaian dasar + visual zirah yang sedang dipakai.
+func visible_appearance() -> CharacterAppearance:
+	return outfit_preview(appearance, show_armor)
+
+
+func set_outfit(look: CharacterAppearance, display_armor: bool) -> void:
+	if appearance.same_as(look) and show_armor == display_armor:
+		return
+	appearance = look.copy()
+	show_armor = display_armor
+	if EventsBus.ref != null:
+		EventsBus.ref.skin_changed.emit(skin_id)
+
+
+func outfit_preview(base: CharacterAppearance, display_armor: bool) -> CharacterAppearance:
+	var look: CharacterAppearance = base.copy()
+	if not display_armor:
+		return look
+	var arm: ArmorData = ItemDatabase.get_armor(equipped_armor_id)
+	if arm.visual_item != &"":
+		look.wear(String(arm.visual_item), arm.visual_color)
+	for extra_val: Variant in arm.visual_extras.values():
+		if extra_val is Array:
+			var entry: Array = extra_val as Array
+			if entry.size() >= 2:
+				look.wear(str(entry[0]), str(entry[1]))
+			elif entry.size() == 1:
+				look.wear(str(entry[0]), "")
+	return look
+
+
 func get_player_rig_skin() -> String:
 	return get_hero_skin_for_preset(hero_preset_id)
 
 
 func set_hero_preset(id: StringName) -> void:
 	hero_preset_id = id if is_valid_hero_preset(id) else DEFAULT_HERO_PRESET
+	appearance = default_appearance_for(hero_preset_id)
+	show_armor = true
 	if EventsBus.ref != null:
 		EventsBus.ref.skin_changed.emit(skin_id)
 
@@ -1619,6 +2114,27 @@ func set_camera_wide(wide: bool) -> bool:
 
 func toggle_camera_wide() -> bool:
 	return set_camera_wide(not camera_wide)
+
+
+func camera_feel_preset_key() -> String:
+	if camera_shake_strength >= 0.75 and camera_look_ahead:
+		return "ui_cam_feel_full"
+	if camera_shake_strength > 0.01 or camera_look_ahead:
+		return "ui_cam_feel_soft"
+	return "ui_cam_feel_min"
+
+
+func cycle_camera_feel_preset() -> void:
+	match camera_feel_preset_key():
+		"ui_cam_feel_full":
+			camera_shake_strength = 0.5
+			camera_look_ahead = true
+		"ui_cam_feel_soft":
+			camera_shake_strength = 0.0
+			camera_look_ahead = false
+		_:
+			camera_shake_strength = 1.0
+			camera_look_ahead = true
 
 
 func toggle_visual_quality() -> bool:
@@ -1713,6 +2229,8 @@ func to_dict() -> Dictionary:
 		"armor_upgrades": armor_upgrades.duplicate(true),
 		"skin_id": String(skin_id),
 		"hero_preset_id": String(hero_preset_id),
+		"appearance": appearance.to_dict(),
+		"show_armor": show_armor,
 		"player_name": player_name,
 		"story_stage": story_stage,
 		"relaxed_mode": relaxed_mode,
@@ -1721,6 +2239,12 @@ func to_dict() -> Dictionary:
 		"visited_maps": visited_maps.duplicate(),
 		"learned_skills": sk_strs,
 		"active_skill_id": String(active_skill_id),
+		"basic_style_id": String(basic_style_id),
+		"tombak_v73": true,
+		"finisher_id": String(finisher_id),
+		"combo_branching": combo_branching,
+		"combo_weapon_moves": combo_weapon_moves,
+		"combo_chain": combo_chain_strings(),
 		"skill_uses": skill_uses.duplicate(true),
 		"claimed_quests": cq_strs,
 		"accepted_quests": aq_strs,
@@ -1741,6 +2265,8 @@ func to_dict() -> Dictionary:
 		"quest_compass": quest_compass,
 		"show_minimap": show_minimap,
 		"camera_wide": camera_wide,
+		"camera_shake_strength": camera_shake_strength,
+		"camera_look_ahead": camera_look_ahead,
 		"lost_gold_amount": lost_gold_amount,
 		"lost_gold_map": lost_gold_map,
 		"lost_gold_pos_x": lost_gold_pos.x,
@@ -1750,11 +2276,20 @@ func to_dict() -> Dictionary:
 		"homestead_upgrades": hu_strs,
 		"caught_fish_species": caught_fish_species.duplicate(true),
 		"map_pin_active": map_pin_active,
+		"world_layout_version": 2,
 		"map_pin_world_x": map_pin_world_pos.x,
 		"map_pin_world_y": map_pin_world_pos.y,
 		"show_map_npcs": show_map_npcs,
 		"world_cooldowns": world_cooldowns.duplicate(),
+		"active_meal_id": String(active_meal_id),
+		"meal_buff_timer": meal_buff_timer,
 		"fire_blade_timer": fire_blade_timer,
+		"rested_buff_timer": rested_buff_timer,
+		"rested_comfort_level": rested_comfort_level,
+		"world_sim_state": {
+			"transport": transport_sim.to_dict() if transport_sim != null else {},
+			"economy": economy_sim.to_dict() if economy_sim != null else {},
+		},
 	}
 
 
@@ -1838,6 +2373,18 @@ func from_dict(d: Dictionary) -> void:
 	skin_id = loaded_skin if AVAILABLE_SKINS.has(loaded_skin) else &"mc2_slave"
 	var loaded_preset: StringName = StringName(str(d.get("hero_preset_id", String(DEFAULT_HERO_PRESET))))
 	hero_preset_id = loaded_preset if is_valid_hero_preset(loaded_preset) else DEFAULT_HERO_PRESET
+	var ap_var: Variant = d.get("appearance", {})
+	appearance = CharacterAppearance.from_dict(
+		ap_var as Dictionary if ap_var is Dictionary else {},
+		default_appearance_for(hero_preset_id)
+	)
+	# Save lama Arka dengan busana bawaan ikut memakai desain Arka baru.
+	# Kombinasi pakaian yang pernah diubah pemain tetap dipertahankan.
+	if not d.has("show_armor") and get_hero_skin_for_preset(hero_preset_id) == "hero_arka_v7" and ap_var is Dictionary:
+		var old_arka: CharacterAppearance = CharacterAppearance.from_config(V2ItemCatalog.preset("arka_tunic"))
+		if appearance.items == old_arka.items and appearance.colors == old_arka.colors:
+			appearance = default_appearance_for(hero_preset_id)
+	show_armor = bool(d.get("show_armor", true))
 	var loaded_name: String = str(d.get("player_name", "Arka")).strip_edges()
 	player_name = loaded_name if not loaded_name.is_empty() else "Arka"
 	story_stage = maxi(0, int(d.get("story_stage", 0)))
@@ -1864,8 +2411,26 @@ func from_dict(d: Dictionary) -> void:
 	var act_sk: StringName = StringName(str(d.get("active_skill_id", "fire")))
 	active_skill_id = act_sk if learned_skills.has(act_sk) else learned_skills[0]
 
+	combo_chain = ComboDatabase.sanitize(d.get("combo_chain", null), maxi(1, int(d.get("level", 1))))
+	basic_style_id = StringName(str(d.get("basic_style_id", ComboDatabase.DEFAULT_BASIC)))
+	if basic_style_id not in ComboDatabase.BASIC_STYLES:
+		basic_style_id = ComboDatabase.DEFAULT_BASIC
+	finisher_id = StringName(str(d.get("finisher_id", ComboDatabase.DEFAULT_FINISHER)))
+	if finisher_id not in ComboDatabase.FINISHERS:
+		finisher_id = ComboDatabase.DEFAULT_FINISHER
+	# Simpanan sebelum V7.3 memaksa pasangan bawaan saat memasang tombak.
+	if not d.has("tombak_v73") and equipped_weapon_id == &"iron_spear" and basic_style_id == ComboDatabase.DEFAULT_BASIC:
+		basic_style_id = &"ragam_tombak"
+		if finisher_id == ComboDatabase.DEFAULT_FINISHER:
+			finisher_id = &"ragam_tombak_4"
+	combo_weapon_moves = bool(d.get("combo_weapon_moves", false))
+	combo_branching = bool(d.get("combo_branching", combo_chain == ComboDatabase.default_chain()))
+
 	var su_var: Variant = d.get("skill_uses", {})
-	skill_uses = su_var.duplicate(true) if su_var is Dictionary else {}
+	skill_uses = {}
+	if su_var is Dictionary:
+		for k_su: Variant in (su_var as Dictionary).keys():
+			skill_uses[str(k_su)] = maxi(0, int((su_var as Dictionary)[k_su]))
 
 	claimed_quests = []
 	var cq_var: Variant = d.get("claimed_quests", [])
@@ -1904,7 +2469,14 @@ func from_dict(d: Dictionary) -> void:
 	var loaded_flags: Variant = d.get("flags", {})
 	flags = loaded_flags.duplicate(true) if loaded_flags is Dictionary else {}
 	var loaded_inv: Variant = d.get("inventory", {"potion": 2, "ether": 1})
-	inventory = loaded_inv.duplicate(true) if loaded_inv is Dictionary else {"potion": 2}
+	inventory = {}
+	if loaded_inv is Dictionary:
+		for k_inv: Variant in (loaded_inv as Dictionary).keys():
+			var c_inv: int = int((loaded_inv as Dictionary)[k_inv])
+			if c_inv > 0:
+				inventory[str(k_inv)] = c_inv
+	else:
+		inventory = {"potion": 2}
 	play_time_sec = maxf(0.0, float(d.get("play_time_sec", 0.0)))
 	touch_controls_override = clampi(int(d.get("touch_controls_override", -1)), -1, 1)
 	aim_assist = bool(d.get("aim_assist", true))
@@ -1912,6 +2484,8 @@ func from_dict(d: Dictionary) -> void:
 	quest_compass = bool(d.get("quest_compass", true))
 	show_minimap = bool(d.get("show_minimap", true))
 	camera_wide = bool(d.get("camera_wide", true))
+	camera_shake_strength = clampf(float(d.get("camera_shake_strength", 1.0)), 0.0, 1.0)
+	camera_look_ahead = bool(d.get("camera_look_ahead", true))
 	lost_gold_amount = maxi(0, int(d.get("lost_gold_amount", 0)))
 	lost_gold_map = str(d.get("lost_gold_map", "")) if lost_gold_amount > 0 else ""
 	lost_gold_pos = Vector2(float(d.get("lost_gold_pos_x", 0.0)), float(d.get("lost_gold_pos_y", 0.0)))
@@ -1930,6 +2504,15 @@ func from_dict(d: Dictionary) -> void:
 			var hu_sn: StringName = StringName(str(hu_v))
 			if HomesteadDatabase.has_upgrade(hu_sn) and not homestead_upgrades.has(hu_sn):
 				homestead_upgrades.append(hu_sn)
+	rested_buff_timer = maxf(0.0, float(d.get("rested_buff_timer", 0.0)))
+	rested_comfort_level = clampi(int(d.get("rested_comfort_level", 0)), 0, 16)
+	if rested_buff_timer <= 0.0:
+		rested_comfort_level = 0
+	active_meal_id = StringName(str(d.get("active_meal_id", "")))
+	meal_buff_timer = maxf(0.0, float(d.get("meal_buff_timer", 0.0)))
+	if active_meal_id == &"" or meal_buff_timer <= 0.0 or CookingDatabase.get_meal(active_meal_id).is_empty():
+		active_meal_id = &""
+		meal_buff_timer = 0.0
 	caught_fish_species = {}
 	var cfs_var: Variant = d.get("caught_fish_species", {})
 	if cfs_var is Dictionary:
@@ -1939,6 +2522,8 @@ func from_dict(d: Dictionary) -> void:
 				caught_fish_species[str(k_cf)] = (rec_v as Dictionary).duplicate()
 	map_pin_active = bool(d.get("map_pin_active", false))
 	map_pin_world_pos = Vector2(float(d.get("map_pin_world_x", 0.0)), float(d.get("map_pin_world_y", 0.0)))
+	if int(d.get("world_layout_version", 1)) < 2:
+		map_pin_world_pos = WorldLayout.legacy_to_world(map_pin_world_pos)
 	show_map_npcs = bool(d.get("show_map_npcs", true))
 	world_cooldowns = {}
 	var wc_var: Variant = d.get("world_cooldowns", {})
@@ -1949,12 +2534,41 @@ func from_dict(d: Dictionary) -> void:
 			if not cd_key.is_empty() and deadline_wc > play_time_sec:
 				world_cooldowns[cd_key] = deadline_wc
 	fire_blade_timer = clampf(float(d.get("fire_blade_timer", 0.0)), 0.0, FIRE_BLADE_DURATION)
+	_sim_accum_hours = 0.0
+	_ensure_world_sims()
+	var sim_v: Variant = d.get("world_sim_state", {})
+	var sim_d: Dictionary = sim_v as Dictionary if sim_v is Dictionary else {}
+	var econ_v: Variant = sim_d.get("economy", null)
+	var has_valid_econ: bool = econ_v is Dictionary and not (econ_v as Dictionary).is_empty()
+	if economy_sim != null:
+		if has_valid_econ:
+			economy_sim.from_dict(econ_v as Dictionary)
+		else:
+			economy_sim.reset()
+		economy_sim.set_narrative_flags(flags)
+		economy_sim.clamp_clock_bounds(world_day, play_time_sec)
+		if not has_valid_econ or economy_sim.last_reset_day() <= 0:
+			economy_sim.try_daily_reset(world_day, play_time_sec)
+	var trans_v: Variant = sim_d.get("transport", null)
+	var has_valid_transport: bool = false
+	if trans_v is Dictionary and not (trans_v as Dictionary).is_empty():
+		var fleets_v: Variant = (trans_v as Dictionary).get("fleets", null)
+		has_valid_transport = fleets_v is Dictionary and not (fleets_v as Dictionary).is_empty()
+	if transport_sim != null:
+		if has_valid_transport:
+			transport_sim.from_dict(trans_v as Dictionary)
+			transport_sim.clamp_clock_bounds(world_day, economy_sim)
+		else:
+			transport_sim.reset()
+			if world_day >= 2:
+				transport_sim.on_new_day(world_day, flags, economy_sim)
+	if economy_sim != null and transport_sim != null:
+		economy_sim.sync_disruptions_from_fleets(transport_sim.get_all_fleet_states())
+	reconcile_daily_and_tax_flags()
 	hp = clampi(int(d.get("hp", max_hp)), 1, total_max_hp())
 	mp = clampi(int(d.get("mp", max_mp)), 0, total_max_mp())
 	_emit_stats()
 	_emit_inventory()
-	if EventsBus.ref != null:
-		EventsBus.ref.skin_changed.emit(skin_id)
 	if EventsBus.ref != null:
 		EventsBus.ref.skin_changed.emit(skin_id)
 		EventsBus.ref.touch_controls_toggled.emit(is_touch_enabled())
@@ -1962,3 +2576,4 @@ func from_dict(d: Dictionary) -> void:
 		EventsBus.ref.skill_changed.emit(active_skill_id)
 		EventsBus.ref.quest_updated.emit()
 		EventsBus.ref.visual_quality_changed.emit(visual_quality_high)
+		EventsBus.ref.combo_chain_changed.emit()

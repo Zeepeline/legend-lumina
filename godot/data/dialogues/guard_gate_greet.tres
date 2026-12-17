@@ -6,6 +6,6 @@
 [resource]
 script = ExtResource("1_script")
 id = &"guard_gate_greet"
-speaker_key = "npc_guard_name"
+speaker_key = "npc_guard_gate_name"
 line_keys = PackedStringArray("dlg_guard_gate_1", "dlg_guard_gate_2", "dlg_guard_gate_3")
 dm_resource = ExtResource("2_dm")

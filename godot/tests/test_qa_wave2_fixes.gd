@@ -504,6 +504,10 @@ func _test_spellbar_minimap_civic_wardrobe_and_ux(gs: GameStateStore) -> void:
 	await process_frame
 	hud._on_map_changed("res://maps/interiors/cathedral_hall.tscn", &"default")
 	_assert(hud.region_subtitle_label.text == "Balai & Bangunan Kota", "HUD subjudul cathedral_hall = 'Balai & Bangunan Kota' (%s)" % hud.region_subtitle_label.text)
+	hud._on_map_changed("res://maps/interiors/kinn.tscn", &"default")
+	_assert(hud.region_subtitle_label.text == "Distrik Pasar Kota", "HUD subjudul kinn = 'Distrik Pasar Kota' (%s)" % hud.region_subtitle_label.text)
+	hud._on_map_changed("res://maps/interiors/arsip.tscn", &"default")
+	_assert(hud.region_subtitle_label.text == "Akademi Sihir Lumina", "HUD subjudul arsip = 'Akademi Sihir Lumina' (%s)" % hud.region_subtitle_label.text)
 	hud.queue_free()
 
 	# 4. HomeWardrobeSpot mengganti preset 5-Hero secara live

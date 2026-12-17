@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://b3p34f1uav3ce"
+path="res://.godot/imported/penjemur_ikan_greet.dialogue-bbb7137091348f3897eb3ac264f284f0.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/penjemur_ikan_greet.dialogue"
+dest_files=["res://.godot/imported/penjemur_ikan_greet.dialogue-bbb7137091348f3897eb3ac264f284f0.tres"]
+
+[params]
+
+defaults=true

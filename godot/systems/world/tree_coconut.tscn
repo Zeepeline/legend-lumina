@@ -1,0 +1,56 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/nature/tree_coconut_sheet.png" id="1_sheet"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 0, 88, 124)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(88, 0, 88, 124)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(176, 0, 88, 124)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(264, 0, 88, 124)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4"]
+atlas = ExtResource("1_sheet")
+region = Rect2(352, 0, 88, 124)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5"]
+atlas = ExtResource("1_sheet")
+region = Rect2(440, 0, 88, 124)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6"]
+atlas = ExtResource("1_sheet")
+region = Rect2(528, 0, 88, 124)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7"]
+atlas = ExtResource("1_sheet")
+region = Rect2(616, 0, 88, 124)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_palm"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("AtlasTexture_0")},
+{"duration": 1.0, "texture": SubResource("AtlasTexture_1")},
+{"duration": 1.0, "texture": SubResource("AtlasTexture_2")},
+{"duration": 1.0, "texture": SubResource("AtlasTexture_3")},
+{"duration": 1.0, "texture": SubResource("AtlasTexture_4")},
+{"duration": 1.0, "texture": SubResource("AtlasTexture_5")},
+{"duration": 1.0, "texture": SubResource("AtlasTexture_6")},
+{"duration": 1.0, "texture": SubResource("AtlasTexture_7")}],
+"loop": true,
+"name": &"default",
+"speed": 4.5
+}]
+
+[node name="TreeCoconut" type="AnimatedSprite2D"]
+texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_palm")
+autoplay = "default"
+offset = Vector2(0, -62)

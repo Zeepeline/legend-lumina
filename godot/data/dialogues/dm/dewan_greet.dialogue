@@ -1,23 +1,48 @@
 ~ start
-Petugas Dewan: Hari yang tenang. Semoga tetap begitu sampai sore.
-- Apa tugas Balai Dewan?
-	Petugas Dewan: Balai Dewan mengurus tata kota dan keamanan seluruh distrik.
+if GameState.story_stage >= 18
+	Petugas Dewan: Hari yang sibuk sekali. Sejak pagi kurir dari Ibu Kota dan petugas Garnisun bolak-balik mengantar berkas ke meja Wakil Dewan Widya.
+else
+	Petugas Dewan: Hari yang tenang di pelataran Permukiman. Semoga tetap begitu sampai lonceng sore.
+- Apa tugas Balai Dewan di distrik ini?
+	Petugas Dewan: Balai Dewan mengurus tata kota, perbaikan lentera jalan, dan pembagian anggaran seluruh distrik.
+	Petugas Dewan: Belakangan permintaan tukar kristal lentera dari sektor timur makin sering masuk, sementara anggaran dari Istana sedang dicekik. Wakil Dewan Widya bahkan sering baru pulang lewat tengah malam.
 	=> more
-- Bagaimana warga di sini?
-	Petugas Dewan: Warga permukiman hidup rukun di sekitar sumur tengah. Kalau ada masalah, biasanya selesai di sana sambil menimba.
+- Bagaimana suasana warga Permukiman?
+	Petugas Dewan: Warga permukiman biasanya hidup rukun di sekitar sumur tengah. Kalau ada masalah tetangga, biasanya selesai di sana sambil menimba air.
+	Petugas Dewan: Cuma beberapa pekan ini obrolan di sumur penuh keluhan harga tepung dan surat wajib militer dari Panglima Gandewa. Syukurlah Klinik Timur masih buka untuk siapa saja yang butuh kuah hangat.
 	=> more
-- Tidak, terima kasih.
-	Petugas Dewan: Baik. Semoga harimu tetap tenang.
+- Bagaimana suasana Balai Dewan setelah keputusan-keputusan terakhir? [if GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) /]
+	=> dampak_pilihan
+- Tidak ada lagi, terima kasih.
+	Petugas Dewan: Baik. Semoga langkahmu di kota ini tetap tenang.
 	=> END
 
 ~ more
-Petugas Dewan: Ada keperluan lain?
-- Apa tugas Balai Dewan?
-	Petugas Dewan: Balai Dewan mengurus tata kota dan keamanan seluruh distrik.
+Petugas Dewan: Ada keperluan lain di pelataran Dewan?
+- Apa tugas Balai Dewan di distrik ini?
+	Petugas Dewan: Balai Dewan mengurus tata kota, perbaikan lentera jalan, dan pembagian anggaran seluruh distrik.
+	Petugas Dewan: Belakangan permintaan tukar kristal lentera dari sektor timur makin sering masuk, sementara anggaran dari Istana sedang dicekik. Wakil Dewan Widya bahkan sering baru pulang lewat tengah malam.
 	=> more
-- Bagaimana warga di sini?
-	Petugas Dewan: Warga permukiman hidup rukun di sekitar sumur tengah. Kalau ada masalah, biasanya selesai di sana sambil menimba.
+- Bagaimana suasana warga Permukiman?
+	Petugas Dewan: Warga permukiman biasanya hidup rukun di sekitar sumur tengah. Kalau ada masalah tetangga, biasanya selesai di sana sambil menimba air.
+	Petugas Dewan: Cuma beberapa pekan ini obrolan di sumur penuh keluhan harga tepung dan surat wajib militer dari Panglima Gandewa. Syukurlah Klinik Timur masih buka untuk siapa saja yang butuh kuah hangat.
 	=> more
-- Tidak, terima kasih.
-	Petugas Dewan: Baik. Semoga harimu tetap tenang.
+- Bagaimana suasana Balai Dewan setelah keputusan-keputusan terakhir? [if GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) /]
+	=> dampak_pilihan
+- Tidak ada lagi, terima kasih.
+	Petugas Dewan: Baik. Semoga langkahmu di kota ini tetap tenang.
 	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Petugas Dewan: Berkas kuota gandum bersama Serikat sudah kami arsipkan rapi. Antrean pengaduan harga tepung berkurang, walau keluhan petani soal margin masih masuk tiap pekan.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Petugas Dewan: Gaji penjaga gerbang dan subsidi gandum cair tepat waktu, jadi kami tenang. Hanya saja Wakil Dewan Widya jarang tersenyum sejak peti bercap kuningan itu lolos.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Petugas Dewan: Pinjaman Serikat dibekukan, jadi kami berhitung ulang tiap keping anggaran. Wakil Dewan Widya tidak marah, tapi beliau sering lama menatap catatan kas.
+if GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Petugas Dewan: Kami hanya menerima ringkasan dari protokol riset Akademi dan Istana. Surat dari warga Kota Bawah yang menanyakan lentera mereka masih kami simpan tanpa jawaban jelas.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Petugas Dewan: Pencabutan surat tarik paksa membuat keluhan warga Permukiman berkurang. Kami sibuk menyusun daftar sukarelawan bersama Garnisun.
+=> more

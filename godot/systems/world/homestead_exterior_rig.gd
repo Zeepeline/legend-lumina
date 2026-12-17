@@ -10,6 +10,7 @@ const SHIMMER_SHADER: Shader = preload("res://systems/world/shimmer_glow.gdshade
 
 const HERO_COLLECTION_THRESHOLD: int = 10
 const COLLECTION_POLL_SECONDS: float = 1.0
+const HOMESTEAD_EXT_BOUNDS: Rect2 = Rect2(-192.0, -260.0, 384.0, 320.0)
 
 const REGION_WORKSHOP: Rect2 = Rect2(0.0, 0.0, 40.0, 28.0)
 const REGION_FLOWERBOX: Rect2 = Rect2(40.0, 0.0, 24.0, 14.0)
@@ -29,6 +30,13 @@ const POS_ARCANE_LANTERN: Vector2 = Vector2(72.0, -48.0)
 const POS_DORMER: Vector2 = Vector2(54.0, -182.0)
 const POS_BANNER: Vector2 = Vector2(104.0, -96.0)
 const POS_BUNTING: Vector2 = Vector2(0.0, -142.0)
+## Titik periksa fasad: di depan pagar beranda kiri, lega dari jalan dan jauh dari DoorHome (-1, -51).
+const POS_FACADE_INSPECT: Vector2 = Vector2(-73.0, -20.0)
+const FACADE_INSPECT_RADIUS: float = 16.0
+## Kenyamanan minimal agar fasad layak diperiksa walau belum ada pemugaran luar.
+const FACADE_MIN_COMFORT: int = 3
+const FACADE_SPEAKER: String = "Rumah Arka"
+const FACADE_PROMPT: String = "[E] Lihat Rumah"
 
 var _time: float = 0.0
 var _night_lit: bool = false
@@ -40,6 +48,9 @@ var _refresh_count: int = 0
 var _dormer_sprite: Sprite2D = null
 var _dormer_atlas: AtlasTexture = null
 var _glow_canvas: Node2D = null
+var _vis_notifier: VisibleOnScreenNotifier2D = null
+var _on_screen: bool = true
+var _boot_frames: int = 0
 
 
 static func active_exterior_stages(gs: GameStateStore) -> Array[StringName]:
@@ -60,6 +71,70 @@ static func is_hour_night(world_hour: float) -> bool:
 	return world_hour >= 18.0 or world_hour < 6.0
 
 
+## Kalimat pembuka fasad: makin rapi seiring Kenyamanan Rumah naik.
+static func facade_tidiness_text(comfort: int) -> String:
+	if comfort >= 12:
+		return "Halaman rumah tersapu bersih, jalan setapaknya dibatasi batu kali, dan atap ilalangnya sudah ditambal rapat. Warga yang lewat sering berhenti sebentar sekadar menyapa."
+	if comfort >= 7:
+		return "Dinding papan sudah diserut ulang dan celah atapnya ditambal. Rumah ini tidak lagi terlihat seperti gubuk pinjaman."
+	if comfort >= 3:
+		return "Rumput liar di depan pintu sudah dicabuti dan kayu bakar ditumpuk rapi di samping dinding. Pelan-pelan gubuk ini mulai terurus."
+	return "Gubuk kayu sederhana pemberian Tetua Bram. Atapnya masih bocor di satu sudut, tapi lantainya bersih dan teduh."
+
+
+## Baris pemeriksaan fasad luar: kerapian, ornamen hasil pemugaran, dan suasana Kenyamanan Rumah.
+static func facade_inspect_lines(gs: GameStateStore) -> PackedStringArray:
+	var lines: PackedStringArray = PackedStringArray()
+	if gs == null:
+		return lines
+	var comfort: int = gs.home_comfort_level()
+	lines.append(facade_tidiness_text(comfort))
+	var stages: Array[StringName] = active_exterior_stages(gs)
+	var details: PackedStringArray = PackedStringArray()
+	if stages.has(&"workshop"):
+		details.append("Paron kecil bekas bengkel Pak Besi kini berdiri di samping dinding, lengkap dengan rak perkakas dari kayu keras tepi Hutan Lumina.")
+	if stages.has(&"kitchen"):
+		details.append("Kotak bunga di bawah jendela dan keranjang bumbu di beranda membuat aroma sup ala Bu Rina tercium sampai jalan.")
+	if stages.has(&"arcane_study"):
+		details.append("Tiang lentera berkaca biru berdiri di sudut halaman. Pendarnya tenang, cukup untuk membaca catatan selepas senja.")
+	if stages.has(&"gallery_wing"):
+		if is_hour_night(gs.world_hour):
+			details.append("Jendela loteng menyala keemasan. Dari jalan, rumah ini terlihat seperti ada yang menunggu pulang.")
+		else:
+			details.append("Jendela loteng baru menonjol dari atap ilalang, dan panji kain kecil berkibar pelan di dinding.")
+	if stages.has(&"collection_hero"):
+		details.append("Umbul-umbul kain perca dipasang di bawah atap, kenang-kenangan dari perjalanan panjang yang kamu lalui bersama banyak orang.")
+	if gs.has_homestead_upgrade(&"potted_plant"):
+		details.append("Dari jendela tampak pot herba kiriman Nimas, hijau segar di ambang kayu.")
+	lines.append_array(details)
+	var latest_note: String = _latest_craftsman_note(gs)
+	if not latest_note.is_empty():
+		lines.append(latest_note)
+	lines.append("%s (Kenyamanan Lv.%d)" % [HomesteadDatabase.comfort_mood_text(comfort), comfort])
+	return lines
+
+
+## Catatan pengrajin terbaru dari perabot yang sudah dipasang (Pak Besi, Bu Rina, Nimas, kayu tepi Hutan Lumina).
+static func _latest_craftsman_note(gs: GameStateStore) -> String:
+	if gs == null:
+		return ""
+	for i: int in range(gs.homestead_upgrades.size() - 1, -1, -1):
+		var u: Dictionary = HomesteadDatabase.get_upgrade(gs.homestead_upgrades[i])
+		if u.is_empty():
+			continue
+		var note: String = HomesteadDatabase.craftsman_note(u).strip_edges()
+		if not note.is_empty():
+			return "%s: %s" % [HomesteadDatabase.display_name(u), note]
+	return ""
+
+
+## Fasad boleh diperiksa begitu ada ornamen luar atau rumah mulai nyaman.
+static func facade_inspect_available(gs: GameStateStore) -> bool:
+	if gs == null:
+		return false
+	return not active_exterior_stages(gs).is_empty() or gs.home_comfort_level() >= FACADE_MIN_COMFORT
+
+
 func _ready() -> void:
 	name = "HomesteadExteriorRig"
 	z_index = 1
@@ -77,6 +152,13 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _vis_notifier != null:
+		if _vis_notifier.screen_entered.is_connected(_on_screen_entered):
+			_vis_notifier.screen_entered.disconnect(_on_screen_entered)
+		if _vis_notifier.screen_exited.is_connected(_on_screen_exited):
+			_vis_notifier.screen_exited.disconnect(_on_screen_exited)
+	if _glow_canvas != null and is_instance_valid(_glow_canvas) and _glow_canvas.draw.is_connected(_on_draw_glow):
+		_glow_canvas.draw.disconnect(_on_draw_glow)
 	if EventsBus.ref != null:
 		if EventsBus.ref.homestead_changed.is_connected(refresh_from_state):
 			EventsBus.ref.homestead_changed.disconnect(refresh_from_state)
@@ -124,23 +206,89 @@ func _make_part(part_name: String, region: Rect2, pos: Vector2, z_off: int = 0) 
 	return sp
 
 
+func _ensure_vis_notifier() -> void:
+	if _vis_notifier != null and is_instance_valid(_vis_notifier):
+		if not _vis_notifier.screen_entered.is_connected(_on_screen_entered):
+			_vis_notifier.screen_entered.connect(_on_screen_entered)
+		if not _vis_notifier.screen_exited.is_connected(_on_screen_exited):
+			_vis_notifier.screen_exited.connect(_on_screen_exited)
+		return
+	_vis_notifier = VisibleOnScreenNotifier2D.new()
+	_vis_notifier.name = "VisNotifier"
+	_vis_notifier.rect = HOMESTEAD_EXT_BOUNDS
+	_vis_notifier.screen_entered.connect(_on_screen_entered)
+	_vis_notifier.screen_exited.connect(_on_screen_exited)
+	add_child(_vis_notifier)
+	_on_screen = true
+	_boot_frames = 0
+
+
+func _teardown_vis_notifier() -> void:
+	if _vis_notifier == null:
+		return
+	if is_instance_valid(_vis_notifier):
+		if _vis_notifier.screen_entered.is_connected(_on_screen_entered):
+			_vis_notifier.screen_entered.disconnect(_on_screen_entered)
+		if _vis_notifier.screen_exited.is_connected(_on_screen_exited):
+			_vis_notifier.screen_exited.disconnect(_on_screen_exited)
+		if _vis_notifier.get_parent() == self:
+			remove_child(_vis_notifier)
+		_vis_notifier.queue_free()
+	_vis_notifier = null
+	_on_screen = true
+	_boot_frames = 0
+
+
+func _on_screen_entered() -> void:
+	_on_screen = true
+	_update_process_mode()
+	if _glow_canvas != null and is_instance_valid(_glow_canvas):
+		_glow_canvas.queue_redraw()
+
+
+func _on_screen_exited() -> void:
+	if DisplayServer.get_name() == "headless":
+		_on_screen = true
+		return
+	_on_screen = false
+	_update_process_mode()
+
+
+func _is_effectively_on_screen() -> bool:
+	return DisplayServer.get_name() == "headless" or _on_screen
+
+
+func _update_process_mode() -> void:
+	set_process((_has_arcane or _has_gallery) and _is_effectively_on_screen() and DisplayServer.get_name() != "headless")
+
+
 func refresh_from_state() -> void:
 	_refresh_count += 1
 	_dormer_sprite = null
 	_dormer_atlas = null
+	var old_glow: Node2D = _glow_canvas
 	_glow_canvas = null
 	_has_arcane = false
 	_has_gallery = false
 	for ch: Node in get_children():
+		if ch == _vis_notifier:
+			continue
+		if ch == old_glow and old_glow != null and old_glow.draw.is_connected(_on_draw_glow):
+			old_glow.draw.disconnect(_on_draw_glow)
 		remove_child(ch)
 		ch.queue_free()
 
 	var gs: GameStateStore = GameStateStore.ref
 	var stages: Array[StringName] = active_exterior_stages(gs)
 	_collection_hero_active = stages.has(&"collection_hero")
+	if facade_inspect_available(gs):
+		_spawn_facade_inspect()
 	if stages.is_empty():
+		_teardown_vis_notifier()
 		set_process(false)
 		return
+
+	_ensure_vis_notifier()
 
 	if stages.has(&"workshop"):
 		add_child(_make_part("ExtWorkshopAnvil", REGION_WORKSHOP, POS_WORKSHOP, 1))
@@ -178,14 +326,12 @@ func refresh_from_state() -> void:
 		_glow_canvas = Node2D.new()
 		_glow_canvas.name = "ExtNightGlow"
 		_glow_canvas.z_index = 3
-		var add_mat: CanvasItemMaterial = CanvasItemMaterial.new()
-		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		_glow_canvas.material = add_mat
+		_glow_canvas.material = NightLightFx.additive_light_material()
 		_glow_canvas.draw.connect(_on_draw_glow)
 		add_child(_glow_canvas)
 
 	_sync_night_lighting()
-	set_process(_has_arcane or _has_gallery)
+	_update_process_mode()
 
 
 func _sync_night_lighting() -> void:
@@ -199,7 +345,17 @@ func _sync_night_lighting() -> void:
 
 
 func _process(delta: float) -> void:
-	_time += delta
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	if DisplayServer.get_name() != "headless" and _boot_frames < 2:
+		_boot_frames += 1
+		if _boot_frames == 2 and _vis_notifier != null and not _vis_notifier.is_on_screen():
+			_on_screen = false
+			_update_process_mode()
+			return
+	if not _is_effectively_on_screen():
+		return
+	_time = fmod(_time + delta, 3600.0)
 	_collection_poll_accum += delta
 	if _collection_poll_accum >= COLLECTION_POLL_SECONDS:
 		_collection_poll_accum = 0.0
@@ -210,6 +366,44 @@ func _process(delta: float) -> void:
 
 func get_refresh_count() -> int:
 	return _refresh_count
+
+
+func _spawn_facade_inspect() -> void:
+	var ia: Interactable = Interactable.new()
+	ia.name = "ExtFacadeInspect"
+	ia.position = POS_FACADE_INSPECT
+	ia.dynamic_prompt = FACADE_PROMPT
+	ia.collision_layer = 64
+	ia.collision_mask = 0
+	var cs: CollisionShape2D = CollisionShape2D.new()
+	var sh: CircleShape2D = CircleShape2D.new()
+	sh.radius = FACADE_INSPECT_RADIUS
+	cs.shape = sh
+	ia.add_child(cs)
+	ia.interacted.connect(_on_inspect_facade)
+	add_child(ia)
+
+
+func _on_inspect_facade(_by: Node) -> void:
+	if EventsBus.ref == null:
+		return
+	if DialogueBox.ref != null and DialogueBox.ref.is_open():
+		return
+	var sm: StoryManager = StoryManager.ref
+	if sm != null and (sm._busy or sm.headless_fast_mode):
+		return
+	var gs: GameStateStore = GameStateStore.ref
+	var lines: PackedStringArray = facade_inspect_lines(gs)
+	if lines.is_empty():
+		return
+	var dlg: DialogueData = DialogueData.new()
+	dlg.id = &"home_facade_inspect"
+	dlg.speaker_key = FACADE_SPEAKER
+	dlg.line_keys = lines
+	DialogueBox.pending_sheet = null
+	DialogueBox.pending_portrait_rect = Rect2()
+	DialogueBox.pending_activity = "Nyaman Lv.%d" % gs.home_comfort_level()
+	EventsBus.ref.dialogue_requested.emit(dlg)
 
 
 func _draw_soft_glow(center: Vector2, max_radius: float, col: Color, core_alpha: float) -> void:

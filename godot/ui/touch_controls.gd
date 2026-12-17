@@ -28,6 +28,14 @@ const COL_MP_OK: Color = Color(0.68, 0.88, 1.0, 1.0)
 const COL_FLASK_OK: Color = Color(1.0, 0.93, 0.68, 1.0)
 const COL_DIM_BTN: Color = Color(0.70, 0.64, 0.64, 0.78)
 const COL_BORDER_GOLD: Color = Color(0.94, 0.76, 0.443, 0.92)
+const COL_COUNTER_GOLD_LO: Color = Color(1.06, 0.88, 0.50, 1.0)
+const COL_COUNTER_GOLD_HI: Color = Color(1.24, 1.08, 0.68, 1.0)
+const PRESS_SCALE: Vector2 = Vector2(0.90, 0.90)
+const PRESS_TINT: Color = Color(0.90, 0.86, 0.80, 1.0)
+const PRESS_IN_DUR: float = 0.05
+const PRESS_OUT_DUR: float = 0.08
+const HAPTIC_MS_STANDARD: int = 12
+const HAPTIC_MS_ATTACK: int = 18
 
 var _touch_idx: int = -1
 var _mouse_dragging: bool = false
@@ -35,8 +43,12 @@ var _joy_origin: Vector2 = Vector2(36.0, 36.0)
 var _knob_offset: Vector2 = Vector2.ZERO
 var _t: float = 0.0
 var _halo_acc: float = 0.0
-var _sb_badge_ok: StorybookStyleBox = null
-var _sb_badge_crit: StorybookStyleBox = null
+var _sb_badge_ok: StyleBox = null
+var _sb_badge_crit: StyleBox = null
+var _btn_tweens: Dictionary = {}
+var _btn_base_modulate: Dictionary = {}
+var _btn_pressed_visual: Dictionary = {}
+var _attack_counter_glow: bool = false
 
 
 ## Mengekstrak kata kerja interaksi ringkas ("Bicara", "Buka Peti") tanpa awalan "[E]".
@@ -65,14 +77,20 @@ static func short_interact_verb(label_key: String) -> String:
 	}
 	if COMPACT_VERBS.has(txt):
 		txt = COMPACT_VERBS[txt] as String
-	elif txt.begins_with("Bicara dengan "):
-		var npc_nm: String = txt.substr("Bicara dengan ".length()).strip_edges()
+	elif txt.begins_with("Bicara dengan ") or txt.begins_with("Bicara · ") or txt.begins_with("Bicara: "):
+		var npc_nm: String = ""
+		if txt.begins_with("Bicara dengan "):
+			npc_nm = txt.substr("Bicara dengan ".length()).strip_edges()
+		elif txt.begins_with("Bicara · "):
+			npc_nm = txt.substr("Bicara · ".length()).strip_edges()
+		else:
+			npc_nm = txt.substr("Bicara: ".length()).strip_edges()
 		if not npc_nm.is_empty() and npc_nm.length() <= 12:
 			txt = npc_nm
 		else:
 			txt = "Bicara"
 	if txt.length() > 12:
-		txt = txt.substr(0, 11) + "…"
+		txt = txt.substr(0, 9).strip_edges() + "..."
 	return txt
 
 
@@ -80,17 +98,7 @@ static func short_interact_verb(label_key: String) -> String:
 static func effective_skill_mp_cost(gs: GameStateStore) -> int:
 	if gs == null:
 		return 0
-	var sk_id: StringName = gs.active_skill_id
-	var sk: Dictionary = SkillDatabase.get_skill(sk_id)
-	if sk.is_empty():
-		return 0
-	var cost: int = int(sk.get("mp_cost", 3))
-	if gs.active_archetype_id == &"mist_stalker" and (sk_id == &"venom" or sk_id == &"nova"):
-		cost = maxi(1, cost - 1)
-	var disc: int = gs.charm_mp_discount()
-	if disc > 0:
-		cost = maxi(1, cost - disc)
-	return maxi(1, cost)
+	return gs.effective_skill_mp_cost(gs.active_skill_id)
 
 
 ## Mengembalikan true bila stamina pemain saat ini cukup untuk berguling.
@@ -136,6 +144,7 @@ func _ready() -> void:
 		interact_verb_plank.visible = false
 
 	_refresh_skill_icon()
+	_refresh_attack_icon()
 	_refresh_button_states()
 
 	_bind_action_button(btn_attack, &"attack")
@@ -155,19 +164,18 @@ func _setup_badge_styles() -> void:
 		mp_cost_badge.add_theme_stylebox_override("panel", _sb_badge_ok)
 
 
-func _make_badge_sb(border_col: Color) -> StorybookStyleBox:
-	var sb: StorybookStyleBox = StorybookStyleBox.create(&"pill", 81, Color(0.153, 0.239, 0.267, 0.94))
-	sb.ink_color = border_col
-	sb.inner_ink_color = Color(border_col.r, border_col.g, border_col.b, 0.32)
-	sb.edge_color = Color(0.075, 0.130, 0.155, 0.30)
-	sb.rim_color = Color(0.114, 0.184, 0.208, 0.94)
-	sb.draw_shadow = false
-	sb.corner_radius = 3.0
-	sb.wobble_amp = 0.28
-	sb.content_margin_left = 2.0
-	sb.content_margin_right = 2.0
-	sb.content_margin_top = 0.0
-	sb.content_margin_bottom = 0.0
+func _make_badge_sb(border_col: Color) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.153, 0.239, 0.267, 0.94)
+	sb.border_color = border_col
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.corner_detail = 1
+	sb.anti_aliasing = false
+	sb.content_margin_left = 4.0
+	sb.content_margin_right = 4.0
+	sb.content_margin_top = 1.0
+	sb.content_margin_bottom = 2.0
 	return sb
 
 
@@ -177,30 +185,53 @@ func _setup_compact_verb_plank() -> void:
 	var base_sb: StyleBox = get_theme_stylebox("panel", "PlankPanel")
 	if base_sb != null:
 		var dup_sb: StyleBox = base_sb.duplicate()
-		dup_sb.content_margin_left = 4.0
-		dup_sb.content_margin_right = 4.0
-		dup_sb.content_margin_top = 2.0
-		dup_sb.content_margin_bottom = 2.0
+		dup_sb.content_margin_left = 10.0
+		dup_sb.content_margin_right = 10.0
+		dup_sb.content_margin_top = 6.0
+		dup_sb.content_margin_bottom = 6.0
 		interact_verb_plank.add_theme_stylebox_override("panel", dup_sb)
 
 
 func _update_process_state() -> void:
 	var need_proc: bool = (
 		visible
-		and btn_interact != null
-		and btn_interact.visible
 		and DisplayServer.get_name() != "headless"
 	)
 	set_process(need_proc)
+	if not need_proc and _attack_counter_glow:
+		_attack_counter_glow = false
+		_set_button_base_modulate(btn_attack, Color.WHITE)
 
 
 func _process(delta: float) -> void:
-	_t += delta
-	_halo_acc += delta
-	if _halo_acc >= HALO_REDRAW_INTERVAL:
-		_halo_acc = 0.0
-		if interact_halo != null and interact_halo.visible:
+	_t = fmod(_t + delta, 3600.0)
+	if interact_halo != null and interact_halo.visible:
+		_halo_acc += delta
+		if _halo_acc >= HALO_REDRAW_INTERVAL:
+			_halo_acc = 0.0
 			interact_halo.queue_redraw()
+	_update_attack_counter_glow()
+
+
+## Memberikan kilau emas hangat berdenyut lembut pada tombol Serang saat jendela Serangan Balasan aktif.
+func _update_attack_counter_glow() -> void:
+	if btn_attack == null:
+		return
+	var counter_t: float = 0.0
+	if SceneService.ref != null:
+		var player: Node2D = SceneService.ref.get_current_player()
+		if player != null and is_instance_valid(player):
+			var raw_val: Variant = player.get("counter_ready_timer")
+			if raw_val is float or raw_val is int:
+				counter_t = maxf(0.0, float(raw_val))
+	if counter_t > 0.0:
+		_attack_counter_glow = true
+		var pulse: float = 0.5 + 0.5 * sin(_t * 9.5)
+		var glow_col: Color = COL_COUNTER_GOLD_LO.lerp(COL_COUNTER_GOLD_HI, pulse)
+		_set_button_base_modulate(btn_attack, glow_col)
+	elif _attack_counter_glow:
+		_attack_counter_glow = false
+		_set_button_base_modulate(btn_attack, Color.WHITE)
 
 
 func _disconnect_if_connected(sig: Signal, cb: Callable) -> void:
@@ -268,9 +299,14 @@ func release_all_inputs() -> void:
 	_reset_joystick()
 	for action_name: StringName in TOUCH_ACTIONS:
 		Input.action_release(action_name)
+	var instant_reset: bool = (
+		not is_inside_tree()
+		or not visible
+		or (get_tree() != null and get_tree().paused)
+	)
 	for btn: Button in [btn_attack, btn_roll, btn_interact, btn_heal, btn_skill]:
 		if btn != null:
-			btn.scale = Vector2.ONE
+			_animate_button_release(btn, instant_reset)
 
 
 func _on_interact_prompt_changed(label_key: String, shown: bool) -> void:
@@ -289,6 +325,7 @@ func _on_interact_prompt_changed(label_key: String, shown: bool) -> void:
 
 func _on_skill_changed(_id: StringName) -> void:
 	_refresh_skill_icon()
+	_refresh_attack_icon()
 	_refresh_button_states()
 
 
@@ -300,6 +337,14 @@ func _refresh_skill_icon() -> void:
 		btn_skill.icon = tex
 
 
+func _refresh_attack_icon() -> void:
+	if GameStateStore.ref == null or btn_attack == null:
+		return
+	var tex: Texture2D = IconRegistry.for_touch_attack(GameStateStore.ref.equipped_weapon_id)
+	if tex != null:
+		btn_attack.icon = tex
+
+
 func _refresh_button_states() -> void:
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
@@ -309,7 +354,7 @@ func _refresh_button_states() -> void:
 		var has_flask: bool = gs.flask_charges > 0
 		flask_badge_label.add_theme_color_override("font_color", COL_FLASK_OK if has_flask else COL_CRIT)
 		flask_badge.add_theme_stylebox_override("panel", _sb_badge_ok if has_flask else _sb_badge_crit)
-		btn_heal.modulate = Color.WHITE if has_flask else COL_DIM_BTN
+		_set_button_base_modulate(btn_heal, Color.WHITE if has_flask else COL_DIM_BTN)
 
 	var mp_cost: int = effective_skill_mp_cost(gs)
 	if mp_cost_label != null and mp_cost_badge != null:
@@ -317,22 +362,106 @@ func _refresh_button_states() -> void:
 		var has_mp: bool = gs.mp >= mp_cost
 		mp_cost_label.add_theme_color_override("font_color", COL_MP_OK if has_mp else COL_CRIT)
 		mp_cost_badge.add_theme_stylebox_override("panel", _sb_badge_ok if has_mp else _sb_badge_crit)
-		btn_skill.modulate = Color.WHITE if has_mp else COL_DIM_BTN
+		_set_button_base_modulate(btn_skill, Color.WHITE if has_mp else COL_DIM_BTN)
 
-	btn_roll.modulate = Color.WHITE if can_afford_roll(gs) else COL_DIM_BTN
+	_refresh_attack_icon()
+	_set_button_base_modulate(btn_roll, Color.WHITE if can_afford_roll(gs) else COL_DIM_BTN)
+
+
+func _get_base_modulate(btn: Button) -> Color:
+	return _btn_base_modulate.get(btn, Color.WHITE) as Color
+
+
+func _set_button_base_modulate(btn: Button, col: Color) -> void:
+	if btn == null:
+		return
+	_btn_base_modulate[btn] = col
+	if not bool(_btn_pressed_visual.get(btn, false)):
+		btn.modulate = col
+
+
+func _kill_button_tween(btn: Button) -> void:
+	var prev: Tween = _btn_tweens.get(btn, null) as Tween
+	if prev != null and prev.is_valid():
+		prev.kill()
+	_btn_tweens.erase(btn)
+
+
+func _animate_button_press(btn: Button) -> void:
+	if btn == null:
+		return
+	btn.pivot_offset = Vector2.ZERO
+	btn.pivot_offset_ratio = Vector2(0.5, 0.5)
+	_btn_pressed_visual[btn] = true
+	_kill_button_tween(btn)
+	var base_col: Color = _get_base_modulate(btn)
+	var target_col: Color = Color(
+		base_col.r * PRESS_TINT.r,
+		base_col.g * PRESS_TINT.g,
+		base_col.b * PRESS_TINT.b,
+		base_col.a * PRESS_TINT.a
+	)
+	if not is_inside_tree() or DisplayServer.get_name() == "headless":
+		btn.scale = PRESS_SCALE
+		btn.modulate = target_col
+		return
+	var tw: Tween = create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.set_parallel(true)
+	tw.set_ease(Tween.EASE_OUT)
+	tw.set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(btn, "scale", PRESS_SCALE, PRESS_IN_DUR)
+	tw.tween_property(btn, "modulate", target_col, PRESS_IN_DUR)
+	_btn_tweens[btn] = tw
+
+
+func _animate_button_release(btn: Button, instant: bool = false) -> void:
+	if btn == null:
+		return
+	btn.pivot_offset = Vector2.ZERO
+	btn.pivot_offset_ratio = Vector2(0.5, 0.5)
+	_btn_pressed_visual[btn] = false
+	_kill_button_tween(btn)
+	var target_col: Color = _get_base_modulate(btn)
+	if instant or not is_inside_tree() or not visible or DisplayServer.get_name() == "headless":
+		btn.scale = Vector2.ONE
+		btn.modulate = target_col
+		return
+	var tw: Tween = create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.set_parallel(true)
+	tw.set_ease(Tween.EASE_OUT)
+	tw.set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(btn, "scale", Vector2.ONE, PRESS_OUT_DUR)
+	tw.tween_property(btn, "modulate", target_col, PRESS_OUT_DUR)
+	_btn_tweens[btn] = tw
+
+
+func _trigger_haptic(action_name: StringName) -> void:
+	if DisplayServer.get_name() == "headless" or not OS.has_feature("mobile"):
+		return
+	var ms: int = HAPTIC_MS_ATTACK if action_name == &"attack" else HAPTIC_MS_STANDARD
+	Input.vibrate_handheld(ms)
 
 
 func _bind_action_button(btn: Button, action_name: StringName) -> void:
-	btn.pivot_offset = btn.size * 0.5
+	btn.pivot_offset = Vector2.ZERO
+	btn.pivot_offset_ratio = Vector2(0.5, 0.5)
+	if not _btn_base_modulate.has(btn):
+		_btn_base_modulate[btn] = Color.WHITE
 	btn.button_down.connect(func() -> void:
 		if _can_accept_touch_input():
-			btn.pivot_offset = btn.size * 0.5
-			btn.scale = Vector2(0.92, 0.92)
+			_animate_button_press(btn)
+			_trigger_haptic(action_name)
 			Input.action_press(action_name)
 	)
 	btn.button_up.connect(func() -> void:
-		btn.scale = Vector2.ONE
+		_animate_button_release(btn)
 		Input.action_release(action_name)
+	)
+	btn.mouse_exited.connect(func() -> void:
+		if bool(_btn_pressed_visual.get(btn, false)):
+			_animate_button_release(btn)
 	)
 
 

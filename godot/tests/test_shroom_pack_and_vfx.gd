@@ -42,7 +42,7 @@ func _run() -> void:
 			shrooms.append(eb)
 
 	_assert(shrooms.size() == 4, "1 spawn shroom memunculkan tepat 4 jamur (ditemukan %d)" % shrooms.size())
-	_assert(leader.has_pack_coordination(), "Leader shroom memiliki pack_id aktif")
+	_assert(leader.pack_brain != null, "Leader shroom memiliki otak kawanan")
 
 	var members: Array[EnemyBase] = leader.get_pack_members()
 	_assert(members.size() == 4, "Koordinator gerombolan mencatat 4 anggota (%d)" % members.size())
@@ -50,13 +50,13 @@ func _run() -> void:
 	var all_same_pack: bool = true
 	var min_pair_dist: float = 9999.0
 	for i: int in members.size():
-		if members[i].pack_id != leader.pack_id:
+		if members[i].pack_brain != leader.pack_brain:
 			all_same_pack = false
 		for j: int in range(i + 1, members.size()):
 			var d: float = members[i].position.distance_to(members[j].position)
 			if d < min_pair_dist:
 				min_pair_dist = d
-	_assert(all_same_pack, "Ke-4 jamur berbagi pack_id yang sama")
+	_assert(all_same_pack, "Ke-4 jamur berbagi otak kawanan yang sama")
 	_assert(min_pair_dist >= 16.0 and min_pair_dist <= 45.0, "Ke-4 jamur bergerombol rapi tanpa bertumpuk (min_dist=%.1f)" % min_pair_dist)
 
 	# 2. Pastikan bos squeen TIDAK memunculkan gerombolan 4
@@ -67,41 +67,13 @@ func _run() -> void:
 	arena.add_child(boss)
 	await process_frame
 	await process_frame
-	_assert(not boss.has_pack_coordination(), "Bos squeen tidak ikut spawn gerombolan 4")
+	_assert(boss.pack_brain == null, "Bos squeen tidak ikut spawn gerombolan 4")
 
-	# 3. Verifikasi giliran serangan bergantian: 0 -> 1 -> 2 -> 3 -> 0
-	var pid: StringName = leader.pack_id
-	for turn_step: int in 5:
-		var expected_idx: int = turn_step % 4
-		# Pastikan tidak terhalang jeda waktu di tes unit
-		if EnemyBase._pack_states.has(pid):
-			EnemyBase._pack_states[pid]["next_ready_ms"] = 0
-		var holder: EnemyBase = members[expected_idx]
-		_assert(holder.can_start_pack_attack(), "Giliran %d: anggota %d boleh menyerang" % [turn_step, expected_idx])
-		_assert(holder.claim_pack_turn(), "Giliran %d: anggota %d berhasil mengklaim giliran" % [turn_step, expected_idx])
-		for other_idx: int in 4:
-			if other_idx == expected_idx:
-				continue
-			_assert(not members[other_idx].can_start_pack_attack(), "Saat anggota %d menyerang, anggota %d harus menunggu" % [expected_idx, other_idx])
-			_assert(not members[other_idx].claim_pack_turn(), "Anggota %d tidak bisa menyerobot giliran anggota %d" % [other_idx, expected_idx])
-		holder.release_pack_turn()
-
-	# 4. Jika pemegang giliran mati/keluar di tengah serangan, giliran tetap lanjut tanpa macet
-	EnemyBase._pack_states[pid]["next_ready_ms"] = 0
-	var active_m: EnemyBase = members[1]
-	_assert(active_m.claim_pack_turn(), "Anggota 1 mengklaim giliran sebelum gugur")
-	active_m.queue_free()
+	# 3. Anggota yang keluar tidak membuat kawanan macet (perilaku lain: test_pack_brain.gd)
+	members[1].queue_free()
 	await process_frame
 	await process_frame
-	var remaining: Array[EnemyBase] = leader.get_pack_members()
-	_assert(remaining.size() == 3, "Sisa anggota gerombolan menjadi 3 setelah 1 gugur (%d)" % remaining.size())
-	EnemyBase._pack_states[pid]["next_ready_ms"] = 0
-	var any_can_attack: bool = false
-	for rem: EnemyBase in remaining:
-		if rem.can_start_pack_attack():
-			any_can_attack = true
-			break
-	_assert(any_can_attack, "Setelah pemegang giliran gugur, anggota tersisa tetap bisa melanjutkan giliran")
+	_assert(leader.get_pack_members().size() == 3, "Sisa anggota kawanan menjadi 3 setelah 1 keluar")
 
 	# 5. Verifikasi VFX elemen air (windup, dash, impact, step)
 	var vfx_holder: Node2D = Node2D.new()
@@ -122,11 +94,8 @@ func _run() -> void:
 	var c_step: int = vfx_holder.get_child_count() - c_wind - c_dash - c_imp
 	_assert(c_step >= 1, "VFX langkah air memunculkan percikan kaki (%d node)" % c_step)
 
-	# 6. Cleanup penuh -> state pack terhapus bersih
 	arena.queue_free()
 	await process_frame
 	await process_frame
-	_assert(not EnemyBase._pack_states.has(pid), "State gerombolan dibersihkan otomatis saat semua anggota keluar")
-
 	print_rich("[color=green]Test Shroom Pack & Water VFX: %d lolos, %d gagal[/color]" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)

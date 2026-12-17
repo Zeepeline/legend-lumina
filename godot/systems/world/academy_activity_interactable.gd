@@ -1,12 +1,19 @@
 class_name AcademyActivityInteractable
 extends Interactable
-## Titik interaksi untuk 4 aktivitas kampus Akademi Sihir Lumina (Observatorium, Rumah Kaca, Kafe Teh, Lingkaran Rune).
+## Titik interaksi untuk 4 aktivitas kampus Akademi Cahaya Lumina (Observatorium, Rumah Kaca, Kafe Teh, Lingkaran Rune).
 ## Menggunakan dynamic_prompt Bahasa Indonesia tanpa mengubah lumina.csv & bebas karakter en-dash (U+2013).
+## Suasana kampus hidup: obrolan AcademyActivitiesDatabase.campus_discussion_for() (lewat
+## AcademyActivitiesRig.pick_campus_discussion) di kafe & observatorium, serta
+## greenhouse_botanical_note() di Rumah Kaca (riset Kinanti, Rektor Seno, lumut lumen Nimas).
+
+const DASH_EN: String = "\u2013"
+const DASH_EM: String = "\u2014"
 
 @export var activity_kind: StringName = &"observatory"
 @export var activity_id: StringName = &"obs_main"
 
 var owner_rig: Node2D = null
+var _chatter_step: int = 0
 
 
 func configure(kind: StringName, id: StringName, rig: Node2D) -> void:
@@ -23,11 +30,17 @@ func _ready() -> void:
 		interacted.connect(_on_interacted)
 
 
+func _exit_tree() -> void:
+	if interacted.is_connected(_on_interacted):
+		interacted.disconnect(_on_interacted)
+
+
 func _current_env() -> Dictionary:
 	var hour: float = GameStateStore.ref.world_hour if GameStateStore.ref != null else 9.0
 	var rain: float = WeatherOverlay.ref.rain_intensity if WeatherOverlay.ref != null else 0.0
 	var wet: float = WeatherOverlay.ref.puddle_wetness if WeatherOverlay.ref != null else 0.0
-	return {"hour": hour, "rain": rain, "wet": wet}
+	var mode: StringName = WeatherOverlay.ref.weather_mode if WeatherOverlay.ref != null else &"clear"
+	return {"hour": hour, "rain": rain, "wet": wet, "mode": mode}
 
 
 func refresh_prompt() -> void:
@@ -71,6 +84,8 @@ func refresh_prompt() -> void:
 
 
 func _on_interacted(_by: Node) -> void:
+	if (get_tree() != null and get_tree().paused) or (DialogueBox.ref != null and DialogueBox.ref.is_open()) or (StoryManager.ref != null and StoryManager.ref.is_in_cutscene()):
+		return
 	var gs: GameStateStore = GameStateStore.ref
 	if gs == null:
 		return
@@ -78,19 +93,26 @@ func _on_interacted(_by: Node) -> void:
 	var hour: float = float(env["hour"])
 	var rain: float = float(env["rain"])
 	var wet: float = float(env["wet"])
+	var mode: StringName = env["mode"] as StringName
 	match activity_kind:
 		&"observatory":
-			_handle_observatory(gs, hour, rain)
+			_handle_observatory(gs, hour, rain, mode)
 		&"greenhouse":
-			_handle_greenhouse(gs, rain, wet)
+			_handle_greenhouse(gs, hour, rain, wet, mode)
 		&"cafe":
-			_handle_cafe(gs, hour, rain)
+			_handle_cafe(gs, hour, rain, mode)
 		&"rune":
 			_handle_rune(gs, hour, rain)
 	refresh_prompt()
 
 
-func _handle_observatory(gs: GameStateStore, hour: float, rain: float) -> void:
+func _campus_chatter(gs: GameStateStore, hour: float, mode: StringName, lead: String) -> String:
+	var spec: Dictionary = AcademyActivitiesRig.pick_campus_discussion(gs, hour, mode, activity_kind, activity_id, _chatter_step)
+	_chatter_step += 1
+	return AcademyActivitiesRig.format_campus_discussion(spec, lead)
+
+
+func _handle_observatory(gs: GameStateStore, hour: float, rain: float, mode: StringName) -> void:
 	var spec: Dictionary = AcademyActivitiesDatabase.constellation_for_day(gs.day_of_week())
 	var rasi_name: String = str(spec["name"])
 	var bonus_txt: String = str(spec["bonus_text"])
@@ -100,6 +122,7 @@ func _handle_observatory(gs: GameStateStore, hour: float, rain: float) -> void:
 		_emit_dialogue("Observatorium Bintang", PackedStringArray([
 			"%s Kubah bintang dibuka pada malam cerah pukul 18.30 - 05.00." % reason,
 			"Jadwal langit malam ini (%s): %s (%s)." % [gs.day_name(), rasi_name, bonus_txt],
+			_campus_chatter(gs, hour, mode, "Di bawah kubah tertutup, asisten mencatat sambil bercakap"),
 		]))
 		return
 
@@ -113,16 +136,18 @@ func _handle_observatory(gs: GameStateStore, hour: float, rain: float) -> void:
 		_emit_dialogue("Observatorium Bintang", PackedStringArray([
 			"Melalui lensa kuningan, %s bersinar terang di atas menara! %s" % [rasi_name, lore_txt],
 			"Berkah Bintang diterima untuk sepanjang hari ini: %s." % bonus_txt,
+			_campus_chatter(gs, hour, mode, "Bisik-bisik di tangga teropong"),
 		]))
 	else:
 		_trigger_burst(&"astro", Vector2(150.0, 474.0), spec["color"] as Color)
 		_emit_dialogue("Observatorium Bintang", PackedStringArray([
 			"%s masih berkilau jernih di langit malam. %s" % [rasi_name, lore_txt],
 			"Berkah hari ini (%s) sedang menemani perjalananmu." % bonus_txt,
+			_campus_chatter(gs, hour, mode, "Bisik-bisik di tangga teropong"),
 		]))
 
 
-func _handle_greenhouse(gs: GameStateStore, rain: float, wet: float) -> void:
+func _handle_greenhouse(gs: GameStateStore, hour: float, rain: float, wet: float, mode: StringName) -> void:
 	var res: Dictionary = AcademyActivitiesDatabase.resolve_greenhouse_stage(gs, rain, wet)
 	var stage: int = int(res["stage"])
 	if stage == 0:
@@ -132,12 +157,19 @@ func _handle_greenhouse(gs: GameStateStore, rain: float, wet: float) -> void:
 			_notify("Petak herba Rumah Kaca selesai disiram!")
 			_emit_dialogue("Rumah Kaca Akademi", PackedStringArray([
 				"Kamu menyiram ketiga pot herba embun dengan gembor biru. Tanah langsung tampak lembap dan segar!",
+				"Catatan Botani: %s" % AcademyActivitiesDatabase.greenhouse_botanical_note(1, rain),
 				"Kembalilah esok hari untuk memanen tunas yang mekar.",
+			]))
+		else:
+			_emit_dialogue("Rumah Kaca Akademi", PackedStringArray([
+				"Catatan Botani: %s" % AcademyActivitiesDatabase.greenhouse_botanical_note(0, rain),
 			]))
 	elif stage == 1:
 		var msg: String = "Air hujan sudah menjaga tanah pot tetap lembap subur." if (rain >= 0.15 or wet >= 0.25) else "Tanah pot sudah lembap dan tunas herba mulai tumbuh tinggi."
 		_emit_dialogue("Rumah Kaca Akademi", PackedStringArray([
 			"%s Bunga herba akan mekar siap panen saat hari berganti esok pagi." % msg,
+			"Catatan Botani: %s" % AcademyActivitiesDatabase.greenhouse_botanical_note(1, rain),
+			_campus_chatter(gs, hour, mode, "Dari meja sortir sampel di ujung rumah kaca"),
 		]))
 	else:
 		var hv: Dictionary = AcademyActivitiesDatabase.harvest_greenhouse(gs)
@@ -151,14 +183,19 @@ func _handle_greenhouse(gs: GameStateStore, rain: float, wet: float) -> void:
 			_notify("Panen Rumah Kaca: %s, %s, & +%d EXP!" % [n1, n2, exp_g])
 			_emit_dialogue("Rumah Kaca Akademi", PackedStringArray([
 				"Herba embun sedang mekar sempurna! Kamu memanen 1x %s, 1x %s, serta +%d EXP." % [n1, n2, exp_g],
+				"Catatan Botani: %s" % AcademyActivitiesDatabase.greenhouse_botanical_note(2, rain),
 				"Tunas baru telah ditanam kembali - siram lagi atau biarkan hujan menyiramnya otomatis.",
 			]))
 
 
-func _handle_cafe(gs: GameStateStore, hour: float, rain: float) -> void:
+func _handle_cafe(gs: GameStateStore, hour: float, rain: float, mode: StringName) -> void:
 	if not LivedInPropsRig.is_cafe_served(hour, rain):
-		var reason: String = "Hujan terlalu deras sehingga seluruh cangkir disimpan sementara ke dalam kantin." if rain >= 0.38 else "Kafe halaman kampus melayani seduhan hangat pukul 07.30 - 19.30."
-		_emit_dialogue("Kafe Halaman Akademi", PackedStringArray([reason]))
+		var heavy_rain: bool = rain >= 0.38
+		var reason: String = "Hujan terlalu deras sehingga seluruh cangkir disimpan sementara ke dalam kantin." if heavy_rain else "Kafe halaman kampus melayani seduhan hangat pukul 07.30 - 19.30."
+		var closed_lines: PackedStringArray = PackedStringArray([reason])
+		if heavy_rain and hour >= 7.0 and hour <= 21.0:
+			closed_lines.append(_campus_chatter(gs, hour, mode, "Dari beranda kantin yang berteduh"))
+		_emit_dialogue("Kafe Halaman Akademi", closed_lines)
 		return
 
 	var menu: Dictionary = AcademyActivitiesDatabase.cafe_menu_for(hour, rain, gs)
@@ -168,6 +205,7 @@ func _handle_cafe(gs: GameStateStore, hour: float, rain: float) -> void:
 	if cost > 0 and gs.gold < cost:
 		_emit_dialogue("Kafe Halaman Akademi", PackedStringArray([
 			"Menu hari ini: %s (%d Emas). Koinmu belum cukup - datang lagi di akhir pekan untuk jatah teh gratis pelajar!" % [tea_name, cost],
+			_campus_chatter(gs, hour, mode, "Sambil menunggu, kamu menangkap obrolan meja sebelah"),
 		]))
 		return
 
@@ -186,6 +224,7 @@ func _handle_cafe(gs: GameStateStore, hour: float, rain: float) -> void:
 	_emit_dialogue("Kafe Halaman Akademi", PackedStringArray([
 		"Kamu menyeruput %s hangat di bawah payung kafe. %s" % [tea_name, flavor],
 		"HP +%d, MP +%d, dan Stamina pulih sepenuhnya!" % [int(menu["heal_hp"]), int(menu["restore_mp"])],
+		_campus_chatter(gs, hour, mode, "Obrolan di meja sebelah"),
 	]))
 
 
@@ -218,13 +257,32 @@ func _handle_rune(gs: GameStateStore, hour: float, rain: float) -> void:
 		]))
 
 
-func _emit_dialogue(speaker: String, lines: PackedStringArray) -> void:
+## Menyisipkan kabar cabang Akademi Cahaya (14 flag Hexa-Quest) ke akhir baris dialog.
+## Mengembalikan salinan identik baseline saat gs == null atau 0 flag aktif.
+static func append_branch_academy_note(lines: PackedStringArray, gs: GameStateStore) -> PackedStringArray:
+	var out: PackedStringArray = lines.duplicate()
+	var branch_note: String = AcademyActivitiesDatabase.branch_academy_note(gs)
+	if not branch_note.is_empty():
+		out.append(clean_text(branch_note))
+	return out
+
+
+func _emit_dialogue(speaker: String, lines: PackedStringArray, gs: GameStateStore = null) -> void:
 	if EventsBus.ref == null:
 		return
+	var eff_gs: GameStateStore = gs if gs != null else GameStateStore.ref
+	var merged: PackedStringArray = append_branch_academy_note(lines, eff_gs)
+	var cleaned: PackedStringArray = PackedStringArray()
+	for ln: String in merged:
+		if not ln.strip_edges().is_empty():
+			cleaned.append(clean_text(ln))
+	if cleaned.is_empty():
+		return
+	HitStop.cancel()
 	var dlg: DialogueData = DialogueData.new()
 	dlg.id = StringName("acad_%s_%s" % [String(activity_kind), String(activity_id)])
-	dlg.speaker_key = speaker
-	dlg.line_keys = lines
+	dlg.speaker_key = clean_text(speaker)
+	dlg.line_keys = cleaned
 	DialogueBox.pending_sheet = null
 	DialogueBox.pending_portrait_rect = Rect2()
 	DialogueBox.pending_activity = ""
@@ -233,7 +291,11 @@ func _emit_dialogue(speaker: String, lines: PackedStringArray) -> void:
 
 func _notify(msg: String) -> void:
 	if EventsBus.ref != null:
-		EventsBus.ref.notification_requested.emit(msg)
+		EventsBus.ref.notification_requested.emit(clean_text(msg))
+
+
+static func clean_text(raw: String) -> String:
+	return raw.replace(DASH_EN, "-").replace(DASH_EM, "-")
 
 
 func _play_sfx(sfx_id: StringName) -> void:

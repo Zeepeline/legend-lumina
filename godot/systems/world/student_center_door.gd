@@ -1,28 +1,34 @@
 class_name StudentCenterDoor
 extends Interactable
-## Pintu masuk Student Center & Kafe Mahasiswa di Distrik Akademi (kakademi).
-## Memberikan sambutan hangat serta panduan fasilitas kafe dan 10 kursi duduk teras.
+## Pintu masuk Pusat Pelajar & Kafe Teras di Distrik Akademi (kakademi).
+## Memberikan sambutan hangat selaras kanon Akademi Cahaya (Rektor Seno & Kinanti) serta panduan 10 kursi teras.
 
 
 func _ready() -> void:
 	super._ready()
-	dynamic_prompt = "[E] Masuk Student Center"
+	dynamic_prompt = "[E] Masuk Pusat Pelajar"
 	if not interacted.is_connected(_on_interacted):
 		interacted.connect(_on_interacted)
 
 
+func _exit_tree() -> void:
+	if interacted.is_connected(_on_interacted):
+		interacted.disconnect(_on_interacted)
+
+
 func _on_interacted(_by: Node) -> void:
-	if DialogueBox.ref != null and DialogueBox.ref.is_open():
+	if (get_tree() != null and get_tree().paused) or (DialogueBox.ref != null and DialogueBox.ref.is_open()) or (StoryManager.ref != null and StoryManager.ref.is_in_cutscene()):
 		return
 	if EventsBus.ref == null:
 		return
+	HitStop.cancel()
 	var dlg: DialogueData = DialogueData.new()
 	dlg.id = &"student_center_door"
-	dlg.speaker_key = "Pengurus Student Center"
+	dlg.speaker_key = "Pengurus Pusat Pelajar"
 	dlg.line_keys = PackedStringArray([
-		"Selamat datang di Student Center Akademi Sihir Lumina!",
-		"Teras kafe terbuka untuk semua murid dan pengembara. Kamu bisa duduk bersantai di salah satu dari 10 kursi kafe atau menikmati seduhan teh hangat di meja teras.",
-		"Ruang dalam sedang dirapikan panitia festival akademi, silakan beristirahat di teras kapan saja untuk memulihkan tenaga!",
+		"Selamat datang di Pusat Pelajar Akademi Cahaya! Para murid dan pengelana bebas melepas lelah di serambi ini.",
+		"Kamu bisa duduk santai di sepuluh kursi kafe teras atau menikmati teh hangat sambil melihat catatan lapangan Kinanti di papan warta dekat halaman.",
+		"Ruang dalam sedang dipakai persiapan diskusi terbuka arahan Rektor Seno tentang stabilitas lentera kristal, jadi silakan beristirahat di teras kapan saja.",
 	])
 	DialogueBox.pending_sheet = null
 	DialogueBox.pending_portrait_rect = Rect2()

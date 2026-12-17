@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"fine_sand"
+name_key = "item_fine_sand_name"
+description_key = "item_fine_sand_desc"
+category = "material"
+price = 9
+sell_price = 4

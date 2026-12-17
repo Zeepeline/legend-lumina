@@ -5,7 +5,9 @@ Dokumen ini untuk **agent pembuat sprite sheet**. Isinya:
 2. pustaka animasi frame demi frame,
 3. daftar setiap NPC: penampilan, lokasi, jadwal, dan baris animasi yang wajib digambar.
 
-Kode yang memakainya:
+> **Catatan Kanon Godot 4.7.2 (Diperbarui 2026-12-16):** Proyek kini berjalan di **Godot 4.7.2** (`godot/core/npc_schedule_database.gd`, `godot/localization/lumina.csv`). **`docs/CHARACTER_BIBLE.md` adalah sumber otoritas tertinggi untuk 23 Tokoh Pilar**; nama warga generik di bawah telah diselaraskan agar bebas tabrakan nama dengan Tokoh Pilar maupun NPC inti desa.
+>
+> Daftar kode lama JS di bawah dipertahankan sebagai arsip referensi spesifikasi penampilan:
 - `src/npc/life_roles.js`: peran & kegiatan
 - `src/npc/life_plan.js`: jadwal & tempat kerja
 - `src/npc/life_duos.js`: interaksi antar-NPC
@@ -382,15 +384,15 @@ Jam kerja per peran ada di bagian 6. Di luar jam kerja NPC berjalan-jalan, duduk
 - **Penampilan:** pria ±18 tahun, kurus jangkung, rambut hitam diikat ekor kuda pendek. Tunik bantalan krem, ikat pinggang merah, pedang kayu latihan.
 - **Baris kegiatan:** `train`, `salute`, `spar_attack`, `spar_block`
 
-**gk7 · Prajurit Sekar** — `soldier` · 262,520 · sementara `guard`
+**gk7 · Prajurit Citra** — `soldier` · 262,520 · sementara `guard`
 - **Penampilan:** perempuan ±22 tahun, rambut hitam dikepang satu panjang, ikat kepala merah. Zirah kulit cokelat kemerahan, pelindung bahu kiri dari baja, tombak latihan.
 - **Baris kegiatan:** `train`, `salute`, `spar_attack`, `spar_block`
 
-**gk3 · Pemanah Raka** — `archer` · 380,590 · sementara `guard_spear`
+**gk3 · Pemanah Guntur** — `archer` · 380,590 · sementara `guard_spear`
 - **Penampilan:** pria ±25 tahun, rambut pirang gelap sebahu, tudung hijau lumut diturunkan ke punggung. Rompi kulit, sarung lengan pemanah di lengan kiri, tabung anak panah di punggung (bulu panah merah), busur panjang kayu.
 - **Baris kegiatan:** `shoot`, `salute`
 
-**gk8 · Pemanah Laras** — `archer` · 440,714 · sementara `wati`
+**gk8 · Pemanah Kirani** — `archer` · 440,714 · sementara `wati`
 - **Penampilan:** perempuan ±24 tahun, rambut cokelat kemerahan dikuncir tinggi. Tunik hijau zaitun dengan ikat pinggang kulit, celana cokelat, busur pendek melengkung, tabung panah di pinggang kanan.
 - **Baris kegiatan:** `shoot`, `salute`
 
@@ -406,7 +408,7 @@ Jam kerja per peran ada di bagian 6. Di luar jam kerja NPC berjalan-jalan, duduk
 - **Penampilan:** pria ±30 tahun, rambut gondrong diikat, cambang tipis. Mantel kulit panjang cokelat tua, sabuk dengan banyak kantong, pedang panjang di punggung.
 - **Baris kegiatan:** `sharpen`, `spar_attack`, `spar_block`
 
-**gk10 · Tentara Bayaran Wulan** — `merc` · 1100,700 · sementara `nila`
+**gk10 · Tentara Bayaran Maya** — `merc` · 1100,700 · sementara `nila`
 - **Penampilan:** perempuan ±28 tahun, rambut putih keperakan pendek, mata tajam. Zirah sisik biru baja, tudung kelabu, dua belati di pinggang.
 - **Baris kegiatan:** `sharpen`, `spar_attack`, `spar_block`
 
@@ -422,7 +424,7 @@ Pedagang kios berdiri di depan kios masing-masing (y 562 deret utara, y 892 dere
 - **Penampilan:** nenek ±75 tahun, bungkuk, rambut putih disanggul dengan tusuk konde kayu. Selendang ungu tua bermotif bintang, kacamata bundar kecil. Botol-botol kecil tergantung di ikat pinggang.
 - **Baris kegiatan:** `arrange`, `call`, `give` · di `arrange` ia memegang botol ramuan ungu bercahaya.
 
-**st2 · Pak Darto** — `stall` (Kios Daging & Roti, 590,540) · sementara `smith`
+**st2 · Pak Darno** — `stall` (Kios Daging & Roti, 590,540) · sementara `smith`
 - **Penampilan:** pria ±45 tahun, gemuk, kepala botak, kumis melintang. Celemek putih bernoda, lengan baju digulung, handuk kecil di bahu.
 - **Baris kegiatan:** `arrange`, `call`, `give` · memegang roti panjang atau paha ayam panggang.
 
@@ -442,7 +444,7 @@ Pedagang kios berdiri di depan kios masing-masing (y 562 deret utara, y 892 dere
 - **Penampilan:** cucu Ki Arsa, pemuda ±19 tahun, rambut ikal cokelat, kacamata, rompi biru tinta (meniru kakeknya), banyak gulungan di ketiak.
 - **Baris kegiatan:** `arrange`, `call`, `give`
 
-**st7 · Laras** — `stall` (Kios Ramuan, 1010,870) · sementara `lestari`
+**st7 · Lani** — `stall` (Kios Ramuan, 1010,870) · sementara `lestari`
 - **Penampilan:** cucu Nenek Saga, gadis ±17 tahun, rambut hitam lurus berponi, gaun ungu muda, keranjang daun obat di lengan.
 - **Baris kegiatan:** `arrange`, `call`, `give`
 
@@ -455,7 +457,7 @@ Pedagang kios berdiri di depan kios masing-masing (y 562 deret utara, y 892 dere
 - **Baris kegiatan:** `browse`, `pay`, `refuse`, `clap`
 
 **ps2 · Pak Harun** — `shopper` · 760,820 · sementara `farmer`
-- **Penampilan:** petani ±55 tahun dari Desa Kincir, topi caping, sarung cokelat, karung kosong di bahu.
+- **Penampilan:** petani ±55 tahun dari Padang Angin, topi caping, sarung cokelat, karung kosong di bahu.
 - **Baris kegiatan:** `browse`, `pay`, `refuse`, `clap`
 
 **kp1 · Warga** (nama usulan: Bu Indri) — `shopper` · 700,760 · sementara `woman`
@@ -492,15 +494,15 @@ Pedagang kios berdiri di depan kios masing-masing (y 562 deret utara, y 892 dere
 
 ### 4.3 Distrik Permukiman (`kpermukiman`)
 
-**pm1 · Juru Warta Bram** — `crier` (sumur/Balai Dewan) · 760,430 · sementara `merchant`
+**pm1 · Juru Warta Broto** — `crier` (sumur/Balai Dewan) · 760,430 · sementara `merchant`
 - **Penampilan:** pria ±40 tahun, berperut buncit, topi bersayap bulu merah, mantel biru dengan lambang kota, lonceng tangan di pinggang, gulungan maklumat.
 - **Baris kegiatan:** `announce`
 
-**pm2 · Pak Wiryo** — `official` (Balai Dewan) · 650,420 · sementara `elder`
+**pm2 · Pak Winarno** — `official` (Balai Dewan) · 650,420 · sementara `elder`
 - **Penampilan:** juru tulis ±60 tahun, kacamata bertali, jas kuning gading berkancing, setumpuk kertas, cap kayu.
 - **Baris kegiatan:** `stamp`
 
-**pm3 · Bu Sumi** — `water` (sumur alun-alun) · 740,560 · sementara `woman`
+**pm3 · Bu Sulis** — `water` (sumur alun-alun) · 740,560 · sementara `woman`
 - **Penampilan:** wanita ±45 tahun, kain jarik cokelat, kemben hijau, ember kayu, rambut digelung.
 - **Baris kegiatan:** `draw`
 
@@ -516,7 +518,7 @@ Pedagang kios berdiri di depan kios masing-masing (y 562 deret utara, y 892 dere
 - **Penampilan:** ibu ±38 tahun, kebaya merah bata, kerudung hitam, kipas anyaman.
 - **Baris kegiatan:** `clap`, `laugh`
 
-**pm7 · Pak Damar** — `lamplighter` · 900,520 · sementara `farmer`
+**pm7 · Pak Danu** — `lamplighter` · 900,520 · sementara `farmer`
 - **Penampilan:** pria ±45 tahun, gempal, mantel cokelat, topi kain, galah penyulut, wajah ramah berpipi merah.
 - **Baris kegiatan:** `light`
 
@@ -554,7 +556,7 @@ Pedagang kios berdiri di depan kios masing-masing (y 562 deret utara, y 892 dere
 - **Penampilan:** pria ±65 tahun, jubah ungu malam bertabur bintang perak, topi kerucut lebar, jenggot abu-abu, kacamata lensa ganda.
 - **Baris kegiatan:** `stargaze`
 
-**ac7 · Kadet Wira** — `soldier` (lapangan latihan Akademi) · 270,580 · sementara `guard`
+**ac7 · Kadet Wisnu** — `soldier` (lapangan latihan Akademi) · 270,580 · sementara `guard`
 - **Penampilan:** pemuda ±16 tahun, seragam kadet (tunik putih bersabuk biru), pedang kayu, ikat kepala putih.
 - **Baris kegiatan:** `train`, `salute`, `spar_attack`, `spar_block`
 
@@ -582,7 +584,7 @@ Pedagang kios berdiri di depan kios masing-masing (y 562 deret utara, y 892 dere
 
 ### 4.6 Desa & alam
 
-**vl1 · Mbak Sari** — `water` (sumur desa) · `village` 470,400 · lembar bergaya MC (`HAND`, `tools/npc_desa/build_mc_npc.py`, 8 arah)
+**vl1 · Mbak Siska** — `water` (sumur desa) · `village` 470,400 · lembar bergaya MC (`HAND`, `tools/npc_desa/build_mc_npc.py`, 8 arah)
 - **Penampilan:** gadis desa ±20 tahun, rambut hitam dikepang dua, baju hijau pupus, rok cokelat berikat krem.
 - **Baris kegiatan:** `draw`
 
@@ -654,11 +656,11 @@ Pedagang kios berdiri di depan kios masing-masing (y 562 deret utara, y 892 dere
 - **Penampilan:** pria petani berikat kepala kain krem-cokelat, kemeja biru-abu lengan digulung, celemek goni cokelat muda, celana dan bot cokelat tua.
 - **Baris kegiatan:** `harvest`, `mill`
 
-**wati · Wati** — pekebun Desa Kincir (`JOBS.meadow.wati`) · `meadow` 180,290 · lembar bergaya MC (`HAND`, `tools/npc_desa/build_mc_npc.py`, 8 arah)
+**wati · Wati** — pekebun Padang Angin (`JOBS.meadow.wati`) · `meadow` 180,290 · lembar bergaya MC (`HAND`, `tools/npc_desa/build_mc_npc.py`, 8 arah)
 - **Penampilan:** wanita pekebun berambut cokelat disanggul berpita kuning-krem, blus krem, gaun biru-hijau debu bercelemek kebun cokelat-krem.
 - **Baris kegiatan:** `hoe`, `harvest`
 
-**darma · Darma** — tukang kayu (`JOBS.meadow.darma`) · `meadow` 520,290 · lembar bergaya MC (`HAND`, `tools/npc_desa/build_mc_npc.py`, 8 arah)
+**darma · Darma** — petani pendatang & perawat kuda bajak (`JOBS.meadow.darma`) · `meadow` 520,290 · lembar bergaya MC (`HAND`, `tools/npc_desa/build_mc_npc.py`, 8 arah)
 - **Penampilan:** pria berambut cokelat pendek dan berkumis tipis, kemeja krem lengan digulung, rompi kulit bersabuk perkakas, celana biru-abu gelap, bot cokelat.
 - **Baris kegiatan:** `hammer`
 
@@ -670,7 +672,7 @@ Pedagang kios berdiri di depan kios masing-masing (y 562 deret utara, y 892 dere
 - **Penampilan:** pria ±50 tahun berbadan agak berisi, topi kain abu-krem, kumis abu-abu, kemeja krem berdebu tepung dan celemek goni pucat.
 - **Baris kegiatan:** `mill`
 
-**md2 · Tole Pemancing** — `fisher` (dermaga) · `meadow` 660,780 · lembar bergaya MC (`HAND`, `tools/npc_desa/build_mc_npc.py`, 8 arah)
+**md2 · Tono Pemancing** — `fisher` (dermaga) · `meadow` 660,780 · lembar bergaya MC (`HAND`, `tools/npc_desa/build_mc_npc.py`, 8 arah)
 - **Penampilan:** remaja ±15 tahun bertopi caping bambu, kaus biru sedang, celana selutut digulung, sandal cokelat.
 - **Baris kegiatan:** `fish`
 
@@ -712,7 +714,7 @@ Pedagang kios berdiri di depan kios masing-masing (y 562 deret utara, y 892 dere
 - **Penampilan:** kakek ±80 tahun, sangat kurus, kacamata tebal, jubah cokelat tua, setumpuk lontar.
 - **Baris kegiatan:** `read`
 
-**ar2 · Peneliti Ayu** — `scholar` · `arsip` 100,250 · sementara `lestari`
+**ar2 · Peneliti Amira** — `scholar` · `arsip` 100,250 · sementara `lestari`
 - **Penampilan:** wanita ±28 tahun, jubah akademi hijau tua, rambut sebahu, kaca pembesar.
 - **Baris kegiatan:** `read`
 
@@ -773,3 +775,40 @@ Hujan: warga tanpa tugas malam berteduh di pintu terdekat, sedangkan prajurit da
 - [ ] Warna, pakaian, dan aksesoris sama di semua frame.
 - [ ] Frame terakhir animasi kegiatan kembali dekat ke pose diam.
 - [ ] Sudah didaftarkan di `NPC_SHEETS` (`src/npc/life_sheet.js`), lalu `npm run check` bersih.
+
+---
+
+## 8. Status Visual V2, Dialog & Interaksi NPC Godot 4.7.2 (Diperbarui 2026-12-17 · Okta-Quest 8/8)
+
+Seluruh dialog NPC di Godot 4.7.2 dikelola lewat **Dialogue Manager 3** (`76` berkas NPC di `godot/data/dialogues/dm/` + `8` misi Okta-Quest di `dm/quests/` = **84 berkas**, `DMCompiler 0 error`, **76/76 NPC reaktif 18 flag** dengan **536 cabang** `~ dampak_pilihan`, lihat [`PETA_REAKSI_DIALOG_14_FLAG.md`](PETA_REAKSI_DIALOG_14_FLAG.md)).
+
+### 8.0 Cakupan Visual Modular V2, 3 Zona Budaya & Potret `V2Portrait` (100%)
+Seluruh karakter NPC aktif kini menggunakan rig modular V2 (`godot/assets/rig_3d_v2/items/outfits.json`), harmonisasi palet **ENDESGA-32 × Octopath/FFVI**, dan potret **`V2Portrait` `22×22`** (`godot/assets/rig_3d_v2/items/v2_portrait.gd`, bebas potong topi/helm pada seluruh 6 tipe tubuh):
+- **81 tokoh bernama unik** di `outfits.json["npcs"]` (+ **`PedagangKota`**):
+  - **67 tokoh statis & interior** lintas peta regional dan interior aktif (termasuk `PedagangKota` di Pasar Raya `kpasar`).
+  - **14 tokoh dinamis**: `Mila` (`child`), tamu Kedai Malam (`PakKarta`, `PakTarma`, `MbakAyu`, `Sekar`), warga desa (`BuLastri`, `KakekWiryo`, `Penjaga`), pedagang keliling (`MusafirKelana`), serta **5 komuter bernama** (`KomuterPelajarNadia`, `KomuterKurirBima`, `KomuterPedagangSinta`, `KomuterSarjanaReno`, `KomuterPengelanaTaro`).
+- **Pemisahan tegas 3 Zona Budaya** dalam desain busana & palet:
+  1. **Desa Tradisional Hangat** — tunik linen, rompi kulit, celemek asli `top_apron`, palet tanah/krem/hijau lumut yang akrab.
+  2. **Kota Lumina (Dagang / Akademi / Serikat Urban)** — busana niaga, seragam akademi, jubah dewan, celemek pandai besi/kios (`top_apron`), dan zirah garnisun.
+  3. **Kerajaan / Istana Eksklusif Victorian Punk** — 4 item 3D modular baru (`hair_tophat`, `hair_punk_goggles`, `top_victorian_coat`, `top_victorian_corset`, lengkap 31/31 `COMBO_SPECS` & tersedia di Lemari Busana) dipadukan dengan **15 palet `vic_*`** berlabel Bahasa Indonesia rapi.
+- **41+ NPC kerumunan deterministik** menggunakan pengacakan hash **FNV-1a** dari **12 `crowd_pools`** di `outfits.json`.
+- **100% potret `V2Portrait` `22×22`** tersambung konsisten lintas seluruh UI: **`18/18` pemberi misi**, **HUD**, **Tas**, **Menu Jeda**, **Title Screen**, **Modal Nama**, **Jurnal**, **Peta Benua**, **Dialog**, **Cutscene** (**90 alias** pemetaan tokoh termasuk `PedagangKota`), dan **Bestiary**.
+
+### 8.1 11 NPC Layanan (Sapaan Babak Pertama + Auto-Modal)
+Melalui `service_dialogue_band(stage)` & `_try_defer_service_for_dialogue()` di `godot/systems/npc/npc.gd`, interaksi pertama dengan ke-11 NPC layanan berikut pada tiap pita babak baru (`0..7`, `8..10`, `11..13`, `14..15`, `16`, `17`, `18+`) memutar `.dialogue` bercabang secara utuh lalu **otomatis membuka modal layanan**; interaksi ulang di pita babak sama langsung membuka layanan tanpa jeda (`svc_dlg_<id>` tersimpan di Save v5):
+- `bastian` (Balai Lelang `kpasar`) · `bayu` (Pedagang Keliling) · `cathedral_priest` (Katedral `kpermukiman`) · `city_market` (Pasar Kota `kpasar`) · `city_smith` (Pandai Besi Kota) · `arena_master` (Arena `kbawah`) · `kafilah` (Pos Kafilah `road`) · `merc` (Perekrut Bayaran `kgate`) · `merchant` (Kios Bu Sari `village`) · `night_merchant` (Pasar Malam `kbawah`) · `smith` (Pak Besi `village`).
+
+### 8.2 7 Penjaga Kota Lumina (Terpisah Bersih dari Penjaga Desa)
+Melalui `StoryDatabase.CITY_GUARD_REGIONS` (`kgate`, `kpasar`, `kakademi`, `kpermukiman`, `kbawah`, `ibu_kota`) & `Npc._is_city_guard_npc()`, seluruh **7 Penjaga Kota Lumina** memakai `guard_gate_greet.dialogue` secara bersih dan tidak pernah tertimpa override cerita Penjaga Desa Lumina (`guard_greet.dialogue`).
+
+### 8.3 Warga Desa Dinamis (Kedai Malam & Cadangan `village.tscn`)
+Seluruh 5 berkas dialog warga desa (`ayu_greet.dialogue`, `karta_greet.dialogue`, `sekar_greet.dialogue`, `lastri_greet.dialogue`, `wiryo_greet.dialogue`) **100% terkompilasi bersih, bebas em-dash/en-dash, dan memuat reaksi 18 flag Okta-Quest**, dengan status instansi aktif sebagai berikut:
+- **Aktif di-spawn dinamis di Kedai Malam (`inn.tscn`):** **`PakKarta`**, **`PakTarma`**, **`MbakAyu`**, dan **`Sekar`** aktif hadir secara dinamis di Kedai Malam Penginapan Daun Emas (`inn.tscn`) melalui `godot/systems/world/inn_evening_gathering.gd` (berkostum unik V2 di `outfits.json["npcs"]`).
+- **Siap ditempatkan di `village.tscn` (0 instansi statis saat ini):** **`BuLastri`** (`lastri_greet.dialogue`) dan **`KakekWiryo`** (`wiryo_greet.dialogue`) sudah memiliki profil kostum V2, jadwal (`npc_schedule_database.gd`), idle (`npc_idle_database.gd`), dan dialog lengkap; menunggu penempatan bila pemilik ingin menambah kepadatan warga siang di Desa Lumina.
+*(Catatan: `lumberjack_greet.dialogue` / `PakTarma` juga aktif secara dinamis melalui event `logging_day.gd` di luar jam Kedai Malam.)*
+
+### 8.4 3 NPC Gerbang Kota (`kgate`) dengan Dialog Bercabang Penuh
+Melengkapi daftar `kgate` menjadi **15 NPC aktif reaktif** (seluruhnya terkompilasi bersih `DMCompiler 0 error` dan memuat `~ dampak_pilihan` 18 flag Okta-Quest termasuk Misi #7 *Sumpah Balai Tapak Senja* & Misi #8 *Lentera Kuil Retakan*):
+- **`Prajurit Anggara`** (`gk2`) — `godot/data/dialogues/dm/anggara_greet.dialogue`: prajurit patroli Gerbang Seribu Lentera (tips *Elak Sempurna*, disiplin jaga gerbang, & cabang reaksi Okta-Quest).
+- **`Pemanah Guntur`** (`gk3`) — `godot/data/dialogues/dm/raka_archer_greet.dialogue`: pemanah pengawas tembok selatan Gerbang Kota (baca arah angin, pantauan luar parit, & cabang reaksi Okta-Quest; nama kanon **Pemanah Guntur** untuk menghindari tabrakan dengan **Pemburu Raka** di Hutan Lumina).
+- **`Pak Sardi`** (`gk4`) — `godot/data/dialogues/dm/sardi_greet.dialogue`: pengurus kandang kuda & kafilah pelataran Gerbang Kota (jadwal gerobak niaga, petunjuk arah Pasar/Permukiman/Kota Bawah, & cabang reaksi Okta-Quest).

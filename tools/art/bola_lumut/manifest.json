@@ -1,0 +1,277 @@
+{
+  "nama": "Bola Lumut",
+  "ukuran": [
+    96,
+    144
+  ],
+  "sel": [
+    24,
+    24
+  ],
+  "skala_runtime": 1,
+  "palet": {
+    "outline": "#354b34",
+    "shadow": "#526c3d",
+    "mid": "#82994c",
+    "light": "#acbc68",
+    "highlight": "#c8d58a",
+    "eye": "#25332b"
+  },
+  "poses": [
+    {
+      "row": 0,
+      "col": 0,
+      "bounds": [
+        5,
+        4,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 0,
+      "col": 1,
+      "bounds": [
+        5,
+        4,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 0,
+      "col": 2,
+      "bounds": [
+        5,
+        5,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 0,
+      "col": 3,
+      "bounds": [
+        5,
+        4,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 1,
+      "col": 0,
+      "bounds": [
+        5,
+        4,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 1,
+      "col": 1,
+      "bounds": [
+        5,
+        5,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 1,
+      "col": 2,
+      "bounds": [
+        5,
+        3,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 1,
+      "col": 3,
+      "bounds": [
+        5,
+        5,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 2,
+      "col": 0,
+      "bounds": [
+        5,
+        4,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 2,
+      "col": 1,
+      "bounds": [
+        5,
+        5,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 2,
+      "col": 2,
+      "bounds": [
+        4,
+        6,
+        20,
+        21
+      ]
+    },
+    {
+      "row": 2,
+      "col": 3,
+      "bounds": [
+        4,
+        7,
+        20,
+        21
+      ]
+    },
+    {
+      "row": 3,
+      "col": 0,
+      "bounds": [
+        5,
+        2,
+        19,
+        19
+      ]
+    },
+    {
+      "row": 3,
+      "col": 1,
+      "bounds": [
+        5,
+        5,
+        22,
+        19
+      ]
+    },
+    {
+      "row": 3,
+      "col": 2,
+      "bounds": [
+        5,
+        5,
+        19,
+        22
+      ]
+    },
+    {
+      "row": 3,
+      "col": 3,
+      "bounds": [
+        2,
+        5,
+        19,
+        19
+      ]
+    },
+    {
+      "row": 4,
+      "col": 0,
+      "bounds": [
+        4,
+        6,
+        20,
+        21
+      ]
+    },
+    {
+      "row": 4,
+      "col": 1,
+      "bounds": [
+        5,
+        4,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 5,
+      "col": 0,
+      "bounds": [
+        5,
+        4,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 5,
+      "col": 1,
+      "bounds": [
+        5,
+        3,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 5,
+      "col": 2,
+      "bounds": [
+        5,
+        3,
+        19,
+        21
+      ]
+    },
+    {
+      "row": 5,
+      "col": 3,
+      "bounds": [
+        5,
+        4,
+        19,
+        21
+      ]
+    }
+  ],
+  "animasi": [
+    [
+      "idle",
+      4,
+      5
+    ],
+    [
+      "move",
+      4,
+      7
+    ],
+    [
+      "wind",
+      4,
+      7
+    ],
+    [
+      "atk",
+      4,
+      11
+    ],
+    [
+      "hurt",
+      2,
+      10
+    ],
+    [
+      "alert",
+      4,
+      8
+    ]
+  ],
+  "sha256_png": "471886c164acefcb798130e5ca31541329a6be928b08b6c9c2c8196c196eb245",
+  "konsep": "builtin imagegen, lihat konsep_imagegen.png; produksi digambar langsung melalui Aseprite MCP",
+  "prompt": "Design a tiny original pixel-art RPG monster called Bola Lumut, a simple round moss ball with two small oval dark eyes and exactly two small green leaves sprouting from its head. No mouth, limbs, flowers or accessories. Friendly cute simple silhouette similar in complexity to a slime, but spherical matte moss rather than jelly. Olive green body, dark forest green outline, muted yellow-green upper light, six to seven flat colors maximum. Orthographic top-down RPG camera at 50 degree elevation. One centered front idle pose on a transparent background, no cast shadow, no text or labels. Logical 24x24 pixel character about 17 pixels wide, shown enlarged with square hard edged nearest neighbor pixels. No antialiasing, painterly gradients, textures, dithering or mixed pixel scales. The two leaves should remain tiny compared to the body. This will be a concept reference for a native Aseprite animation sprite, not a detailed illustration."
+}

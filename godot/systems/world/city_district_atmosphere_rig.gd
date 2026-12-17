@@ -44,12 +44,15 @@ const KPERM_BUTTERFLIES: Array[Dictionary] = [
 ]
 const CATHEDRAL_BELL_POS: Vector2 = Vector2(1048.0, 272.0)
 
-## kbawah: percikan tungku & anglo pandai besi, lentera pilar tambang, & kedai yatai Pasar Malam.
-const KBAWAH_FORGE_POS: Vector2 = Vector2(494.0, 324.0)
-const KBAWAH_BRAZIER_POS: Vector2 = Vector2(473.0, 344.0)
+## Titik cahaya dari posisi bangunan di kbawah dikurangi jangkar bawah-tengah PNG.
+const KBAWAH_FORGE_POS: Vector2 = Vector2(418.0, 322.0)
+const KBAWAH_BRAZIERS: Array[Vector2] = [
+	Vector2(363.0, 660.0),
+	Vector2(445.0, 660.0),
+]
 const KBAWAH_MINE_LANTERNS: Array[Vector2] = [
-	Vector2(156.0, 830.0),
-	Vector2(204.0, 830.0),
+	Vector2(147.0, 845.0),
+	Vector2(213.0, 845.0),
 ]
 const KBAWAH_MINECART_POS: Vector2 = Vector2(294.0, 838.0)
 const KBAWAH_NIGHT_STALL_POS: Vector2 = Vector2(504.0, 744.0)
@@ -69,6 +72,8 @@ const COL_GOLD_WARM: Color = Color(1.0, 0.80, 0.34, 0.90)
 const COL_GOLD_HALO: Color = Color(1.0, 0.78, 0.32, 0.18)
 const COL_RED_LANTERN: Color = Color(0.96, 0.32, 0.22, 0.94)
 const COL_RED_HALO: Color = Color(1.0, 0.42, 0.22, 0.18)
+const COL_CRYSTAL_SHIVER: Color = Color(0.68, 0.92, 1.0, 0.72)
+const COL_MINE_CHILL: Color = Color(0.66, 0.90, 1.0, 0.65)
 const COL_BIRD_BODY: Color = Color(0.20, 0.24, 0.34, 1.0)
 const COL_BIRD_WING: Color = Color(0.34, 0.40, 0.54, 1.0)
 const COL_BIRD_BEAK: Color = Color(0.88, 0.68, 0.26, 1.0)
@@ -79,6 +84,7 @@ var _region_id: StringName = &"kgate"
 var _high_quality: bool = true
 var _hour: float = 9.0
 var _rain_intensity: float = 0.0
+var _story_stage: int = 0
 var _t: float = 0.0
 var _redraw_acc: float = 0.0
 var _poll_acc: float = 0.0
@@ -93,6 +99,9 @@ var _player_lookup_acc: float = 0.0
 var _prop_layer: _DistrictPropsLayer = null
 var _sky_layer: _DistrictSkyLayer = null
 var _glow_layer: _DistrictUnshadedGlowLayer = null
+var _vis_notifier: VisibleOnScreenNotifier2D = null
+var _on_screen: bool = true
+var _boot_frames: int = 0
 
 
 class _DistrictPropsLayer extends Node2D:
@@ -119,8 +128,22 @@ class _DistrictUnshadedGlowLayer extends Node2D:
 			owner_rig._draw_unshaded_glow(self)
 
 
+static func _district_bounds_for(rid: StringName) -> Rect2:
+	match rid:
+		&"kgate":
+			return Rect2(0.0, 0.0, 1920.0, 1024.0)
+		&"kpermukiman":
+			return Rect2(0.0, 0.0, 1408.0, 992.0)
+		&"kbawah":
+			return Rect2(0.0, 0.0, 1200.0, 992.0)
+		_:
+			return Rect2(0.0, 0.0, 1920.0, 1100.0)
+
+
 func configure(rid: StringName) -> void:
 	_region_id = rid
+	if _vis_notifier != null:
+		_vis_notifier.rect = _district_bounds_for(rid)
 	_birds.clear()
 	if rid == &"kgate":
 		for i: int in KGATE_BIRDS.size():
@@ -158,11 +181,18 @@ func _ready() -> void:
 	_glow_layer.name = "DistrictGlowLayer"
 	_glow_layer.z_index = 8
 	_glow_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var unshaded: CanvasItemMaterial = CanvasItemMaterial.new()
-	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	_glow_layer.material = unshaded
+	_glow_layer.material = NightLightFx.unshaded_material()
 	_glow_layer.owner_rig = self
 	add_child(_glow_layer)
+
+	_vis_notifier = VisibleOnScreenNotifier2D.new()
+	_vis_notifier.name = "VisNotifier"
+	_vis_notifier.rect = _district_bounds_for(_region_id)
+	_vis_notifier.screen_entered.connect(_on_screen_entered)
+	_vis_notifier.screen_exited.connect(_on_screen_exited)
+	add_child(_vis_notifier)
+	_on_screen = true
+	_boot_frames = 0
 
 	_spawn_interactables()
 	_sync_env(true)
@@ -175,6 +205,8 @@ func _ready() -> void:
 			EventsBus.ref.day_changed.connect(_on_day_changed)
 		if EventsBus.ref.has_signal(&"weather_changed") and not EventsBus.ref.weather_changed.is_connected(_on_weather_changed):
 			EventsBus.ref.weather_changed.connect(_on_weather_changed)
+		if EventsBus.ref.has_signal(&"quest_updated") and not EventsBus.ref.quest_updated.is_connected(_on_quest_updated):
+			EventsBus.ref.quest_updated.connect(_on_quest_updated)
 		if EventsBus.ref.has_signal(&"visual_quality_changed") and not EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
 			EventsBus.ref.visual_quality_changed.connect(_on_quality_changed)
 
@@ -187,6 +219,8 @@ func _exit_tree() -> void:
 			EventsBus.ref.day_changed.disconnect(_on_day_changed)
 		if EventsBus.ref.has_signal(&"weather_changed") and EventsBus.ref.weather_changed.is_connected(_on_weather_changed):
 			EventsBus.ref.weather_changed.disconnect(_on_weather_changed)
+		if EventsBus.ref.has_signal(&"quest_updated") and EventsBus.ref.quest_updated.is_connected(_on_quest_updated):
+			EventsBus.ref.quest_updated.disconnect(_on_quest_updated)
 		if EventsBus.ref.has_signal(&"visual_quality_changed") and EventsBus.ref.visual_quality_changed.is_connected(_on_quality_changed):
 			EventsBus.ref.visual_quality_changed.disconnect(_on_quality_changed)
 
@@ -211,7 +245,7 @@ func _spawn_interactables() -> void:
 		var inter: DistrictLifeInteractable = DistrictLifeInteractable.new()
 		inter.name = nm
 		inter.position = sp["pos"] as Vector2
-		inter.configure(sp["kind"] as StringName, self)
+		inter.configure(sp["kind"] as StringName, self, _region_id)
 		var cs: CollisionShape2D = CollisionShape2D.new()
 		var sh: CircleShape2D = CircleShape2D.new()
 		sh.radius = float(sp["radius"])
@@ -233,14 +267,59 @@ func _on_weather_changed(_mode: StringName) -> void:
 	_sync_env(true)
 
 
-func _on_quality_changed(_high: bool) -> void:
+func _on_quest_updated() -> void:
+	_sync_env(true)
+
+
+func _on_quality_changed(high: bool) -> void:
+	if high:
+		_on_screen = true
+		_boot_frames = 0
 	_sync_env(true)
 	_update_process_mode()
 
 
+func _on_screen_entered() -> void:
+	_on_screen = true
+	_update_process_mode()
+	_queue_all_redraw()
+
+
+func _on_screen_exited() -> void:
+	if DisplayServer.get_name() == "headless":
+		_on_screen = true
+		return
+	_on_screen = false
+	_update_process_mode()
+
+
+func _is_effectively_on_screen() -> bool:
+	return DisplayServer.get_name() == "headless" or _on_screen
+
+
+static func crystal_lantern_stability(story_stage: int) -> float:
+	if story_stage >= 18:
+		return 1.0
+	if story_stage >= 17:
+		return 0.88
+	return 0.78
+
+
+func _crystal_lantern_mod(seed_phase: float) -> float:
+	var stability: float = crystal_lantern_stability(_story_stage)
+	var h: float = fposmod(_hour, 24.0)
+	var is_night: bool = h >= 18.0 or h < 5.5
+	if stability >= 0.99:
+		return 0.96 + 0.06 * sin(_t * 2.4 + seed_phase)
+	var base_dim: float = lerpf(0.84, 0.94, (stability - 0.78) / 0.22) if is_night else 0.92
+	var slow_wave: float = 0.06 * sin(_t * 3.2 + seed_phase)
+	var shiver_amp: float = (1.0 - stability) * (0.42 if is_night else 0.18)
+	var shiver: float = shiver_amp * sin(_t * 7.6 + seed_phase * 1.7) * sin(_t * 2.1 + seed_phase * 0.6)
+	return clampf(base_dim + slow_wave + shiver, 0.64, 1.0)
+
+
 func _update_process_mode() -> void:
-	var active: bool = _high_quality and DisplayServer.get_name() != "headless"
-	set_process(active)
+	set_process(_high_quality and _is_effectively_on_screen())
 
 
 func _sync_env(force_redraw: bool) -> void:
@@ -248,6 +327,7 @@ func _sync_env(force_redraw: bool) -> void:
 	if gs != null:
 		_hour = gs.world_hour
 		_high_quality = gs.visual_quality_high
+		_story_stage = gs.story_stage
 	if WeatherOverlay.ref != null:
 		_rain_intensity = WeatherOverlay.ref.rain_intensity
 	else:
@@ -334,7 +414,13 @@ func _find_player_local_pos() -> Vector2:
 
 
 func _process(delta: float) -> void:
-	_t += delta
+	if DisplayServer.get_name() != "headless" and _boot_frames < 2:
+		_boot_frames += 1
+		if _boot_frames == 2 and _vis_notifier != null and not _vis_notifier.is_on_screen():
+			_on_screen = false
+			_update_process_mode()
+			return
+	_t = fmod(_t + delta, 3600.0)
 	if _player_lookup_acc > 0.0:
 		_player_lookup_acc = maxf(0.0, _player_lookup_acc - delta)
 	_poll_acc += delta
@@ -349,13 +435,13 @@ func _process(delta: float) -> void:
 		_tick_birds(delta)
 
 	if not _bursts.is_empty():
-		var kept: Array[Dictionary] = []
-		for b: Dictionary in _bursts:
+		for bi: int in range(_bursts.size() - 1, -1, -1):
+			var b: Dictionary = _bursts[bi]
 			var nt: float = float(b["t"]) + delta
 			if nt < float(b["dur"]):
 				b["t"] = nt
-				kept.append(b)
-		_bursts = kept
+			else:
+				_bursts.remove_at(bi)
 
 	_redraw_acc += delta
 	if _redraw_acc >= REDRAW_STEP:
@@ -364,6 +450,8 @@ func _process(delta: float) -> void:
 
 
 func _queue_animated_redraw() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	# Hanya redraw layer yang benar-benar beranimasi di distrik aktif (hemat CPU Android 480x270).
 	match _region_id:
 		&"kgate":
@@ -580,12 +668,17 @@ func _draw_unshaded_glow(canvas: CanvasItem) -> void:
 				for si2: int in KPERM_STRANDS.size():
 					var st2: Dictionary = KPERM_STRANDS[si2]
 					_draw_strand_lanterns(canvas, st2["a"] as Vector2, st2["b"] as Vector2, float(st2["sag"]), int(st2["bulbs"]), false, si2)
-				for fp: Vector2 in KPERM_FOUNTAIN_LANTERNS:
+				var wet_ground: bool = _rain_intensity >= 0.25
+				for fi: int in KPERM_FOUNTAIN_LANTERNS.size():
+					var fp: Vector2 = KPERM_FOUNTAIN_LANTERNS[fi]
 					var lx: float = roundf(fp.x)
 					var ly: float = roundf(fp.y)
-					canvas.draw_rect(Rect2(lx - 3.0, ly - 3.0, 7.0, 7.0), COL_GOLD_HALO)
-					canvas.draw_rect(Rect2(lx - 1.0, ly - 1.0, 3.0, 3.0), COL_GOLD_WARM)
-					canvas.draw_rect(Rect2(lx, ly, 1.0, 1.0), COL_GOLD_CORE)
+					var tw_f: float = _crystal_lantern_mod(float(fi) * 1.65 + 2.0)
+					canvas.draw_rect(Rect2(lx - 3.0, ly - 3.0, 7.0, 7.0), Color(COL_GOLD_HALO.r, COL_GOLD_HALO.g, COL_GOLD_HALO.b, COL_GOLD_HALO.a * tw_f))
+					canvas.draw_rect(Rect2(lx - 1.0, ly - 1.0, 3.0, 3.0), Color(COL_GOLD_WARM.r, COL_GOLD_WARM.g, COL_GOLD_WARM.b, COL_GOLD_WARM.a * tw_f))
+					canvas.draw_rect(Rect2(lx, ly, 1.0, 1.0), COL_CRYSTAL_SHIVER if (_story_stage < 17 and tw_f < 0.74) else COL_GOLD_CORE)
+					if wet_ground:
+						canvas.draw_rect(Rect2(lx - 1.0, ly + 8.0, 3.0, 1.0), Color(COL_GOLD_WARM.r, COL_GOLD_WARM.g, COL_GOLD_WARM.b, 0.24 * tw_f))
 			# Gelombang emas Lonceng Katedral saat 12:00 / 18:00
 			if _bell_pulse > 0.0:
 				var p: float = 1.0 - (_bell_pulse / 1.6)
@@ -598,24 +691,35 @@ func _draw_unshaded_glow(canvas: CanvasItem) -> void:
 					var ry: float = roundf(CATHEDRAL_BELL_POS.y + sin(ang) * rad * 0.72)
 					canvas.draw_rect(Rect2(rx, ry, 2.0, 2.0), bc)
 		&"kbawah":
-			# Percikan bara tungku & anglo pandai besi WestBlacksmith
+			# Percikan tungku WestBlacksmith dan kedua anglo di tangga ArenaHall.
 			var f_flick: float = 0.78 + 0.22 * sin(_t * 8.0)
 			canvas.draw_rect(Rect2(KBAWAH_FORGE_POS.x - 7.0, KBAWAH_FORGE_POS.y - 5.0, 14.0, 10.0), Color(1.0, 0.48, 0.16, 0.26 * f_flick))
-			canvas.draw_rect(Rect2(KBAWAH_BRAZIER_POS.x - 5.0, KBAWAH_BRAZIER_POS.y - 4.0, 10.0, 8.0), Color(1.0, 0.56, 0.18, 0.24 * f_flick))
+			for brazier: Vector2 in KBAWAH_BRAZIERS:
+				canvas.draw_rect(Rect2(brazier.x - 5.0, brazier.y - 4.0, 10.0, 8.0), Color(1.0, 0.56, 0.18, 0.24 * f_flick))
 			for ei: int in 5:
 				var cyc: float = fposmod(_t * 0.85 + float(ei) * 0.21, 1.0)
-				var base_p: Vector2 = KBAWAH_FORGE_POS if (ei % 2 == 0) else KBAWAH_BRAZIER_POS
+				var base_p: Vector2 = KBAWAH_FORGE_POS if (ei % 2 == 0) else KBAWAH_BRAZIERS[ei >> 1]
 				var ex: float = roundf(base_p.x - 3.0 + float((ei * 3) % 7) + sin(_t * 4.0 + float(ei)) * 2.0)
 				var ey: float = roundf(base_p.y - cyc * 16.0)
 				canvas.draw_rect(Rect2(ex, ey, 1.0, 1.0), Color(1.0, 0.82, 0.30, (1.0 - cyc) * 0.94))
 
-			# 2 lentera pilar pintu tambang WestMineEntrance + kilau bijih gerobak tambang
-			for mp: Vector2 in KBAWAH_MINE_LANTERNS:
+			# 2 lentera pilar pintu tambang WestMineEntrance + embusan dingin + kilau bijih gerobak tambang
+			for mi: int in KBAWAH_MINE_LANTERNS.size():
+				var mp: Vector2 = KBAWAH_MINE_LANTERNS[mi]
 				var mx: float = roundf(mp.x)
 				var my: float = roundf(mp.y)
-				canvas.draw_rect(Rect2(mx - 4.0, my - 4.0, 9.0, 9.0), COL_GOLD_HALO)
-				canvas.draw_rect(Rect2(mx - 1.0, my - 2.0, 3.0, 4.0), COL_GOLD_WARM)
-				canvas.draw_rect(Rect2(mx, my - 1.0, 1.0, 2.0), COL_GOLD_CORE)
+				var tw_m: float = _crystal_lantern_mod(float(mi) * 2.3 + 4.0)
+				canvas.draw_rect(Rect2(mx - 4.0, my - 4.0, 9.0, 9.0), Color(COL_GOLD_HALO.r, COL_GOLD_HALO.g, COL_GOLD_HALO.b, COL_GOLD_HALO.a * tw_m))
+				canvas.draw_rect(Rect2(mx - 1.0, my - 2.0, 3.0, 4.0), Color(COL_GOLD_WARM.r, COL_GOLD_WARM.g, COL_GOLD_WARM.b, COL_GOLD_WARM.a * tw_m))
+				canvas.draw_rect(Rect2(mx, my - 1.0, 1.0, 2.0), COL_CRYSTAL_SHIVER if (_story_stage < 17 and tw_m < 0.74) else COL_GOLD_CORE)
+			# Butiran hawa dingin lorong tambang (lebih tenang selepas Bab 5)
+			var chill_alpha: float = 0.30 if _story_stage >= 18 else 0.62
+			var chill_speed: float = 0.28 if _story_stage >= 18 else 0.45
+			for ci: int in 3:
+				var cph: float = fposmod(_t * chill_speed + float(ci) * 0.33, 1.0)
+				var cx: float = roundf(174.0 + float(ci) * 6.0 + sin(_t * 1.8 + float(ci) * 1.4) * 3.0)
+				var cy: float = roundf(838.0 + cph * 12.0)
+				canvas.draw_rect(Rect2(cx, cy, 1.0, 1.0), Color(COL_MINE_CHILL.r, COL_MINE_CHILL.g, COL_MINE_CHILL.b, sin(cph * PI) * chill_alpha))
 			var glint: float = maxf(0.0, sin(_t * 3.0))
 			if glint > 0.35:
 				canvas.draw_rect(Rect2(KBAWAH_MINECART_POS.x, KBAWAH_MINECART_POS.y, 1.0, 1.0), Color(0.72, 0.94, 1.0, glint))
@@ -624,6 +728,9 @@ func _draw_unshaded_glow(canvas: CanvasItem) -> void:
 			# 3 lentera kertas merah-oranye tergantung tepat di bawah kanopi Kedai Yatai
 			if DistrictLifeDatabase.is_night_market_open(_hour, _rain_intensity):
 				_draw_strand_lanterns(canvas, KBAWAH_NIGHT_STRAND_A, KBAWAH_NIGHT_STRAND_B, 2.0, 3, true, 0)
+				if _rain_intensity >= 0.18:
+					canvas.draw_rect(Rect2(KBAWAH_NIGHT_STALL_POS.x - 6.0, KBAWAH_NIGHT_STALL_POS.y + 7.0, 4.0, 1.0), Color(COL_RED_LANTERN.r, COL_RED_LANTERN.g, COL_RED_LANTERN.b, 0.24))
+					canvas.draw_rect(Rect2(KBAWAH_NIGHT_STALL_POS.x + 3.0, KBAWAH_NIGHT_STALL_POS.y + 7.0, 4.0, 1.0), Color(COL_GOLD_WARM.r, COL_GOLD_WARM.g, COL_GOLD_WARM.b, 0.22))
 
 	# Burst interaksi
 	for b: Dictionary in _bursts:
@@ -644,12 +751,15 @@ func _draw_strand_lanterns(canvas: CanvasItem, a: Vector2, b: Vector2, sag: floa
 		var u: float = float(li + 1) / float(count + 1)
 		var lx: float = roundf(lerpf(a.x, b.x, u))
 		var ly: float = roundf(lerpf(a.y, b.y, u) + sin(u * PI) * sag + 2.0)
-		var tw: float = 0.86 + 0.14 * sin(_t * 3.8 + float(seed_i * 5 + li) * 1.2)
+		var phase: float = float(seed_i * 5 + li) * 1.2
 		if red_theme:
-			canvas.draw_rect(Rect2(lx - 4.0, ly - 3.0, 9.0, 9.0), Color(COL_RED_HALO.r, COL_RED_HALO.g, COL_RED_HALO.b, COL_RED_HALO.a * tw))
-			canvas.draw_rect(Rect2(lx - 2.0, ly - 1.0, 5.0, 6.0), Color(COL_RED_LANTERN.r, COL_RED_LANTERN.g, COL_RED_LANTERN.b, COL_RED_LANTERN.a * tw))
+			var tw_red: float = 0.86 + 0.14 * sin(_t * 3.8 + phase)
+			canvas.draw_rect(Rect2(lx - 4.0, ly - 3.0, 9.0, 9.0), Color(COL_RED_HALO.r, COL_RED_HALO.g, COL_RED_HALO.b, COL_RED_HALO.a * tw_red))
+			canvas.draw_rect(Rect2(lx - 2.0, ly - 1.0, 5.0, 6.0), Color(COL_RED_LANTERN.r, COL_RED_LANTERN.g, COL_RED_LANTERN.b, COL_RED_LANTERN.a * tw_red))
 			canvas.draw_rect(Rect2(lx - 1.0, ly, 3.0, 3.0), COL_GOLD_CORE)
 		else:
-			canvas.draw_rect(Rect2(lx - 3.0, ly - 3.0, 7.0, 7.0), Color(COL_GOLD_HALO.r, COL_GOLD_HALO.g, COL_GOLD_HALO.b, COL_GOLD_HALO.a * tw))
-			canvas.draw_rect(Rect2(lx - 1.0, ly - 1.0, 3.0, 4.0), Color(COL_GOLD_WARM.r, COL_GOLD_WARM.g, COL_GOLD_WARM.b, COL_GOLD_WARM.a * tw))
-			canvas.draw_rect(Rect2(lx, ly, 1.0, 2.0), COL_GOLD_CORE)
+			var tw_crys: float = _crystal_lantern_mod(phase)
+			canvas.draw_rect(Rect2(lx - 3.0, ly - 3.0, 7.0, 7.0), Color(COL_GOLD_HALO.r, COL_GOLD_HALO.g, COL_GOLD_HALO.b, COL_GOLD_HALO.a * tw_crys))
+			canvas.draw_rect(Rect2(lx - 1.0, ly - 1.0, 3.0, 4.0), Color(COL_GOLD_WARM.r, COL_GOLD_WARM.g, COL_GOLD_WARM.b, COL_GOLD_WARM.a * tw_crys))
+			var core_c: Color = COL_CRYSTAL_SHIVER if (_story_stage < 17 and tw_crys < 0.74) else COL_GOLD_CORE
+			canvas.draw_rect(Rect2(lx, ly, 1.0, 2.0), core_c)

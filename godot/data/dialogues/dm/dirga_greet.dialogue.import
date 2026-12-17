@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://g886gje0s20d"
+path="res://.godot/imported/dirga_greet.dialogue-7f8e20f6c6fbb088f30e634d6fe88c43.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/dirga_greet.dialogue"
+dest_files=["res://.godot/imported/dirga_greet.dialogue-7f8e20f6c6fbb088f30e634d6fe88c43.tres"]
+
+[params]
+
+defaults=true

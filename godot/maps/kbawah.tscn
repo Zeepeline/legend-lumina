@@ -66,6 +66,15 @@
 [ext_resource type="Script" path="res://systems/world/city_curb_layer.gd" id="64_ui3x7"]
 [ext_resource type="PackedScene" path="res://systems/world/portal.tscn" id="65_vicsx"]
 [ext_resource type="Script" path="res://systems/world/portal.gd" id="66_7js0q"]
+[ext_resource type="Texture2D" path="res://assets/art/props/bench.png" id="bench_v2_tex"]
+[ext_resource type="Script" path="res://systems/world/seat_interactable.gd" id="seat_v2_script"]
+[ext_resource type="Resource" path="res://data/dialogues/jati_greet.tres" id="67_jati_dlg"]
+
+[sub_resource type="CircleShape2D" id="BenchSeatArea_v2"]
+radius = 20.0
+
+[sub_resource type="RectangleShape2D" id="BenchBackShape_v2"]
+size = Vector2(36, 8)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_223x6"]
 size = Vector2(34, 16)
@@ -430,8 +439,8 @@ polish_bounds = Rect2(6, 130, 156, 36)
 stairs_gap_x = Vector2(60, 108)
 porch_light_pos = Vector2(-28, -36)
 porch_light_scale = Vector2(1.05, 0.65)
-chimney_positions = PackedVector2Array(-51, -158)
-lantern_pos = Vector2(24, -44)
+chimney_positions = PackedVector2Array(-32, -163)
+lantern_pos = Vector2(41, -56)
 has_dirt_apron = false
 
 [node name="WestMineEntrance" type="Node2D" parent="YSorted" instance=ExtResource("7_g2jgj")]
@@ -455,7 +464,7 @@ stairs_gap_x = Vector2(56, 104)
 porch_light_pos = Vector2(0, -34)
 porch_light_scale = Vector2(0.95, 0.58)
 chimney_positions = PackedVector2Array()
-lantern_pos = Vector2(-24, -44)
+lantern_pos = Vector2(-32, -49)
 has_dirt_apron = false
 
 [node name="KbwRowM2" type="Node2D" parent="YSorted" instance=ExtResource("9_gq1f1")]
@@ -482,10 +491,8 @@ chimney_positions = PackedVector2Array()
 lantern_pos = Vector2(-28, -42)
 has_dirt_apron = false
 
-[node name="WorkTent" type="StaticBody2D" parent="YSorted" instance=ExtResource("11_qi7b6")]
+[node name="WorkTent" parent="YSorted" instance=ExtResource("11_qi7b6")]
 position = Vector2(165, 715)
-collision_mask = 0
-script = ExtResource("12_wx4ts")
 
 [node name="KbwNW2" type="StaticBody2D" parent="YSorted" instance=ExtResource("13_h6t0p")]
 position = Vector2(328, 208)
@@ -622,30 +629,40 @@ script = ExtResource("14_7rfml")
 base_variant = 7
 roof_color = 1
 
-[node name="KbwNE3b" type="StaticBody2D" parent="YSorted" instance=ExtResource("15_i8167")]
+[node name="KbwNE3b" parent="YSorted" instance=ExtResource("15_i8167")]
 position = Vector2(924, 442)
-collision_mask = 0
-script = ExtResource("12_wx4ts")
 
-[node name="KbwSE3b" type="StaticBody2D" parent="YSorted" instance=ExtResource("16_aymmk")]
+[node name="KbwSE3b" parent="YSorted" instance=ExtResource("16_aymmk")]
 position = Vector2(905, 894)
-collision_mask = 0
-script = ExtResource("12_wx4ts")
 
-[node name="KbwNECommunityWell" type="StaticBody2D" parent="YSorted" instance=ExtResource("17_s8hch")]
+[node name="KbwNECommunityWell" parent="YSorted" instance=ExtResource("17_s8hch")]
 position = Vector2(808, 424)
-collision_mask = 0
-script = ExtResource("12_wx4ts")
 
-[node name="KbwNEShed" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_5oaa2")]
+[node name="KbwNEShed" parent="YSorted" instance=ExtResource("18_5oaa2")]
 position = Vector2(1012, 268)
-collision_mask = 0
-script = ExtResource("12_wx4ts")
 
-[node name="KbwSEShed" type="StaticBody2D" parent="YSorted" instance=ExtResource("18_5oaa2")]
+[node name="KbwSEShed" parent="YSorted" instance=ExtResource("18_5oaa2")]
 position = Vector2(1090, 746)
+
+[node name="BawahBench" type="StaticBody2D" parent="YSorted"]
+position = Vector2(990, 744)
 collision_mask = 0
-script = ExtResource("12_wx4ts")
+
+[node name="Sprite2D" type="Sprite2D" parent="YSorted/BawahBench"]
+texture = ExtResource("bench_v2_tex")
+offset = Vector2(0, -17)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/BawahBench"]
+position = Vector2(0, -12)
+shape = SubResource("BenchBackShape_v2")
+
+[node name="SeatInteractable" type="Area2D" parent="YSorted/BawahBench"]
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("seat_v2_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSorted/BawahBench/SeatInteractable"]
+shape = SubResource("BenchSeatArea_v2")
 
 [node name="WorkTable1" type="StaticBody2D" parent="YSorted"]
 position = Vector2(232, 635)
@@ -1441,6 +1458,15 @@ dialogue = ExtResource("51_47du0")
 facing_dir = "left"
 wander_radius = 18.0
 
+[node name="KangJati" type="CharacterBody2D" parent="YSorted" instance=ExtResource("42_wocha")]
+position = Vector2(620, 612)
+collision_layer = 8
+collision_mask = 129
+script = ExtResource("43_07qoy")
+npc_name_key = "npc_jati_name"
+sprite_sheet = ExtResource("53_lm6wq")
+dialogue = ExtResource("67_jati_dlg")
+
 [node name="BawahWallNH_0" type="StaticBody2D" parent="YSorted"]
 position = Vector2(56, 64)
 collision_mask = 0
@@ -2035,7 +2061,7 @@ script = ExtResource("63_5lnj7")
 spawn_id = &"from_kpasar"
 
 [node name="FromArena" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(400, 730)
+position = Vector2(404, 696)
 script = ExtResource("63_5lnj7")
 spawn_id = &"from_arena"
 

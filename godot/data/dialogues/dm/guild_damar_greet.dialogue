@@ -1,0 +1,63 @@
+~ start
+if GameState.story_stage >= 17
+	Ksatria Damar: Lentera gerbang agak redup dua malam ini dan gerobak kafilah makin gelisah, tapi gerbang Balai tidak pernah lengah. Tenang, langkahmu tidak salah tempat. Masuk saja.
+else
+	Ksatria Damar: Tenang, langkahmu tidak salah tempat. Di balik bahuku ini halaman Balai Pemburu Tapak Senja. Selama zirah besiku masih tegak di gerbang ini, tak ada penagih utang Serikat maupun preman jalanan yang boleh menginjak halaman kami.
+- Kenapa kamu tak pernah melepas ketopong zirahmu?
+	Ksatria Damar: Tiga tahun lalu, dua pemula Peringkat Besi terjebak semburan api monster di tepi jalur rawa. Ketopong lama pecah menahan hantaman pertama, tapi keduanya berhasil pulang hidup-hidup. Bekas luka di wajahku bukan tontonan yang perlu menakuti anak-anak baru seperti Yuda.
+	Ksatria Damar: Uang pensiunku sebagai pemburu Peringkat Perak tidak banyak, tapi cukup buat diam-diam melunasi cicilan perisai atau ramuan luka pemula di bengkel Perakit Lingga. Biar Ketua Baskara mengurus politik Balai; tugasku cuma memastikan anak muda tidak berangkat dengan perlengkapan rusak.
+	=> more
+- Apa peran Zirah Besar dan Pedang Besar bersama disiplin tempur lain?
+	Ksatria Damar: Orang sering menyangka prajurit zirah besar cuma bisa berdiri lambat seperti patung batu. Keliru. Di Balai ini, Pedang Besar dipakai untuk mematahkan serbuan monster gelisah agar rekan yang lincah dengan Tombak, Pedang, Kapak, Palu Perang, atau Tangan Kosong bisa masuk tanpa kehilangan pijakan.
+	Ksatria Damar: Saat kita mengawal kafilah di jalur sempit, Ksatria Zirah Besar menahan badai pertama di depan, Pemanah Rimba mengunci sisi sayap dengan hujan panah, dan Penyihir Agung menyapu kepungan dengan cahaya tongkatnya dari barisan belakang. Dirga memakai zirah arangnya untuk menerobos sendirian; aku memilih berdiri di garda depan menahan hantaman pertama.
+	=> more
+- Bagaimana hubungan Balai dengan prajurit Gerbang dan Istana?
+	Ksatria Damar: Dengan Kapten Bratasena kami saling menjaga jarak hormat, karena dia prajurit lapangan yang paham bau lumpur. Yang kuberi pengawasan ketat justru para kurir wajib militer dari Panglima Gandewa yang sibuk mengincar tenaga buat pos arah Benteng Sendaru, serta makelar licin Saudagar Prawira yang sering mengintip dekat papan Tantri.
+	Ksatria Damar: Di Ibu Kota ada Ksatria Wira yang menjaga tangga Takhta dengan zirah perak gemerlap. Hormatku padanya tinggi, tapi di Gerbang Kota Lumina ini, yang berdiri antara warga kecil, Kang Jati, dan taring malam tetaplah pemburu berzirah penyok seperti kami.
+	=> more
+- Bagaimana pandangan Ksatria soal keputusan terakhir di gerbang dan Istana? [if GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Terima kasih sudah menjaga halaman Balai, Ksatria Damar.
+	Ksatria Damar: Itu sumpah Tembok Besi. Jaga napasmu, rawat zirahmu, dan kalau kamu terdesak di luar tembok, ingat jalan pulang ke Balai Tapak Senja selalu dijaga.
+	=> END
+
+~ more
+Ksatria Damar: Masih ada yang ingin kamu bicarakan di pos garda depan ini?
+- Kenapa kamu tak pernah melepas ketopong zirahmu?
+	Ksatria Damar: Tiga tahun lalu, dua pemula Peringkat Besi terjebak semburan api monster di tepi jalur rawa. Ketopong lama pecah menahan hantaman pertama, tapi keduanya berhasil pulang hidup-hidup. Bekas luka di wajahku bukan tontonan yang perlu menakuti anak-anak baru seperti Yuda.
+	Ksatria Damar: Uang pensiunku sebagai pemburu Peringkat Perak tidak banyak, tapi cukup buat diam-diam melunasi cicilan perisai atau ramuan luka pemula di bengkel Perakit Lingga. Biar Ketua Baskara mengurus politik Balai; tugasku cuma memastikan anak muda tidak berangkat dengan perlengkapan rusak.
+	=> more
+- Apa peran Zirah Besar dan Pedang Besar bersama disiplin tempur lain?
+	Ksatria Damar: Orang sering menyangka prajurit zirah besar cuma bisa berdiri lambat seperti patung batu. Keliru. Di Balai ini, Pedang Besar dipakai untuk mematahkan serbuan monster gelisah agar rekan yang lincah dengan Tombak, Pedang, Kapak, Palu Perang, atau Tangan Kosong bisa masuk tanpa kehilangan pijakan.
+	Ksatria Damar: Saat kita mengawal kafilah di jalur sempit, Ksatria Zirah Besar menahan badai pertama di depan, Pemanah Rimba mengunci sisi sayap dengan hujan panah, dan Penyihir Agung menyapu kepungan dengan cahaya tongkatnya dari barisan belakang. Dirga memakai zirah arangnya untuk menerobos sendirian; aku memilih berdiri di garda depan menahan hantaman pertama.
+	=> more
+- Bagaimana hubungan Balai dengan prajurit Gerbang dan Istana?
+	Ksatria Damar: Dengan Kapten Bratasena kami saling menjaga jarak hormat, karena dia prajurit lapangan yang paham bau lumpur. Yang kuberi pengawasan ketat justru para kurir wajib militer dari Panglima Gandewa yang sibuk mengincar tenaga buat pos arah Benteng Sendaru, serta makelar licin Saudagar Prawira yang sering mengintip dekat papan Tantri.
+	Ksatria Damar: Di Ibu Kota ada Ksatria Wira yang menjaga tangga Takhta dengan zirah perak gemerlap. Hormatku padanya tinggi, tapi di Gerbang Kota Lumina ini, yang berdiri antara warga kecil, Kang Jati, dan taring malam tetaplah pemburu berzirah penyok seperti kami.
+	=> more
+- Bagaimana pandangan Ksatria soal keputusan terakhir di gerbang dan Istana? [if GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) /]
+	=> dampak_pilihan
+- Terima kasih sudah menjaga halaman Balai, Ksatria Damar.
+	Ksatria Damar: Itu sumpah Tembok Besi. Jaga napasmu, rawat zirahmu, dan kalau kamu terdesak di luar tembok, ingat jalan pulang ke Balai Tapak Senja selalu dijaga.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Ksatria Damar: Gaji regu gerbang cair, dan itu menjaga barisan tetap utuh. Tapi satu peti bercap kuningan lolos tanpa dibongkar, dan itu mengganjal. Aku tidak menyalahkan siapa pun, hanya mencatat.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Ksatria Damar: Kapten Bratasena membongkar peti gelap di depan saksi. Itu tindakan yang kuhormati, meski anggaran barak ikut menipis karena Serikat membekukan pinjaman.
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Ksatria Damar: Jalan tikus timur ditutup, jadi patroli Balai dan garnisun tidak lagi tumpang tindih. Koordinasi jadwal ronda berjalan baik.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Ksatria Damar: Wajib militer sukarela membuat barak lebih sepi untuk sementara. Balai membuka regu bantu sukarela ke arah Benteng Sendaru di tenggara, dan aku ikut menyusun jadwalnya.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Ksatria Damar: Pasokan cepat Panglima Gandewa membuat Benteng Sendaru kokoh. Aku menghormati pertahanan itu, tapi beban ransum desa tidak boleh kita abaikan.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Ksatria Damar: Dengan data paku segel terbuka, pemburu dan prajurit bisa membaca sendiri titik rawan. Disiplin tempur lebih mudah kalau semua tahu musuhnya.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Ksatria Damar: Protokol tertutup Akademi menjaga pasar tenang. Prajurit patuh, tapi kami lebih nyaman bila catatan lapangan dibagi juga ke Balai.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Ksatria Damar: Aku menghormati pilihan Ketua Baskara menjaga kemerdekaan Balai lewat koperasi desa. Karena dana bengkel kini tipis, aku menyisihkan sedikit lebih banyak dari uang pensiunku di meja Lingga agar tidak ada pemula yang berangkat membawa tameng retak.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Ksatria Damar: Piagam Garnisun memberi pemula kita baja tebal dan atap barak yang layak, itu menyelamatkan nyawa di garis depan. Tugasku di halaman ini tetap sama: mengingatkan mereka bahwa zirah baru tidak boleh membuat telinga kita tuli terhadap panggilan desa kecil.
+=> more

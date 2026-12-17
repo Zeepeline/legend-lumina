@@ -1,0 +1,172 @@
+{
+  "perspektif": {
+    "kamera": "Ortografis elevasi50° dari horizontal; kotak yaw0° (depan horizontal)",
+    "bukaan_horizontal": "Elips ry/rx=sin(50°), dibulatkan ke grid1px",
+    "palungan": "Kedalaman permukaan11px ≈14.36 unit denah *sin50°; kaki/rangka horizontal dan vertikal",
+    "jerami": "Bale segiempat lurus dengan serat pendek berkelompok; tidak memakai tekstur noise",
+    "raster": "Grid sumber1px, alpha0/255, tanpa interpolasi"
+  },
+  "aset": [
+    {
+      "nama": "city_water_barrel",
+      "kanvas": [
+        36,
+        38
+      ],
+      "warna_lama": 24,
+      "warna_baru": 10,
+      "palet": [
+        "#3f5053",
+        "#405c66",
+        "#443932",
+        "#685246",
+        "#73929a",
+        "#96aaa5",
+        "#9d7953",
+        "#b1c9c4",
+        "#bd9d70",
+        "#ddc795"
+      ],
+      "sumber": "tools/art/props_ortho50/pekarangan/city_water_barrel.aseprite",
+      "produksi": "godot/assets/art/props/city/city_water_barrel.png",
+      "peta": [
+        "kpasar",
+        "kgate",
+        "kpermukiman",
+        "kbawah"
+      ],
+      "sha256_lama": "f4f4b7828b5edd7967021696298eee82ebf8fd6fa148dc5a28727320fa1ee90c",
+      "sha256_baru": "565b29cb796b0c58680d1ea521701fce8ea83ecd054d861317405170c07f2add"
+    },
+    {
+      "nama": "city_watering_can",
+      "kanvas": [
+        28,
+        24
+      ],
+      "warna_lama": 24,
+      "warna_baru": 4,
+      "palet": [
+        "#3f5053",
+        "#687e80",
+        "#96aaa5",
+        "#c6d0ba"
+      ],
+      "sumber": "tools/art/props_ortho50/pekarangan/city_watering_can.aseprite",
+      "produksi": "godot/assets/art/props/city/city_watering_can.png",
+      "peta": [
+        "kpasar",
+        "kpermukiman"
+      ],
+      "sha256_lama": "e4a4bacad8c252f656c46d9f35deedab1e2458e8b5ce5a0434c9205275a01f4c",
+      "sha256_baru": "1d4ab752ed715d4b86b63b7b1f2f02fa8bdc10d490d986261a409bdf1a1e321f"
+    },
+    {
+      "nama": "city_feed_trough",
+      "kanvas": [
+        46,
+        28
+      ],
+      "warna_lama": 24,
+      "warna_baru": 8,
+      "palet": [
+        "#443932",
+        "#685246",
+        "#9d7953",
+        "#a68a50",
+        "#bd9d70",
+        "#c5ad6b",
+        "#ddc795",
+        "#e1cc8d"
+      ],
+      "sumber": "tools/art/props_ortho50/pekarangan/city_feed_trough.aseprite",
+      "produksi": "godot/assets/art/props/city/city_feed_trough.png",
+      "peta": [
+        "kgate"
+      ],
+      "sha256_lama": "713f0d7cae363393f7260368408691c50f6d277164e68430638704954d50d482",
+      "sha256_baru": "25473b460e9d370ebab142e79be0d26885529340889bd5d5247047d3e9e5f719"
+    },
+    {
+      "nama": "city_hay_bale",
+      "kanvas": [
+        40,
+        28
+      ],
+      "warna_lama": 24,
+      "warna_baru": 5,
+      "palet": [
+        "#6b583a",
+        "#725b42",
+        "#a68a50",
+        "#c5ad6b",
+        "#e1cc8d"
+      ],
+      "sumber": "tools/art/props_ortho50/pekarangan/city_hay_bale.aseprite",
+      "produksi": "godot/assets/art/props/city/city_hay_bale.png",
+      "peta": [
+        "desa_rempah",
+        "kgate",
+        "desa_ternak"
+      ],
+      "sha256_lama": "1c537154946155f9adc6a6f8fcf16ea7246768f6094543227f30d3f116eeea24",
+      "sha256_baru": "e0b84893e061d9ebb8cc8643c2e04485d7cba6c27cf8d1bd5616e6a7ad13d02c"
+    },
+    {
+      "nama": "city_hay_stack",
+      "kanvas": [
+        42,
+        34
+      ],
+      "warna_lama": 24,
+      "warna_baru": 5,
+      "palet": [
+        "#6b583a",
+        "#725b42",
+        "#a68a50",
+        "#c5ad6b",
+        "#e1cc8d"
+      ],
+      "sumber": "tools/art/props_ortho50/pekarangan/city_hay_stack.aseprite",
+      "produksi": "godot/assets/art/props/city/city_hay_stack.png",
+      "peta": [
+        "kgate"
+      ],
+      "sha256_lama": "3ff3ab4ef791808551df0e714ef4b2a164c4f29ec0a7a1af2c86f532ecb669a7",
+      "sha256_baru": "e620c2332d0ae0ef7d2787e358e85224c5cb2689a07887ce3289f24470fb2bc2"
+    },
+    {
+      "nama": "city_broom_bucket",
+      "kanvas": [
+        34,
+        36
+      ],
+      "warna_lama": 24,
+      "warna_baru": 12,
+      "palet": [
+        "#3f5053",
+        "#443932",
+        "#685246",
+        "#6b583a",
+        "#725b42",
+        "#96aaa5",
+        "#9d7953",
+        "#a68a50",
+        "#bd9d70",
+        "#c5ad6b",
+        "#ddc795",
+        "#e1cc8d"
+      ],
+      "sumber": "tools/art/props_ortho50/pekarangan/city_broom_bucket.aseprite",
+      "produksi": "godot/assets/art/props/city/city_broom_bucket.png",
+      "peta": [
+        "kpasar",
+        "kbawah"
+      ],
+      "sha256_lama": "5bc2b3367956b539a59bd15c7e3908cc57b5faca4ac4eb0ffdd17ee4ae6638c0",
+      "sha256_baru": "89de236eb61b4916bc1a41bcbf156ff723a16f548faf6222b79cb0daac7136df"
+    }
+  ],
+  "batasan": "Enam props pekarangan. Scene, origin, collider, animasi/save tidak diubah; skala kamera global belum diaudit.",
+  "validasi": "Self-review offline1×/3×; PNG draft identik byte produksi; impor recovery dan inspector headless exit0. Enam tekstur impor identik piksel/alpha dengan sumber. Dua scene kpasar+kgate diinstansiasi tanpa tree:17 instance dari6 jenis. Kanvas tetap, alpha0/255. Whitespace bersih."
+}

@@ -1,0 +1,90 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/world/layered_building.gd" id="1_lb"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/watermill_porch_floor.png" id="2_pf"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/watermill_body.png" id="3_bd"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/watermill_front_railing.png" id="4_fr"]
+[ext_resource type="Texture2D" path="res://assets/art/buildings/layered/watermill_roof.png" id="5_rf"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(178, 54)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wheel"]
+size = Vector2(62, 68)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rail_l"]
+size = Vector2(60, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rail_r"]
+size = Vector2(60, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fade"]
+size = Vector2(238, 138)
+
+[node name="Watermill" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_lb")
+polish_bounds = Rect2(14, 188, 176, 36)
+stairs_gap_x = Vector2(74, 130)
+porch_light_pos = Vector2(0, -56)
+porch_light_scale = Vector2(0.76, 0.5)
+chimney_positions = PackedVector2Array(44, -232)
+has_dirt_apron = false
+
+[node name="PorchFloor" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+texture = ExtResource("2_pf")
+centered = false
+offset = Vector2(-102, -236)
+
+[node name="Body" type="StaticBody2D" parent="."]
+position = Vector2(0, -42)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="Body"]
+texture_filter = 1
+texture = ExtResource("3_bd")
+centered = false
+offset = Vector2(-102, -194)
+
+[node name="WallMainCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(0, -27)
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="WheelRaceCol" type="CollisionShape2D" parent="Body"]
+position = Vector2(120, -8)
+shape = SubResource("RectangleShape2D_wheel")
+
+[node name="FrontRailing" type="StaticBody2D" parent="."]
+position = Vector2(0, -24)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="FrontRailing"]
+texture_filter = 1
+texture = ExtResource("4_fr")
+centered = false
+offset = Vector2(-102, -212)
+
+[node name="FrontRailLeftCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(-58, -4)
+shape = SubResource("RectangleShape2D_rail_l")
+
+[node name="FrontRailRightCol" type="CollisionShape2D" parent="FrontRailing"]
+position = Vector2(58, -4)
+shape = SubResource("RectangleShape2D_rail_r")
+
+[node name="Roof" type="Sprite2D" parent="."]
+z_index = 7
+texture_filter = 1
+texture = ExtResource("5_rf")
+centered = false
+offset = Vector2(-102, -236)
+
+[node name="RoofFadeArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoofFadeArea"]
+position = Vector2(18, -166)
+shape = SubResource("RectangleShape2D_fade")

@@ -11,3 +11,5 @@ defense_bonus = 8
 max_hp_bonus = 35
 price = 240
 sell_price = 120
+visual_item = &"top_iron_armor"
+visual_color = "slate"

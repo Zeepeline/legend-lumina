@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cdcubpludhkdw"
+path="res://.godot/imported/jati_greet.dialogue-a84af7d371c4ff916afeb026adafc89b.tres"
+
+[deps]
+
+source_file="res://data/dialogues/dm/jati_greet.dialogue"
+dest_files=["res://.godot/imported/jati_greet.dialogue-a84af7d371c4ff916afeb026adafc89b.tres"]
+
+[params]
+
+defaults=true

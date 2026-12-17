@@ -1,0 +1,71 @@
+~ start
+if GameState.story_stage >= 17
+	Perakit Lingga: Baru selesai menyepuh ulang dua tombak pengawal kafilah yang patah di Jalan Raya Lama. Berhenti sebentar, bawa ke sini senjatamu, biar kucek pasak, tali, atau ikatan kristalnya dulu.
+else
+	Perakit Lingga: Berhenti sebentar, bawa ke sini senjatamu. Aku bisa dengar dari bunyi sarungnya kalau pasak gagangnya kendor dua milimeter. Ketemu cangkang batu di Gua Batu, bilah macam begitu patah duluan sebelum musuhnya jatuh.
+- Senjata apa saja yang kamu rawat di bengkel Balai?
+	Perakit Lingga: Kelima gaya tempur pemburu, mulai dari Pedang, Kapak, Tombak, Palu Perang, sampai balut buku jari untuk Tangan Kosong, semua lewat tanganku. Ditambah Pedang Besar raksasa milik Baskara, Dirga, dan Ksatria Damar, busur lapangan Pemanah Rimba, sampai ikatan kuningan Tongkat Sihir para Penyihir Agung Akademi.
+	Perakit Lingga: Aku dulu sejalur tempa dengan Pak Besi di Desa Lumina. Bedanya, di sini aku juga meracik Minyak Bilah Api dan pasak pegas supaya pemburu Peringkat Besi sampai Surya tidak cuma mengandalkan doa saat berhadapan dengan monster anomali.
+	=> more
+- Kudengar baja murni makin sulit didapat di kota?
+	Perakit Lingga: Monopoli kuota baja dari Bendahara Dananjaya dan jatah barak Panglima Gandewa, yang katanya sebagian ditarik buat memperkuat pos arah Benteng Sendaru, menyedot hampir semua bijih bagus sebelum sempat turun ke bengkel kecil. Sisa baja resmi yang dijual ke Balai mutunya rapuh seperti besi tua.
+	Perakit Lingga: Jangan lapor ke Kapten Bratasena, tapi kadang aku terpaksa membeli bijih gelap lewat jalur belakang dan mencampur sedikit serbuk kristal liar ke sepuhan bilah. Melanggar aturan Istana? Jelas. Tapi kalau bajaku patah di tengah buruan, anak-anak Balai yang mati.
+	=> more
+- Bagaimana cara menimbang Pedang Besar, Busur Rimba, dan Tongkat Sihir?
+	Perakit Lingga: Pedang Besar bukan mainan adu otot semata, karena titik imbangnya harus jatuh pas sejengkal di atas gagang. Itu sebabnya Zirah Besar Ksatria wajib dipasangkan dengan sarung tangan baja tebal dan pelat lutut berlapis agar pergelangan tanganmu tak remuk menahan getaran bilah saat beradu hantaman melawan golem batu atau bos berat.
+	Perakit Lingga: Untuk Pemanah Rimba, jaga kelenturan busur dan ketegangan tali agar lesatan beruntun hingga kipas Tembakan Tiga Panah tetap lurus meski angin Padang Angin berubah arah. Sementara bagi Penyihir Agung, ikatan kuningan di kepala Tongkat Sihir dan rajutan Jubah Penyihir harus bersih dari kerak agar aliran mana tidak pecah saat melepas tiga bola sihir kipas Tri-Panah Cahaya.
+	=> more
+- Kamu juga memasok perlengkapan ke luar Balai Pemburu?
+	Perakit Lingga: Kang Jati di Kota Bawah butuh perkakas perbaikan dan pisau herba yang tahan karat, sementara Pengawas Gelanggang sering pesan bantalan tameng. Mereka bukan orang Istana, tapi mereka jujur soal siapa yang benar-benar melindungi lorong.
+	Perakit Lingga: Sesekali Nimas dari Desa Rempah menitip minyak getah buat pelumas sarung pedang, jauh lebih awet daripada minyak murah yang diecer makelar Saudagar Prawira.
+	=> more
+- Bagaimana dampak keputusan terakhir ke bengkel Balai dan bahan tempaanmu? [if GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Nanti kubawa senjataku untuk diperiksa lagi.
+	Perakit Lingga: Bagus. Ingat, baja, busur, atau tongkat yang dirawat setengah hati bakal membalasmu di saat paling genting. Mampir saja tiap kali perlengkapanmu mulai terasa berat atau tumpul.
+	=> END
+
+~ more
+Perakit Lingga: Ada bilah, pasak Palu Perang, tali busur, atau ikatan tongkat yang mau kamu tanyakan?
+- Bagaimana dampak keputusan terakhir ke bengkel Balai dan bahan tempaanmu? [if GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm3_ekologi_pulih_keras", false) or GameState.get_flag("bm_buku_publikasi_terbuka", false) or GameState.get_flag("bm_buku_protokol_terkendali", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Senjata apa saja yang kamu rawat di bengkel Balai?
+	Perakit Lingga: Kelima gaya tempur pemburu, mulai dari Pedang, Kapak, Tombak, Palu Perang, sampai balut buku jari untuk Tangan Kosong, semua lewat tanganku. Ditambah Pedang Besar raksasa milik Baskara, Dirga, dan Ksatria Damar, busur lapangan Pemanah Rimba, sampai ikatan kuningan Tongkat Sihir para Penyihir Agung Akademi.
+	Perakit Lingga: Aku dulu sejalur tempa dengan Pak Besi di Desa Lumina. Bedanya, di sini aku juga meracik Minyak Bilah Api dan pasak pegas supaya pemburu Peringkat Besi sampai Surya tidak cuma mengandalkan doa saat berhadapan dengan monster anomali.
+	=> more
+- Kudengar baja murni makin sulit didapat di kota?
+	Perakit Lingga: Monopoli kuota baja dari Bendahara Dananjaya dan jatah barak Panglima Gandewa, yang katanya sebagian ditarik buat memperkuat pos arah Benteng Sendaru, menyedot hampir semua bijih bagus sebelum sempat turun ke bengkel kecil. Sisa baja resmi yang dijual ke Balai mutunya rapuh seperti besi tua.
+	Perakit Lingga: Jangan lapor ke Kapten Bratasena, tapi kadang aku terpaksa membeli bijih gelap lewat jalur belakang dan mencampur sedikit serbuk kristal liar ke sepuhan bilah. Melanggar aturan Istana? Jelas. Tapi kalau bajaku patah di tengah buruan, anak-anak Balai yang mati.
+	=> more
+- Bagaimana cara menimbang Pedang Besar, Busur Rimba, dan Tongkat Sihir?
+	Perakit Lingga: Pedang Besar bukan mainan adu otot semata, karena titik imbangnya harus jatuh pas sejengkal di atas gagang. Itu sebabnya Zirah Besar Ksatria wajib dipasangkan dengan sarung tangan baja tebal dan pelat lutut berlapis agar pergelangan tanganmu tak remuk menahan getaran bilah saat beradu hantaman melawan golem batu atau bos berat.
+	Perakit Lingga: Untuk Pemanah Rimba, jaga kelenturan busur dan ketegangan tali agar lesatan beruntun hingga kipas Tembakan Tiga Panah tetap lurus meski angin Padang Angin berubah arah. Sementara bagi Penyihir Agung, ikatan kuningan di kepala Tongkat Sihir dan rajutan Jubah Penyihir harus bersih dari kerak agar aliran mana tidak pecah saat melepas tiga bola sihir kipas Tri-Panah Cahaya.
+	=> more
+- Kamu juga memasok perlengkapan ke luar Balai Pemburu?
+	Perakit Lingga: Kang Jati di Kota Bawah butuh perkakas perbaikan dan pisau herba yang tahan karat, sementara Pengawas Gelanggang sering pesan bantalan tameng. Mereka bukan orang Istana, tapi mereka jujur soal siapa yang benar-benar melindungi lorong.
+	Perakit Lingga: Sesekali Nimas dari Desa Rempah menitip minyak getah buat pelumas sarung pedang, jauh lebih awet daripada minyak murah yang diecer makelar Saudagar Prawira.
+	=> more
+- Nanti kubawa senjataku untuk diperiksa lagi.
+	Perakit Lingga: Bagus. Ingat, baja, busur, atau tongkat yang dirawat setengah hati bakal membalasmu di saat paling genting. Mampir saja tiap kali perlengkapanmu mulai terasa berat atau tumpul.
+	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Perakit Lingga: Kuota kompromi Dewan dan Serikat bikin harga arang dan kulit sabuk di pasar gerbang berhenti melonjak, jadi pemburu muda masih sanggup menebus perbaikan zirah. Cuma aku dengar dari tukang angkut barat kalau petani masih tercekik potongan; stabil di kota selalu ada harganya di desa.
+if GameState.get_flag("bm3_ekologi_pulih_keras", false)
+	Perakit Lingga: Minyak getah titipan Nimas dari Desa Rempah barusan datang dengan bau lebih segar karena lereng lumutnya mulai pulih sejak pengurasan dermaga dihentikan. Botol kaca dan kawat kuningan impor dari makelar memang jadi jauh lebih susah kucari, tapi buatku kualitas bahan dari tanah sehat tetap menang telak.
+if GameState.get_flag("bm_buku_publikasi_terbuka", false)
+	Perakit Lingga: Begitu buku data tandingan Kinanti terbuka lebar, tiga pengrajin lentera langsung datang ke bengkelku membahas kerangka kuningan tahan dingin untuk ikatan Tongkat Sihir. Dua hari pertama pasar memang gaduh setengah mati, tapi sekarang kami merakit alat pakai angka nyata, bukan sekadar menebak-nebak.
+elif GameState.get_flag("bm_buku_protokol_terkendali", false)
+	Perakit Lingga: Pasar dan bengkel sekitar gerbang tetap tenang karena Istana dan Akademi memilih protokol terkendali. Enaknya, harga bahan bakar tungku tak goyah; tidak enaknya, aku harus tetap meraba sendiri kenapa kristal sepuhan makin cepat dingin tanpa pernah dikirimi catatan resmi dari atas sana.
+if GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Perakit Lingga: Pasokan baja penuh buat Benteng Sendaru bikin jatah besi murni buat Balai dan bengkel Pak Besi di desa makin seret. Benteng di perbatasan tenggara itu memang cepat terisi pelat baja baru, tapi di sini aku terpaksa menambal pelindung lutut pemula dari leburan rantai tua agar mereka tak berangkat dengan tangan kosong.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Perakit Lingga: Dana koperasi lima desa bikin aku harus menambal pelat zirah lama dan menyambung besi bekas dari bengkel Kang Jati daripada menempa baja baru. Capek? Jelas. Tapi tiap kali kulihat bilah tambalanku dipakai melindungi ladang warga tanpa perlu tunduk pada perintah barak, rasanya paluku masih jatuh di tempat yang benar.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Perakit Lingga: Peti baja murni dari jatah Piagam Garnisun akhirnya memenuhi rak bengkelku, jadi tidak ada lagi pemula yang berangkat membawa pedang retak. Hanya saja, tiap batang baja sekarang datang bersama lembaran laporan barak yang cerewet, dan aku dengar desa-desa jauh mulai mengeluh regu Balai jarang sempat turun ke selatan.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Perakit Lingga: Pak Besi di Desa Lumina dan perajin lima desa kini memegang salinan panduan perawatan lentera dari Pendeta Elian, jadi mereka ikut berbagi catatan dudukan kuningan tahan dingin denganku! Kemandirian desa ini bagus sekali, asal semua bengkel menjaga laci serpihan supaya tidak diincar pemburu liar seperti peringatan Katedral.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Perakit Lingga: Karena stok serpihan kini dikunci terpusat di Katedral dan Akademi, pencurian serpihan di jalur luar merosot dan lentera gerbang kota menyala stabil. Hanya saja, untuk memperbaiki dudukan pelita di desa luar, Pak Besi dan tukang kampung kini harus menunggu surat kuota serta kurir resmi dari kota.
+=> more

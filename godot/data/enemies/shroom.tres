@@ -11,6 +11,7 @@ sprite_sheet = ExtResource("2_tex")
 frame_size = Vector2i(24, 24)
 ai_type = "melee"
 ai_role = "flanker"
+pack_size = 4
 alert_radius = 110.0
 is_boss = false
 boss_flag = &""

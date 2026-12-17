@@ -40,7 +40,7 @@ func _run_suite() -> void:
 	var eb: EventsBus = EventsBus.ref
 	var base_conns: int = eb.time_of_day_changed.get_connections().size() if eb != null else 0
 
-	_test_hero_water_atlases_and_rig()
+	await _test_hero_water_atlases_and_rig()
 	await _test_river_swim_and_mantle_flow()
 	await _test_swamp_biome_colors_and_cleanup()
 
@@ -87,6 +87,43 @@ func _test_hero_water_atlases_and_rig() -> void:
 	_check(rig._water_clip_enabled and rig._sprite.material is ShaderMaterial, "set_water_clip(true) memasang ShaderMaterial")
 	rig.set_water_clip(false)
 	_check(not rig._water_clip_enabled and rig._sprite.material == null, "set_water_clip(false) melepas ShaderMaterial")
+	root.remove_child(rig)
+	rig.free()
+	await _test_v2_swim_body()
+
+
+## Regresi: badan V2 dulu tampil berdiri diam di atas air karena gerakan renang dipetakan ke idle.
+func _test_v2_swim_body() -> void:
+	var rig: PixelKitRig = PixelKitRig.new()
+	rig.use_v2_visual = true
+	rig.skin = "hero_arka_v7"
+	root.add_child(rig)
+	await process_frame
+	var v2: ModularCharacterV2 = rig.get_v2_visual()
+	rig.set_weapon("iron_sword")
+	for act: String in ["swim_idle", "swim_move", "climb_bank"]:
+		rig.restart(act)
+		_check(v2.current_anim == act, "V2 memutar %s (dapat %s)" % [act, v2.current_anim])
+		for node_name: String in ["BaseBody", "Top", "Bottom", "Boots", "HairFront"]:
+			var spr: Sprite2D = v2.get_node(node_name) as Sprite2D
+			_check(spr.visible and spr.texture != null, "V2 %s punya layer %s" % [act, node_name])
+		_check(not (v2.get_node(^"RealWeaponSprite") as Sprite2D).visible, "Senjata disimpan saat %s" % act)
+	rig.restart("swim_move")
+	rig.set_water_clip(true, rig.get_swim_water_y())
+	var surface: Array[float] = []
+	for d: String in PixelKitRig.DIRS:
+		rig.face_dir(d)
+		_check(v2.position.y > PixelKitRig.V2_GROUND_Y + 6.0, "Badan V2 turun ke air arah %s" % d)
+		for node_name: String in ["BaseBody", "Top", "HairFront"]:
+			var mat: ShaderMaterial = (v2.get_node(node_name) as Sprite2D).material as ShaderMaterial
+			_check(mat != null and bool(mat.get_shader_parameter(&"water_on")), "%s terpotong garis air arah %s" % [node_name, d])
+			surface.append(v2.position.y + float(mat.get_shader_parameter(&"water_y")))
+	_check(surface.min() == surface.max(), "Garis air sama tinggi di semua arah")
+	rig.set_water_clip(true, PixelKitRig.WATER_CLIP_DRY_Y)
+	_check(v2.position.y == PixelKitRig.V2_GROUND_Y, "Badan kembali setinggi tanah di akhir naik ke tepi")
+	rig.set_water_clip(false)
+	_check((v2.get_node(^"BaseBody") as Sprite2D).material == null, "Efek air dilepas dari badan di darat")
+	_check(not bool(((v2.get_node(^"Top") as Sprite2D).material as ShaderMaterial).get_shader_parameter(&"water_on")), "Efek air dilepas dari baju di darat")
 	root.remove_child(rig)
 	rig.free()
 

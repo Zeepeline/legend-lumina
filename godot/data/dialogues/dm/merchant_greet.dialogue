@@ -1,23 +1,89 @@
 ~ start
-Bu Sari: Eh, mampir juga! Sini, sini, daganganku baru kutata.
-- Jual apa saja?
-	Bu Sari: Selamat datang di toko keliling Desa Lumina! Butuh ramuan atau eter untuk perjalanan?
+if GameState.story_stage >= 18
+	Bu Sari: Syukurlah kamu sudah kembali dari Kota Lumina, {{GameState.player_name}}! Semalam kurir dari Desa Rempah mampir membawa pesan Nimas; katanya cahaya lumut dan catatan Arsip Akademi itu benar-benar saling terhubung.
+elif GameState.story_stage >= 17
+	Bu Sari: Kamu mau berangkat jauh ke Kota Lumina? Tunggu dulu, periksa kantong ramuanmu di lapakku. Jalan Raya Lama panjang, jangan sampai kehabisan salep di tengah perjalanan.
+elif GameState.story_stage >= 8 and GameState.story_stage <= 11
+	Bu Sari: Eh, kamu, Nak. Maaf rak lapakku agak berantakan, dari pagi aku sibuk menyiapkan salep luka dan perban buat warga dekat sumur.
+elif GameState.story_stage >= 12
+	Bu Sari: Sini, mampir dulu. Baru saja aku rapikan botol-botol di lapak, walau jujur saja rak kiriku makin sering melompong bulan ini.
+else
+	Bu Sari: Eh, mampir juga! Sini, sini, daganganku di dekat sumur alun-alun ini baru saja kutata rapi.
+- Jual apa saja, Bu?
+	Bu Sari: Ramuan pemulih, eter, dan bekal jalan seadanya untuk kebutuhan Desa Lumina.
+	if GameState.story_stage >= 18
+		Bu Sari: Nimas tetap menyisihkan daun obat murni untuk desa kita, tapi dia bilang lumut lumen di lerengnya makin redup karena tanah dikuras galian kristal liar. Aku meracik tiap botol seteliti mungkin agar tak ada setetes pun yang terbuang.
+	elif GameState.story_stage >= 12
+		Bu Sari: Daun obat dari Nimas di Desa Rempah masih bagus mutunya, untungnya. Tapi garam dan botol kaca dari Pasar Kota makin lambat datang.
+	else
+		Bu Sari: Kalau mau keluar gerbang desa, bawa ramuan lebih. Lebih baik pulang bawa sisa daripada pulang dipapah warga.
 	=> more
-- Perlu bawa berapa ramuan?
-	Bu Sari: Kalau mau keluar desa, bawa ramuan lebih. Lebih baik pulang dengan sisa daripada pulang dipapah.
+- Kenapa stok kios makin sulit?
+	if GameState.story_stage >= 17
+		Bu Sari: Sekarang aku makin yakin menolak surat ikatan makelar Saudagar Prawira. Cukai garam dan gandum dari kota sudah mencekik pedagang kecil, ditambah lagi kabar bahwa gerobak Serikat diam-diam ikut mengangkut peti kristal gelap.
+		Bu Sari: Biarlah rak lapakku sederhana, Nak. Yang penting warga Desa Lumina tetap bisa membeli salep tanpa harus menjual kebebasan mereka ke tengkulak kota.
+	elif GameState.story_stage >= 12
+		Bu Sari: Galih terus membujukku meneken surat pasokan dari makelar Saudagar Prawira di Pasar Kota. Katanya gerobak barang bisa langsung masuk tiap pekan.
+		Bu Sari: Aku tahu Galih berniat baik biar lapakku tidak tutup. Cuma tiap kali dengar syarat denda dari orang Serikat Dagang, bulu kudukku ikut berdiri.
+	else
+		Bu Sari: Ongkos gerobak dari Kota Lumina naik terus, sementara pedagang kecil jarang mau lewat jalan hutan selatan sendirian.
+		Bu Sari: Galih sering berdiri di dekat papan pengumuman mencatat barang yang kurang di rakku. Anak itu rajin, cuma kadang terlalu buru-buru percaya janji orang kota.
 	=> more
-- Nanti aku kembali.
-	Bu Sari: Kutunggu! Bilang ke Bram, aku berjualan di sini sampai sore.
+- Bagaimana pengaruh keputusan di luar desa terhadap harga dan stok lapakmu, Bu? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Nanti aku kembali lagi, Bu.
+	Bu Sari: Kutunggu, ya! Bilang ke Tetua Bram, aku berjualan di dekat sumur sini sampai matahari condong ke barat.
 	=> END
 
 ~ more
-Bu Sari: Ada lagi yang kamu perlukan?
-- Jual apa saja?
-	Bu Sari: Selamat datang di toko keliling Desa Lumina! Butuh ramuan atau eter untuk perjalanan?
+Bu Sari: Ada lagi yang kamu cari di lapakku?
+- Bagaimana pengaruh keputusan di luar desa terhadap harga dan stok lapakmu, Bu? [if GameState.get_flag("bm1_pajak_ditinjau_istana", false) or GameState.get_flag("bm1_kuota_kompromi_aktif", false) or GameState.get_flag("bm1_jalur_pangan_terbuka", false) or GameState.get_flag("bm2_kontrak_galih_aktif", false) or GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_balai_mandiri_koperasi", false) or GameState.get_flag("bm_balai_piagam_garnisun", false) or GameState.get_flag("bm_kuil_rawat_warga", false) or GameState.get_flag("bm_kuil_jaga_katedral", false) /]
+	=> dampak_pilihan
+- Jual apa saja, Bu?
+	Bu Sari: Ramuan pemulih, eter, dan bekal jalan seadanya untuk kebutuhan Desa Lumina.
+	if GameState.story_stage >= 18
+		Bu Sari: Nimas tetap menyisihkan daun obat murni untuk desa kita, tapi dia bilang lumut lumen di lerengnya makin redup karena tanah dikuras galian kristal liar. Aku meracik tiap botol seteliti mungkin agar tak ada setetes pun yang terbuang.
+	elif GameState.story_stage >= 12
+		Bu Sari: Daun obat dari Nimas di Desa Rempah masih bagus mutunya, untungnya. Tapi garam dan botol kaca dari Pasar Kota makin lambat datang.
+	else
+		Bu Sari: Kalau mau keluar gerbang desa, bawa ramuan lebih. Lebih baik pulang bawa sisa daripada pulang dipapah warga.
 	=> more
-- Perlu bawa berapa ramuan?
-	Bu Sari: Kalau mau keluar desa, bawa ramuan lebih. Lebih baik pulang dengan sisa daripada pulang dipapah.
+- Kenapa stok kios makin sulit?
+	if GameState.story_stage >= 17
+		Bu Sari: Sekarang aku makin yakin menolak surat ikatan makelar Saudagar Prawira. Cukai garam dan gandum dari kota sudah mencekik pedagang kecil, ditambah lagi kabar bahwa gerobak Serikat diam-diam ikut mengangkut peti kristal gelap.
+		Bu Sari: Biarlah rak lapakku sederhana, Nak. Yang penting warga Desa Lumina tetap bisa membeli salep tanpa harus menjual kebebasan mereka ke tengkulak kota.
+	elif GameState.story_stage >= 12
+		Bu Sari: Galih terus membujukku meneken surat pasokan dari makelar Saudagar Prawira di Pasar Kota. Katanya gerobak barang bisa langsung masuk tiap pekan.
+		Bu Sari: Aku tahu Galih berniat baik biar lapakku tidak tutup. Cuma tiap kali dengar syarat denda dari orang Serikat Dagang, bulu kudukku ikut berdiri.
+	else
+		Bu Sari: Ongkos gerobak dari Kota Lumina naik terus, sementara pedagang kecil jarang mau lewat jalan hutan selatan sendirian.
+		Bu Sari: Galih sering berdiri di dekat papan pengumuman mencatat barang yang kurang di rakku. Anak itu rajin, cuma kadang terlalu buru-buru percaya janji orang kota.
 	=> more
-- Nanti aku kembali.
-	Bu Sari: Kutunggu! Bilang ke Bram, aku berjualan di sini sampai sore.
+- Nanti aku kembali lagi, Bu.
+	Bu Sari: Kutunggu, ya! Bilang ke Tetua Bram, aku berjualan di dekat sumur sini sampai matahari condong ke barat.
 	=> END
+
+~ dampak_pilihan
+if GameState.get_flag("bm1_pajak_ditinjau_istana", false)
+	Bu Sari: Waktu Istana mulai meninjau pajak Lumbung Barat, gudang kota sempat menahan karung tepung tiga hari sampai rak bekalku nyaris kosong. Tapi begitu pemeriksaan jalan, harga mulai wajar lagi; menurutku jauh lebih adil kalau Bu Prapti dan petani barat tidak diperas terus-terusan.
+elif GameState.get_flag("bm1_kuota_kompromi_aktif", false)
+	Bu Sari: Sejak kuota kompromi Dewan dan Serikat berlaku, kiriman tepung serta garam ke lapakku memang kembali lancar tanpa lonjakan harga mendadak. Cuma kusir dari barat bilang potongan buat petani masih berat, jadi aku tahu ketenangan rak ini dibayar dari keringat mereka.
+elif GameState.get_flag("bm1_jalur_pangan_terbuka", false)
+	Bu Sari: Gara-gara gandum barat banyak dialirkan langsung ke Kota Bawah, petugas cukai di jalan raya makin sering memeriksa gerobak kecil sampai ongkos angkut ke desaku agak naik. Meski untungku menipis sedikit, aku tidak tega mengeluh kalau karung-karung itu memang menyelamatkan dapur warga bawah.
+if GameState.get_flag("bm2_kontrak_galih_aktif", false)
+	Bu Sari: Lewat kontrak terbatas Galih, pasokan gandum dan sayur segar dari Lumbung Barat serta garam pesisir akhirnya mengalir lebih lancar ke lapakku tanpa jerat denda makelar. Aku tetap mengingatkan Galih supaya mencatat tiap muatan dengan jujur agar desa kita tetap aman.
+elif GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Bu Sari: Sejak jalan tikus timur disegel Kapten Bratasena, semua gerobak beralih ke jalan resmi sehingga pasokan gandum dan sayur Lumbung Barat ke lapak desa jadi jauh lebih tertata. Memang Galih harus mencicil denda pembatalan kontrak, tapi aku dan warga sini ikut membantunya pelan-pelan.
+elif GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Bu Sari: Nimas sempat berkabar lewat kurir herba kalau serbuk lumut lumen yang kalian tabur di peti timur berhasil melacak gudang transit makelar sampai ke catatan Istana. Pedagang perantara Serikat langsung cemberut dan mempersulit jatah botol kacaku, tapi setidaknya Galih dan warga desa kecil tidak lagi jadi tumbal mereka.
+if GameState.get_flag("bm_nota_bratasena_buka", false)
+	Bu Sari: Pembongkaran peti gelap di Gerbang Kota oleh Kapten Bratasena bikin Serikat langsung menahan pinjaman Dewan dan menaikkan harga barang eceran seminggu ini. Rakku ikut terpangkas, Nak, tapi kalau gerbang kota dibiarkan tutup mata terus, pedagang jujur macam kami juga ujung-ujungnya bakal tergilas.
+if GameState.get_flag("bm_balai_mandiri_koperasi", false)
+	Bu Sari: Lapakku ikut menyisihkan sedikit salep luka dan kain perban untuk iuran koperasi Balai Tapak Senja, Nak. Kas mereka memang tipis sampai bengkelnya serba hemat, tapi rasanya tenang tahu gerobak yang membawa pasokan ke Desa Lumina tetap jadi prioritas kawal para pemburu.
+elif GameState.get_flag("bm_balai_piagam_garnisun", false)
+	Bu Sari: Aku ikut senang pemburu muda di Balai akhirnya dapat gaji tetap dan perlengkapan layak lewat Piagam Garnisun. Cuma kusir yang membawa garam ke lapakku mengeluh jadwal kawal ke desa kecil jadi lebih jarang karena Balai kini mendahulukan pos perbatasan.
+if GameState.get_flag("bm_kuil_rawat_warga", false)
+	Bu Sari: Sejak panduan perawatan lentera Pendeta Elian dibagi ke desa, perajin kita dan Desa Rempah ramai mencari kain bersih serta pasir halus untuk membersihkan dudukan pelita! Desa memang jadi jauh lebih mandiri, meski aku ikut mengingatkan warga agar jangan sampai ada serpihan jatuh ke pembeli asing tanpa surat.
+elif GameState.get_flag("bm_kuil_jaga_katedral", false)
+	Bu Sari: Penjagaan terpusat Katedral dan Akademi bikin jalur dagang ke kota lebih tenang dari penjarah serpihan, dan lentera Pasar Raya kabarnya stabil terus. Cuma di lapakku, warga desa sering bertanya kapan kurir kuota serpihan dari kota tiba karena beberapa pelita pinggir kampung sudah mulai redup.
+=> more

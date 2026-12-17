@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="QuestWeaverSettings" format=3]
+
+[ext_resource type="Script" path="res://addons/quest_weaver/core/quest_weaver_settings.gd" id="1_ugjl6"]
+
+[resource]
+script = ExtResource("1_ugjl6")
+additional_pool_scripts = Array[String]([])
+localization_csv_path = "res://localization/lumina.csv"
+supported_locales = Array[String](["id"])
+quest_registry_path = "res://addons/quest_weaver/quest_registry.tres"
+quest_scan_folder = "res://data/quests_weaver"
+inventory_adapter_script = "res://systems/quest_weaver_bridge/lumina_quest_inventory_adapter.gd"
+kill_adapter_script = "res://systems/quest_weaver_bridge/lumina_quest_kill_adapter.gd"
+presentation_registry_path = "res://addons/quest_weaver/editor/presentation/presentation_registry.tres"
+item_registry_path = ""
+auto_start_quests = Array[String]([])
+metadata/_custom_type_script = "res://addons/quest_weaver/core/quest_weaver_settings.gd"

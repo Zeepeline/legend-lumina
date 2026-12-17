@@ -1,23 +1,52 @@
 ~ start
-Budi Kurir: Hah... hah... sebentar, napasku belum sampai.
-- Kamu mengantar apa?
-	Budi Kurir: Aku antar surat dari Desa Lumina sampai ke Dewan Kota. Jalannya jauh sekali.
+if GameState.story_stage >= 18
+	Budi Kurir: Hah... hah... tas suratku makin berat saja minggu ini. Amplop segel merah antara Balai Dewan, Akademi, dan Ibu Kota keluar masuk tidak kenal jam istirahat.
+elif GameState.story_stage >= 14
+	Budi Kurir: Hah... untung kabut racun dari arah Rawa Senja kemarin mulai reda. Jalur selatan jauh lebih tenang untuk lari antar surat, meski pundakku tetap pegal.
+else
+	Budi Kurir: Hah... hah... sebentar, napasku belum sampai. Jalan dari desa ke gerbang kota rasanya makin panjang saja.
+- Surat apa saja yang kamu antar?
+	Budi Kurir: Macam-macam! Mulai dari surat keluhan harga tepung Bu Prapti di Desa Pertanian, daftar pesanan kios dari Galih di Desa Lumina, sampai laporan nelayan Nahkoda Pandu yang sering ditumpuk di pojok meja Balai Dewan.
+	Budi Kurir: Anehnya, surat dari makelar Serikat Dagang selalu langsung diantar masuk ke ruang Wakil Dewan Widya tanpa antre. Aku cuma pengantar, tidak berani banyak tanya.
 	=> more
-- Tidak capek?
-	Budi Kurir: Untung ada Patung Cahaya. Tanpa itu, sepatuku sudah tamat dari dulu.
+- Bagaimana caramu bolak-balik secepat itu?
+	Budi Kurir: Untung ada Patung Cahaya di persimpangan utama, ditambah sepuluh titik Pos Kereta Kafilah yang menyambungkan desa-desa ke Gerbang Kota, Pasar Raya, sampai Ibu Kota. Apalagi tiap Hari Pasar pekanan ongkos tumpangannya dipotong separuh, jadi sol sepatuku tidak habis di Jalan Raya Lama!
+	Budi Kurir: Cuma akhir-akhir ini aku sering berpapasan dengan gerobak berat yang jalannya memilih jalur berbatu timur daripada jalan raya. Kusirnya selalu terburu-buru dan tidak mau menyapa.
 	=> more
-- Hati-hati di jalan.
-	Budi Kurir: Kamu juga! Eh, suratku tadi di kantong mana, ya...
+- Ada kabar baru dari surat-surat yang kamu antar? [if GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Hati-hati di jalan, Budi.
+	Budi Kurir: Kamu juga! Eh, tunggu dulu, amplop untuk juru tulis Balai Dewan tadi kuselipkan di kantong kanan atau kiri, ya...
 	=> END
 
 ~ more
-Budi Kurir: Ada lagi? Cepat, suratnya menunggu.
-- Kamu mengantar apa?
-	Budi Kurir: Aku antar surat dari Desa Lumina sampai ke Dewan Kota. Jalannya jauh sekali.
+Budi Kurir: Ada lagi? Cepat sedikit, surat bertanda mendesak tidak suka menunggu.
+- Surat apa saja yang kamu antar?
+	Budi Kurir: Macam-macam! Mulai dari surat keluhan harga tepung Bu Prapti di Desa Pertanian, daftar pesanan kios dari Galih di Desa Lumina, sampai laporan nelayan Nahkoda Pandu yang sering ditumpuk di pojok meja Balai Dewan.
+	Budi Kurir: Anehnya, surat dari makelar Serikat Dagang selalu langsung diantar masuk ke ruang Wakil Dewan Widya tanpa antre. Aku cuma pengantar, tidak berani banyak tanya.
 	=> more
-- Tidak capek?
-	Budi Kurir: Untung ada Patung Cahaya. Tanpa itu, sepatuku sudah tamat dari dulu.
+- Bagaimana caramu bolak-balik secepat itu?
+	Budi Kurir: Untung ada Patung Cahaya di persimpangan utama, ditambah sepuluh titik Pos Kereta Kafilah yang menyambungkan desa-desa ke Gerbang Kota, Pasar Raya, sampai Ibu Kota. Apalagi tiap Hari Pasar pekanan ongkos tumpangannya dipotong separuh, jadi sol sepatuku tidak habis di Jalan Raya Lama!
+	Budi Kurir: Cuma akhir-akhir ini aku sering berpapasan dengan gerobak berat yang jalannya memilih jalur berbatu timur daripada jalan raya. Kusirnya selalu terburu-buru dan tidak mau menyapa.
 	=> more
-- Hati-hati di jalan.
-	Budi Kurir: Kamu juga! Eh, suratku tadi di kantong mana, ya...
+- Ada kabar baru dari surat-surat yang kamu antar? [if GameState.get_flag("bm2_jalur_tikus_disegel", false) or GameState.get_flag("bm2_peti_bertanda_dilacak", false) or GameState.get_flag("bm_nota_widya_diam", false) or GameState.get_flag("bm_nota_bratasena_buka", false) or GameState.get_flag("bm_sendaru_reformasi_cakra", false) or GameState.get_flag("bm_sendaru_pasokan_gandewa", false) /]
+	=> dampak_pilihan
+- Hati-hati di jalan, Budi.
+	Budi Kurir: Kamu juga! Eh, tunggu dulu, amplop untuk juru tulis Balai Dewan tadi kuselipkan di kantong kanan atau kiri, ya...
 	=> END
+
+
+~ dampak_pilihan
+if GameState.get_flag("bm2_jalur_tikus_disegel", false)
+	Budi Kurir: Gerobak berat yang dulu memilih jalur batu timur sudah hilang sejak jalan tikus disegel. Jalan raya jadi lebih ramai, dan aku tidak lagi was-was lari sendirian di malam hari.
+if GameState.get_flag("bm2_peti_bertanda_dilacak", false)
+	Budi Kurir: Amplop segel merah ke perbendaharaan Ibu Kota bertambah sejak peti bertanda dilacak. Aku cuma pengantar, tapi tas suratku terasa makin berat tiap hari.
+if GameState.get_flag("bm_nota_widya_diam", false)
+	Budi Kurir: Surat gaji untuk penjaga gerbang tiba tepat waktu bulan ini. Hanya saja satu amplop bercap kuningan yang kuantar diam-diam masih membuatku bertanya-tanya isinya.
+elif GameState.get_flag("bm_nota_bratasena_buka", false)
+	Budi Kurir: Balasan surat dari Serikat ke Balai Dewan kini dingin dan singkat sejak pinjaman dibekukan. Sebaliknya, surat dari Kapten Bratasena makin sering dan tebal.
+if GameState.get_flag("bm_sendaru_reformasi_cakra", false)
+	Budi Kurir: Surat tarik paksa yang dulu menegangkan sudah tak ada. Sekarang yang kuantar lebih banyak daftar sukarelawan dan jadwal giliran jaga.
+elif GameState.get_flag("bm_sendaru_pasokan_gandewa", false)
+	Budi Kurir: Surat perintah pasokan ke Benteng Sendaru mengalir dari Ibu Kota tanpa henti. Setiap kurir diminta mendahulukannya, sampai surat warga biasa menumpuk di pojok meja.
+=> more
