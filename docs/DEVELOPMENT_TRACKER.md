@@ -1,33 +1,49 @@
-# Papan Pengembangan Legenda Lumina
+# Siklus Pengembangan & Papan Kanban — Legenda Lumina
 
-Tujuannya: tahu apa yang dikerjakan sekarang, apa yang perlu dicek, dan apa yang bisa menunggu.
+> Semua backlog, ide fitur baru, bug, QA, dan target rilis kini dipusatkan secara **live** di **GitHub Project #2 (Kanban Board)** agar dapat dipantau dan diperbarui dari **iPhone (GitHub Mobile)**, **MacBook Pro**, **Windows (`LAPTOP-SDND8B4S`)**, maupun **otomatis oleh agen AI**.
 
-**Alur:** Backlog → Dikerjakan → Siap dicek → Selesai. Ambil satu tiket dulu. Pindahkan ke **Siap dicek** setelah ada hasil yang bisa diperiksa; tandai **Selesai** setelah kriteria lolos. Jika terhambat, catat kendalanya dan langkah berikutnya di tiket.
+## Tautan Utama
+- **Papan Kanban & Roadmap Aktif:** https://github.com/users/Zeepeline/projects/2
+- **Daftar Issue & Milestone:** https://github.com/Zeepeline/legend-lumina/issues · https://github.com/Zeepeline/legend-lumina/milestones
+- **Peta Fitur Terbangun (Inventory Lengkap):** [FEATURE_REGISTRY.md](FEATURE_REGISTRY.md)
+- **Review Teknis Lintas-Agen:** [AGENT_REVIEW.md](AGENT_REVIEW.md)
 
-## Tiket awal
+---
 
-| ID | Tiket | Status | Langkah berikutnya |
-| --- | --- | --- | --- |
-| LL-001 | Pastikan animasi Arka II yang baru dipakai saat menyerang | Siap dicek | Catatan proyek menyebut integrasi dan pemeriksaan headless sudah dilakukan. Masih perlu membedakan animasi lama dan baru pada build yang dipakai pemilik. |
-| LL-002 | Tampilkan judul misi lengkap di HUD | Backlog | Periksa batas 22 karakter di `godot/ui/hud.gd` dan pemotongan di `godot/ui/hud.tscn`. Coba judul dua baris tanpa menabrak minimap. |
+## 1. Empat Milestone Target Rilis
+1. **`Demo` (Vertical Slice — Fokus Saat Ini):** *Core loop* Desa Lumina → Hutan → Kota Lumina berjalan mulus end-to-end (tempur, rig, dialog, misi, HUD, save/load, 0 crash). Target induk: Issue `#18`.
+2. **`Alpha` (Content Complete):** Seluruh wilayah, bangunan 4-layer, 31 NPC ramah, 4 kelas senjata, dan alur cerita lengkap terintegrasi.
+3. **`Beta` (Polish, Balance & Android):** Kostum modular/transmog (`#14`), balancing tempur, audio/VFX lengkap, dan audit VRAM/kontrol sentuh Android (`#15`).
+4. **`Kandidat Rilis`:** Build final PC/Mac & Android, regresi penuh, dan rilis.
 
-**Cek sebelum menutup tiket**
+---
 
-- **LL-001:** Dengan gaya Pedang Arka II dipilih, tiga serangan dasar dan pamungkas memakai gerakan yang sesuai dengan pratinjau. Jika tidak sama, catat gaya, build, dan langkah untuk mengulanginya.
-- **LL-002:** Judul “Gerbang Seribu Lentera” terbaca utuh pada ukuran HUD yang didukung. Tombol misi tetap bisa dibuka, dan panel tidak menutupi minimap. Utamakan cek dari berkas atau headless; buka game untuk review visual hanya jika pemilik memintanya.
+## 2. Alur Kolom Kanban (`GitHub Project #2`)
+`Backlog` → `Siap Dikerjakan` → `Sedang Dikerjakan` → `Review Visual` / `Pengujian` → `Selesai` *(atau `Terhambat` bila menunggu keputusan/dependensi)*.
 
-## Peta kode singkat
+- **Saat punya ide mendadak (dari iPhone/Mac/chat):**
+  - Langsung buat Issue dengan label **`type:idea`** dan parkir di **`Backlog`** agar ide tidak hilang **tanpa** merusak fokus tiket aktif!
+- **Saat mulai mengerjakan tiket:**
+  - Ambil 1 tiket prioritas tertinggi (`P0` → `P1`) dari **`Siap Dikerjakan`**, pindahkan ke **`Sedang Dikerjakan`**.
+- **Saat selesai implementasi:**
+  - Pindahkan ke **`Review Visual`** (bila menyentuh aset/UI/peta) atau **`Pengujian`** (bila logika/sistem).
+  - Cantumkan `Refs #XX` atau `Closes #XX` di pesan commit.
+  - Perbarui baris terkait di [FEATURE_REGISTRY.md](FEATURE_REGISTRY.md).
 
-- `godot/ui/`: HUD, menu, dan layar pemain.
-- `godot/systems/`: gameplay, karakter, dan dunia.
-- `godot/core/` dan `godot/autoload/`: data game dan layanan bersama.
-- `godot/assets/`: aset game. `godot/tests/`: pemeriksaan otomatis.
+---
 
-## Format tiket baru
+## 3. Perintah Cepat `gh` CLI (Untuk Agen AI & Pemilik)
 
-**LL-XXX — Judul:** masalah atau hasil yang diinginkan.  
-**Status:** Backlog, Dikerjakan, Siap dicek, atau Selesai.  
-**Langkah berikutnya:** satu tindakan yang jelas.  
-**Lolos kalau:** hasil yang bisa dilihat atau diuji.
+```bash
+# Lihat isi papan Kanban saat ini
+gh project item-list 2 --owner Zeepeline --limit 30
 
-Papan ini dipakai dulu di repo. Kalau nanti perlu pembagian tugas, komentar, atau riwayat per tiket, format bug, fitur, QA, dan aset sudah tersedia di [template issue](../.github/ISSUE_TEMPLATE/).
+# Catat ide baru cepat ke Backlog
+URL=$(gh issue create --title "[Ide]: Judul ide" --label "type:idea,area:world" --milestone "Alpha" --body "Deskripsi singkat & kriteria selesai")
+gh project item-add 2 --owner Zeepeline --url "$URL"
+
+# Lihat daftar tiket per milestone Demo
+gh issue list --milestone "Demo" --state open
+```
+
+Template format issue untuk bug, fitur, QA, dan aset tersedia di [`.github/ISSUE_TEMPLATE/`](../.github/ISSUE_TEMPLATE/).

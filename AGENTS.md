@@ -33,6 +33,10 @@ Proyek kini berjalan sepenuhnya di **Godot 4.7.2** (`godot/project.godot`, rende
       - Via **T3 Code `delegate_task`**: `environmentId: "8a08b9f2-0e60-4209-8d2c-c533ea94ccd9"`, `projectId: "mcp:2a0859d3-dc7f-4417-b7e8-c2edca9df9c4"`, `providerInstanceId: "antigravity_zeepline"`.
       - Atau via **SSH**: `ssh win` (`100.94.170.22`, default shell PowerShell).
     - Cek cepat ketersediaan Windows sebelum menjalankan beban Godot (`t3_environment_links` atau `ssh -o ConnectTimeout=3 win hostname`). **Hanya fallback ke MacBook Pro** (RAM 8 GB) apabila Windows sedang mati / offline / tidak terjangkau.
+12. **SIKLUS PENGEMBANGAN & BACKLOG WAJIB — GITHUB PROJECT #2 (Keputusan Pemilik):**
+    - Papan Kanban & backlog resmi proyek berada di **GitHub Project #2 (`Legenda Lumina Development`: `https://github.com/users/Zeepeline/projects/2`)** dengan 4 Milestone (`Demo` → `Alpha` → `Beta` → `Kandidat Rilis`) dan peta fitur lengkap di `docs/FEATURE_REGISTRY.md` (panduan di `docs/DEVELOPMENT_TRACKER.md`).
+    - **Ide mendadak / bug baru:** Setiap kali pemilik melempar ide fitur baru atau menemukan bug di chat, **catat sebagai GitHub Issue (`gh issue create`, pakai label `type:idea` bila untuk nanti) dan masukkan ke Project #2 (`gh project item-add 2 --owner Zeepeline --url <url>`)** agar tidak ada ide/fitur yang hilang tanpa jejak.
+    - **Saat mengerjakan & menutup tiket:** Pindahkan status kartu di Project #2 (`Sedang Dikerjakan` → `Review Visual` / `Pengujian` → `Selesai`), sertakan `Refs #XX` / `Closes #XX` di pesan commit, dan **wajib perbarui `docs/FEATURE_REGISTRY.md`** setiap kali fitur baru selesai atau statusnya naik.
 
 ## Peta Struktur `godot/`
 - `godot/autoload/` — Singleton inti (`events.gd`, `game_state.gd`, `audio_manager.gd`, `save_manager.gd` v4, `scene_manager.gd`).
