@@ -1904,6 +1904,8 @@ func _run_8_full_ui_visual_audit() -> void:
 	await _wait_seconds(0.20)
 
 	EventsBus.ref.touch_controls_toggled.emit(true)
+	EventsBus.ref.interact_prompt_changed.emit("Bicara · Mila", true)
 	await _wait_seconds(0.30)
 	await _shot("u25_touch_controls_hud", true)
+	EventsBus.ref.interact_prompt_changed.emit("", false)
 	EventsBus.ref.touch_controls_toggled.emit(false)
